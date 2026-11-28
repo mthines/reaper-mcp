@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000">
+  <defs>
+    <linearGradient id="accent" gradientUnits="userSpaceOnUse" x1="1040" y1="0" x2="1420" y2="0">
+      <stop offset="0" stop-color="#7cc4ff" />
+      <stop offset="1" stop-color="#c4a5ff" />
+    </linearGradient>
+    <radialGradient id="stage" cx="50%" cy="0%" r="90%">
+      <stop offset="0" stop-color="#7cc4ff" stop-opacity="0.12" />
+      <stop offset="1" stop-color="#7cc4ff" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="1600" height="1000" fill="#0e0f11" />
+  <rect width="1600" height="1000" fill="url(#stage)" />
+  <g font-family="-apple-system, Inter, 'Segoe UI', sans-serif" text-anchor="middle">
+    <rect x="120" y="330" width="340" height="220" rx="28" fill="#1b1d21" stroke="#2f333a" stroke-width="3" stroke-dasharray="14 12" />
+    <text x="290" y="438" font-size="44" fill="#e7e9ec">Item</text>
+    <text x="290" y="494" font-size="36" fill="#8a909a" font-family="ui-monospace, 'SF Mono', Menlo, monospace">0 dB</text>
+
+    <text x="520" y="462" font-size="72" fill="#8a909a">+</text>
+
+    <rect x="580" y="330" width="340" height="220" rx="28" fill="#1b1d21" stroke="#f87171" stroke-width="5" />
+    <text x="750" y="438" font-size="44" fill="#e7e9ec">Take</text>
+    <text x="750" y="494" font-size="36" fill="#f87171" font-family="ui-monospace, 'SF Mono', Menlo, monospace">+40 dB</text>
+
+    <text x="980" y="462" font-size="72" fill="#8a909a">=</text>
+
+    <rect x="1040" y="330" width="380" height="220" rx="28" fill="#1b1d21" stroke="url(#accent)" stroke-width="6" />
+    <text x="1230" y="438" font-size="44" fill="#e7e9ec">Plays at</text>
+    <text x="1230" y="494" font-size="36" fill="#7cc4ff" font-family="ui-monospace, 'SF Mono', Menlo, monospace">+40 dB</text>
+
+    <rect x="500" y="680" width="600" height="72" rx="36" fill="none" stroke="#2f333a" stroke-width="3" />
+    <text x="800" y="728" font-size="32" fill="#7cc4ff">totalGainDb, now in the tools</text>
+  </g>
+</svg>

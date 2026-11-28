@@ -1044,6 +1044,7 @@ export function exampleReleaseJson(current: string): unknown[] {
     release(v(1), 1, [
       'feat: /teach beginner mode that explains each change (#98)',
       'feat(bridge): update pill in the header (#101)',
+      'feat(media): show and set take gain, pan, polarity, pitch, lock and loop (#198)',
       'fix(bridge): quote the page link’s view as JSON so the page honours it (#100)',
       'perf(render): one stem pass for several tracks (#102)',
       'docs: README section for /make-plugin (#99)',

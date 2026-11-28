@@ -2,6 +2,18 @@
   "version": 1,
   "highlights": [
     {
+      "id": "take-gain",
+      "pr": 198,
+      "kind": "graphic",
+      "group": "new",
+      "title": "See and set a take’s gain, not just the item’s",
+      "blurb": "An item plays its own gain plus its take’s, so an item showing 0 dB could play +40 dB. The agent now reads the total and can set take gain, pan, polarity, pitch, lock and loop.",
+      "tryIt": "Ask: why is this item so loud?",
+      "media": "media/take-gain.svg",
+      "alt": "An item at 0 dB plus a take at +40 dB equals an item that plays at +40 dB.",
+      "poster": "media/take-gain.webp"
+    },
+    {
       "id": "docs-site",
       "pr": 133,
       "kind": "animation",
