@@ -52,6 +52,17 @@
 .promises li { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line-2); background: rgba(255, 255, 255, 0.03); font-size: 14px; color: var(--text); }
 .promises li::before { content: '✓'; margin-right: 6px; color: var(--live); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.heroText { min-width: 0; }
+/* The intro video: under the two buttons while the column is narrow (a phone keeps "Start here" first), beside the
+   text once the column has room. A container query, since the nav beside it decides the column's width, not the window */
+.landing { container-type: inline-size; }
+.heroVideo { margin: 28px 0 0; min-width: 0; }
+.heroVideoCue { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
+.heroVideoSlot { margin: 28px 0 0; aspect-ratio: 16 / 9; border-radius: 12px; border: 1px solid var(--line-2); background: var(--panel); }
+@container (min-width: 760px) {
+  .hero[data-video='true'] { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 36px; align-items: center; }
+  .hero[data-video='true'] .heroVideo, .hero[data-video='true'] .heroVideoSlot { margin: 0; }
+}
 
 .sectionHead { margin-bottom: 16px; }
 .sectionHead h2 { margin: 0 0 4px; font-size: 24px; line-height: 1.2; letter-spacing: -0.01em; }

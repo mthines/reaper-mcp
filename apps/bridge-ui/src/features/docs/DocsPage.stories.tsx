@@ -18,6 +18,11 @@ export const Default: Story = {};
 
 export const Playground: Story = {};
 
+/** The front page with the intro guide's video in the hero (as on the hosted site) */
+export const LandingWithVideo: Story = {
+  args: { index: { status: 'ready', guides: EXAMPLE_GUIDES.map((g) => (g.slug === 'what-this-is' ? { ...g, youtube: 'NdFvgc2js9M', duration: '2 min' } : g)) } },
+};
+
 /** A recipe with its video, a prompt to copy and the callout */
 export const Guide: Story = { args: { slug: 'second-opinion', guide: { status: 'ready', guide: EXAMPLE_GUIDES[2] } } };
 

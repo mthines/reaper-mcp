@@ -207,6 +207,9 @@ function SectionHead({ id, title, blurb }: { id: string; title: string; blurb: s
   );
 }
 
+/** The guide behind the front page's "Start here"; its video plays in the hero */
+const START_GUIDE = 'what-this-is';
+
 /**
  * The front page. One job: get a newcomer to the right first click. A hero with a single way in, then the four
  * sections as different shapes (a numbered path, picture cards, reassurance cards, a plain list) so the eye can tell
@@ -220,23 +223,42 @@ function Landing({ index }: { index: IndexState }) {
   const things = recipes.length > 0 ? { title: 'Things to try', blurb: 'Pick one. Each has a short video, the steps written down, and a line to copy.', guides: recipes.flatMap((s) => s.guides) } : undefined;
   const safe = of('safe');
   const know = of('know');
+  // The guide "Start here" opens: its video is the hero's, so a new id in its frontmatter shows here too
+  const intro = index.status === 'ready' ? index.guides.find((g) => g.slug === START_GUIDE) : undefined;
+  const video = intro?.youtube ? intro : undefined;
+  // Hold the video's column while the index loads, so the headline doesn't rewrap when the video arrives
+  const loading = index.status === 'loading';
   return (
     <div className={styles.landing}>
-      <section className={styles.hero} data-testid="hero">
-        <div className={styles.heroLogo}><Logo size={56} /></div>
-        <h1 className={styles.heroTitle}>A music assistant inside REAPER</h1>
-        <p className={styles.heroLead}>
-          Tell it what you need in plain words. It mixes and measures, edits audio and MIDI, sketches a song from a hum and builds the plugin you described, right in your open session. You make every call, and everything can be undone.
-        </p>
-        <ul className={styles.promises}>
-          <li>Measures before and after every change</li>
-          <li>Reaches all of REAPER, even your own scripts</li>
-          <li>Every change is one undo, and your ears decide</li>
-        </ul>
-        <div className={styles.actions}>
-          <a className={styles.primary} href={`${DOCS_BASE}/what-this-is`}>Start here</a>
-          <a className={styles.secondary} href={`${DOCS_BASE}/install`}>Already sold? Jump to install</a>
+      <section className={styles.hero} data-testid="hero" data-video={Boolean(video) || loading}>
+        <div className={styles.heroText}>
+          <div className={styles.heroLogo}><Logo size={56} /></div>
+          <h1 className={styles.heroTitle}>A music assistant inside REAPER</h1>
+          <p className={styles.heroLead}>
+            Tell it what you need in plain words. It mixes and measures, edits audio and MIDI, sketches a song from a hum and builds the plugin you described, right in your open session. You make every call, and everything can be undone.
+          </p>
+          <ul className={styles.promises}>
+            <li>Measures before and after every change</li>
+            <li>Reaches all of REAPER, even your own scripts</li>
+            <li>Every change is one undo, and your ears decide</li>
+          </ul>
+          <div className={styles.actions}>
+            <a className={styles.primary} href={`${DOCS_BASE}/${START_GUIDE}`}>Start here</a>
+            <a className={styles.secondary} href={`${DOCS_BASE}/install`}>Already sold? Jump to install</a>
+          </div>
         </div>
+        {video && (
+          <figure className={styles.heroVideo}>
+            <VideoEmbed
+              youtube={video.youtube}
+              poster={video.poster ? `${DOCS_BASE}/${video.poster}` : undefined}
+              title={video.title}
+            />
+            {/* The length goes in the cue below, so the player's own caption doesn't repeat it */}
+            <figcaption className={styles.heroVideoCue}>Watch it work{video.duration ? ` · ${video.duration}` : ''}</figcaption>
+          </figure>
+        )}
+        {loading && <div className={styles.heroVideoSlot} aria-hidden="true" />}
       </section>
 
       {path && (
