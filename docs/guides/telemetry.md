@@ -5,6 +5,7 @@ summary: What the usage numbers are for, exactly what's sent, what never leaves 
 section: safe
 order: 2
 poster: media/bridge-status.png
+youtube: wpFiqfUovFc
 duration: 3 min
 ---
 
