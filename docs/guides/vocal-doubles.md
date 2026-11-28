@@ -4,7 +4,7 @@ nav: Line up vocal doubles
 summary: Tighten doubles and harmonies to the lead vocal by timing, and check the edit for clicks without relying on luck.
 section: create
 order: 3
-poster: media/vocal-align.webp
+poster: media/video-vocal-doubles.webp
 youtube: 9amFcqoXwfQ
 duration: 4 min
 ---

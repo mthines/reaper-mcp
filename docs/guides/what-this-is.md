@@ -5,6 +5,7 @@ summary: An assistant that works inside your REAPER session. It mixes, edits, wr
 section: start
 order: 1
 youtube: NdFvgc2js9M
+poster: media/video-what-this-is.webp
 duration: 2 min
 ---
 
