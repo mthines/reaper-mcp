@@ -61,7 +61,7 @@ Follow the chain in [How the pieces connect](what-you-need.md#how-the-pieces-con
 - **AI app to reaper-mcp**: run `reaper-mcp doctor`. It shows which AI apps are connected; `reaper-mcp init` connects the rest.
 - **reaper-mcp to the connector**: the status window shows a green light while the connector runs. `reaper-mcp status` checks the same from the terminal.
 - **Connector to REAPER**: REAPER is open and the connector started with it. If not, see the next answer.
-- **Audio analysis**: only the loudness, masking and stem tools need it. See [the fix below](#loudness-masking-or-stem-tools-fail).
+- **Audio analysis**: the tools that listen to the audio (loudness, masking, stems, transients, alignment and more) need it. See [the fix below](#loudness-masking-or-stem-tools-fail).
 
 ### The status window doesn't show a green light.
 
