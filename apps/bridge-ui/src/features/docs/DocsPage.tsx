@@ -258,7 +258,7 @@ function Landing({ index }: { index: IndexState }) {
             <figcaption className={styles.heroVideoCue}>Watch it work{video.duration ? ` · ${video.duration}` : ''}</figcaption>
           </figure>
         )}
-        {!video && loading && <div className={styles.heroVideoSlot} aria-hidden="true" />}
+        {loading && <div className={styles.heroVideoSlot} aria-hidden="true" />}
       </section>
 
       {path && (
