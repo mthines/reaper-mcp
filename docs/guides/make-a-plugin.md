@@ -4,7 +4,7 @@ nav: Make your own plugin
 summary: Describe an effect and get a real REAPER plugin, with knobs, that keeps working without the assistant.
 section: create
 order: 4
-poster: media/make-plugin.webp
+poster: media/video-make-a-plugin.webp
 youtube: 4zzJdwjSWt4
 duration: 4 min
 ---

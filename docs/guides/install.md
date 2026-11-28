@@ -4,7 +4,7 @@ nav: Install and connect
 summary: Three commands, then start REAPER. About five minutes, most of it downloading.
 section: start
 order: 5
-poster: media/every-harness.webp
+poster: media/video-install.webp
 youtube: -Ruh0vJryx8
 duration: 3 min
 ---

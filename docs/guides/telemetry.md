@@ -4,7 +4,7 @@ nav: What’s collected
 summary: What the usage numbers are for, exactly what's sent, what never leaves your machine, and how to turn it off.
 section: safe
 order: 2
-poster: media/bridge-status.png
+poster: media/video-telemetry.webp
 youtube: wpFiqfUovFc
 duration: 3 min
 ---
