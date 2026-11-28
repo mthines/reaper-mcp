@@ -12,10 +12,16 @@ Four things, and you probably have one of them already.
 |---|---|---|
 | **REAPER** | Your DAW, version 6 or newer (7 recommended). | It's the thing being controlled. [reaper.fm](https://www.reaper.fm/) |
 | **An AI app** | The chat you type to. Claude Code is the one reaper-mcp is built and tested around. Codex CLI, Gemini CLI and Cursor connect too. New to it? [Set it up](set-up-your-ai-app.md). | This is where the "assistant" part lives. reaper-mcp brings no AI of its own. |
-| **Node.js 20+** | A small program that runs quietly in the background. | It runs the connector between the AI app and REAPER. [nodejs.org](https://nodejs.org/) |
+| **Node.js 20+** | A small program that runs quietly in the background. | It runs reaper-mcp, the part between the AI app and REAPER. [nodejs.org](https://nodejs.org/) |
 | **LoreKit** *(recommended)* | A free memory for the assistant. You can add it after the rest works. | It's how the assistant remembers what it learned about your plugins and the way you like to work. [How to connect it](connect-lorekit.md) |
 
 SWS Extensions are optional. They give REAPER a few extra powers, and plenty of people never need them.
+
+## How the pieces connect
+
+![You type to your AI app, which talks to its AI model in the cloud and starts reaper-mcp on your computer; reaper-mcp passes each step to the connector script inside REAPER, which changes your project. Your audio and project files stay on your computer.](media/how-it-connects.svg)
+
+You only ever talk to the AI app. It starts reaper-mcp by itself, and the connector starts with REAPER, so after the install there's nothing to launch. Your audio never leaves your computer: the AI company gets your messages and what the assistant reads back, like track names, plugin settings and measurements. reaper-mcp also sends [anonymous usage numbers](telemetry.md), which you can turn off.
 
 ## What does it cost?
 
