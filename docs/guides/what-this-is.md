@@ -4,6 +4,7 @@ nav: What this is
 summary: An assistant that works inside your REAPER session. It mixes, edits, writes MIDI, builds plugins and measures the result, and you keep the decisions.
 section: start
 order: 1
+youtube: NdFvgc2js9M
 duration: 2 min
 ---
 
