@@ -1,0 +1,63 @@
+# .agents/aw/release.yml — deployment-verify. Committed; no secrets.
+# Field reference: the deployment-verify skill's rules/config.md. Written by /deployment-verify setup.
+# Personal policy (rollback: ask | auto | never) goes in ~/.agents/aw/config.yml → policies.
+#
+# What "deployed" means here: a merge to main does not ship. CI opens a release PR that merges itself; its merge
+# is tagged, published to npm (provenance) and released on GitHub, and the Vercel site redeploys. Users then update
+# at their own pace, so "live" is the first span carrying the new service.version, and old versions keep reporting.
+version: 1
+telemetry:
+  kind: dash0-mcp
+  mcp_server: dash0                     # the server in .mcp.json; its url + Authorization header are used
+on_exception: ""
+environments:
+  production:
+    dataset: reaper-mcp                 # the repo's public DEFAULT_DESTINATION dataset (telemetry-consent.ts)
+    # A no-flag contract names "service": "reaper-mcp-usage" (the installs' spans, deployment.environment.name =
+    # production) and root_spans such as "tools/call <tool>" or "reaper-mcp startup".
+    deploy:
+      # service.version is the npm package version ("0.101.0"); a version resolves to the git tag v<version>.
+      detect: { attribute: service.version, equals: merge_sha, tag_prefix: "v" }
+      timeout_minutes: 240              # the release PR merges itself first, then installs update when their owners do
+    traffic: real
+    ingest_wait_seconds: 45
+  local:
+    dataset: reaper-mcp
+    deploy: { detect: manual }          # a restart is the deploy
+    traffic: ""
+    ingest_wait_seconds: 45
+flags:
+  providers:
+    # Flags are compiled into libs/feature-flags/src/registry.ts (empty today); users only override them locally.
+    # No command changes one at runtime, so a PR flips it, measured before and after its release.
+    - name: registry
+      covers: ["apps/**", "libs/**", "reaper/**"]
+      rollout: pr
+      flip: libs/feature-flags/src/registry.ts
+pipeline:
+  # CI's push run on a merge: detect-changes runs on every merge; test, version and release are gated on what
+  # changed or on a release being due, so none of them may be required. NOTE: the publish happens in a second CI run,
+  # on the release PR's merge commit, which Deliver does not read from the feature PR (see the run notes).
+  workflow: CI
+  required_jobs: [detect-changes]
+  timeout_minutes: 30
+  on_red: fix-first
+rollback:
+  # Used only when a change has no flag. Installed software has no platform to roll back: a bad release is
+  # reverted by a PR, which cuts a new patch release (npm versions are never unpublished; `npm deprecate` marks one).
+  - kind: revert-pr
+steps: [1, 10, 50, 100]
+step_window_minutes: 10
+max_hold_minutes: 30
+# hold_after: 10
+# promotion: { min_agree_streak: 5, min_review_seconds: 120, risk_classes: [ui, config], max_level: 1 }
+thresholds:
+  min_test_requests: 20
+  min_reference_requests: 20
+  max_error_rate_delta_pp: 5
+  max_latency_ratio: 3
+  min_latency_delta_ms: 50
+notify: []                              # no channel configured: the PR comment is the report; add slack/linear here when wanted
+people: {}
+posting:
+  forbidden: []
