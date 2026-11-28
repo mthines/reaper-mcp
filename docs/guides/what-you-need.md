@@ -17,6 +17,12 @@ Four things, and you probably have one of them already.
 
 SWS Extensions are optional. They give REAPER a few extra powers, and plenty of people never need them.
 
+## How the pieces connect
+
+![You type to your AI app, which talks to its AI model in the cloud and starts reaper-mcp on your computer; reaper-mcp passes each step to the connector script inside REAPER, which changes your project. Your audio and project files stay on your computer.](media/how-it-connects.svg)
+
+You only ever talk to the AI app. It starts reaper-mcp by itself, and the connector starts with REAPER, so after the install there's nothing to launch. Your audio never leaves your computer: the AI company gets your messages and what the assistant reads back, like track names, plugin settings and measurements. reaper-mcp also sends [anonymous usage numbers](telemetry.md), which you can turn off.
+
 ## What does it cost?
 
 reaper-mcp is free and open source, and so is LoreKit. You need REAPER (it has an evaluation period and an inexpensive license) and an AI app plan that lets you use it. That's the one bill you may not have yet, so check what yours includes before you start.
