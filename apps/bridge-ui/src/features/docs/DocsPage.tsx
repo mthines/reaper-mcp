@@ -226,9 +226,11 @@ function Landing({ index }: { index: IndexState }) {
   // The guide "Start here" opens: its video is the hero's, so a new id in its frontmatter shows here too
   const intro = index.status === 'ready' ? index.guides.find((g) => g.slug === START_GUIDE) : undefined;
   const video = intro?.youtube ? intro : undefined;
+  // Hold the video's column while the index loads, so the headline doesn't rewrap when the video arrives
+  const loading = index.status === 'loading';
   return (
     <div className={styles.landing}>
-      <section className={styles.hero} data-testid="hero" data-video={Boolean(video)}>
+      <section className={styles.hero} data-testid="hero" data-video={Boolean(video) || loading}>
         <div className={styles.heroText}>
           <div className={styles.heroLogo}><Logo size={56} /></div>
           <h1 className={styles.heroTitle}>A music assistant inside REAPER</h1>
@@ -256,6 +258,7 @@ function Landing({ index }: { index: IndexState }) {
             <figcaption className={styles.heroVideoCue}>Watch it work{video.duration ? ` · ${video.duration}` : ''}</figcaption>
           </figure>
         )}
+        {!video && loading && <div className={styles.heroVideoSlot} aria-hidden="true" />}
       </section>
 
       {path && (

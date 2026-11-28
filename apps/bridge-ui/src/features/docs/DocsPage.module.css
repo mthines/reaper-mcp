@@ -58,9 +58,10 @@
 .landing { container-type: inline-size; }
 .heroVideo { margin: 28px 0 0; min-width: 0; }
 .heroVideoCue { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
+.heroVideoSlot { margin: 28px 0 0; aspect-ratio: 16 / 9; border-radius: 12px; border: 1px solid var(--line-2); background: var(--panel); }
 @container (min-width: 760px) {
   .hero[data-video='true'] { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 36px; align-items: center; }
-  .hero[data-video='true'] .heroVideo { margin: 0; }
+  .hero[data-video='true'] .heroVideo, .hero[data-video='true'] .heroVideoSlot { margin: 0; }
 }
 
 .sectionHead { margin-bottom: 16px; }

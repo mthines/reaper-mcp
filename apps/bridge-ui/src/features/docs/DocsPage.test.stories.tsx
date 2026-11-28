@@ -83,6 +83,16 @@ export const KeepsTheHeroToTextWhenTheIntroHasNoVideo: Story = {
   },
 };
 
+/** While the index loads, the hero already holds the video's place, so the text doesn't jump when it arrives */
+export const HoldsTheVideosPlaceWhileTheIndexLoads: Story = {
+  args: { index: { status: 'loading' } },
+  play: async ({ canvasElement }) => {
+    const hero = within(canvasElement).getByTestId('hero');
+    await expect(hero).toHaveAttribute('data-video', 'true');
+    await expect(within(hero).queryByRole('button', { name: /Play video/ })).not.toBeInTheDocument();
+  },
+};
+
 /** Nothing reaches YouTube until the viewer presses play */
 export const LoadsTheVideoOnlyAfterAClick: Story = {
   args: { slug: 'install', guide: { status: 'ready', guide: EXAMPLE_GUIDES[0] } },
