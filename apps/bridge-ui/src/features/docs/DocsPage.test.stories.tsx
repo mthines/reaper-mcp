@@ -53,6 +53,36 @@ export const MarksTheCurrentGuideAndOffersTheNextOne: Story = {
   },
 };
 
+/** The index as the hosted site has it: the guide behind "Start here" has a video */
+const WITH_INTRO_VIDEO = EXAMPLE_GUIDES.map((g) => (g.slug === 'what-this-is' ? { ...g, youtube: 'NdFvgc2js9M', duration: '2 min' } : g));
+
+/** The front page shows that guide's video in the hero, after the way in, and loads nothing until play */
+export const ShowsTheIntroVideoInTheHeroAfterTheWayIn: Story = {
+  args: { index: { status: 'ready', guides: WITH_INTRO_VIDEO } },
+  play: async ({ canvasElement }) => {
+    const hero = within(within(canvasElement).getByTestId('hero'));
+    const start = hero.getByRole('link', { name: 'Start here' });
+    await expect(start).toHaveAttribute('href', '/docs/what-this-is');
+    const play = hero.getByRole('button', { name: 'Play video: What this is' });
+    await expect(hero.getByText('Watch it work · 2 min')).toBeInTheDocument();
+    // Reading order, which a phone shows top to bottom: the buttons first, then the video
+    await expect(start.compareDocumentPosition(play) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await expect(canvasElement.querySelector('iframe')).toBeNull();
+    await userEvent.click(play);
+    await expect(canvasElement.querySelector('iframe')?.getAttribute('src')).toContain('youtube-nocookie.com/embed/NdFvgc2js9M');
+  },
+};
+
+/** No video id on that guide: the hero is the text alone, never a "coming soon" box */
+export const KeepsTheHeroToTextWhenTheIntroHasNoVideo: Story = {
+  play: async ({ canvasElement }) => {
+    const hero = within(within(canvasElement).getByTestId('hero'));
+    await expect(hero.getByRole('link', { name: 'Start here' })).toBeInTheDocument();
+    await expect(hero.queryByRole('button', { name: /Play video/ })).not.toBeInTheDocument();
+    await expect(hero.queryByText(/Video coming soon|Watch it work/)).not.toBeInTheDocument();
+  },
+};
+
 /** Nothing reaches YouTube until the viewer presses play */
 export const LoadsTheVideoOnlyAfterAClick: Story = {
   args: { slug: 'install', guide: { status: 'ready', guide: EXAMPLE_GUIDES[0] } },
