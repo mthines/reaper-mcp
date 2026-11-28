@@ -5,6 +5,7 @@ summary: Tighten doubles and harmonies to the lead vocal by timing, and check th
 section: create
 order: 3
 poster: media/vocal-align.webp
+youtube: 9amFcqoXwfQ
 duration: 4 min
 ---
 

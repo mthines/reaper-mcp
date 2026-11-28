@@ -5,6 +5,7 @@ summary: Describe an effect and get a real REAPER plugin, with knobs, that keeps
 section: create
 order: 4
 poster: media/make-plugin.webp
+youtube: 4zzJdwjSWt4
 duration: 4 min
 ---
 
