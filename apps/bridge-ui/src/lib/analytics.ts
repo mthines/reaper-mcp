@@ -1,10 +1,10 @@
 import { addSignalAttribute, identify, init, sendEvent, startSessionRecording, startView, type SessionRecorder } from '@dash0/sdk-web';
 import { INSTALL_ID_KEY } from './storage-keys.js';
 import type { Liveness } from './status.js';
+import type { Coverage } from '../features/plugins/index.js';
 
 /** Why a LoreKit load failed, as a closed set: never the error text (it can carry a URL or a status line). */
 export type KnowledgeFailureReason = 'token_refused' | 'http_4xx' | 'http_5xx' | 'network' | 'parse' | 'other';
-import type { Coverage } from '../features/plugins/index.js';
 
 // Pseudonymous usage statistics for the bridge page: which views and actions people use, so the
 // page can be improved. The only module that talks to the Dash0 Web SDK. Same destination and the
