@@ -106,6 +106,11 @@ export function useKnowledge(enabled: boolean, userToken: string | null, publish
     };
   }, [ready, reload, builtInOutage]);
 
+  // A different token is a different load: its failure is reported even if the last token's was
+  useEffect(() => {
+    userOutage.loaded();
+  }, [userToken, userOutage]);
+
   useEffect(() => {
     if (!ready || !userToken) return;
     const ctrl = new AbortController();
