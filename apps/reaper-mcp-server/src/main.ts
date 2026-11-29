@@ -7,6 +7,7 @@ import { createServer } from './server.js';
 import { resolveProfile } from './profile.js';
 import { checkExtensions, loadExtensions } from './extensions.js';
 import { extensionCommand } from './extension-cli.js';
+import { instanceCommand } from './instance-cli.js';
 import { flagOverrideCheck, flagsCommand } from './flags.js';
 import { ensureBridgeDir, isBridgeRunning, getBridgeState, bridgeDownMessage, cleanupStaleFiles, readBridgeEvents, getReaperScriptsPath, getReaperEffectsPath, getReaperWwwPath, getReaperResourcePath, startDiagnosticsPoller, startEventsPoller, stopPollers } from './bridge.js';
 import { initTelemetry, shutdownTelemetry, getTracer, recordClientConnected, registerBridgeGauges, emitLog, exceptionAttributes, readServiceVersion, reportConsentChange } from './telemetry.js';
@@ -178,6 +179,8 @@ async function setup(): Promise<void> {
 
 /** setup's last step: audio tools need the Python sidecar, which setup does not install (sidecar-offer.ts). */
 async function offerSidecar(): Promise<void> {
+  // `instance create` runs setup for a second REAPER: one offer per machine is enough
+  if (process.env['REAPER_MCP_SKIP_SIDECAR_OFFER']) return;
   const interactive = Boolean(process.stdin.isTTY && process.stdout.isTTY) && !process.env['CI'];
   await offerSidecarSetup({ input: process.stdin, output: process.stdout, interactive }, getSidecarClient().isAvailable(), () => setupSidecar([]));
 }
@@ -205,6 +208,7 @@ async function askYesNo(question: string, defaultYes = true): Promise<boolean> {
  * Returns false when it did not chain, so the caller prints the plain next steps.
  */
 async function chainAfterSetup(port: number | null | undefined, bridgeScript: string): Promise<boolean> {
+  if (process.argv.includes('--no-init')) return false; // a setup run on behalf of `instance create`: no harness, no doctor
   const yes = process.argv.includes('--yes') || process.argv.includes('-y');
   const interactive = Boolean(process.stdin.isTTY && process.stdout.isTTY);
   if (!yes && !interactive) return false;
@@ -870,6 +874,16 @@ switch (command) {
     process.exit(flagsCommand(process.argv.slice(3)));
     break;
 
+  case 'instance':
+    instanceCommand(process.argv.slice(3)).then(
+      (code) => process.exit(code),
+      (err: unknown) => {
+        console.error(err instanceof Error ? err.message : err);
+        process.exit(1);
+      },
+    );
+    break;
+
   case 'extension':
   case 'extensions':
     extensionCommand(process.argv.slice(3)).then(
@@ -921,6 +935,8 @@ Usage:
                               Agents/CI: --yes (core + aesthetics weights), --all, --with-separation (Demucs),
                               --with-chords (chord model), --without-aesthetics, --list [--json] (what is installed)
   reaper-mcp extension        Manage opt-in extensions: list | add <name|folder|git-url> | link <folder> | remove <name> | new <name>
+  reaper-mcp instance         A second REAPER for the agent to work in while you work in yours: create <name> | start <name> [project.rpp] |
+                              connect <name> | stop <name> | list | remove <name>
   reaper-mcp init             Connect the harnesses you have installed (Claude Code, Codex CLI, Gemini CLI, Cursor) and suggest the ones you don't;
                               --harness claude,codex or --all to pick by hand. From npm it also installs the skills
   reaper-mcp install-skills   Copy the mix skills, agents and knowledge into ~/.claude, and skills + agents into ~/.agents for the

@@ -40,7 +40,7 @@ Files installed INTO the REAPER DAW by the `setup` command. These run inside REA
 2. Reads `command_{uuid}.json` from bridge directory
 3. Dispatches to handler function in the `handlers` table
 4. Writes `response_{uuid}.json` with results
-5. Writes `heartbeat.json` every 1s for liveness detection
+5. Writes `heartbeat.json` every 1s for liveness detection (removed on exit). At start, a fresh heartbeat in the folder means another bridge serves it: the new one waits up to 6 s (a restarting bridge stops writing it) and then stands down with a console message, because two bridges on one folder would split the commands between two REAPERs. A second REAPER needs its own resource folder (`reaper-mcp instance create`). The whole startup lives in `run_bridge()` since the main chunk is at the 200-locals limit
 6. Publishes a status feed to ExtState `MCPBridge/status` for the web status page (`apps/bridge-ui`)
 
 ### Adding a Handler
