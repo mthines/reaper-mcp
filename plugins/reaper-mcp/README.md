@@ -60,7 +60,7 @@ reaper-mcp runs on your computer. This is what it collects, uses, stores, shares
 
 **Retention and deletion.** Turning the option off stops sending at once. Usage data is kept in the developer's Dash0 dataset until it is deleted; to have the data for your install id deleted, open an issue (below) with the id from `~/.reaper-mcp/install-id`.
 
-**What leaves your machine for other reasons.** Nothing else. The tools you call can write files you ask for (renders, MIDI, stems) to folders on your computer.
+**What leaves your machine for other reasons.** Nothing else, except that the optional stem separation downloads its model weights from the model host the first time you use it. The tools you call can write files you ask for (renders, MIDI, stems) to folders on your computer.
 
 Full details: [TELEMETRY.md](https://github.com/mthines/reaper-mcp/blob/main/TELEMETRY.md).
 
