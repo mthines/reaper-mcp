@@ -33,6 +33,13 @@ export const HARNESSES: Harness[] = [
 
 export const SERVER_NAME = 'reaper';
 
+/** A server entry to register: the default `reaper`, or one per extra REAPER instance with its own environment */
+export interface ServerSpec {
+  name: string;
+  env: Record<string, string>;
+}
+export const DEFAULT_SERVER: ServerSpec = { name: SERVER_NAME, env: {} };
+
 export interface HarnessEnv {
   home: string;
   /** Codex keeps its config in $CODEX_HOME when that is set */
@@ -72,16 +79,16 @@ export interface ServerEntry {
 }
 
 /** The `reaper` server a harness has registered, or null */
-export function registeredServer(id: HarnessId, env: HarnessEnv = realEnv()): ServerEntry | null {
+export function registeredServer(id: HarnessId, env: HarnessEnv = realEnv(), name = SERVER_NAME): ServerEntry | null {
   let text: string;
   try {
     text = readFileSync(configPath(id, env), 'utf-8');
   } catch {
     return null;
   }
-  if (id === 'codex') return codexServer(text);
+  if (id === 'codex') return codexServer(text, name);
   try {
-    const server = JSON.parse(text)?.mcpServers?.[SERVER_NAME];
+    const server = JSON.parse(text)?.mcpServers?.[name];
     if (!server || typeof server.command !== 'string') return null;
     return { command: server.command, args: Array.isArray(server.args) ? server.args.filter((a: unknown): a is string => typeof a === 'string') : [] };
   } catch {
@@ -90,8 +97,8 @@ export function registeredServer(id: HarnessId, env: HarnessEnv = realEnv()): Se
 }
 
 /** Reads `[mcp_servers.reaper]` out of Codex's config.toml (only the command and args, which `codex mcp add` writes as plain strings) */
-function codexServer(toml: string): ServerEntry | null {
-  const header = new RegExp(`^\\[mcp_servers\\.(?:${SERVER_NAME}|"${SERVER_NAME}")\\]\\s*$`, 'm').exec(toml);
+function codexServer(toml: string, name: string): ServerEntry | null {
+  const header = new RegExp(`^\\[mcp_servers\\.(?:${name}|"${name}")\\]\\s*$`, 'm').exec(toml);
   if (!header) return null;
   const rest = toml.slice(header.index + header[0].length);
   const next = /^\[/m.exec(rest);
@@ -111,38 +118,42 @@ export function isStale(server: ServerEntry): boolean {
   return [server.command, ...server.args].filter(isAbsolute).some((p) => !existsSync(p));
 }
 
+/** `--env K=V` flags for the harnesses that take them on their `mcp add` line */
+const envFlags = (env: Record<string, string>, flag: string): string[] => Object.entries(env).flatMap(([k, v]) => [flag, `${k}=${v}`]);
+
 /** The harness's own command that registers the server (null: written to a file instead) */
-export function addCommand(id: HarnessId, node: string, mainJs: string): { bin: string; args: string[] } | null {
+export function addCommand(id: HarnessId, node: string, mainJs: string, server: ServerSpec = DEFAULT_SERVER): { bin: string; args: string[] } | null {
   switch (id) {
     case 'claude':
-      return { bin: 'claude', args: ['mcp', 'add', '--scope', 'user', SERVER_NAME, '--', node, mainJs, 'serve'] };
+      return { bin: 'claude', args: ['mcp', 'add', '--scope', 'user', ...envFlags(server.env, '--env'), server.name, '--', node, mainJs, 'serve'] };
     case 'codex':
-      return { bin: 'codex', args: ['mcp', 'add', SERVER_NAME, '--', node, mainJs, 'serve'] };
+      return { bin: 'codex', args: ['mcp', 'add', server.name, ...envFlags(server.env, '--env'), '--', node, mainJs, 'serve'] };
     case 'gemini':
-      return { bin: 'gemini', args: ['mcp', 'add', '--scope', 'user', SERVER_NAME, node, mainJs, 'serve'] };
+      return { bin: 'gemini', args: ['mcp', 'add', '--scope', 'user', ...envFlags(server.env, '-e'), server.name, node, mainJs, 'serve'] };
     case 'cursor':
       return null;
   }
 }
 
-function removeCommand(id: HarnessId): { bin: string; args: string[] } | null {
+function removeCommand(id: HarnessId, name: string): { bin: string; args: string[] } | null {
   switch (id) {
     case 'claude':
-      return { bin: 'claude', args: ['mcp', 'remove', '--scope', 'user', SERVER_NAME] };
+      return { bin: 'claude', args: ['mcp', 'remove', '--scope', 'user', name] };
     case 'codex':
-      return { bin: 'codex', args: ['mcp', 'remove', SERVER_NAME] };
+      return { bin: 'codex', args: ['mcp', 'remove', name] };
     case 'gemini':
-      return { bin: 'gemini', args: ['mcp', 'remove', '--scope', 'user', SERVER_NAME] };
+      return { bin: 'gemini', args: ['mcp', 'remove', '--scope', 'user', name] };
     case 'cursor':
       return null;
   }
 }
 
 /** The line to type to connect a harness yourself */
-export function manualCommand(id: HarnessId, node: string, mainJs: string, env: HarnessEnv = realEnv()): string {
-  const add = addCommand(id, node, mainJs);
+export function manualCommand(id: HarnessId, node: string, mainJs: string, env: HarnessEnv = realEnv(), server: ServerSpec = DEFAULT_SERVER): string {
+  const add = addCommand(id, node, mainJs, server);
   if (add) return [add.bin, ...add.args].join(' ');
-  return `add "${SERVER_NAME}": { "command": "${node}", "args": ["${mainJs}", "serve"] } under "mcpServers" in ${configPath(id, env)}`;
+  const envPart = Object.keys(server.env).length ? `, "env": ${JSON.stringify(server.env)}` : '';
+  return `add "${server.name}": { "command": "${node}", "args": ["${mainJs}", "serve"]${envPart} } under "mcpServers" in ${configPath(id, env)}`;
 }
 
 export type ConnectStatus = 'connected' | 'replaced' | 'already' | 'failed';
@@ -170,11 +181,11 @@ const realRunner: Runner = (bin, args) => {
 };
 
 /** Writes the `reaper` entry into a harness's JSON config, keeping everything else in the file */
-function writeJsonServer(path: string, node: string, mainJs: string): void {
+function writeJsonServer(path: string, node: string, mainJs: string, server: ServerSpec): void {
   let config: Record<string, unknown> = {};
   if (existsSync(path)) config = JSON.parse(readFileSync(path, 'utf-8'));
   const servers = (config.mcpServers && typeof config.mcpServers === 'object' ? config.mcpServers : {}) as Record<string, unknown>;
-  servers[SERVER_NAME] = { command: node, args: [mainJs, 'serve'] };
+  servers[server.name] = { command: node, args: [mainJs, 'serve'], ...(Object.keys(server.env).length ? { env: server.env } : {}) };
   config.mcpServers = servers;
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, JSON.stringify(config, null, 2) + '\n', 'utf-8');
@@ -184,16 +195,16 @@ function writeJsonServer(path: string, node: string, mainJs: string): void {
  * Register the server in one harness. A working registration is left alone; one whose node or main.js is gone is
  * replaced. A failure never throws: it comes back with the line to type instead.
  */
-export function connectHarness(id: HarnessId, node: string, mainJs: string, env: HarnessEnv = realEnv(), run: Runner = realRunner): ConnectResult {
-  const existing = registeredServer(id, env);
+export function connectHarness(id: HarnessId, node: string, mainJs: string, env: HarnessEnv = realEnv(), run: Runner = realRunner, server: ServerSpec = DEFAULT_SERVER): ConnectResult {
+  const existing = registeredServer(id, env, server.name);
   if (existing && !isStale(existing)) return { id, status: 'already' };
-  const manual = manualCommand(id, node, mainJs, env);
+  const manual = manualCommand(id, node, mainJs, env, server);
   try {
-    const add = addCommand(id, node, mainJs);
+    const add = addCommand(id, node, mainJs, server);
     if (!add) {
-      writeJsonServer(configPath(id, env), node, mainJs);
+      writeJsonServer(configPath(id, env), node, mainJs, server);
     } else {
-      const remove = removeCommand(id);
+      const remove = removeCommand(id, server.name);
       if (existing && remove) run(remove.bin, remove.args);
       run(add.bin, add.args);
     }

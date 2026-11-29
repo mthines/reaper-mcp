@@ -1749,3 +1749,39 @@ describe('status page link on writes', () => {
     expect(res._page).toBeUndefined();
   });
 });
+
+describe('two bridges on one folder', () => {
+  const heartbeatNow = () => JSON.stringify({ timestamp: Date.now(), reaperVersion: '7.40', projectName: '' });
+  const clock = `fake_now = 0; api.time_precise = function() return fake_now end; console = {}; api.ShowConsoleMsg = function(m) table.insert(console, m) end`;
+
+  it('stands down, and says why, when another bridge keeps writing its heartbeat', async () => {
+    const bridge = await startBridge(clock, { 'heartbeat.json': heartbeatNow() });
+    await bridge.eval('next_tick()');
+    expect(await bridge.eval('#console')).toBe(0); // still waiting: the other bridge may be restarting
+    await bridge.eval('(function() fake_now = 7 end)()');
+    await bridge.eval('next_tick()');
+    expect(String(await bridge.eval('console[1]'))).toContain('another bridge is already serving');
+    expect(await bridge.file('heartbeat.json')).toContain('"timestamp"'); // untouched: it still belongs to the other bridge
+  });
+
+  it('starts once the other bridge has stopped, as in a restart', async () => {
+    const bridge = await startBridge(clock, { 'heartbeat.json': heartbeatNow() });
+    await bridge.eval('os.remove("/reaper/Scripts/mcp_bridge_data/heartbeat.json")');
+    await bridge.eval('next_tick()');
+    const answer = await bridge.send('get_project_info');
+    expect(answer.success).toBe(true);
+  });
+
+  it('starts at once when the heartbeat in the folder is stale', async () => {
+    const old = JSON.stringify({ timestamp: Date.now() - 60_000 });
+    const bridge = await startBridge('', { 'heartbeat.json': old });
+    expect((await bridge.send('get_project_info')).success).toBe(true);
+  });
+
+  it('removes its heartbeat when it exits, so a restart need not wait for it to go stale', async () => {
+    const bridge = await startBridge();
+    expect(await bridge.file('heartbeat.json')).not.toBeNull();
+    await bridge.exit();
+    expect(await bridge.file('heartbeat.json')).toBeNull();
+  });
+});

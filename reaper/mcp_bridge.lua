@@ -5793,35 +5793,70 @@ local function open_status_window(url)
   os.execute(cmd)
 end
 
-local web_port = find_web_port()
--- A build that never installed the status page (the Claude plugin) has nothing to open and no `reaper-mcp` command
-local page_installed = file_exists(reaper.GetResourcePath() .. "/reaper_www_root/mcp_bridge.html")
-if not page_installed then
-  -- nothing to show
-elseif not web_port then
-  reaper.ShowConsoleMsg("MCP Bridge: running. For the status window, quit REAPER and run `reaper-mcp setup` "
-    .. "(or enable Preferences > Control/OSC/Web > Web browser interface).\n")
-elseif open_on_start() and not ui_recently_seen() then
-  open_status_window("http://localhost:" .. web_port .. "/mcp_bridge.html?app=window")
+-- A second bridge on one folder would split the commands between two REAPERs at random, so a bridge that
+-- finds another one's heartbeat still fresh waits a few seconds (a bridge that is being restarted stops writing
+-- it) and then stands down. No heartbeat, or a stale one, starts at once.
+-- One function holds the whole startup: the main chunk is at Lua's 200-locals limit
+local function run_bridge()
+local function start_bridge()
+  local web_port = find_web_port()
+  -- A build that never installed the status page (the Claude plugin) has nothing to open and no `reaper-mcp` command
+  local page_installed = file_exists(reaper.GetResourcePath() .. "/reaper_www_root/mcp_bridge.html")
+  if not page_installed then
+    -- nothing to show
+  elseif not web_port then
+    reaper.ShowConsoleMsg("MCP Bridge: running. For the status window, quit REAPER and run `reaper-mcp setup` "
+      .. "(or enable Preferences > Control/OSC/Web > Web browser interface).\n")
+  elseif open_on_start() and not ui_recently_seen() then
+    open_status_window("http://localhost:" .. web_port .. "/mcp_bridge.html?app=window")
+  end
+
+  -- Write initial heartbeat
+  write_heartbeat()
+
+  -- Log bridge start event for OTel consumption
+  log_event("bridge_start", { reaperVersion = reaper.GetAppVersion(), bridgeDir = bridge_dir })
+
+  -- Register shutdown handler
+  -- Renders a previous run left behind
+  if ext.render.ok then pcall(ext.render.lib.sweep, reaper) end
+
+  reaper.atexit(function()
+    if ext.render.ok then pcall(ext.render.lib.purge) end
+    log_event("bridge_stop", {})
+    os.remove(bridge_dir .. "heartbeat.json") -- a bridge starting right after (a restart) need not wait for it to go stale
+    save_history(reaper.time_precise(), true)
+    reaper.DeleteExtState(STATUS_SECTION, "status", false) -- UI flips to offline at once
+    for _, key in ipairs({ "history", "history_long", "log" }) do reaper.DeleteExtState(STATUS_SECTION, key, false) end
+  end)
+
+  -- Start the loop
+  main_loop()
 end
 
--- Write initial heartbeat
-write_heartbeat()
+local HEARTBEAT_FRESH_MS = 2500
+local GUARD_WAIT_S = 6
+local function other_bridge_alive()
+  local raw = read_file(bridge_dir .. "heartbeat.json")
+  local hb = raw and json_decode(raw)
+  local ts = type(hb) == "table" and tonumber(hb.timestamp)
+  return ts ~= nil and ts ~= false and math.abs(os.time() * 1000 - ts) < HEARTBEAT_FRESH_MS
+end
 
--- Log bridge start event for OTel consumption
-log_event("bridge_start", { reaperVersion = reaper.GetAppVersion(), bridgeDir = bridge_dir })
-
--- Register shutdown handler
--- Renders a previous run left behind
-if ext.render.ok then pcall(ext.render.lib.sweep, reaper) end
-
-reaper.atexit(function()
-  if ext.render.ok then pcall(ext.render.lib.purge) end
-  log_event("bridge_stop", {})
-  save_history(reaper.time_precise(), true)
-  reaper.DeleteExtState(STATUS_SECTION, "status", false) -- UI flips to offline at once
-  for _, key in ipairs({ "history", "history_long", "log" }) do reaper.DeleteExtState(STATUS_SECTION, key, false) end
-end)
-
--- Start the loop
-main_loop()
+if not other_bridge_alive() then
+  start_bridge()
+else
+  local waited_from = reaper.time_precise()
+  local function wait_for_folder()
+    if not other_bridge_alive() then return start_bridge() end
+    if reaper.time_precise() - waited_from > GUARD_WAIT_S then
+      reaper.ShowConsoleMsg("MCP Bridge: another bridge is already serving " .. bridge_dir
+        .. "\nA second REAPER needs its own resource folder (reaper-mcp instance create); this bridge did not start.\n")
+      return
+    end
+    reaper.defer(wait_for_folder)
+  end
+  wait_for_folder()
+end
+end
+run_bridge()
