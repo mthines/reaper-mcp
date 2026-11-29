@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { setUsageStats, startAnalytics, track, trackView, type UsageStatsState } from '../lib/analytics.js';
 import { isBoolean, useUrlState } from '../lib/url-state.js';
 import { liveness, type SettingKey, type Liveness } from '../lib/status.js';
+import { livenessReporter } from '../lib/liveness-report.js';
 import { AppCommands } from './AppCommands.js';
 import { Header } from './Header.js';
 import { Notices } from './Notices.js';
@@ -156,17 +157,13 @@ export function App() {
   useEffect(() => {
     document.title = `${state === 'live' ? '●' : '○'} MCP Bridge`;
   }, [state]);
-  // The bridge as viewers see it: going stale or offline while the page is open. Only after it has been
-  // live once, so the page starting up (offline until the first status arrives) isn't counted.
-  const lastState = useRef<Liveness | null>(null);
+  // The bridge as viewers see it: going stale or offline while the page is open, reported once the change has
+  // held (a throttled tab or a REAPER busy in a render bounces live and stale every few seconds)
+  const [stateReporter] = useState(() => livenessReporter((s) => track({ name: 'bridge_state_changed', state: s })));
   useEffect(() => {
-    if (lastState.current === null) {
-      if (state === 'live') lastState.current = state;
-      return;
-    }
-    if (lastState.current !== state) track({ name: 'bridge_state_changed', state });
-    lastState.current = state;
-  }, [state]);
+    stateReporter.observe(state);
+  }, [stateReporter, state]);
+  useEffect(() => () => stateReporter.stop(), [stateReporter]);
   // Short windows show only the log; the stats and timeline are opt-in from the header menu
   const [overview, setOverview] = useState(() => load(OVERVIEW_KEY) === '1');
   const toggleOverview = () => {
