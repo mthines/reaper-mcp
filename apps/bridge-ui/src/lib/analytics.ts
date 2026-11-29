@@ -8,7 +8,7 @@ import type { Coverage } from '../features/plugins/index.js';
 // same promises as the server's telemetry (TELEMETRY.md): no plugin, track or project names, no
 // search text, tokens, paths or host names. The events are listed in tracking-plan.yaml.
 //
-// The hosted site's public pages (/docs, /changelog) are measured separately, as their own service
+// The hosted site's public pages (/, /docs/<guide>, /changelog) are measured separately, as their own service
 // with page views, errors, web events and session replay: see "The hosted site" below.
 
 
@@ -329,7 +329,7 @@ export function scrollMilestone(scrollY: number, viewport: number, height: numbe
 export function siteCtaOf(href: string): SiteCta | null {
   let u: URL;
   try {
-    // Resolved against a page below the root, so an in-page `#heading` or a relative link never reads as `/` (the demo)
+    // Resolved against a page below the root, so an in-page `#heading` or a relative link never reads as `/` (the docs home)
     u = new URL(href, 'https://site.invalid/_/page');
   } catch {
     return null;
@@ -345,7 +345,7 @@ export function siteCtaOf(href: string): SiteCta | null {
     return /\/mcp_bridge\.html$/.test(u.pathname) ? 'bridge' : null;
   }
   if (u.hostname !== 'site.invalid') return null;
-  if (u.pathname === '/' || u.searchParams.has('demo')) return 'demo';
+  if (u.pathname === '/demo' || u.searchParams.has('demo')) return 'demo';
   if (u.pathname === '/docs/install') return 'install';
   if (u.pathname === '/changelog') return 'changelog';
   return null;

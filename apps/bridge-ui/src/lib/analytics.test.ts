@@ -247,8 +247,10 @@ describe('the hosted site', () => {
   });
 
   it('tells the links worth counting apart from the rest', () => {
-    expect(siteCtaOf('/')).toBe('demo');
+    expect(siteCtaOf('/demo')).toBe('demo');
+    expect(siteCtaOf('/demo?view=tools')).toBe('demo');
     expect(siteCtaOf('/mcp_bridge.html?demo')).toBe('demo');
+    expect(siteCtaOf('/')).toBeNull(); // the docs home is the front page, not a call to action
     expect(siteCtaOf('/docs/install')).toBe('install');
     expect(siteCtaOf('/changelog')).toBe('changelog');
     expect(siteCtaOf('https://github.com/mthines/reaper-mcp')).toBe('github');

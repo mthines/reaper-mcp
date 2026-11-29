@@ -1,6 +1,6 @@
-# The guides page (`/docs`)
+# The guides page (`/`, and `/docs/<guide>`)
 
-Guides for musicians new to AI, as a page on the hosted build (`BRIDGE_HOSTED=1`, Vercel). The source is Markdown in
+Guides for musicians new to AI, as a page on the hosted build (`BRIDGE_HOSTED=1`, Vercel): the front page is the site's root (`/docs` redirects to it), a guide is `/docs/<slug>`, and the live demo is `/demo`. The front page offers the demo twice (the header's "See the demo", the hero's "See the live demo"); both go to `/demo`, and neither shows to someone who came from their own bridge. The source is Markdown in
 [`docs/guides/`](../../../../../docs/guides/README.md) (frontmatter and writing rules are there); this folder draws it.
 The REAPER page never bundles the guides: the hosted build copies them next to the page and writes `docs/pages.json`,
 `/llms.txt` and `/llms-full.txt` (`hostedDocs()` in `vite.config.ts`, rendering in `docs.ts`).
@@ -22,6 +22,6 @@ The REAPER page never bundles the guides: the hosted build copies them next to t
 - **Usage analytics and session replay** run here on the hosted build (`startSiteAnalytics()` in `src/lib/analytics.ts`,
   started from `main.tsx`; service `reaper-mcp-site`): page views, errors, fetch timings, rage clicks, a replay with every
   input masked, and the `site.*` events in `tracking-plan.yaml` (`trackSite()`: copy, video, scroll depth, links followed, and every plain click through the one listener in `analytics.ts`: give a new control a name and keep it inside a `data-testid` container, add no tracker call; `data-capture="off"` opts out).
-  Add an event there and in `SiteEvent` together. The query (`?bridge=`) is scrubbed from URL attributes, not from the replay, which records the page address and the link back to the bridge; the demo at `/` stays silent.
+  Add an event there and in `SiteEvent` together. The query (`?bridge=`) is scrubbed from URL attributes, not from the replay, which records the page address and the link back to the bridge; the demo at `/demo` stays silent.
 - Follow `.claude/rules/command-palette.md` for palette commands. Stories and play-function tests: `DocsPage.stories.tsx`,
   `DocsPage.test.stories.tsx`; `docs.test.ts` checks every real guide.

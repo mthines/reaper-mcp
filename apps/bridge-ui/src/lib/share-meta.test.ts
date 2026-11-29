@@ -16,8 +16,8 @@ describe('share tags', () => {
     expect(titles.size).toBe(3);
   });
 
-  it('names the home page as canonical but leaves guides and releases to their own link', () => {
-    expect(withShareMeta(page, 'bridge', 'https://example.test')).toContain('property="og:url" content="https://example.test/"');
+  it('names the demo as canonical but leaves the docs home, guides and releases to their own link', () => {
+    expect(withShareMeta(page, 'bridge', 'https://example.test')).toContain('property="og:url" content="https://example.test/demo"');
     expect(withShareMeta(page, 'docs', 'https://example.test')).not.toContain('og:url');
     expect(withShareMeta(page, 'changelog', 'https://example.test')).not.toContain('og:url');
   });

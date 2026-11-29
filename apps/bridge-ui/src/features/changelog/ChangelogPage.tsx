@@ -100,5 +100,5 @@ export function ChangelogPage({
 export function ChangelogPageRoute() {
   const releases = useReleases(true, SNAPSHOT);
   const highlights = useHighlights(true);
-  return <ChangelogPage releases={releases} highlights={highlights} demoHref={__HOSTED__ ? '/' : '?demo'} />;
+  return <ChangelogPage releases={releases} highlights={highlights} demoHref={__HOSTED__ ? '/demo' : '?demo'} />;
 }
