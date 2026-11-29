@@ -4847,6 +4847,14 @@ local can_restart = type(reaper.set_action_options) == "function" and type(scrip
 -- adds 2 (then start again), so a user re-running mcp_bridge.lua turns it off instead of getting a new window
 if can_restart then reaper.set_action_options(1) end
 
+-- `reaper-mcp instance create` writes mcp_instance.conf (name=<n>) into a second REAPER's Scripts folder; the main
+-- REAPER has none. Kept in `ext` because the main chunk is at Lua's 200-locals limit.
+do
+  local text = read_file(script_dir .. "mcp_instance.conf")
+  local name = text and text:match("name=([%w%-]+)")
+  ext.instance = name ~= "" and name or nil
+end
+
 local function update_config()
   local text = read_file(script_dir .. "mcp_update.conf")
   if not text then return nil end
@@ -4985,7 +4993,10 @@ local function check_control(now)
         if not installing then start_update(action) end
       elseif sidecar_job.flags[action] then
         if not (update and update.state == "running") then sidecar_job.start(action) end
-      elseif action == "restart" and can_restart then restart_bridge() return end
+      elseif action == "restart" and can_restart then restart_bridge() return
+      -- `reaper-mcp instance stop` off macOS: File: Quit REAPER (40004), which asks about unsaved changes itself.
+      -- Only an instance obeys, so a stray request can never close the REAPER a person works in.
+      elseif action == "quit" and ext.instance then log_event("bridge_quit", {}) reaper.Main_OnCommand(40004, 0) return end
     end
   end
   sidecar_job.poll(now)
@@ -5555,6 +5566,7 @@ local function publish_status(now, force)
     reaperVersion = reaper.GetAppVersion(),
     project = select(2, reaper.EnumProjects(-1)) or "",
     bridgeDir = bridge_dir,
+    instance = ext.instance,
     commands = status.commands,
     errors = status.errors,
     deferMs = defer_n > 0 and math.floor(defer_sum / defer_n * 100000 + 0.5) / 100 or 0,

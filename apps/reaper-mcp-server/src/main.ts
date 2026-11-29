@@ -7,6 +7,7 @@ import { createServer } from './server.js';
 import { resolveProfile } from './profile.js';
 import { checkExtensions, loadExtensions } from './extensions.js';
 import { extensionCommand } from './extension-cli.js';
+import { instanceLines, instanceText, instancesCheck } from './instance.js';
 import { instanceCommand } from './instance-cli.js';
 import { flagOverrideCheck, flagsCommand } from './flags.js';
 import { ensureBridgeDir, isBridgeRunning, getBridgeState, bridgeDownMessage, cleanupStaleFiles, readBridgeEvents, getReaperScriptsPath, getReaperEffectsPath, getReaperWwwPath, getReaperResourcePath, startDiagnosticsPoller, startEventsPoller, stopPollers } from './bridge.js';
@@ -482,6 +483,10 @@ async function doctor(): Promise<number> {
       : { label: 'Lua bridge', status: 'fail', detail: 'Not detected', fix: 'reaper-mcp setup, then run mcp_bridge.lua in REAPER' },
   );
 
+  // Second REAPERs made with `reaper-mcp instance create`; nothing is added without them
+  const instancesRow = instancesCheck(instanceLines());
+  if (instancesRow) core.push(instancesRow);
+
   // Whether the bridge starts with REAPER: the block setup writes into Scripts/__startup.lua, and the
   // bridge window's Start with REAPER setting (persistent ExtState, saved in reaper-extstate.ini)
   const readIfExists = (path: string) => (existsSync(path) ? readFileSync(path, 'utf-8') : null);
@@ -908,6 +913,7 @@ switch (command) {
       const running = status.state === 'connected';
       console.log(`Bridge status: ${running ? ui.ok('CONNECTED') : ui.fail(`NOT DETECTED (${status.state})`)}`);
       if (!running) console.log(bridgeDownMessage(status));
+      for (const i of instanceLines()) console.log(`  ${ui.mark(i.running ? 'ok' : 'info')} ${instanceText(i)}`);
       process.exit(running ? 0 : 1);
     })();
     break;

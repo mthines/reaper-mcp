@@ -1,4 +1,5 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import type { Check } from './doctor-report.js';
 import { homedir, platform } from 'node:os';
 import { join } from 'node:path';
 import { DEFAULT_WEB_PORT, ensureWebInterface } from './cli.js';
@@ -191,6 +192,8 @@ export function createInstanceFiles(options: CreateOptions): InstanceInfo {
 
   const resourcePath = join(instanceDir(name, root), 'REAPER');
   mkdirSync(join(resourcePath, 'Scripts'), { recursive: true });
+  // The bridge reads this to tell the status page (and its own quit request) which instance it is; the main REAPER has none
+  writeInstanceConf({ name, resourcePath });
   writeFileSync(join(resourcePath, 'reaper.ini'), iniForInstance(readFileSync(mainIni, 'utf-8'), port), 'utf-8');
   linkShared(options.mainResource, resourcePath);
   seedReaPack(options.mainResource, resourcePath);
@@ -227,6 +230,42 @@ export function launchCommand(info: InstanceInfo, project: string | undefined, o
   const reaperArgs = ['-newinst', '-nosplash', '-cfgfile', join(info.resourcePath, 'reaper.ini'), ...(project ? [project] : [])];
   if (os === 'darwin' && info.app) return { bin: 'open', args: ['-n', '-g', '-a', info.app, '--args', ...reaperArgs], detached: false };
   return { bin: reaperExe, args: reaperArgs, detached: true };
+}
+
+/** Next to mcp_bridge.lua in an instance's Scripts folder: plain key=value lines, like mcp_update.conf */
+export const INSTANCE_CONF = 'mcp_instance.conf';
+export function writeInstanceConf(info: { name: string; resourcePath: string }): void {
+  mkdirSync(join(info.resourcePath, 'Scripts'), { recursive: true });
+  writeFileSync(join(info.resourcePath, 'Scripts', INSTANCE_CONF), instanceConfText(info.name), 'utf-8');
+}
+export function instanceConfText(name: string): string {
+  return `name=${name}\n`;
+}
+
+/** One line per instance for `doctor` and `status`: name, port, and whether its bridge answers */
+export interface InstanceLine {
+  name: string;
+  port: number;
+  running: boolean;
+}
+export function instanceLines(root = instancesRoot(), now = Date.now()): InstanceLine[] {
+  return listInstances(root).map((i) => ({ name: i.name, port: i.port, running: bridgeAlive(i.resourcePath, now) }));
+}
+
+/** What `status` and `doctor` say about one instance */
+export function instanceText(i: InstanceLine): string {
+  return `${i.name}: port ${i.port}, ${i.running ? 'bridge answers' : 'not running'}`;
+}
+
+/** The `doctor` row for the instances; null when there are none, so a REAPER without instances sees nothing new */
+export function instancesCheck(lines: InstanceLine[]): Check | null {
+  if (lines.length === 0) return null;
+  return {
+    label: 'Instances',
+    status: 'info',
+    detail: lines.map(instanceText).join(' · '),
+    fix: lines.some((i) => !i.running) ? 'reaper-mcp instance start <name> for one that is not running' : undefined,
+  };
 }
 
 /** The bridge in an instance answers when its heartbeat is a few seconds old at most */

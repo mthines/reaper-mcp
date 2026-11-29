@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { setUsageStats, startAnalytics, track, trackView, type UsageStatsState } from '../lib/analytics.js';
 import { isBoolean, useUrlState } from '../lib/url-state.js';
-import { liveness, type SettingKey, type Liveness } from '../lib/status.js';
+import { liveness, pageTitle, type SettingKey, type Liveness } from '../lib/status.js';
 import { livenessReporter } from '../lib/liveness-report.js';
 import { AppCommands } from './AppCommands.js';
 import { Header } from './Header.js';
@@ -155,8 +155,8 @@ export function App() {
   const snapshots = useSnapshots(snapshotsServed && view === 'snapshots', status?.control?.token, Boolean(DEMO));
 
   useEffect(() => {
-    document.title = `${state === 'live' ? '●' : '○'} MCP Bridge`;
-  }, [state]);
+    document.title = pageTitle(state === 'live', status?.instance);
+  }, [state, status?.instance]);
   // The bridge as viewers see it: going stale or offline while the page is open, reported once the change has
   // held (a throttled tab or a REAPER busy in a render bounces live and stale every few seconds)
   const [stateReporter] = useState(() => livenessReporter((s) => track({ name: 'bridge_state_changed', state: s })));

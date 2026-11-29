@@ -7,7 +7,7 @@ import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { instanceCommand, type InstanceDeps } from './instance-cli.js';
-import { iniForInstance, launchCommand, listInstances, readInstance, bridgeAlive, serverSpecFor } from './instance.js';
+import { iniForInstance, launchCommand, listInstances, readInstance, bridgeAlive, serverSpecFor, instanceLines, instanceText, instancesCheck } from './instance.js';
 import { addCommand, connectHarness, registeredServer, type HarnessEnv } from './harnesses.js';
 
 let tmp: string;
@@ -44,7 +44,8 @@ afterEach(() => {
   else process.env['REAPER_MCP_INSTANCES_DIR'] = savedEnv;
 });
 
-function deps(over: Partial<InstanceDeps> = {}): InstanceDeps & { launched: Array<{ bin: string; args: string[] }>; ran: string[][] } {
+function deps(over: Partial<InstanceDeps> = {}): InstanceDeps & { launched: Array<{ bin: string; args: string[] }>; ran: string[][]; quitPorts: number[] } {
+  const quitPorts: number[] = [];
   const launched: Array<{ bin: string; args: string[] }> = [];
   const ran: string[][] = [];
   return {
@@ -61,6 +62,10 @@ function deps(over: Partial<InstanceDeps> = {}): InstanceDeps & { launched: Arra
       return true;
     },
     findReaper: () => '/Applications/REAPER.app',
+    requestQuit: async (port) => {
+      quitPorts.push(port);
+      return 'sent';
+    },
     runner: (bin, args) => {
       ran.push([bin, ...args]);
       if (bin === 'ditto') mkdirSync(args[1], { recursive: true }); // the app copy exists afterwards
@@ -71,6 +76,7 @@ function deps(over: Partial<InstanceDeps> = {}): InstanceDeps & { launched: Arra
     log: (l) => void lines.push(l),
     launched,
     ran,
+    quitPorts,
     ...over,
   };
 }
@@ -266,5 +272,99 @@ describe('connecting an agent to an instance', () => {
     expect(addCommand('gemini', '/n/node', '/m/main.js', server)!.args).toContain('-e');
     // the default entry is exactly what it was
     expect(addCommand('claude', '/n/node', '/m/main.js')!.args).toEqual(['mcp', 'add', '--scope', 'user', 'reaper', '--', '/n/node', '/m/main.js', 'serve']);
+  });
+});
+
+/** What REAPER's own bridge writes while it runs */
+function bridgeAnswers(name: string): void {
+  const bridgeData = join(readInstance(name)!.resourcePath, 'Scripts', 'mcp_bridge_data');
+  mkdirSync(bridgeData, { recursive: true });
+  writeFileSync(join(bridgeData, 'heartbeat.json'), JSON.stringify({ timestamp: Date.now() }));
+}
+
+describe('instance name file', () => {
+  it('names the instance for its bridge, and the main REAPER gets none', async () => {
+    await instanceCommand(['create', 'background'], deps());
+    const info = readInstance('background')!;
+    expect(readFileSync(join(info.resourcePath, 'Scripts', 'mcp_instance.conf'), 'utf-8')).toBe('name=background\n');
+    expect(existsSync(join(main, 'Scripts', 'mcp_instance.conf'))).toBe(false);
+  });
+
+  it('is added when an instance made before it existed is started', async () => {
+    await instanceCommand(['create', 'background'], deps());
+    const file = join(readInstance('background')!.resourcePath, 'Scripts', 'mcp_instance.conf');
+    rmSync(file);
+    await instanceCommand(['start', 'background'], deps());
+    expect(readFileSync(file, 'utf-8')).toBe('name=background\n');
+  });
+});
+
+describe('doctor instances', () => {
+  it('lists each instance with its port and whether its bridge answers', async () => {
+    await instanceCommand(['create', 'background'], deps());
+    await instanceCommand(['create', 'second'], deps());
+    bridgeAnswers('background');
+    const row = instancesCheck(instanceLines())!;
+    expect(row.label).toBe('Instances');
+    expect(row.detail).toBe('background: port 8100, bridge answers · second: port 8101, not running');
+    expect(row.fix).toContain('instance start');
+  });
+
+  it('adds nothing when there are no instances', () => {
+    expect(instancesCheck(instanceLines())).toBeNull();
+  });
+});
+
+describe('status instances', () => {
+  it('has one line per instance, running or not', async () => {
+    await instanceCommand(['create', 'background'], deps());
+    await instanceCommand(['create', 'second'], deps());
+    bridgeAnswers('second');
+    expect(instanceLines().map(instanceText)).toEqual(['background: port 8100, not running', 'second: port 8101, bridge answers']);
+  });
+
+  it('has none without instances, so status prints only the bridge line', () => {
+    expect(instanceLines()).toEqual([]);
+  });
+});
+
+describe('stop off macOS', () => {
+  const linux = (over: Partial<InstanceDeps> = {}) => deps({ os: 'linux', ...over });
+
+  it('asks the running instance to quit through its bridge, and says REAPER asks about unsaved changes', async () => {
+    const d = linux();
+    await instanceCommand(['create', 'background'], d);
+    bridgeAnswers('background');
+    expect(await instanceCommand(['stop', 'background'], d)).toBe(0);
+    expect(d.quitPorts).toEqual([8100]);
+    expect(lines.join('\n')).toContain('unsaved changes');
+  });
+
+  it('says so and sends nothing when the instance is not running', async () => {
+    const d = linux();
+    await instanceCommand(['create', 'background'], d);
+    expect(await instanceCommand(['stop', 'background'], d)).toBe(1);
+    expect(d.quitPorts).toEqual([]);
+    expect(lines.join('\n')).toContain('not running');
+  });
+
+  it('sends nothing and explains when the bridge has no instance name (made before the name file)', async () => {
+    const d = linux({ requestQuit: async () => 'not-an-instance' });
+    await instanceCommand(['create', 'background'], d);
+    bridgeAnswers('background');
+    lines.length = 0;
+    expect(await instanceCommand(['stop', 'background'], d)).toBe(1);
+    const said = lines.join('\n');
+    expect(said).toContain('does not know it is an instance');
+    expect(said).toContain('instance start background');
+    expect(said).not.toContain('nothing answers');
+  });
+
+  it('says what to do when its bridge is too old to take the request', async () => {
+    const d = linux({ requestQuit: async () => 'no-token' });
+    await instanceCommand(['create', 'background'], d);
+    bridgeAnswers('background');
+    expect(await instanceCommand(['stop', 'background'], d)).toBe(1);
+    expect(lines.join('\n')).toContain('reaper-mcp setup');
   });
 });

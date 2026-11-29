@@ -47,4 +47,6 @@ While it renders, your own REAPER keeps playing. Its status page is at `http://l
 - It starts empty. It never reopens your last project on its own.
 - You can have several. Each gets its own port (8100, 8101, and so on): `reaper-mcp instance list` shows them.
 - Two programs must never share one REAPER folder. If a second bridge finds one already running in its folder, it waits a few seconds and then stands down, and says why in REAPER's console.
-- Stop it with `reaper-mcp instance stop background`. REAPER asks about unsaved changes as usual. `reaper-mcp instance remove background` deletes the instance's settings, never your projects or plugins.
+- Its page says which REAPER it is: the name sits first in the line under the title and in the browser tab (for example `MCP Bridge · background`), so two pages are easy to tell apart. The bridge learns the name from a small file, `mcp_instance.conf`, that `instance create` puts next to the bridge script. Your own REAPER has none, so its page looks the same as before.
+- `reaper-mcp status` and `reaper-mcp doctor` list your instances and say whether each one's bridge answers.
+- Stop it with `reaper-mcp instance stop background`. On macOS that asks the app to quit. On Windows and Linux it sends REAPER a quit request through the instance's bridge. Either way REAPER asks about unsaved changes as usual, and only an instance takes the request: your own REAPER can never be closed this way. `reaper-mcp instance remove background` deletes the instance's settings, never your projects or plugins.
