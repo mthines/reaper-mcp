@@ -1070,7 +1070,7 @@ open http://localhost:8099/mcp_bridge.html; curl http://127.0.0.1:8099/_/GET/EXT
   localStorage, `src/lib/update.ts`) and offers **Update**; the outdated notice offers **Restart bridge**. The page writes
   `/_/SET/EXTSTATE/MCPBridge/request/<update|restart>-<token>`; the token is random per bridge run and only readable
   from the status feed (REAPER's web server sends no CORS headers), so other sites can fire the request but never with
-  a valid token. Update runs `<clone>/scripts/update.sh` (`git pull --ff-only` + `install.sh`; refuses on local changes)
+  a valid token. Update runs `<clone>/scripts/update.sh` (stashes uncommitted changes on `main`, `git pull --ff-only`, `git stash apply`, then `install.sh`; a conflicting apply is reset and the work stays in the named stash; refuses uncommitted changes off `main`; `scripts/test-update-clone.sh`)
   detached, with the clone path, or for an npm install `mode=npm` with the node and CLI paths, from `Scripts/mcp_update.conf` (written by `setup`;
   never on Windows). The bridge starts with `set_action_options(1)` (REAPER 7.03+), so re-running
   `mcp_bridge.lua` stops it; restart switches to `set_action_options(3)` and re-runs its own action, and REAPER

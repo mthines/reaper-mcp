@@ -4,8 +4,10 @@
 #   ./scripts/update.sh            # latest version: fast-forward from the remote, then install.sh
 #   ./scripts/update.sh --rebuild  # developers: build this working tree as it is and install it into REAPER
 #
-# The default refuses (and changes nothing) when there are uncommitted changes or the branch
-# has diverged, so local work is never overwritten. --rebuild never touches git. The bridge
+# The default carries uncommitted changes on main across the update (stash, pull, stash apply).
+# When they conflict with the new version the update still installs, your changes stay in the
+# stash (named below) and nothing is lost. It refuses (and changes nothing) when there are
+# uncommitted changes off main, or the branch has diverged, so local work is never overwritten. --rebuild never touches git. The bridge
 # status page runs this for its "Update" and "Rebuild & reload" buttons; the bridge restarts
 # itself once a new script is installed.
 
@@ -31,12 +33,18 @@ if [ "${1:-}" = "--rebuild" ]; then
 fi
 
 command -v git >/dev/null 2>&1 || fail "git is not installed."
-[ -z "$(git status --porcelain --untracked-files=no)" ] ||
-  fail "Your clone has uncommitted changes, so it wasn't updated. Commit or discard them in $REPO_ROOT, then try again."
+branch="$(git rev-parse --abbrev-ref HEAD)"
+dirty=0
+[ -z "$(git status --porcelain --untracked-files=no)" ] || dirty=1
+
+# Uncommitted changes on a feature branch belong to that branch; carrying them onto main would
+# mix the two, so that case stays a refusal.
+if [ "$dirty" = 1 ] && [ "$branch" != "main" ]; then
+  fail "Your clone has uncommitted changes on $branch, so it wasn't updated. Commit or discard them in $REPO_ROOT, then try again."
+fi
 
 # Releases are cut from main, so an update follows main. On another branch a pull would only
 # fast-forward that branch and report "up to date" while the release never arrives.
-branch="$(git rev-parse --abbrev-ref HEAD)"
 if [ "$branch" != "main" ]; then
   printf '==> Switching from %s to main (your branch and its commits are left as they are)\n' "$branch"
   git fetch origin main --tags --quiet || fail "Couldn't reach the remote. Update it by hand in $REPO_ROOT."
@@ -44,10 +52,46 @@ if [ "$branch" != "main" ]; then
     fail "Couldn't switch to main (it may be checked out in another worktree). Switch to it in $REPO_ROOT, then try again."
 fi
 
+# Tag the stash so it is found again even if another one lands on the stack meanwhile.
+stash_tag="reaper-mcp-update-$(date +%s)-$$"
+stash_sha=""
+if [ "$dirty" = 1 ]; then
+  printf '==> Setting your uncommitted changes aside\n'
+  git stash push --quiet -m "$stash_tag" || fail "Couldn't stash your changes, so nothing was updated."
+  stash_sha="$(git stash list --format='%H %gs' | awk -v t="$stash_tag" 'index($0, t) { print $1; exit }')"
+  [ -n "$stash_sha" ] || fail "Stashed your changes but couldn't find the stash again. Look in 'git stash list' for $stash_tag."
+fi
+
+drop_stash() {
+  local ref
+  ref="$(git stash list --format='%gd %gs' | awk -v t="$stash_tag" 'index($0, t) { print $1; exit }')"
+  [ -z "$ref" ] || git stash drop --quiet "$ref" >/dev/null
+}
+
 before="$(git rev-parse --short HEAD)"
 printf '==> Downloading the latest version\n'
-git pull --ff-only --quiet || fail "Couldn't fast-forward $(git rev-parse --abbrev-ref HEAD) (offline, or the branch has diverged). Update it by hand in $REPO_ROOT."
+if ! git pull --ff-only --quiet; then
+  if [ -n "$stash_sha" ]; then
+    git stash apply --quiet "$stash_sha" && drop_stash
+  fi
+  fail "Couldn't fast-forward main (offline, or the branch has diverged). Your changes are back as they were. Update it by hand in $REPO_ROOT."
+fi
 after="$(git rev-parse --short HEAD)"
 [ "$before" = "$after" ] && printf '    Already on the latest commit (%s)\n' "$after" || printf '    %s → %s\n' "$before" "$after"
+
+if [ -n "$stash_sha" ]; then
+  printf '==> Putting your changes back\n'
+  if git stash apply --quiet "$stash_sha" >/dev/null 2>&1; then
+    drop_stash
+    printf '    Your changes are applied on top of the new version\n'
+  else
+    # Conflicts: never install a tree with conflict markers. Go back to the clean new version and
+    # leave the work in the stash, which is still there to apply and resolve by hand.
+    git reset --hard --quiet HEAD
+    printf '! Your changes conflict with the new version, so they were left out of it.\n' >&2
+    printf '  They are safe in the stash %s. Apply them when you are ready:\n' "$stash_tag" >&2
+    printf '    cd %s && git stash apply %s\n' "$REPO_ROOT" "$stash_sha" >&2
+  fi
+fi
 
 bash ./scripts/install.sh
