@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parseLogReply, parseOlderReply, parseLongHistoryReply, liveness, parseExtStateReply, parseHistoryReply, statusRequestUrl, webSocketLevel, settingUrl, type BridgeStatus } from './status.js';
+import { parseLogReply, parseOlderReply, parseLongHistoryReply, liveness, pageTitle, parseExtStateReply, parseHistoryReply, statusRequestUrl, webSocketLevel, settingUrl, type BridgeStatus } from './status.js';
 import { formatDay, formatDuration, formatParams } from './format.js';
 import { bucketize, historyTiers, inSpan, spanOfBars, timelineBars } from './timeline.js';
 import { restoreLog, clearedBefore, commandsPerMinute, deriveSeries, latencyStats, mergeLog } from './log.js';
@@ -467,5 +467,13 @@ describe('webSocketLevel', () => {
     expect(webSocketLevel({ stuck: 50, limit: 100 })).toBe('filling');
     expect(webSocketLevel({ stuck: 80, limit: 100 })).toBe('full');
     expect(webSocketLevel({ stuck: 5, limit: 0 })).toBe('ok');
+  });
+});
+
+describe('the tab title of an instance', () => {
+  it('names the instance after the app, and says nothing in the main REAPER', () => {
+    expect(pageTitle(true, 'background')).toBe('● MCP Bridge · background');
+    expect(pageTitle(false, 'background')).toBe('○ MCP Bridge · background');
+    expect(pageTitle(true)).toBe('● MCP Bridge');
   });
 });

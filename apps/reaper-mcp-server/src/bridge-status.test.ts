@@ -23,6 +23,8 @@ interface Status {
   commands: number;
   errors: number;
   recent: Entry[];
+  /** Set only in a second REAPER made with `reaper-mcp instance create` */
+  instance?: string;
   sessions: Session[];
   settings: { paused: boolean; readonly: boolean; openOnStart: boolean; dev: boolean; autostart: boolean };
   health: { sws: boolean; jsfx: boolean; outdated: boolean; autostart: boolean };
@@ -1783,5 +1785,45 @@ describe('two bridges on one folder', () => {
     expect(await bridge.file('heartbeat.json')).not.toBeNull();
     await bridge.exit();
     expect(await bridge.file('heartbeat.json')).toBeNull();
+  });
+});
+
+describe('instance name in the status feed', () => {
+  it('carries the name an instance was made with, so its page can say which REAPER it is', async () => {
+    const bridge = await startBridge('', { [`${SCRIPTS}mcp_instance.conf`]: 'name=background\n' });
+    expect((await bridge.status()).instance).toBe('background');
+  });
+
+  it('says nothing in the REAPER a person works in', async () => {
+    const bridge = await startBridge();
+    expect((await bridge.status()).instance).toBeUndefined();
+  });
+});
+
+describe('quit request from an instance', () => {
+  const NAMED = { [`${SCRIPTS}mcp_instance.conf`]: 'name=background\n' };
+
+  it('asks REAPER to quit (File: Quit, which asks about unsaved changes itself) for this run\'s token', async () => {
+    const bridge = await startBridge(SELF_RESTART, NAMED);
+    const { control } = await bridge.status();
+    await bridge.set('request', `quit-${control.token}`);
+    await bridge.status();
+    expect(await bridge.eval('ran_command')).toBe(40004);
+  });
+
+  it('ignores a wrong token', async () => {
+    const bridge = await startBridge(SELF_RESTART, NAMED);
+    await bridge.status();
+    await bridge.set('request', 'quit-0123456789abcdef');
+    await bridge.status();
+    expect(await bridge.eval('ran_command')).toBeNull();
+  });
+
+  it('never quits the REAPER a person works in, even with the right token', async () => {
+    const bridge = await startBridge(SELF_RESTART);
+    const { control } = await bridge.status();
+    await bridge.set('request', `quit-${control.token}`);
+    await bridge.status();
+    expect(await bridge.eval('ran_command')).toBeNull();
   });
 });

@@ -14,6 +14,7 @@
 }
 .subProject { min-width: 0; overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left; }
 .subVersion { flex: none; }
+.subInstance { flex: none; color: var(--accent); font-weight: 600; }
 .pill {
   display: inline-flex; align-items: center; gap: 7px;
   padding: 5px 11px;

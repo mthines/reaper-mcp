@@ -49,6 +49,14 @@ export function Header({
           <p className={styles.sub}>
             {status ? (
               <>
+                {status.instance && (
+                  <>
+                    <span className={styles.subInstance} title="A second REAPER made with reaper-mcp instance create: this page shows it, not your own REAPER">
+                      {status.instance}
+                    </span>
+                    <span className="dot-sep" />
+                  </>
+                )}
                 {/* Long paths lose their start, so the file name stays readable */}
                 <span className={styles.subProject} title={status.project || undefined}>
                   <bdi dir="ltr">{status.project ? status.project.split(/[\\/]/).pop() : 'Unsaved project'}</bdi>

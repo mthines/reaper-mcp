@@ -26,6 +26,21 @@ export const NamesTheProjectAndOpensSettings: Story = {
   },
 };
 
+export const NamesTheInstanceItBelongsTo: Story = {
+  args: { status: exampleFeed({ instance: 'background' }).status },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText('background')).toBeInTheDocument();
+    await expect(canvas.getByText(/Midnight Drive — mix v3\.rpp/)).toBeInTheDocument();
+  },
+};
+
+export const SaysNothingAboutAnInstanceInTheMainReaper: Story = {
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).queryByTitle(/second REAPER/)).not.toBeInTheDocument();
+  },
+};
+
 export const SaysWhenReaperIsUnreachable: Story = {
   args: { status: null, state: 'offline', reachable: false },
   play: async ({ canvasElement }) => {

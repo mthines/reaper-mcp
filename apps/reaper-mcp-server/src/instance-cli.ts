@@ -9,6 +9,7 @@ import {
   bridgeAlive,
   buildAppCopy,
   createInstanceFiles,
+  writeInstanceConf,
   instancesRoot,
   launchCommand,
   listInstances,
@@ -29,6 +30,8 @@ export interface InstanceDeps {
   /** macOS: the REAPER.app to copy; elsewhere the reaper executable. Null when none is found */
   findReaper(): string | null;
   runner(bin: string, args: string[]): void;
+  /** Ask the instance's bridge (by its web port) to quit REAPER, the way the status page asks for a restart */
+  requestQuit(port: number): Promise<'sent' | 'no-token' | 'not-an-instance' | 'unreachable'>;
   /** Start the instance's REAPER (returns right away) */
   launch(bin: string, args: string[], detached: boolean): void;
   mtimeMs(path: string): number | null;
@@ -63,6 +66,7 @@ export function realInstanceDeps(): InstanceDeps {
       return r.status === 0;
     },
     findReaper: () => findReaper(os),
+    requestQuit: requestQuitOverHttp,
     runner: (bin, args) => void execFileSync(bin, args, { stdio: 'pipe' }),
     launch: (bin, args, detached) => {
       const child = spawn(bin, args, { detached, stdio: 'ignore' });
@@ -79,6 +83,40 @@ export function realInstanceDeps(): InstanceDeps {
     os,
     log: (line) => console.log(line),
   };
+}
+
+/**
+ * The page's own flow (useBridgeRequest): read the control token from the status feed, then send `quit-<token>`.
+ * REAPER's web interface answers `EXTSTATE<TAB>MCPBridge<TAB>status<TAB><json>` with backslash-escaped text.
+ */
+async function requestQuitOverHttp(port: number): Promise<'sent' | 'no-token' | 'not-an-instance' | 'unreachable'> {
+  const base = `http://127.0.0.1:${port}/_/`;
+  let body: string;
+  try {
+    body = await (await fetch(`${base}GET/EXTSTATE/MCPBridge/status`, { signal: AbortSignal.timeout(3000) })).text();
+  } catch {
+    return 'unreachable';
+  }
+  const prefix = 'EXTSTATE\tMCPBridge\tstatus\t';
+  const line = body.split(/\r?\n/).find((l) => l.startsWith(prefix));
+  let token: unknown;
+  let instance: unknown;
+  try {
+    const status = JSON.parse(line!.slice(prefix.length).replace(/\\(.)/g, (_, c: string) => (c === 't' ? '\t' : c === 'n' ? '\n' : c)));
+    token = status.control?.token;
+    instance = status.instance;
+  } catch {
+    return 'no-token';
+  }
+  if (typeof token !== 'string' || token === '') return 'no-token';
+  // A bridge without an instance name drops the request (an instance made before mcp_instance.conf, or the main REAPER)
+  if (typeof instance !== 'string' || instance === '') return 'not-an-instance';
+  try {
+    await fetch(`${base}SET/EXTSTATE/MCPBridge/request/quit-${token}`, { signal: AbortSignal.timeout(3000) });
+    return 'sent';
+  } catch {
+    return 'unreachable';
+  }
 }
 
 function flagValue(args: string[], flag: string): string | undefined {
@@ -107,7 +145,7 @@ export async function instanceCommand(args: string[], deps: InstanceDeps = realI
       case 'start':
         return start(rest, deps);
       case 'stop':
-        return stop(rest, deps);
+        return await stop(rest, deps);
       case 'connect':
         return connect(rest, deps);
       case 'list':
@@ -180,13 +218,15 @@ function start(args: string[], deps: InstanceDeps): number {
   }
   const project = args[1];
   if (project && !existsSync(project)) throw new Error(`Project not found: ${project}`);
+  // Instances made before the name file existed get it now, so their bridge learns its name on this start
+  writeInstanceConf(info);
   const cmd = launchCommand(info, project ? realpathSync(project) : undefined, deps.os, reaper);
   deps.launch(cmd.bin, cmd.args, cmd.detached);
   deps.log(`${ui.mark('ok')} Starting ${ui.bold(info.name)}${project ? ` with ${project}` : ''}. Its bridge comes up with REAPER: ${ui.link(`http://localhost:${info.port}/mcp_bridge.html`)}`);
   return 0;
 }
 
-function stop(args: string[], deps: InstanceDeps): number {
+async function stop(args: string[], deps: InstanceDeps): Promise<number> {
   const info = need(args[0]);
   if (deps.os === 'darwin' && info.bundleId) {
     // A normal quit: REAPER asks about unsaved changes itself, so nothing is lost
@@ -194,7 +234,19 @@ function stop(args: string[], deps: InstanceDeps): number {
     deps.log(`${ui.mark('ok')} Asked ${ui.bold(info.name)} to quit. If it holds unsaved changes it waits for you to answer.`);
     return 0;
   }
-  deps.log(`${ui.mark('info')} Quit ${info.name} from its own window (REAPER asks about unsaved changes there).`);
+  // Windows and Linux: the instance's bridge runs REAPER's own File: Quit, which asks about unsaved changes
+  if (!bridgeAlive(info.resourcePath)) {
+    deps.log(`${ui.mark('info')} ${info.name} is not running (its bridge does not answer), so there is nothing to quit.`);
+    return 1;
+  }
+  const result = await deps.requestQuit(info.port);
+  if (result !== 'sent') {
+    deps.log(
+      `${ui.mark('fail')} Could not ask ${info.name} to quit (${result === 'no-token' ? 'its bridge is too old to take a quit request: run reaper-mcp setup for it' : `nothing answers on port ${info.port}`}). Quit it from its own window.`,
+    );
+    return 1;
+  }
+  deps.log(`${ui.mark('ok')} Asked ${ui.bold(info.name)} to quit. If it holds unsaved changes REAPER asks you what to do with them first.`);
   return 0;
 }
 
