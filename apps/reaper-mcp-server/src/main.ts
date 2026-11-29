@@ -682,7 +682,7 @@ function repairReaperSide(log: (...args: unknown[]) => void): BridgeRepair | und
       wwwDir: getReaperWwwPath(),
       assetsDir: resolveAssetDir(__dirname, 'reaper'),
       wwwSrcDir: resolveAssetDir(__dirname, 'bridge-ui'),
-    }, readServiceVersion(), { inClone: findCloneRoot(__dirname) !== null });
+    }, readServiceVersion(), { inClone: findCloneRoot(__dirname) !== null, firstInstall: process.env['REAPER_MCP_DISTRIBUTION'] === 'plugin' });
   } catch (err) {
     log(`Could not update REAPER's reaper-mcp files: ${err instanceof Error ? err.message : String(err)}`);
     return undefined;
@@ -753,7 +753,7 @@ async function serve(): Promise<void> {
         const version = readServiceVersion();
         if (repair.bridgeChanged) startupSpan.setAttribute('reaper.bridge.files_updated', true);
         if (repair.autostartAdded) startupSpan.setAttribute('reaper.bridge.autostart_added', true);
-        log(`Updated REAPER's reaper-mcp files from ${repair.from ?? 'an earlier release'} to ${version}`);
+        log(repair.firstInstalled ? `Installed REAPER's reaper-mcp files (${version})` : `Updated REAPER's reaper-mcp files from ${repair.from ?? 'an earlier release'} to ${version}`);
         // The user hears it through the agent, on the first tool result (notices.ts)
         for (const text of repairNotices(repair, version, bridge.state === 'connected')) addNotice({ text });
       }

@@ -30,6 +30,11 @@ describe('resolveTelemetry', () => {
     ['the env var re-enables a CLI opt-out', { REAPER_MCP_TELEMETRY: '1' }, { telemetry: false }, 'default'],
     ['own OTEL exporters win over everything', { OTEL_TRACES_EXPORTER: 'otlp', DO_NOT_TRACK: '1' }, { telemetry: false }, 'custom'],
     ['OTEL exporters set to none are not custom', { OTEL_TRACES_EXPORTER: 'none' }, {}, 'default'],
+    ['the Claude plugin sends nothing until asked', { REAPER_MCP_DISTRIBUTION: 'plugin' }, {}, 'off'],
+    ['the plugin option "false" stays off', { REAPER_MCP_DISTRIBUTION: 'plugin', REAPER_MCP_TELEMETRY: 'false' }, {}, 'off'],
+    ['the plugin option "true" opts in', { REAPER_MCP_DISTRIBUTION: 'plugin', REAPER_MCP_TELEMETRY: 'true' }, {}, 'default'],
+    ['`reaper-mcp telemetry on` opts a plugin install in', { REAPER_MCP_DISTRIBUTION: 'plugin' }, { telemetry: true }, 'default'],
+    ['DO_NOT_TRACK still beats the plugin opt-in', { REAPER_MCP_DISTRIBUTION: 'plugin', REAPER_MCP_TELEMETRY: 'true', DO_NOT_TRACK: '1' }, {}, 'off'],
   ] as const)('%s', (_label, env, config, mode) => {
     expect(resolveTelemetry(env, config, WITH_TOKEN).mode).toBe(mode);
   });

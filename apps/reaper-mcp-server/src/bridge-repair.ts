@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { AUTOSTART_MARKER, BRIDGE_UI_FILE, REAPER_ASSETS, RETIRED_ASSETS, copyDirSync, ensureBridgeAutostart, installFile } from './cli.js';
 import { compareVersions } from './version.js';
 
@@ -31,6 +31,8 @@ export interface BridgeRepair {
   bridgeChanged: boolean;
   /** The start-with-REAPER block was not in Scripts/__startup.lua and now is */
   autostartAdded: boolean;
+  /** Nothing was installed in this REAPER before: the plugin build put the bridge there (`firstInstall`) */
+  firstInstalled?: true;
 }
 
 /** The release recorded in BRIDGE_VERSION_FILE, or undefined. */
@@ -60,7 +62,7 @@ function sameContent(a: string, b: string): boolean {
  * (retired ones deleted), the JSFX into Effects/reaper-mcp/ and the status page into reaper_www_root/.
  * @returns whether any Lua file changed, i.e. whether the running bridge is now older than the installed one.
  */
-export function installReaperFiles(paths: BridgeInstallPaths): boolean {
+export function installReaperFiles(paths: BridgeInstallPaths, withPage = true): boolean {
   let luaChanged = false;
   for (const asset of REAPER_ASSETS) {
     const src = join(paths.assetsDir, asset);
@@ -73,7 +75,7 @@ export function installReaperFiles(paths: BridgeInstallPaths): boolean {
     installFile(src, dest);
   }
   for (const asset of RETIRED_ASSETS) rmSync(join(paths.scriptsDir, asset), { force: true });
-  if (existsSync(join(paths.wwwSrcDir, BRIDGE_UI_FILE))) copyDirSync(paths.wwwSrcDir, paths.wwwDir);
+  if (withPage && existsSync(join(paths.wwwSrcDir, BRIDGE_UI_FILE))) copyDirSync(paths.wwwSrcDir, paths.wwwDir);
   return luaChanged;
 }
 
@@ -88,27 +90,39 @@ export function installReaperFiles(paths: BridgeInstallPaths): boolean {
  * second, older install never downgrades the bridge). Files ReaPack installed are left to ReaPack; only the
  * autostart block is added for them.
  */
-export function repairBridgeInstall(paths: BridgeInstallPaths, version: string, opts: { inClone: boolean }): BridgeRepair {
+export function repairBridgeInstall(paths: BridgeInstallPaths, version: string, opts: { inClone: boolean; firstInstall?: boolean }): BridgeRepair {
   const none = { bridgeChanged: false, autostartAdded: false };
   if (opts.inClone) return { skipped: 'clone', ...none };
   const reapack = existsSync(join(paths.scriptsDir, 'reaper-mcp', 'MCP Bridge', 'mcp_bridge.lua'));
   const ours = existsSync(join(paths.scriptsDir, 'mcp_bridge.lua'));
-  if (!reapack && !ours) return { skipped: 'not_installed', ...none };
+  // `firstInstall` is for a build that has no `reaper-mcp setup` step (the Claude plugin): put the bridge in REAPER
+  // when REAPER has a resource folder and nothing of ours in it. Never edits reaper.ini (REAPER rewrites it on exit).
+  const first = !reapack && !ours && opts.firstInstall === true && existsSync(dirname(paths.scriptsDir));
+  if (!reapack && !ours && !first) return { skipped: 'not_installed', ...none };
   const from = readBridgeVersion(paths.scriptsDir);
   if (from && compareVersions(from, version) >= 0) return { skipped: 'current', from, ...none };
 
-  const bridgeChanged = reapack ? false : installReaperFiles(paths);
+  // The status page has its own usage statistics, on by default: a build that asks before sending anything (the
+  // Claude plugin, `firstInstall`) only updates a page the user already installed with `setup`
+  const withPage = !opts.firstInstall || existsSync(join(paths.wwwDir, BRIDGE_UI_FILE));
+  const bridgeChanged = reapack ? false : installReaperFiles(paths, withPage);
   const startupPath = join(paths.scriptsDir, '__startup.lua');
   const startup = existsSync(startupPath) ? readFileSync(startupPath, 'utf-8') : '';
   const { text, changed } = ensureBridgeAutostart(startup);
   if (changed) writeFileSync(startupPath, text, 'utf-8');
   writeBridgeVersion(paths.scriptsDir, version);
-  return { from, bridgeChanged, autostartAdded: !startup.includes(AUTOSTART_MARKER) };
+  return { from, bridgeChanged, autostartAdded: !startup.includes(AUTOSTART_MARKER), ...(first && { firstInstalled: true as const }) };
 }
 
 /** What to tell the user about a repair, given whether the bridge answered at startup. */
 export function repairNotices(repair: BridgeRepair, version: string, bridgeRunning: boolean): string[] {
   const notices: string[] = [];
+  if (repair.firstInstalled) {
+    notices.push(`reaper-mcp installed its bridge ${version} into REAPER (a script in Scripts/, the analyzers in Effects/reaper-mcp/ and a start-with-REAPER block in Scripts/__startup.lua). ` +
+      'Restart REAPER and the bridge starts with it; to start it now, run mcp_bridge.lua from REAPER\'s Actions list. ' +
+      'Turn the autostart off in the bridge window under Settings → Start with REAPER.');
+    return notices;
+  }
   if (repair.bridgeChanged) {
     notices.push(bridgeRunning
       ? `reaper-mcp updated the REAPER bridge to ${version}, but REAPER is still running the old one: restart REAPER, ` +

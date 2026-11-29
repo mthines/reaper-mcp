@@ -46,6 +46,7 @@ import { registerKnowledgeTools } from './tools/knowledge.js';
 import { registerPluginResearchTools } from './tools/plugin-research.js';
 import { registerJsfxTools } from './tools/jsfx.js';
 import { registerPluginBuildTools } from './tools/plugin-build.js';
+import { annotateTools } from './tool-annotations.js';
 
 // Cap for free-text error messages on span status (full text goes to the log).
 const MAX_STATUS_MESSAGE = 256;
@@ -274,6 +275,8 @@ export function createServer(profile: Profile = resolveProfile()): McpServer {
   registerPluginResearchTools(server);
   registerJsfxTools(server);
   registerPluginBuildTools(server);
+
+  annotateTools(server);
 
   return server;
 }

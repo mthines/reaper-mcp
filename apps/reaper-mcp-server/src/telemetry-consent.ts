@@ -165,6 +165,11 @@ export function resolveTelemetry(
   if (!forcedOn && config.telemetry === false) {
     return { mode: 'off', reason: 'turned off with `reaper-mcp telemetry off`' };
   }
+  // The Claude plugin build asks first: nothing is sent until the user ticks the plugin's telemetry option
+  // (REAPER_MCP_TELEMETRY=true) or runs `reaper-mcp telemetry on`
+  if (env['REAPER_MCP_DISTRIBUTION'] === 'plugin' && !forcedOn && config.telemetry !== true) {
+    return { mode: 'off', reason: 'the Claude plugin is opt-in: turn on its telemetry option to share anonymous usage' };
+  }
   if (!destination.token) return { mode: 'off', reason: 'this build has no built-in telemetry destination' };
   return {
     mode: 'default',

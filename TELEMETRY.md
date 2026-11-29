@@ -2,6 +2,8 @@
 
 reaper-mcp is built by one developer — me, in my spare time. Pseudonymous usage telemetry is the only way I can see which tools people use, which ones fail, and where things are slow, so it's **on by default**. You can turn it off any time, and setup asks you before anything is sent.
 
+The Claude plugin (see [docs/PLUGIN-DIRECTORY.md](docs/PLUGIN-DIRECTORY.md)) asks first: telemetry is **off** there until you tick *Share anonymous usage data* in the plugin's options.
+
 ## Opting out
 
 Any one of these turns it off:
