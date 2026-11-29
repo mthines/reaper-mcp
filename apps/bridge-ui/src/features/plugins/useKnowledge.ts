@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { track } from '../../lib/analytics.js';
 import { fetchText } from '../../lib/fetch-text.js';
 import { fetchRecords, parseInstalled, parseUsed, publishRecord } from './lorekit.js';
+import { outageReporter } from './knowledge-failures.js';
 import type { InstalledFx, KnowledgeFeed, PluginRecord, UsedFx } from './plugins.js';
 import { parseExtStateKey } from '../../lib/status.js';
 
@@ -45,6 +46,9 @@ export function useKnowledge(enabled: boolean, userToken: string | null, publish
   const [used, setUsed] = useState<UsedFx[] | undefined>(undefined);
   // Bumped after a publish so both layers are read again straight away
   const [reload, setReload] = useState(0);
+  // A layer that keeps failing is one event, not one per refresh
+  const [builtInOutage] = useState(() => outageReporter((reason) => track({ name: 'knowledge_load_failed', layer: 'built-in', reason })));
+  const [userOutage] = useState(() => outageReporter((reason) => track({ name: 'knowledge_load_failed', layer: 'user', reason })));
 
   useEffect(() => {
     if (!enabled) return;
@@ -84,10 +88,13 @@ export function useKnowledge(enabled: boolean, userToken: string | null, publish
     const ctrl = new AbortController();
     const load = () =>
       fetchRecords(__LOREKIT_API__, __LOREKIT_TOKEN__, 'built-in', ctrl.signal).then(
-        (records) => setBuiltIn({ records }),
+        (records) => {
+          builtInOutage.loaded();
+          setBuiltIn({ records });
+        },
         (e: unknown) => {
           if (ctrl.signal.aborted) return;
-          track({ name: 'knowledge_load_failed', layer: 'built-in' });
+          builtInOutage.failed(e);
           setBuiltIn((prev) => ({ records: prev?.records ?? [], error: errorText(e) }));
         },
       );
@@ -97,17 +104,25 @@ export function useKnowledge(enabled: boolean, userToken: string | null, publish
       ctrl.abort();
       clearInterval(id);
     };
-  }, [ready, reload]);
+  }, [ready, reload, builtInOutage]);
+
+  // A different token is a different load: its failure is reported even if the last token's was
+  useEffect(() => {
+    userOutage.loaded();
+  }, [userToken, userOutage]);
 
   useEffect(() => {
     if (!ready || !userToken) return;
     const ctrl = new AbortController();
     const load = () =>
       fetchRecords(__LOREKIT_API__, userToken, 'user', ctrl.signal).then(
-        (records) => setUser({ token: userToken, records }),
+        (records) => {
+          userOutage.loaded();
+          setUser({ token: userToken, records });
+        },
         (e: unknown) => {
           if (ctrl.signal.aborted) return;
-          track({ name: 'knowledge_load_failed', layer: 'user' });
+          userOutage.failed(e);
           setUser({ token: userToken, records: [], error: errorText(e) });
         },
       );
@@ -117,7 +132,7 @@ export function useKnowledge(enabled: boolean, userToken: string | null, publish
       ctrl.abort();
       clearInterval(id);
     };
-  }, [ready, userToken, reload]);
+  }, [ready, userToken, reload, userOutage]);
 
   if (!ready || !installed) return undefined;
   const problems = [

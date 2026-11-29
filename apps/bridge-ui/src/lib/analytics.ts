@@ -3,6 +3,9 @@ import { INSTALL_ID_KEY } from './storage-keys.js';
 import type { Liveness } from './status.js';
 import type { Coverage } from '../features/plugins/index.js';
 
+/** Why a LoreKit load failed, as a closed set: never the error text (it can carry a URL or a status line). */
+export type KnowledgeFailureReason = 'token_refused' | 'http_4xx' | 'http_5xx' | 'network' | 'parse' | 'other';
+
 // Pseudonymous usage statistics for the bridge page: which views and actions people use, so the
 // page can be improved. The only module that talks to the Dash0 Web SDK. Same destination and the
 // same promises as the server's telemetry (TELEMETRY.md): no plugin, track or project names, no
@@ -49,7 +52,7 @@ export type TrackEvent =
   | { name: 'plugin_contribute_clicked'; count: number; prefilled: boolean }
   | { name: 'plugin_publish_completed'; outcome: 'published' | 'refused' | 'failed'; removed_copy: boolean; replaced: boolean }
   | { name: 'bridge_state_changed'; state: Liveness }
-  | { name: 'knowledge_load_failed'; layer: 'built-in' | 'user' }
+  | { name: 'knowledge_load_failed'; layer: 'built-in' | 'user'; reason: KnowledgeFailureReason }
   | { name: 'snapshot_restored'; outcome: 'ok' | 'refused' | 'lost'; warnings: boolean }
   | { name: 'snapshot_saved'; outcome: 'ok' | 'refused' | 'lost'; described: boolean; replaced: boolean; named: boolean }
   | { name: 'snapshot_deleted'; outcome: 'ok' | 'refused' | 'lost' }
