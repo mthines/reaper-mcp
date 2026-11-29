@@ -232,6 +232,7 @@ export type LoggedTool =
   | 'detect_transients'
   | 'detect_vocal_pitch'
   | 'correct_vocal_pitch'
+  | 'create_pitch_lane'
   | 'create_transient_automation'
   | 'write_jsfx';
 

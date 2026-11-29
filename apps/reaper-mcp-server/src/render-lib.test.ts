@@ -83,6 +83,9 @@ reaper = {
   GetActiveTake = function(item) return item.take end,
   TakeIsMIDI = function(take) return take.midi == true end,
   TakeFX_GetCount = function(take) return #(take.fx or {}) end,
+  GetMediaItemTakeInfo_Value = function(take, k) if k == "D_PITCH" then return take.pitch or 0 end return 0 end,
+  GetTakeEnvelopeByName = function(take, name) if name == "Pitch" then return take.pitchEnv end end,
+  CountEnvelopePoints = function(env) return env.points end,
   TakeFX_GetFXName = function(take, k) return true, take.fx[k + 1] end,
   CreateTrackAudioAccessor = function(t) return { track = t, alive = true } end,
   DestroyAudioAccessor = function(acc) acc.alive = false end,
@@ -568,6 +571,20 @@ describe('dry read', () => {
       w.tracks[1].items = { { pos = 11, len = 8, take = { midi = false, fx = { "VST: ReaEQ (Cockos)", "JS: Volume Adjustment" } } } }
       local native = assert(dry({ 0 }, { fresh = true }))
       assert(native.tracks[1].dry == true)
+    `);
+  });
+
+  it('renders a take with a pitch or a Pitch envelope, which the accessor does not follow, and reads one with an empty envelope', async () => {
+    await runWorld(`${DRY}
+      w.tracks[1].items = { { pos = 11, len = 8, take = { midi = false, pitchEnv = { points = 12 } } } }
+      local res = assert(dry({ 0 }))
+      assert(res.tracks[1].dry == false and #w.renders == 1 and #w.reads == 0, "a Pitch envelope with points is rendered")
+      w.tracks[1].items = { { pos = 11, len = 8, take = { midi = false, pitch = 0.3 } } }
+      local shifted = assert(dry({ 0 }, { fresh = true }))
+      assert(shifted.tracks[1].dry == false, "a take pitch is rendered")
+      w.tracks[1].items = { { pos = 11, len = 8, take = { midi = false, pitchEnv = { points = 0 } } } }
+      local empty = assert(dry({ 0 }, { fresh = true }))
+      assert(empty.tracks[1].dry == true, "an envelope with no points changes nothing")
     `);
   });
 

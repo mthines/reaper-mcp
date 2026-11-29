@@ -4246,6 +4246,22 @@ end
 
 function handlers.get_track_envelopes(params) return env_ext.run("list_envelopes", params) end
 
+-- Internal (correct_vocal_pitch): an item's take Pitch envelope. Not logged; the tool logs its own result.
+handlers["_get_take_pitch"] = function(params) return env_ext.run("take_pitch_info", params) end
+handlers["_set_take_pitch"] = function(params)
+  local points = env_ext.list(params.points)
+  if not points then return nil, "Failed to parse points JSON" end
+  return env_ext.run("set_take_pitch", params, points)
+end
+
+handlers["_pitch_lane_write"] = function(params)
+  local notes = env_ext.list(params.notes)
+  if not notes then return nil, "Failed to parse notes JSON" end
+  return env_ext.run("pitch_lane_write", params, notes)
+end
+handlers["_pitch_lane_read"] = function(params) return env_ext.run("pitch_lane_read", params) end
+handlers["_pitch_lane_apply"] = function(params) return env_ext.run("pitch_lane_apply", params) end
+
 function handlers.get_envelope_points(params) return env_ext.run("get_points", params) end
 
 function handlers.insert_envelope_point(params)
@@ -5185,7 +5201,7 @@ for _, c in ipairs({
   "set_fx_preset", "get_fx_preset_list", "list_available_fx", "load_fx_chain", "insert_track_template",
   "insert_audio_file", "snapshot_save", "snapshot_restore", "snapshot_edit",
   "analyze_track_offline", "analyze_audio_file", "measure_track_alignment", "verify_edit", "analyze_track_aesthetics",
-  "detect_transients", "create_transient_automation", "detect_vocal_pitch", "correct_vocal_pitch", "insert_stem_tracks",
+  "detect_transients", "create_transient_automation", "detect_vocal_pitch", "correct_vocal_pitch", "create_pitch_lane", "insert_stem_tracks",
   "analyze_loudness_curve", "analyze_stereo_bands", "measure_masking", "separate_stems",
   "transcribe_voice_sketch",
   "freeze_tracks", "unfreeze_tracks", "apply_fx_to_items", "quantize_audio", "align_audio_to_guide", "detect_key", "detect_chords", "import_midi_file", "process_items",
@@ -5755,6 +5771,7 @@ local function main_loop()
   publish_installed_fx(now)
   publish_used_fx(now)
   if snaps_lib_ok then snaps_lib.poll(now) end
+  if env_ext.ok then pcall(env_ext.lib.pitch_lane_poll, reaper) end -- re-apply pitch lanes whose targets were edited
   if ext.prefs then ext.prefs.poll() end
 
   reaper.defer(main_loop)

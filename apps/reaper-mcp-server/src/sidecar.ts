@@ -181,6 +181,8 @@ export interface DetectPitchParams {
   engine?: 'auto' | 'swiftf0' | 'yin';
   minNoteMs?: number;
   splitCents?: number;
+  /** Also return the voiced pitch frames, one per 24 ms: [time s, fractional MIDI]. */
+  withContour?: boolean;
 }
 
 /** Params of the sidecar's loudness_curve method. */

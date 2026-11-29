@@ -107,3 +107,16 @@ def test_the_sidecar_method_reads_a_file_and_reports_notes_in_file_time(tmp_path
     bad = json.loads(dispatch(json.dumps({"jsonrpc": "2.0", "id": 2, "method": "detect_pitch",
                                           "params": {"path": str(path), "key": "H"}})))
     assert "Unknown key" in bad["error"]["message"]
+
+
+@pytest.mark.parametrize("engine", ENGINES)
+def test_the_contour_is_only_returned_when_asked_and_covers_the_sung_stretches(engine):
+    audio = phrase([(60, 0, 0), (64, 0, 0)])
+    assert "contour" not in pitch.analyze(audio, SR, key="C", engine=engine)
+    frames = pitch.analyze(audio, SR, key="C", engine=engine, with_contour=True)["contour"]
+    assert len(frames) > 20
+    assert all(b[0] - a[0] >= 0.023 for a, b in zip(frames, frames[1:]))
+    first = [m for t, m in frames if t < 0.5]
+    second = [m for t, m in frames if 0.65 < t < 1.15]
+    assert np.median(first) == pytest.approx(60, abs=0.5) and np.median(second) == pytest.approx(64, abs=0.5)
+    assert not [t for t, _ in frames if 0.53 < t < 0.60], "no frames in the silence between the notes"

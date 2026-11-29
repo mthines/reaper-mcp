@@ -745,4 +745,578 @@ function M.delete_item(api, p)
   end)
 end
 
+-- -----------------------------------------------------------------------------
+-- Take Pitch envelope (correct_vocal_pitch): one envelope on one media item, in semitones
+-- -----------------------------------------------------------------------------
+
+M.TAKE_PITCH_ACTION = 41612 -- "Take: Toggle take pitch envelope": a TOGGLE (it can switch an existing envelope off)
+M.TAKE_PITCH_SHOW = "_S&M_TAKEENV10" -- SWS "Show and unbypass take pitch envelope": idempotent, preferred when SWS is there
+M.MAX_TAKE_PITCH = 24 -- semitones, either way
+
+local function take_pitch_item(api, p)
+  local tr, err = get_track(api, p)
+  if not tr then return nil, err end
+  local i = int(p.itemIndex)
+  local item = i and i >= 0 and api.GetTrackMediaItem(tr, i) or nil
+  if not item then return nil, "Item " .. tostring(p.itemIndex) .. " not found on track " .. tostring(p.trackIndex) end
+  local take = api.GetActiveTake(item)
+  if not take or api.TakeIsMIDI(take) then return nil, "Item " .. i .. " has no active audio take" end
+  local pos = api.GetMediaItemInfo_Value(item, "D_POSITION")
+  return {
+    item = item, take = take, index = i, position = pos,
+    length = api.GetMediaItemInfo_Value(item, "D_LENGTH"),
+    rate = api.GetMediaItemTakeInfo_Value(take, "D_PLAYRATE"),
+  }
+end
+
+-- The take's pitch shift / time stretch engines, by the names REAPER lists (never hard-coded indexes: the list
+-- differs between versions). I_PITCHMODE is (mode << 16) | submode, -1 = the project default.
+local function pitch_modes(api)
+  local modes = {}
+  for m = 0, 31 do
+    local ok, name = api.EnumPitchShiftModes(m)
+    if ok and name and name ~= "" then
+      local subs = {}
+      for sm = 0, 15 do
+        local sname = api.EnumPitchShiftSubModes(m, sm)
+        if sname and sname ~= "" then subs[#subs + 1] = { index = sm, name = sname } end
+      end
+      modes[#modes + 1] = { index = m, name = name, subModes = subs }
+    end
+  end
+  return modes
+end
+
+local function describe_mode(modes, value)
+  if value < 0 then return { mode = "Project default" } end
+  local m, sm = value >> 16, value & 0xFFFF
+  for _, mode in ipairs(modes) do
+    if mode.index == m then
+      for _, sub in ipairs(mode.subModes) do
+        if sub.index == sm then return { mode = mode.name, subMode = sub.name } end
+      end
+      return { mode = mode.name }
+    end
+  end
+  return { mode = "Unknown (" .. value .. ")" }
+end
+
+-- A mode by (part of) its name; of several matches the newest élastique wins ("soloist" -> 3.3.3 Soloist)
+local function find_mode(modes, query, sub_query)
+  local q = tostring(query):lower()
+  local best
+  for _, mode in ipairs(modes) do
+    local n = mode.name:lower()
+    if n == q then best = mode break end
+    if n:find(q, 1, true) and (not best or n:find("3.3", 1, true)) then best = mode end
+  end
+  if not best then
+    local names = {}
+    for _, mode in ipairs(modes) do names[#names + 1] = mode.name end
+    return nil, "Unknown pitch mode '" .. tostring(query) .. "'. This REAPER has: " .. table.concat(names, ", ")
+  end
+  local sub = best.subModes[1]
+  if sub_query ~= nil then
+    sub = nil
+    for _, sm in ipairs(best.subModes) do
+      if sm.name:lower():find(tostring(sub_query):lower(), 1, true) then sub = sm break end
+    end
+    if not sub then
+      local names = {}
+      for _, sm in ipairs(best.subModes) do names[#names + 1] = sm.name end
+      return nil, "Unknown sub mode '" .. tostring(sub_query) .. "' for " .. best.name .. ". It has: " .. table.concat(names, ", ")
+    end
+  end
+  return (best.index << 16) | (sub and sub.index or 0), describe_mode({ best }, (best.index << 16) | (sub and sub.index or 0))
+end
+
+-- Whether an envelope is active (not bypassed) and visible; nil when this REAPER cannot say
+local function env_state(api, env)
+  if not api.GetSetEnvelopeInfo_String then return nil end
+  local _, active = api.GetSetEnvelopeInfo_String(env, "ACTIVE", "", false)
+  local _, visible = api.GetSetEnvelopeInfo_String(env, "VISIBLE", "", false)
+  return { active = active == "1", visible = visible == "1" }
+end
+
+-- An envelope that exists but is bypassed or hidden plays nothing (what the toggle action leaves behind
+-- when it hits an existing one), so after finding or creating it, turn it on
+local function force_on(api, env)
+  if not api.GetSetEnvelopeInfo_String then return end
+  api.GetSetEnvelopeInfo_String(env, "ACTIVE", "1", true)
+  api.GetSetEnvelopeInfo_String(env, "VISIBLE", "1", true)
+end
+
+-- The item's Pitch envelope, created when it has none; always active and visible. -> env, created
+local function ensure_pitch_envelope(api, it)
+  local env = api.GetTakeEnvelopeByName(it.take, "Pitch")
+  local created = false
+  if not env then
+    created = true
+    -- The action works on the selected items: select only this one, then put the selection back
+    local sel = {}
+    for i = 0, api.CountSelectedMediaItems(0) - 1 do sel[#sel + 1] = api.GetSelectedMediaItem(0, i) end
+    api.SelectAllMediaItems(0, false)
+    api.SetMediaItemSelected(it.item, true)
+    local sws = api.NamedCommandLookup and api.NamedCommandLookup(M.TAKE_PITCH_SHOW) or 0
+    api.Main_OnCommand(sws ~= 0 and sws or M.TAKE_PITCH_ACTION, 0)
+    api.SelectAllMediaItems(0, false)
+    for _, s in ipairs(sel) do api.SetMediaItemSelected(s, true) end
+    env = api.GetTakeEnvelopeByName(it.take, "Pitch")
+  end
+  if env then force_on(api, env) end
+  return env, created
+end
+
+-- Take envelope times count from the item start in take time (project seconds * play rate)
+local function to_take_time(it, t) return (t - it.position) * it.rate end
+local function from_take_time(it, t) return it.position + t / it.rate end
+
+-- The items of a track that touch [start, stop] (project seconds): what is there already
+function M.take_pitch_info(api, p)
+  local tr, err = get_track(api, p)
+  if not tr then return nil, err end
+  local start, stop = tonumber(p.startTime) or -math.huge, tonumber(p.endTime) or math.huge
+  local items, modes = {}, pitch_modes(api)
+  for i = 0, api.CountTrackMediaItems(tr) - 1 do
+    local item = api.GetTrackMediaItem(tr, i)
+    local take = api.GetActiveTake(item)
+    local pos = api.GetMediaItemInfo_Value(item, "D_POSITION")
+    local len = api.GetMediaItemInfo_Value(item, "D_LENGTH")
+    if take and not api.TakeIsMIDI(take) and pos < stop and pos + len > start then
+      local env = api.GetTakeEnvelopeByName(take, "Pitch")
+      local listed
+      if p.points and env then
+        local rate = api.GetMediaItemTakeInfo_Value(take, "D_PLAYRATE")
+        listed = {}
+        for k = 0, api.CountEnvelopePoints(env) - 1 do
+          local _, t, v = api.GetEnvelopePointEx(env, -1, k)
+          listed[#listed + 1] = { time = pos + t / rate, semitones = v }
+        end
+      end
+      items[#items + 1] = {
+        points = listed,
+        itemIndex = i, position = pos, length = len,
+        playRate = api.GetMediaItemTakeInfo_Value(take, "D_PLAYRATE"),
+        pitch = api.GetMediaItemTakeInfo_Value(take, "D_PITCH"),
+        envelopePoints = env and api.CountEnvelopePoints(env) or 0,
+        envelopeActive = env and (env_state(api, env) or {}).active or nil,
+        envelopeVisible = env and (env_state(api, env) or {}).visible or nil,
+        pitchMode = describe_mode(modes, math.floor(api.GetMediaItemTakeInfo_Value(take, "I_PITCHMODE"))),
+      }
+    end
+  end
+  return { items = items, modes = p.listModes and modes or nil }
+end
+
+-- points: list of { time (project seconds), semitones, shape? }, increasing in time and inside the item.
+-- `replace` (default true) clears the envelope first, so a second run never stacks on the first. An empty
+-- list with replace just clears it.
+function M.set_take_pitch(api, p, points)
+  local it, err = take_pitch_item(api, p)
+  if not it then return nil, err end
+  if type(points) ~= "table" then return nil, "points must be an array" end
+  local mode_value, mode_info
+  if p.pitchMode ~= nil then
+    mode_value, mode_info = find_mode(pitch_modes(api), p.pitchMode, p.pitchSubMode)
+    if not mode_value then return nil, mode_info end
+  end
+  local replace = p.replace == nil or p.replace == true or p.replace == "true"
+  local todo, last = {}, nil
+  for n, pt in ipairs(points) do
+    local where = "point " .. (n - 1)
+    local time, semis = tonumber(pt.time), tonumber(pt.semitones)
+    if not time or not semis or semis ~= semis then return nil, where .. ": time and semitones required" end
+    if math.abs(semis) > M.MAX_TAKE_PITCH then
+      return nil, where .. ": " .. semis .. " semitones is more than " .. M.MAX_TAKE_PITCH .. " either way"
+    end
+    if time < it.position - 0.001 or time > it.position + it.length + 0.001 then
+      return nil, where .. ": time " .. time .. " s is outside the item (" .. it.position .. " to " .. (it.position + it.length) .. " s)"
+    end
+    if last and time <= last then return nil, where .. ": times must increase (" .. time .. " s after " .. last .. " s)" end
+    last = time
+    local shape = int(pt.shape) or 0
+    if shape < 0 or shape > 5 then return nil, where .. ": shape must be 0-5" end
+    todo[n] = { to_take_time(it, math.max(time, it.position)), semis, shape }
+  end
+  return with_undo(api, "MCP: Set take pitch envelope", function()
+    local env = api.GetTakeEnvelopeByName(it.take, "Pitch")
+    if not env and #todo == 0 then return { itemIndex = it.index, created = false, removedPoints = 0, insertedPoints = 0 } end
+    local created = false
+    if not env then
+      env, created = ensure_pitch_envelope(api, it)
+      if not env then return nil, "Failed to create the take Pitch envelope" end
+    else
+      force_on(api, env)
+    end
+    if mode_value then api.SetMediaItemTakeInfo_Value(it.take, "I_PITCHMODE", mode_value) end
+    local removed = 0
+    if replace then
+      for i = api.CountEnvelopePoints(env) - 1, 0, -1 do
+        api.DeleteEnvelopePointEx(env, -1, i)
+        removed = removed + 1
+      end
+    end
+    for _, t in ipairs(todo) do api.InsertEnvelopePointEx(env, -1, t[1], t[2], t[3], 0, false, true) end
+    api.Envelope_SortPointsEx(env, -1)
+    if api.UpdateItemInProject then api.UpdateItemInProject(it.item) end
+    return {
+      itemIndex = it.index, created = created, removedPoints = removed, insertedPoints = #todo,
+      totalPoints = api.CountEnvelopePoints(env), playRate = it.rate, pitchMode = mode_info,
+    }
+  end)
+end
+
+-- -----------------------------------------------------------------------------
+-- Pitch lane: the sung and target notes of a vocal as one MIDI item, so the piano roll shows them.
+-- Channel 1 = what was sung (ghost, velocity 64 + cents off from the note), channel 0 = the target
+-- (the notes the person edits). Times are project seconds; REAPER maps them onto the tempo map.
+-- -----------------------------------------------------------------------------
+
+M.LANE_SUNG_CHANNEL = 1
+M.LANE_TARGET_CHANNEL = 0
+
+-- The lane track remembers what was sung and how it is applied (track ext data, saved with the project), so
+-- applying never needs a new detection and the bridge can re-apply when the targets are edited.
+-- Format (no JSON, one line): "v1|strength|rampMs|auto|mode|subMode|sourceGUID|signature;start,stop,sung,skip,base;...;~;time,midi;..."
+-- (the notes, then "~" and the voiced pitch frames: what the sung pitch was at each moment)
+M.LANE_EXT = "P_EXT:mcp_pitch_lane"
+M.LANE_POLL_SECONDS = 0.5
+
+local function lane_config(api, tr)
+  local ok, raw = api.GetSetMediaTrackInfo_String(tr, M.LANE_EXT, "", false)
+  if not ok or type(raw) ~= "string" or raw == "" then return nil end
+  local parts = {}
+  for piece in (raw .. ";"):gmatch("([^;]*);") do parts[#parts + 1] = piece end
+  local f = {}
+  for v in (parts[1] .. "|"):gmatch("([^|]*)|") do f[#f + 1] = v end
+  if f[1] ~= "v1" then return nil end
+  local cfg = {
+    strength = tonumber(f[2]) or 1, rampMs = tonumber(f[3]) or 20, auto = f[4] == "1",
+    mode = f[5] ~= "" and f[5] or nil, subMode = f[6] ~= "" and f[6] or nil, src = f[7], sig = f[8] or "", notes = {},
+  }
+  cfg.contour = {}
+  local in_contour = false
+  for n = 2, #parts do
+    if parts[n] == "~" then
+      in_contour = true
+    elseif in_contour then
+      local t, m = parts[n]:match("^([%-%d%.]+),([%-%d%.]+)$")
+      if t then cfg.contour[#cfg.contour + 1] = { t = tonumber(t), m = tonumber(m) } end
+    else
+      local a, b, c, d, e = parts[n]:match("^([%-%d%.]+),([%-%d%.]+),([%-%d%.]+),(%d),([%-%d%.]+)$")
+      if a then
+        cfg.notes[#cfg.notes + 1] = { start = tonumber(a), stop = tonumber(b), sung = tonumber(c), skip = d == "1", base = tonumber(e) }
+      end
+    end
+  end
+  return cfg
+end
+
+local function save_lane_config(api, tr, cfg)
+  local parts = { table.concat({
+    "v1", cfg.strength, cfg.rampMs, cfg.auto and "1" or "0", cfg.mode or "", cfg.subMode or "", cfg.src or "", cfg.sig or "",
+  }, "|") }
+  for _, n in ipairs(cfg.notes) do
+    parts[#parts + 1] = string.format("%.4f,%.4f,%.3f,%d,%d", n.start, n.stop, n.sung, n.skip and 1 or 0, n.base)
+  end
+  if cfg.contour and #cfg.contour > 0 then
+    parts[#parts + 1] = "~"
+    for _, f in ipairs(cfg.contour) do parts[#parts + 1] = string.format("%.3f,%.2f", f.t, f.m) end
+  end
+  api.GetSetMediaTrackInfo_String(tr, M.LANE_EXT, table.concat(parts, ";"), true)
+end
+
+local function track_by_guid(api, guid)
+  if not guid or guid == "" then return nil end
+  for i = 0, api.CountTracks(0) - 1 do
+    local tr = api.GetTrack(0, i)
+    if api.GetTrackGUID(tr) == guid then return tr, i end
+  end
+end
+
+-- The unmuted target notes (channel 0) of a lane track's items touching [start, stop], in project seconds
+local function lane_targets(api, tr, start, stop)
+  local out = {}
+  for i = 0, api.CountTrackMediaItems(tr) - 1 do
+    local take = api.GetActiveTake(api.GetTrackMediaItem(tr, i))
+    if take and api.TakeIsMIDI(take) then
+      local _, count = api.MIDI_CountEvts(take)
+      for n = 0, count - 1 do
+        local _, _, muted, a, b, chan, pitch = api.MIDI_GetNote(take, n)
+        if chan == M.LANE_TARGET_CHANNEL and not muted then
+          local t0, t1 = api.MIDI_GetProjTimeFromPPQPos(take, a), api.MIDI_GetProjTimeFromPPQPos(take, b)
+          if t0 < stop and t1 > start then out[#out + 1] = { start = t0, stop = t1, pitch = pitch } end
+        end
+      end
+    end
+  end
+  table.sort(out, function(x, y) return x.start < y.start end)
+  return out
+end
+
+-- A number that changes when a target note's time or pitch does (what the lane was last applied from)
+local function targets_signature(targets)
+  local h = #targets
+  for _, t in ipairs(targets) do
+    h = (h * 31 + math.floor(t.start * 1000 + 0.5) * 7 + math.floor(t.stop * 1000 + 0.5) * 13 + t.pitch) % 2147483647
+  end
+  return tostring(h)
+end
+
+-- The time range a lane covers: its notes and its pitch frames
+local function lane_span(cfg)
+  local from, to = math.huge, -math.huge
+  for _, n in ipairs(cfg.notes) do from, to = math.min(from, n.start), math.max(to, n.stop) end
+  for _, f in ipairs(cfg.contour or {}) do from, to = math.min(from, f.t), math.max(to, f.t) end
+  return from, to
+end
+
+local function median(values)
+  table.sort(values)
+  local n = #values
+  if n == 0 then return nil end
+  if n % 2 == 1 then return values[(n + 1) // 2] end
+  return (values[n // 2] + values[n // 2 + 1]) / 2
+end
+
+local function round_to(x, digits)
+  local m = 10 ^ digits
+  return math.floor(x * m + 0.5) / m
+end
+
+-- The envelope points for the notes inside one item (port of pitchPoints in tools/pitch.ts): every note takes
+-- part, in-tune ones at 0, each segment held at its value with the glide centred on each boundary, at most
+-- rampMs long and never more than 40% of the shorter segment. notes: { start, stop, shift (cents) }.
+local function pitch_points(notes, item_start, item_end, ramp_ms)
+  local ramp = math.max(0, ramp_ms) / 1000
+  local segs, cursor = {}, item_start
+  local function push(a, b, v) if b - a > 1e-6 then segs[#segs + 1] = { s = a, e = b, v = v } end end
+  table.sort(notes, function(x, y) return x.start < y.start end)
+  for _, n in ipairs(notes) do
+    local s, e = math.max(cursor, n.start), math.min(item_end, n.stop)
+    if e > s then
+      push(cursor, s, 0)
+      push(s, e, n.shift / 100)
+      cursor = e
+    end
+  end
+  push(cursor, item_end, 0)
+  local function toward(seg, other)
+    if not other then return 0 end
+    return math.min(ramp / 2, 0.4 * (seg.e - seg.s), 0.4 * (other.e - other.s))
+  end
+  local pts = {}
+  local function add(t, v)
+    local last = pts[#pts]
+    t = math.min(item_end, math.max(item_start, last and math.max(t, last.time + 0.001) or t))
+    if last and t <= last.time then return end
+    pts[#pts + 1] = { time = round_to(t, 4), semitones = round_to(v, 3), shape = 0 }
+  end
+  for i, seg in ipairs(segs) do
+    add(seg.s + toward(seg, segs[i - 1]), seg.v)
+    add(seg.e - toward(seg, segs[i + 1]), seg.v)
+  end
+  return pts
+end
+
+-- notes: list of { start, stop, sung (MIDI, fractional), target (MIDI), offsetCents, skip (1 = left alone as sung) }
+-- p: trackIndex = the vocal track (the lane goes right below it) or laneTrackIndex = an existing lane track;
+-- strength, rampMs, pitchMode, pitchSubMode, auto (re-apply when the targets are edited) are remembered on the lane.
+function M.pitch_lane_write(api, p, notes)
+  if type(notes) ~= "table" or #notes == 0 then return nil, "notes must be a non-empty array" end
+  local from, to = math.huge, -math.huge
+  for n, nt in ipairs(notes) do
+    nt.start, nt.stop = tonumber(nt.start), tonumber(nt.stop)
+    nt.sung, nt.target = tonumber(nt.sung), tonumber(nt.target)
+    if not nt.start or not nt.stop or nt.stop <= nt.start or not nt.sung or not nt.target then
+      return nil, "note " .. (n - 1) .. ": start, stop (after start), sung and target required"
+    end
+    from, to = math.min(from, nt.start), math.max(to, nt.stop)
+  end
+  local lane_idx = int(p.laneTrackIndex)
+  local src, err
+  if p.trackIndex ~= nil or not lane_idx then
+    src, err = get_track(api, p)
+    if not src then return nil, err end
+  end
+  return with_undo(api, "MCP: Create pitch lane", function()
+    local created = false
+    if not lane_idx then
+      lane_idx = int(p.trackIndex) + 1
+      api.InsertTrackAtIndex(lane_idx, true)
+      local tr = api.GetTrack(0, lane_idx)
+      api.GetSetMediaTrackInfo_String(tr, "P_NAME", p.name or "Pitch", true)
+      created = true
+    end
+    local lane = api.GetTrack(0, lane_idx)
+    if not lane then return nil, "Track " .. lane_idx .. " not found" end
+    -- An existing lane is rewritten over the notes' range, so a second run never stacks
+    for i = api.CountTrackMediaItems(lane) - 1, 0, -1 do
+      local it = api.GetTrackMediaItem(lane, i)
+      local pos = api.GetMediaItemInfo_Value(it, "D_POSITION")
+      local len = api.GetMediaItemInfo_Value(it, "D_LENGTH")
+      if pos < to and pos + len > from then api.DeleteTrackMediaItem(lane, it) end
+    end
+    local item = api.CreateNewMIDIItemInProj(lane, from, to, false)
+    local take = item and api.GetActiveTake(item)
+    if not take then return nil, "Failed to create the MIDI item" end
+    local function clamp(v, lo, hi) return math.max(lo, math.min(hi, v)) end
+    local stored = {}
+    for _, nt in ipairs(notes) do
+      local a = api.MIDI_GetPPQPosFromProjTime(take, nt.start)
+      local b = api.MIDI_GetPPQPosFromProjTime(take, nt.stop)
+      local cents = tonumber(nt.offsetCents) or 0
+      local target = clamp(math.floor(nt.target + 0.5), 0, 127)
+      api.MIDI_InsertNote(take, false, false, a, b, M.LANE_SUNG_CHANNEL,
+        clamp(math.floor(nt.sung + 0.5), 0, 127), clamp(math.floor(64 + cents * 1.26 + 0.5), 1, 127), true)
+      api.MIDI_InsertNote(take, false, false, a, b, M.LANE_TARGET_CHANNEL, target, 100, true)
+      stored[#stored + 1] = { start = nt.start, stop = nt.stop, sung = nt.sung, skip = tonumber(nt.skip) == 1 or nt.skip == true, base = target }
+    end
+    api.MIDI_Sort(take)
+    api.MarkTrackItemsDirty(lane, item)
+    local old = lane_config(api, lane) or {}
+    local frames = {}
+    for _, f in ipairs(old.contour or {}) do
+      if f.t < from or f.t > to then frames[#frames + 1] = f end
+    end
+    if type(p.contour) == "string" then
+      for t, m in p.contour:gmatch("([%-%d%.]+),([%-%d%.]+);?") do
+        frames[#frames + 1] = { t = tonumber(t), m = tonumber(m) }
+      end
+    else
+      for _, f in ipairs(old.contour or {}) do
+        if f.t >= from and f.t <= to then frames[#frames + 1] = f end
+      end
+    end
+    table.sort(frames, function(x, y) return x.t < y.t end)
+    local keep = {}
+    for _, n in ipairs(old.notes or {}) do
+      if n.stop <= from or n.start >= to then keep[#keep + 1] = n end
+    end
+    for _, n in ipairs(stored) do keep[#keep + 1] = n end
+    table.sort(keep, function(x, y) return x.start < y.start end)
+    local guid = src and api.GetTrackGUID(src) or old.src
+    save_lane_config(api, lane, {
+      strength = tonumber(p.strength) or old.strength or 1,
+      rampMs = tonumber(p.rampMs) or old.rampMs or 20,
+      auto = p.auto == nil and (old.auto or false) or (p.auto == true or p.auto == "true"),
+      mode = p.pitchMode or old.mode, subMode = p.pitchSubMode or old.subMode,
+      src = guid, sig = "", notes = keep, contour = frames,
+    })
+    return { laneTrackIndex = lane_idx, created = created, notes = #notes, startTime = from, endTime = to }
+  end)
+end
+
+-- The target notes (channel 0) of the lane track's items in [startTime, endTime], in project seconds.
+function M.pitch_lane_read(api, p)
+  local tr, err = get_track(api, { trackIndex = p.laneTrackIndex })
+  if not tr then return nil, err end
+  return { notes = lane_targets(api, tr, tonumber(p.startTime) or -math.huge, tonumber(p.endTime) or math.huge) }
+end
+
+-- Apply a lane to its vocal: each remembered sung note goes to the target note that overlaps it most (at least
+-- half of it), shift = (target - sung) cents * strength; a note no target covers, or an untouched in-tune one,
+-- is left as sung. Writes each item's Pitch envelope. p.dryRun only reports. Overrides in p (strength, rampMs,
+-- pitchMode, pitchSubMode, auto) are remembered. Fails with "NO_STORED_LANE" for a lane made before notes were stored.
+function M.pitch_lane_apply(api, p)
+  local lane, err = get_track(api, { trackIndex = p.laneTrackIndex })
+  if not lane then return nil, err end
+  local cfg = lane_config(api, lane)
+  if not cfg or #cfg.notes == 0 then return nil, "NO_STORED_LANE" end
+  local changed = false
+  for _, key in ipairs({ "strength", "rampMs" }) do
+    if p[key] ~= nil and tonumber(p[key]) then cfg[key] = tonumber(p[key]); changed = true end
+  end
+  if p.pitchMode ~= nil then cfg.mode = p.pitchMode; changed = true end
+  if p.pitchSubMode ~= nil then cfg.subMode = p.pitchSubMode; changed = true end
+  if p.auto ~= nil then cfg.auto = p.auto == true or p.auto == "true"; changed = true end
+  local src, src_idx = track_by_guid(api, cfg.src)
+  if not src then return nil, "The vocal track this lane was made for no longer exists" end
+
+  local from, to = lane_span(cfg)
+  local targets = lane_targets(api, lane, from, to)
+  local shifted = {}
+  for _, t in ipairs(targets) do
+    -- Each target note is a segment. What was sung under it: the remembered note it was made for (same
+    -- start and stop), else the median of the pitch frames inside it (a slide no note could hold), else
+    -- the remembered note it overlaps most. Nothing sung there: nothing to shift.
+    local sung, skip, exact
+    for _, n in ipairs(cfg.notes) do
+      if math.abs(n.start - t.start) < 0.01 and math.abs(n.stop - t.stop) < 0.01 then exact = n break end
+    end
+    if exact then
+      sung, skip = exact.sung, exact.skip and t.pitch == exact.base
+    else
+      local vals = {}
+      for _, f in ipairs(cfg.contour) do
+        if f.t >= t.start and f.t <= t.stop then vals[#vals + 1] = f.m end
+      end
+      if #vals >= 3 then
+        sung = median(vals)
+      else
+        local best, best_overlap = nil, 0
+        for _, n in ipairs(cfg.notes) do
+          local overlap = math.min(n.stop, t.stop) - math.max(n.start, t.start)
+          if overlap > best_overlap then best, best_overlap = n, overlap end
+        end
+        if best and best_overlap >= 0.5 * math.min(best.stop - best.start, t.stop - t.start) then sung = best.sung end
+      end
+    end
+    local shift = 0
+    if sung and not skip then
+      local diff = (t.pitch - sung) * 100
+      if math.abs(diff) >= 1 then shift = round_to(diff * cfg.strength, 1) end
+    end
+    shifted[#shifted + 1] = { start = t.start, stop = t.stop, sung = sung, target = t.pitch, shift = shift }
+  end
+
+  local corrected = 0
+  for _, n in ipairs(shifted) do if n.shift ~= 0 then corrected = corrected + 1 end end
+  if p.dryRun then return { dryRun = true, notes = shifted, corrected = corrected } end
+
+  local written = {}
+  for i = 0, api.CountTrackMediaItems(src) - 1 do
+    local item = api.GetTrackMediaItem(src, i)
+    local take = api.GetActiveTake(item)
+    local pos = api.GetMediaItemInfo_Value(item, "D_POSITION")
+    local len = api.GetMediaItemInfo_Value(item, "D_LENGTH")
+    if take and not api.TakeIsMIDI(take) and pos < to and pos + len > from then
+      local inside = {}
+      for _, n in ipairs(shifted) do
+        if n.start >= pos - 0.001 and n.stop <= pos + len + 0.001 then inside[#inside + 1] = n end
+      end
+      -- No target left in the item (all deleted or muted): the envelope is cleared, nothing is shifted
+      local keep_mode = cfg.mode == nil or tostring(cfg.mode):lower() == "keep"
+      local res, werr = M.set_take_pitch(api, {
+        trackIndex = src_idx, itemIndex = i, replace = true,
+        pitchMode = (not keep_mode) and cfg.mode or nil, pitchSubMode = (not keep_mode) and cfg.subMode or nil,
+      }, #inside > 0 and pitch_points(inside, pos, pos + len, cfg.rampMs) or {})
+      if not res then return nil, werr end
+      written[#written + 1] = { itemIndex = i, notes = #inside, points = res.insertedPoints }
+    end
+  end
+  cfg.sig = targets_signature(targets)
+  save_lane_config(api, lane, cfg)
+  return { corrected = corrected, items = written, notes = shifted }
+end
+
+-- Bridge tick: re-apply every auto lane whose targets differ from what it was last applied from.
+-- Cheap when idle (one ext read per track, a notes pass only for lanes).
+M._poll_at = 0
+function M.pitch_lane_poll(api)
+  local now = api.time_precise and api.time_precise() or 0
+  if now - M._poll_at < M.LANE_POLL_SECONDS then return end
+  M._poll_at = now
+  for i = 0, api.CountTracks(0) - 1 do
+    local tr = api.GetTrack(0, i)
+    local cfg = lane_config(api, tr)
+    if cfg and cfg.auto and #cfg.notes > 0 then
+      local from, to = lane_span(cfg)
+      if targets_signature(lane_targets(api, tr, from, to)) ~= cfg.sig then
+        pcall(M.pitch_lane_apply, api, { laneTrackIndex = i })
+      end
+    end
+  end
+end
+
 return M
