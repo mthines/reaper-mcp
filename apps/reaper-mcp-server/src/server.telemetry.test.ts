@@ -50,12 +50,22 @@ describe('instrumentToolHandlers', () => {
       'mcp.method.name': 'tools/call',
       'gen_ai.tool.name': 'list_tracks',
       'gen_ai.operation.name': 'execute_tool',
+      'reaper.tool.category': 'tracks',
       'jsonrpc.request.id': '7',
       'network.transport': 'pipe',
     });
     expect(span.attributes['error.type']).toBeUndefined();
     expect(span.attributes['reaper.tool.error.message']).toBeUndefined();
     expect(span.status.code).toBe(SpanStatusCode.UNSET);
+  });
+
+  it('tags a tool in no category as uncategorized', async () => {
+    const cb = wrapTool('not_a_registered_tool', async () => ({ content: [{ type: 'text', text: '[]' }] }));
+
+    await cb({}, { requestId: 8 });
+
+    const [span] = exporter.getFinishedSpans();
+    expect(span.attributes['reaper.tool.category']).toBe('uncategorized');
   });
 
   it('marks a refused request error.type=tool_error but leaves the status unset, like an HTTP 4xx', async () => {

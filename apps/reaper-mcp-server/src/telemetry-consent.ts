@@ -268,6 +268,8 @@ const ALLOWED_SPAN_ATTRIBUTES = new Set([
   'mcp.method.name',
   'gen_ai.tool.name',
   'gen_ai.operation.name',
+  // Which feature area the tool is in: a key of TOOL_CATEGORIES (tools/categories.ts), or `uncategorized`
+  'reaper.tool.category',
   'network.transport',
   'error.type',
   'rpc.system',
