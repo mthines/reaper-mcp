@@ -34,7 +34,7 @@ Because this plugin has no separate setup step, the first time it runs it copies
 - `Effects/reaper-mcp/`, the analyzer and meter plugins used for metering (JSFX)
 - a start-with-REAPER block in `Scripts/__startup.lua`, which you can turn off by deleting the block marked `reaper-mcp: start the bridge with REAPER` from that file
 
-It never edits `reaper.ini` and does not install the bridge status page. That page needs REAPER's web interface and has its own usage statistics (see [Privacy policy](#privacy-policy)); run `npx @mthines/reaper-mcp@0.101.1 setup` once if you want it, and answer no when it offers to connect your AI tools, because the plugin already did that. Commands travel as small JSON files in `Scripts/mcp_bridge_data/` inside the same folder.
+It never edits `reaper.ini` and does not install the bridge status page. That page needs REAPER's web interface and has its own usage statistics (see [Privacy policy](#privacy-policy)); run `npx @mthines/reaper-mcp@0.104.0 setup` once if you want it, and answer no when it offers to connect your AI tools, because the plugin already did that. Commands travel as small JSON files in `Scripts/mcp_bridge_data/` inside the same folder.
 
 ## Tool set
 
@@ -42,7 +42,7 @@ The plugin's **Tool set** option picks which tools Claude gets. `full` (the defa
 
 ## Optional: audio analysis (Python sidecar)
 
-Tools that analyse audio files (perceptual scores, stem separation, loudness curves, chord and transient detection from audio) need a Python 3.10+ helper that you install yourself with `npx @mthines/reaper-mcp@0.101.1 setup-sidecar`. It downloads model weights (about 830 MB for the aesthetics model) from their public hosts the first time. Without it those tools answer with the one command to run; everything else works.
+Tools that analyse audio files (perceptual scores, stem separation, loudness curves, chord and transient detection from audio) need a Python 3.10+ helper that you install yourself with `npx @mthines/reaper-mcp@0.104.0 setup-sidecar`. It downloads model weights (about 830 MB for the aesthetics model) from their public hosts the first time. Without it those tools answer with the one command to run; everything else works.
 
 ## Privacy policy
 

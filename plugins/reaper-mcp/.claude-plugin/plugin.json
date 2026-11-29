@@ -1,7 +1,7 @@
 {
   "name": "reaper-mcp",
   "displayName": "REAPER MCP",
-  "version": "0.101.1",
+  "version": "0.104.0",
   "description": "Mix by asking: control a live REAPER session from Claude. Tracks, FX, routing, metering, MIDI, automation, mixing and mastering, with every edit one undo point.",
   "author": {
     "name": "Mads Thines Coello",
