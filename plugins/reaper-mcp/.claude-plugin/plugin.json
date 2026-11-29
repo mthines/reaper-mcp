@@ -1,0 +1,47 @@
+{
+  "name": "reaper-mcp",
+  "displayName": "REAPER MCP",
+  "version": "0.101.1",
+  "description": "Mix by asking: control a live REAPER session from Claude. Tracks, FX, routing, metering, MIDI, automation, mixing and mastering, with every edit one undo point.",
+  "author": {
+    "name": "Mads Thines Coello",
+    "url": "https://github.com/mthines"
+  },
+  "homepage": "https://reaper-mcp.vercel.app/docs",
+  "repository": "https://github.com/mthines/reaper-mcp",
+  "license": "MIT",
+  "keywords": [
+    "reaper",
+    "daw",
+    "audio",
+    "mixing",
+    "mastering",
+    "music",
+    "midi"
+  ],
+  "icon": "./icon.png",
+  "documentationUrl": "https://reaper-mcp.vercel.app/docs",
+  "supportUrl": "https://github.com/mthines/reaper-mcp/issues",
+  "privacyPolicyUrl": "https://github.com/mthines/reaper-mcp/blob/main/plugins/reaper-mcp/README.md#privacy-policy",
+  "userConfig": {
+    "profile": {
+      "type": "string",
+      "title": "Tool set",
+      "description": "Which REAPER tools Claude gets. 'full' is every tool; the smaller sets suit clients that limit the number of tools.",
+      "options": [
+        "full",
+        "mixing",
+        "music",
+        "analysis",
+        "minimal"
+      ],
+      "default": "full"
+    },
+    "telemetry": {
+      "type": "boolean",
+      "title": "Share anonymous usage data",
+      "description": "Off by default. When on, reaper-mcp sends which tools ran, whether they failed and how long they took, under a random install id. Never your projects, names, paths, audio or MIDI.",
+      "default": false
+    }
+  }
+}

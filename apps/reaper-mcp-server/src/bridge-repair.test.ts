@@ -119,6 +119,68 @@ describe('repairBridgeInstall', () => {
   });
 });
 
+describe('repairBridgeInstall: first install (the Claude plugin build, which has no setup step)', () => {
+  it('puts the bridge, analyzers and autostart block (not the page) into a REAPER that has none of ours, and says so', () => {
+    fixture(null);
+
+    const repair = repairBridgeInstall(paths, '0.90.0', { inClone: false, firstInstall: true });
+
+    expect(repair).toMatchObject({ bridgeChanged: true, autostartAdded: true, firstInstalled: true });
+    expect(read(paths.scriptsDir, 'mcp_bridge.lua')).toBe('-- bridge v2');
+    expect(read(paths.effectsDir, 'reaper-mcp', 'mcp_analyzer.jsfx')).toBe('desc: analyzer v2');
+    expect(read(paths.scriptsDir, '__startup.lua')).toContain(AUTOSTART_MARKER);
+    expect(readBridgeVersion(paths.scriptsDir)).toBe('0.90.0');
+    expect(repairNotices(repair, '0.90.0', false)).toEqual([expect.stringMatching(/installed its bridge 0\.90\.0 into REAPER.*Restart REAPER/)]);
+  });
+
+  it('does not install the status page (it has its own usage statistics), but keeps one the user installed up to date', () => {
+    fixture(null);
+    repairBridgeInstall(paths, '0.90.0', { inClone: false, firstInstall: true });
+    expect(existsSync(join(paths.wwwDir, 'mcp_bridge.html'))).toBe(false);
+
+    mkdirSync(paths.wwwDir, { recursive: true });
+    writeFileSync(join(paths.wwwDir, 'mcp_bridge.html'), '<html>old</html>');
+    rmSync(join(paths.scriptsDir, BRIDGE_VERSION_FILE));
+    repairBridgeInstall(paths, '0.90.0', { inClone: false, firstInstall: true });
+    expect(read(paths.wwwDir, 'mcp_bridge.html')).toBe('<html>v2</html>');
+  });
+
+  it('does not put the autostart block back after the user deleted it, on a later release', () => {
+    fixture(null);
+    repairBridgeInstall(paths, '0.90.0', { inClone: false, firstInstall: true });
+    writeFileSync(join(paths.scriptsDir, '__startup.lua'), '-- mine\n');
+
+    const repair = repairBridgeInstall(paths, '0.91.0', { inClone: false, firstInstall: true });
+
+    expect(repair.autostartAdded).toBe(false);
+    expect(read(paths.scriptsDir, '__startup.lua')).toBe('-- mine\n');
+  });
+
+  it('does nothing a second time', () => {
+    fixture(null);
+    repairBridgeInstall(paths, '0.90.0', { inClone: false, firstInstall: true });
+
+    expect(repairBridgeInstall(paths, '0.90.0', { inClone: false, firstInstall: true }).skipped).toBe('current');
+  });
+
+  it('never creates a REAPER folder on a machine that has no REAPER', () => {
+    fixture(null);
+    rmSync(join(root, 'REAPER'), { recursive: true, force: true });
+
+    const repair = repairBridgeInstall(paths, '0.90.0', { inClone: false, firstInstall: true });
+
+    expect(repair.skipped).toBe('not_installed');
+    expect(existsSync(join(root, 'REAPER'))).toBe(false);
+  });
+
+  it('leaves a git clone and ReaPack alone, and an npm install without the plugin never installs from scratch', () => {
+    fixture(null);
+    expect(repairBridgeInstall(paths, '0.90.0', { inClone: true, firstInstall: true }).skipped).toBe('clone');
+    expect(repairBridgeInstall(paths, '0.90.0', { inClone: false }).skipped).toBe('not_installed');
+    expect(existsSync(join(paths.scriptsDir, 'mcp_bridge.lua'))).toBe(false);
+  });
+});
+
 describe('repairNotices', () => {
   it('asks for a restart when REAPER runs the old bridge', () => {
     const [notice] = repairNotices({ bridgeChanged: true, autostartAdded: false }, '0.83.0', true);

@@ -48,6 +48,7 @@ reaper-mcp/
       harnesses.ts            # init: the supported harnesses (Claude Code, Codex CLI, Gemini CLI, Cursor): detect what is installed, register the server through each one's own `mcp add` (Cursor: mcp.json), read/stale-check what is registered, `--harness`/`--all` parsing; skills go to ~/.claude (Claude Code) or the shared ~/.agents (the others)
       claude-assets.ts        # install-skills: copies the skills, agents and knowledge shipped in the npm package into ~/.claude (hash manifest, never overwrites edits)
       server.ts               # McpServer creation, tool registration
+      tool-annotations.ts     # title + readOnlyHint/destructiveHint/openWorldHint for every core tool, set by name after registration (the directory requires them); a tool whose name breaks the pattern is added to the sets there
       flags.ts                # Feature flags on the server: the install id as targeting key, overrides from ~/.config/reaper-mcp/flags.json + REAPER_MCP_FLAGS, `createServerFlags()`, `evaluateServerFlag()`, and the `reaper-mcp flags list|set|reset` command (docs/FEATURE-FLAGS.md)
       bridge.ts               # File-based IPC: sendCommand(), isBridgeRunning(), etc.
       bridge-repair.ts        # serve: bring REAPER's files (bridge, JSFX, page, autostart block) up to this release once per release (npm installs)
@@ -103,6 +104,7 @@ reaper-mcp/
       requirements-chords.txt # lv-chordia, installed only by --with-chords
       tests/test_server.py    # pytest unit tests for the sidecar
 
+  plugins/reaper-mcp/         # The Claude plugin (directory listing): plugin.json, .mcp.json (pinned npx launcher), README with the privacy policy; `REAPER_MCP_DISTRIBUTION=plugin` makes telemetry opt-in and lets `serve` install the bridge on first start. `scripts/pin-plugin.mjs` pins it to a published release; see docs/PLUGIN-DIRECTORY.md (a local server can't be listed as a connector or .mcpb)
   libs/extension-api/         # The API extensions are written against (types, manifest check, VST3 state helpers); see docs/EXTENSIONS.md
   libs/feature-flags/         # Feature flags (LoreKit parity): hand-authored registry (src/registry.ts, empty until a flag gates something), zod schema, FNV-1a bucketing for percentage rollouts and A/B tests, pure resolver, OpenFeature provider + OTel hook (src/server.ts, server only); `src/index.ts` is browser-safe and what the page imports. Generated: src/generated/ + generated/, by scripts/gen-feature-flags.mjs (--check fails on drift). See docs/FEATURE-FLAGS.md
   extensions/vital/           # Opt-in extension: read/edit Vital patches (settings, mod matrix, LFOs, wavetables); built to dist/index.mjs
