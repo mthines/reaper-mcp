@@ -211,7 +211,7 @@ reaper-mcp/
 | `@reaper-mcp/protocol` | `libs/protocol` | `@nx/js:tsc` | Shared command/response types |
 | `@reaper-mcp/feature-flags` | `libs/feature-flags` | none (bundled into its consumers) | Flag registry, bucketing, OpenFeature provider; server and page both import it |
 
-## MCP Tools (190 total)
+## MCP Tools (192 total)
 
 Every tool that takes a `trackIndex` (except media item, MIDI, item/take, track-template, `measure_track_alignment` and `verify_edit` tools) accepts `-1` for the **master track**; track references (`track`, `from`, `to`) also accept an exact name, a `"{GUID}"`, or `"master"`.
 
@@ -430,6 +430,8 @@ Every point tool takes an optional `automationItemIndex` to work on one automati
 | `verify_edit` | `tools/offline.ts` | Check an edit's result against the audio from before it (a reference track or a bounce of the same range, ≤60 s): delay/gain/polarity-compensated null (residual dB) and a discontinuity (click) check, each with ok/warn/fail; `expect: "changed"` reports the residual without a verdict, `timeScale` ≠ 1 (a stretch, as a playback rate) skips the null and runs pitch drift (cents), tone (dB) and transient checks instead, warn only (a plain speed change, where the pitch moved as the speed alone predicts, is info, not warn); slow-downs below 0.9× add a dropout check (deepest loudness dip against the warped reference, warn from 12 dB, provisional: one vocal phrase). Logic in `sidecar/verify.py`. Thresholds come from the issue 81 experiment (6 sources, 12 edits each); the tone check misses phase-vocoder smearing and the transient check is blind on drums |
 | `detect_transients` | `tools/transients.ts` | Hits in a track (its own audio before FX and fader when ≤120 s, else rendered, ≤900 s) or an audio file (MP3 too; `filePosition` maps it to project time): time, strength 0..1, dominant band (low/mid/high), peakDb, plus tempo, per-band counts and per-section density; filter by `band`/`bands`/`sensitivity`/`minGapMs`/`minStrength`, paginated |
 | `create_transient_automation` | `tools/transients.ts` | Detect, then write one pulse per hit (attack, hold, exponential/linear decay, scaled by strength) onto an existing envelope — e.g. lighting that flashes on the kicks. Replaces the range's points (REAPER keeps an envelope's last point on a range delete; it becomes the first pulse point), `dryRun` returns the points. TS-composed over `remove_envelope_points` / `insert_envelope_points` |
+| `detect_vocal_pitch` | `tools/pitch.ts` | Sung notes of a vocal track (own audio, before FX) or file: per note time range, sung pitch (fractional MIDI), nearest scale note, `offsetCents` / `shiftCents`, plus key used, `averageOffsetCents`, `voicedShare`. Sidecar `pitch.py`: SwiftF0 when installed (`pip install "swift-f0[audio]"` in the sidecar venv), else YIN; one shift per note keeps vibrato. Read-only |
+| `correct_vocal_pitch` | `tools/pitch.ts` | Detect, then split the vocal item at each off note and set that piece's pitch (semitones, REAPER's own engine) with a few ms of fade; `dryRun`, `strength`, `maxShiftCents`; refuses items that already have a pitch set. TS-composed over `split_media_item` / `set_media_item_properties`, each edit its own undo point. Prototype |
 
 ### Recording & Comping (6)
 
@@ -566,7 +568,7 @@ its source or a control label. Generated plugins themselves contain no telemetry
 
 | Tool | File | Description |
 |------|------|-------------|
-| `list_tool_categories` | `tools/categories.ts` | List all tool categories with descriptions and tool names (compact — avoids loading all 190 schemas) |
+| `list_tool_categories` | `tools/categories.ts` | List all tool categories with descriptions and tool names (compact — avoids loading all 192 schemas) |
 | `enable_tool_category` | `tools/categories.ts` | Get full tool list for a category; signals intent to use that category |
 | `disable_tool_category` | `tools/categories.ts` | Semantic context-budget hint that a category is no longer needed |
 
