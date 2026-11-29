@@ -108,10 +108,12 @@ export function repairBridgeInstall(paths: BridgeInstallPaths, version: string, 
   const bridgeChanged = reapack ? false : installReaperFiles(paths, withPage);
   const startupPath = join(paths.scriptsDir, '__startup.lua');
   const startup = existsSync(startupPath) ? readFileSync(startupPath, 'utf-8') : '';
-  const { text, changed } = ensureBridgeAutostart(startup);
+  // A build with no setup step adds the block once, on the first install; after that a deleted block stays deleted
+  const keepOff = opts.firstInstall === true && !first && !startup.includes(AUTOSTART_MARKER);
+  const { text, changed } = keepOff ? { text: startup, changed: false } : ensureBridgeAutostart(startup);
   if (changed) writeFileSync(startupPath, text, 'utf-8');
   writeBridgeVersion(paths.scriptsDir, version);
-  return { from, bridgeChanged, autostartAdded: !startup.includes(AUTOSTART_MARKER), ...(first && { firstInstalled: true as const }) };
+  return { from, bridgeChanged, autostartAdded: !keepOff && !startup.includes(AUTOSTART_MARKER), ...(first && { firstInstalled: true as const }) };
 }
 
 /** What to tell the user about a repair, given whether the bridge answered at startup. */
@@ -119,7 +121,7 @@ export function repairNotices(repair: BridgeRepair, version: string, bridgeRunni
   const notices: string[] = [];
   if (repair.firstInstalled) {
     notices.push(`reaper-mcp installed its bridge ${version} into REAPER (a script in Scripts/, the analyzers in Effects/reaper-mcp/ and a start-with-REAPER block in Scripts/__startup.lua). ` +
-      'Restart REAPER and the bridge starts with it; to start it now, run mcp_bridge.lua from REAPER\'s Actions list. ' +
+      'Restart REAPER and the bridge starts with it; to start it now, load Scripts/mcp_bridge.lua with Actions → Load ReaScript…. ' +
       'To turn the autostart off, delete the block marked "reaper-mcp: start the bridge with REAPER" from Scripts/__startup.lua.');
     return notices;
   }

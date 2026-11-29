@@ -166,7 +166,8 @@ export function resolveTelemetry(
     return { mode: 'off', reason: 'turned off with `reaper-mcp telemetry off`' };
   }
   // The Claude plugin build asks first: nothing is sent until the user ticks the plugin's telemetry option
-  // (REAPER_MCP_TELEMETRY=true) or runs `reaper-mcp telemetry on`
+  // (REAPER_MCP_TELEMETRY=true). The plugin passes `false` while the option is off, so `reaper-mcp telemetry on`
+  // alone cannot turn it on there: the option is the one switch
   if (env['REAPER_MCP_DISTRIBUTION'] === 'plugin' && !forcedOn && config.telemetry !== true) {
     return { mode: 'off', reason: 'the Claude plugin is opt-in: turn on its telemetry option to share anonymous usage' };
   }

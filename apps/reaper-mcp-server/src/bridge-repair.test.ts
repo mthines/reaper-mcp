@@ -120,7 +120,7 @@ describe('repairBridgeInstall', () => {
 });
 
 describe('repairBridgeInstall: first install (the Claude plugin build, which has no setup step)', () => {
-  it('puts the bridge, analyzers, page and autostart block into a REAPER that has none of ours, and says so', () => {
+  it('puts the bridge, analyzers and autostart block (not the page) into a REAPER that has none of ours, and says so', () => {
     fixture(null);
 
     const repair = repairBridgeInstall(paths, '0.90.0', { inClone: false, firstInstall: true });
@@ -143,6 +143,17 @@ describe('repairBridgeInstall: first install (the Claude plugin build, which has
     rmSync(join(paths.scriptsDir, BRIDGE_VERSION_FILE));
     repairBridgeInstall(paths, '0.90.0', { inClone: false, firstInstall: true });
     expect(read(paths.wwwDir, 'mcp_bridge.html')).toBe('<html>v2</html>');
+  });
+
+  it('does not put the autostart block back after the user deleted it, on a later release', () => {
+    fixture(null);
+    repairBridgeInstall(paths, '0.90.0', { inClone: false, firstInstall: true });
+    writeFileSync(join(paths.scriptsDir, '__startup.lua'), '-- mine\n');
+
+    const repair = repairBridgeInstall(paths, '0.91.0', { inClone: false, firstInstall: true });
+
+    expect(repair.autostartAdded).toBe(false);
+    expect(read(paths.scriptsDir, '__startup.lua')).toBe('-- mine\n');
   });
 
   it('does nothing a second time', () => {

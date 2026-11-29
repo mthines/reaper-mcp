@@ -13,7 +13,7 @@ reaper-mcp ships to Anthropic's directory as a **plugin bundle** (`plugins/reape
 
 `REAPER_MCP_DISTRIBUTION=plugin` changes three things in the server, and only then:
 
-- **Telemetry is opt-in** (`resolveTelemetry`, `telemetry-consent.ts`): nothing is sent until the option is on or `reaper-mcp telemetry on` was run. `DO_NOT_TRACK` and `OTEL_*` still win.
+- **Telemetry is opt-in** (`resolveTelemetry`, `telemetry-consent.ts`): nothing is sent until the plugin's telemetry option is on (the option passes `REAPER_MCP_TELEMETRY`, so `reaper-mcp telemetry on` alone does not turn it on there). `DO_NOT_TRACK` and `OTEL_*` still win.
 - **The bridge installs itself** on the first start (`repairBridgeInstall` with `firstInstall`, `bridge-repair.ts`): the Lua bridge, the JSFX and the start-with-REAPER block, with a notice on the first tool result. Never `reaper.ini`, and never the status page (its own usage statistics are on by default), unless the user already installed it with `setup`.
 - Nothing else. npm, clone and ReaPack installs behave as before.
 

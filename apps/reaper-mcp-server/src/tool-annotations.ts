@@ -19,7 +19,7 @@ export interface ToolKind {
   openWorldHint: boolean;
 }
 
-const READ_PREFIXES = ['get_', 'list_', 'read_', 'analyze_', 'search_', 'detect_'];
+const READ_PREFIXES = ['get_', 'list_', 'read_', 'analyze_', 'search_', 'detect_', 'measure_'];
 const READ_EXTRA = new Set([
   'measure_masking', 'measure_track_alignment', 'verify_edit', 'snapshot_list',
   // Category tools only change which tools are described, never the project

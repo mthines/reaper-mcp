@@ -32,6 +32,7 @@ describe('tool annotations (Claude connector directory requirement)', () => {
     expect(tools['run_plan']?.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: true });
     expect(tools['save_fx_chain']?.annotations).toMatchObject({ destructiveHint: true });
     expect(tools['quantize_audio']?.annotations).toMatchObject({ destructiveHint: true });
+    expect(tools['measure_tracks']?.annotations).toMatchObject({ readOnlyHint: true });
     expect(tools['set_track_property']?.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false });
   });
 
