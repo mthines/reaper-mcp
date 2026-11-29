@@ -11,13 +11,13 @@ export const SHARE: Record<SharePage, { title: string; description: string; imag
     title: 'reaper-mcp: your own AI assistant for REAPER',
     description: 'Try the live demo: every change an AI assistant makes in a REAPER session, with before and after, so you can trust it and undo it.',
     image: 'share/og-bridge.png',
-    path: '/',
+    path: '/demo',
   },
   docs: {
     title: 'reaper-mcp documentation',
     description: 'An AI assistant inside REAPER that names, routes and gain-stages your tracks while you make music. Plain guides for musicians; you make every call.',
     image: 'share/og-docs.png',
-    path: '/docs',
+    path: '/',
   },
   changelog: {
     title: 'reaper-mcp changelog',
@@ -39,7 +39,7 @@ export function withShareMeta(html: string, kind: SharePage, origin: string): st
     ['property', 'og:site_name', 'reaper-mcp'],
     ['property', 'og:title', s.title],
     ['property', 'og:description', s.description],
-    // og:url only for the home page: /docs/<guide> and ?release= are served from one copy, and a canonical /docs would redirect their shares to the index
+    // og:url only for the demo: / and /docs/<guide> are served from one copy, and a canonical / would redirect a guide's share to the index
     ...(kind === 'bridge' ? [['property', 'og:url', `${origin}${s.path}`]] : []),
     ['property', 'og:image', image],
     ['property', 'og:image:width', '1200'],

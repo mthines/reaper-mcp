@@ -735,6 +735,20 @@ export const TOOLS: Record<LoggedCommand, ToolInfo> = {
       return `found the ${str(p.band) ? `${p.band} ` : ''}hits in ${str(p.path) ? fileName(p.path) : on(e)}${between(p.startTime, p.endTime)}`;
     },
   },
+  detect_vocal_pitch: {
+    title: 'Find the sung notes',
+    did: (e) => {
+      const p = paramsOf(e);
+      return `listed the sung notes in ${str(p.path) ? fileName(p.path) : on(e)}${between(p.startTime, p.endTime)} against ${str(p.key) && p.key !== 'auto' ? `the key of ${p.key}` : 'the key it found'}`;
+    },
+  },
+  correct_vocal_pitch: {
+    title: 'Tune a vocal',
+    did: (e) => {
+      const p = paramsOf(e);
+      return `${p.dryRun ? 'planned the tuning of' : 'tuned'} the vocal on ${on(e)}${between(p.startTime, p.endTime)} to ${str(p.key) && p.key !== 'auto' ? `the key of ${p.key}` : 'the key it found'}`;
+    },
+  },
   write_jsfx: {
     title: 'Write a plugin',
     did: (e) => {

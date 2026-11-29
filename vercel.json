@@ -3,9 +3,20 @@
   "installCommand": "pnpm install --frozen-lockfile",
   "buildCommand": "node apps/bridge-ui/scripts/snapshot-releases.mjs && BRIDGE_HOSTED=1 pnpm nx build bridge-ui --skip-nx-cache",
   "outputDirectory": "dist/apps/bridge-ui",
+  "redirects": [
+    {
+      "source": "/docs",
+      "destination": "/",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/",
+      "destination": "/mcp_bridge_docs.html?page=docs"
+    },
+    {
+      "source": "/demo",
       "destination": "/mcp_bridge.html"
     },
     {

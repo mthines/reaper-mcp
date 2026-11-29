@@ -1,6 +1,6 @@
 # Guides
 
-These are the pages on the hosted site at `/docs`, and the source of `/llms.txt`. GitHub renders them as they are.
+These are the pages on the hosted site (the index is its front page, `/`; a guide is `/docs/<slug>`), and the source of `/llms.txt`. GitHub renders them as they are.
 
 Each guide is one `.md` file with frontmatter:
 

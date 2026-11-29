@@ -31,6 +31,12 @@ export function parseIndex(json: unknown): GuideMeta[] {
 /** Where the guides are served from: beside the page on the hosted site (and under the dev server). */
 export const DOCS_BASE = '/docs';
 
+/** The docs front page: the hosted site's root (`/docs` redirects there), `/docs` under the dev server where `/` is the bridge page */
+export const DOCS_HOME = __HOSTED__ ? '/' : DOCS_BASE;
+
+/** Where the demo lives on the hosted site, and under the dev server */
+export const DEMO_PATH = '/demo';
+
 export function useGuideIndex(): IndexState {
   const [state, setState] = useState<IndexState>({ status: 'loading' });
   useEffect(() => {
@@ -79,7 +85,7 @@ export function useDocsPath(): { slug: string | undefined; go: (slug: string | u
     return () => window.removeEventListener('popstate', onPop);
   }, []);
   const go = (next: string | undefined, hash?: string) => {
-    history.pushState(null, '', `${next ? `${DOCS_BASE}/${next}` : DOCS_BASE}${hash ?? ''}`);
+    history.pushState(null, '', `${next ? `${DOCS_BASE}/${next}` : DOCS_HOME}${hash ?? ''}`);
     setSlug(next);
     // With an anchor the page scrolls to it once the guide has loaded (DocsPage); without one, to the top
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();

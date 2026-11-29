@@ -10,14 +10,19 @@ import { Changelog } from './features/changelog/index.js';
 import { Docs, parseBridgeUrl } from './features/docs/index.js';
 import { CommandProvider } from './features/command/index.js';
 import { startSiteAnalytics } from './lib/analytics.js';
+import { legacyDemoAddress } from './lib/legacy-demo.js';
+
+// A link shared when the demo was the root keeps working: it moves to /demo before anything renders
+const legacy = __HOSTED__ ? legacyDemoAddress(location) : undefined;
+if (legacy) location.replace(legacy);
 
 const root = createRoot(document.getElementById('root') as HTMLElement);
 
 // `?page=changelog` (and /changelog on the hosted site) is the changelog on a page of its own, with no bridge behind it
 const changelogPage = new URLSearchParams(location.search).get('page') === 'changelog' || location.pathname === '/changelog';
 
-// `?page=docs` (and /docs on the hosted site) is the guides, also with no bridge behind it
-const docsPage = new URLSearchParams(location.search).get('page') === 'docs' || /^\/docs(\/|$)/.test(location.pathname);
+// `?page=docs` (and `/` and /docs/<guide> on the hosted site) is the guides, also with no bridge behind it; the demo is /demo
+const docsPage = new URLSearchParams(location.search).get('page') === 'docs' || /^\/docs(\/|$)/.test(location.pathname) || (__HOSTED__ && location.pathname === '/');
 
 // Opened from the bridge's Guides links (`?bridge=` to this machine's bridge page), read before useBridgeLink drops it
 const via = parseBridgeUrl(new URLSearchParams(location.search).get('bridge')) ? 'bridge' : 'web';

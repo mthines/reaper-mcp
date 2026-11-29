@@ -59,8 +59,9 @@ const hostedDocs = (): Plugin => ({
       };
       try {
         if (req.method !== 'GET' && req.method !== 'HEAD') return next();
-        // The hosted site's pages by path, as vercel.json rewrites them: /changelog and the guides
-        if (path === '/changelog' || path === '/docs' || /^\/docs\/[^/.]+\/?$/.test(path)) {
+        // The hosted site's pages by path, as vercel.json rewrites them: /demo, /changelog and the guides (the docs home is `/`
+        // on the hosted site, which stays the bridge page here, so `/docs` is its address under the dev server)
+        if (path === '/demo' || path === '/changelog' || path === '/docs' || /^\/docs\/[^/.]+\/?$/.test(path)) {
           req.url = '/mcp_bridge.html';
           return next();
         }
@@ -93,7 +94,7 @@ const hostedDocs = (): Plugin => ({
 });
 
 // Social crawlers read HTML and never run the page, so each kind of page the hosted site serves gets its own copy of the HTML with
-// its own share tags (title, line, 1200x630 picture): the bridge demo at /, mcp_bridge_docs.html for /docs, mcp_bridge_changelog.html for /changelog
+// its own share tags (title, line, 1200x630 picture): the bridge demo at /demo (mcp_bridge.html), mcp_bridge_docs.html for / and /docs/<guide>, mcp_bridge_changelog.html for /changelog
 const hostedShare = (): Plugin => ({
   name: 'hosted-share',
   apply: 'build',
