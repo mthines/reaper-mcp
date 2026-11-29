@@ -3,7 +3,8 @@
 # install.sh. Covers: a clean tree, local changes that apply on top, local changes that conflict
 # (the stash keeps them), and uncommitted changes off main (refused). Needs only git and bash.
 #
-#   scripts/test-update-clone.sh
+#   scripts/test-update-clone.sh        # every case
+#   scripts/test-update-clone.sh 2      # one case: 1 applies, 2 conflicts, 3 refuses off main, 4 pull fails
 
 set -euo pipefail
 
@@ -13,6 +14,8 @@ trap 'rm -rf "$SANDBOX"' EXIT
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 
+ONLY="${1:-all}"
+want() { [ "$ONLY" = all ] || [ "$ONLY" = "$1" ]; }
 PASS=0; FAIL=0
 check() { if [ "$2" -eq 0 ]; then echo "  ✓ $1"; PASS=$((PASS + 1)); else echo "  ✗ $1"; FAIL=$((FAIL + 1)); fi; }
 
@@ -36,11 +39,12 @@ release() { # release: change line 2 of a.txt on the remote
   (
     cd "$SANDBOX/seed"
     git pull -q origin main
-    printf 'one\nTWO-new\nthree\n' > a.txt
+    printf 'one\nTWO-new-%s\nthree\n' "$RANDOM$RANDOM" > a.txt
     git commit -qam release && git push -q origin main
   )
 }
 
+want 1 && {
 echo "==> 1. changes in another file apply on top of the update"
 new_clone c1; release
 ( cd "$SANDBOX/c1" && printf 'mine\n' > b.txt )
@@ -51,6 +55,8 @@ check "the local change is back" "$([ "$(cat "$SANDBOX/c1/b.txt")" = mine ]; ech
 check "no stash left behind" "$([ -z "$(git -C "$SANDBOX/c1" stash list)" ]; echo $?)"
 check "install ran" "$([ -f "$SANDBOX/c1/installed.flag" ]; echo $?)"
 
+}
+want 2 && {
 echo "==> 2. changes that conflict stay in the stash, the update still installs"
 new_clone c2
 ( cd "$SANDBOX/c2" && printf 'one\nmine\nthree\n' > a.txt )
@@ -62,15 +68,29 @@ check "the work is kept in a stash" "$([ "$(git -C "$SANDBOX/c2" stash list | wc
 check "the output names the stash and how to apply it" "$(grep -q 'git stash apply' "$SANDBOX/c2.log"; echo $?)"
 check "install ran" "$([ -f "$SANDBOX/c2/installed.flag" ]; echo $?)"
 
+}
+want 3 && {
 echo "==> 3. uncommitted changes off main are refused and untouched"
 new_clone c3; release
 ( cd "$SANDBOX/c3" && git switch -q -c feature && printf 'wip\n' > b.txt )
 set +e; ( cd "$SANDBOX/c3" && bash scripts/update.sh ) >"$SANDBOX/c3.log" 2>&1; CODE=$?; set -e
 check "exits non-zero" "$([ "$CODE" -ne 0 ]; echo $?)"
 check "still on feature with the change" "$([ "$(git -C "$SANDBOX/c3" rev-parse --abbrev-ref HEAD)" = feature ] && [ "$(cat "$SANDBOX/c3/b.txt")" = wip ]; echo $?)"
+}
+want 4 && {
+echo "==> 4. a pull that cannot fast-forward gives the changes back"
+new_clone c4
+( cd "$SANDBOX/c4" && printf 'local\n' > c.txt && git add c.txt && git commit -qm local && printf 'mine\n' > b.txt )
+release
+set +e; ( cd "$SANDBOX/c4" && bash scripts/update.sh ) >"$SANDBOX/c4.log" 2>&1; CODE=$?; set -e
+check "exits non-zero" "$([ "$CODE" -ne 0 ]; echo $?)"
+check "the uncommitted change is back" "$([ "$(cat "$SANDBOX/c4/b.txt")" = mine ]; echo $?)"
+check "no stash left behind" "$([ -z "$(git -C "$SANDBOX/c4" stash list)" ]; echo $?)"
+check "install did not run" "$([ ! -f "$SANDBOX/c4/installed.flag" ]; echo $?)"
+}
 
 echo
 if [ "$FAIL" -eq 0 ]; then echo "clone update test: $PASS checks passed"; else
   echo "clone update test: $FAIL failed, $PASS passed"
-  for f in c1 c2 c3; do echo "--- $f.log"; cat "$SANDBOX/$f.log" 2>/dev/null; done; exit 1
+  for f in c1 c2 c3 c4; do echo "--- $f.log"; cat "$SANDBOX/$f.log" 2>/dev/null; done; exit 1
 fi
