@@ -192,6 +192,43 @@ describe('bridge telemetry', () => {
     expect(loggedLevels(stderr)).toEqual(['error']);
   });
 
+  it('says why on both spans when a bridge command timed out: a status message on the bridge span and the tool span', async () => {
+    clearInterval(responder);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const tool = wrapTool('get_project_info', async () => {
+      const res = await sendCommand('get_project_info', {}, 50);
+      return { content: [{ type: 'text', text: `Error: ${res.error}` }], isError: true };
+    });
+
+    await tool({}, { requestId: 3 });
+
+    const finished = spans.getFinishedSpans();
+    const bridgeSpan = finished.find((s) => s.name === 'reaper.Bridge/get_project_info');
+    const toolSpan = finished.find((s) => s.name === 'tools/call get_project_info');
+    expect(bridgeSpan?.status.code).toBe(SpanStatusCode.ERROR);
+    expect(bridgeSpan?.status.message).toMatch(/no response from REAPER/);
+    expect(toolSpan?.status.code).toBe(SpanStatusCode.ERROR);
+    expect(toolSpan?.status.message).toMatch(/no response from REAPER/);
+  });
+
+  it.each(['_session', '_bridge_diagnostics'])(
+    'logs a %s timeout below ERROR severity, and still ERROR for a real command',
+    async (internal) => {
+      clearInterval(responder);
+      const stderr = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      stderr.mockClear();
+
+      await sendCommand(internal as CommandType, {}, 50);
+      const internalLevels = loggedLevels(stderr);
+      stderr.mockClear();
+      await sendCommand('list_tracks', {}, 50);
+      const realLevels = loggedLevels(stderr);
+
+      expect(internalLevels).toEqual(['warn']);
+      expect(realLevels).toEqual(['error']);
+    },
+  );
+
   it.each(['_chord_grid', '_item_range', '_midi_pitch_profile'])(
     'traces and meters %s, an internal command a tool runs, under the tool\'s span',
     async (command) => {

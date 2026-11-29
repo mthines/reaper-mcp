@@ -499,13 +499,16 @@ export async function sendCommand(
 
         span.setAttribute('reaper.bridge.poll_attempts', pollAttempts);
         span.setStatus({ code: SpanStatusCode.ERROR, message: timeoutMsg });
+        // Plumbing (the session heartbeat, the diagnostics poll) times out whenever REAPER is busy, for
+        // example in a render that blocks its defer loop: a warning, not an error nobody can act on.
+        // A command a tool or a user asked for stays an error.
         emitLog(
-          'error',
+          untraced ? 'warn' : 'error',
           `Bridge command ${type} timed out after ${timeoutMs}ms`,
           { 'rpc.method': type, 'reaper.bridge.command.id': id, 'error.type': 'timeout', 'reaper.bridge.timeout_ms': timeoutMs },
           { eventName: 'reaper.bridge.command.timeout' },
         );
-        noteLoggedFailure(true);
+        noteLoggedFailure(!untraced);
         finish('timeout');
 
         return {
