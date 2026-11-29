@@ -572,6 +572,43 @@ def handle_voice_render(request_id: Any, params: dict) -> str:
 
 # JSON-RPC method names must stay in sync with the TypeScript client.
 # When adding a method here, also reference it from apps/reaper-mcp-server/src/sidecar.ts.
+def handle_detect_pitch(request_id: Any, params: dict) -> str:
+    """
+    Sung notes in a file range with the shift (cents) that puts each in key. Never edits audio.
+
+    params: path, startTime?, endTime?, key? (C, F#, Bb or auto), scale?, strength? (0..1),
+            maxShiftCents?, engine? (auto|swiftf0|yin), minNoteMs?, splitCents?
+    """
+    import analysis
+    import pitch
+
+    error = _check_file(request_id, params, "path")
+    if error:
+        return error
+    try:
+        start = float(params.get("startTime", 0))
+        end = params.get("endTime")
+        if end is not None and float(end) - start > pitch.MAX_SECONDS:
+            raise ValueError(f"Select at most {pitch.MAX_SECONDS} seconds per call")
+        audio, sr = analysis.load_audio(params["path"], start, None if end is None else float(end))
+        if audio.shape[1] > pitch.MAX_SECONDS * sr:
+            raise ValueError(f"Select at most {pitch.MAX_SECONDS} seconds per call")
+        result = pitch.analyze(
+            audio.mean(axis=0), sr, key=str(params.get("key", "auto")), scale=str(params.get("scale", "major")),
+            strength=float(params.get("strength", 1.0)), max_shift_cents=float(params.get("maxShiftCents", 200)),
+            engine=str(params.get("engine", "auto")), min_note=float(params.get("minNoteMs", 80)) / 1000,
+            split_cents=float(params.get("splitCents", 80)))
+        for note in result["notes"]:
+            note["start"] = round(note["start"] + start, 4)
+            note["end"] = round(note["end"] + start, 4)
+        result["startTime"] = start
+        return _ok(request_id, result)
+    except ValueError as exc:
+        return _err(request_id, -32602, str(exc))
+    except Exception as exc:  # noqa: BLE001 - a tracker failure must fail only this RPC
+        return _err(request_id, -32000, f"Pitch detection failed: {exc}")
+
+
 METHODS = {
     "analyze": handle_analyze,
     "analyze_audio": handle_analyze_audio,
@@ -586,6 +623,7 @@ METHODS = {
     "separation_status": handle_separation_status,
     "chords": handle_chords,
     "chords_status": handle_chords_status,
+    "detect_pitch": handle_detect_pitch,
     "transcribe_voice_sketch": handle_voice_sketch,
     "render_voice_arrangement": handle_voice_render,
 }

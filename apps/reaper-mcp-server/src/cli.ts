@@ -497,6 +497,8 @@ export const MCP_TOOL_NAMES = [
   'measure_track_alignment',
   'verify_edit',
   'detect_transients',
+  'detect_vocal_pitch',
+  'correct_vocal_pitch',
   'create_transient_automation',
   // mixing depth
   'set_automation_mode',

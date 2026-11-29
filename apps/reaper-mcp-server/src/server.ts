@@ -37,6 +37,7 @@ import { blockedTools, resolveProfile, type Profile } from './profile.js';
 import { registerAestheticsTools } from './tools/aesthetics.js';
 import { registerOfflineTools } from './tools/offline.js';
 import { registerTransientTools } from './tools/transients.js';
+import { registerPitchTools } from './tools/pitch.js';
 import { registerMixcheckTools } from './tools/mixcheck.js';
 import { registerMixingTools } from './tools/mixing.js';
 import { registerAlignTools } from './tools/align.js';
@@ -265,6 +266,7 @@ export function createServer(profile: Profile = resolveProfile()): McpServer {
   registerAestheticsTools(server);
   registerOfflineTools(server);
   registerTransientTools(server);
+  registerPitchTools(server);
   registerMixcheckTools(server);
   registerMixingTools(server);
   registerAlignTools(server);

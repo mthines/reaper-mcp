@@ -169,6 +169,20 @@ export interface TransientsParams {
   minGapMs?: number;
 }
 
+/** Params of the sidecar's detect_pitch method. */
+export interface DetectPitchParams {
+  path: string;
+  startTime?: number;
+  endTime?: number;
+  key?: string;
+  scale?: string;
+  strength?: number;
+  maxShiftCents?: number;
+  engine?: 'auto' | 'swiftf0' | 'yin';
+  minNoteMs?: number;
+  splitCents?: number;
+}
+
 /** Params of the sidecar's loudness_curve method. */
 export interface LoudnessCurveParams {
   path: string;
@@ -299,6 +313,8 @@ export interface SidecarClient {
   verifyEdit(params: VerifyEditParams): Promise<Record<string, unknown>>;
   /** Transient (onset) times with strength, dominant band and a tempo estimate. */
   transients(params: TransientsParams): Promise<Record<string, unknown>>;
+  /** Sung notes with the shift (cents) that puts each in key. */
+  detectPitch(params: DetectPitchParams): Promise<Record<string, unknown>>;
   /** Short-term and momentary loudness over time, loudest/quietest windows, spans over a target. */
   loudnessCurve(params: LoudnessCurveParams): Promise<Record<string, unknown>>;
   /** Stereo correlation and width per frequency band. */
@@ -380,6 +396,10 @@ class SidecarClientImpl implements SidecarClient {
 
   transients(params: TransientsParams): Promise<Record<string, unknown>> {
     return this.call('transients', { ...params }) as Promise<Record<string, unknown>>;
+  }
+
+  detectPitch(params: DetectPitchParams): Promise<Record<string, unknown>> {
+    return this.call('detect_pitch', { ...params }) as Promise<Record<string, unknown>>;
   }
 
   loudnessCurve(params: LoudnessCurveParams): Promise<Record<string, unknown>> {
