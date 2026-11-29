@@ -249,6 +249,20 @@ describe('AnonymizingSpanExporter', () => {
     expect(JSON.stringify(exported.attributes) + JSON.stringify(exported.status)).not.toMatch(/Lead Vox|secret|Users/);
   });
 
+  it('keeps the tool category on an exported span', async () => {
+    const sink = new tracing.InMemorySpanExporter();
+    const provider = new tracing.BasicTracerProvider({
+      spanProcessors: [new tracing.SimpleSpanProcessor(new AnonymizingSpanExporter(sink))],
+    });
+    provider.getTracer('test').startSpan('tools/call add_fx', {
+      attributes: { 'gen_ai.tool.name': 'add_fx', 'reaper.tool.category': 'fx', 'reaper.track.name': 'Lead Vox' },
+    }).end();
+    await provider.forceFlush();
+
+    const [exported] = sink.getFinishedSpans();
+    expect(exported.attributes).toEqual({ 'gen_ai.tool.name': 'add_fx', 'reaper.tool.category': 'fx' });
+  });
+
   it('keeps how key and chord detection ran, never the chords', async () => {
     const sink = new tracing.InMemorySpanExporter();
     const provider = new tracing.BasicTracerProvider({
