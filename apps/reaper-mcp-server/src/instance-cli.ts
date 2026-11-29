@@ -241,9 +241,13 @@ async function stop(args: string[], deps: InstanceDeps): Promise<number> {
   }
   const result = await deps.requestQuit(info.port);
   if (result !== 'sent') {
-    deps.log(
-      `${ui.mark('fail')} Could not ask ${info.name} to quit (${result === 'no-token' ? 'its bridge is too old to take a quit request: run reaper-mcp setup for it' : `nothing answers on port ${info.port}`}). Quit it from its own window.`,
-    );
+    const why =
+      result === 'no-token'
+        ? 'its bridge is too old to take a quit request: run reaper-mcp setup for it'
+        : result === 'not-an-instance'
+          ? `its bridge does not know it is an instance, so it would ignore the request: after quitting it from its own window, reaper-mcp instance start ${info.name} adds the missing name file`
+          : `nothing answers on port ${info.port}`;
+    deps.log(`${ui.mark('fail')} Could not ask ${info.name} to quit (${why}). Quit it from its own window.`);
     return 1;
   }
   deps.log(`${ui.mark('ok')} Asked ${ui.bold(info.name)} to quit. If it holds unsaved changes REAPER asks you what to do with them first.`);

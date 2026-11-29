@@ -352,8 +352,12 @@ describe('stop off macOS', () => {
     const d = linux({ requestQuit: async () => 'not-an-instance' });
     await instanceCommand(['create', 'background'], d);
     bridgeAnswers('background');
+    lines.length = 0;
     expect(await instanceCommand(['stop', 'background'], d)).toBe(1);
-    expect(lines.join('\n')).toContain('instance start background');
+    const said = lines.join('\n');
+    expect(said).toContain('does not know it is an instance');
+    expect(said).toContain('instance start background');
+    expect(said).not.toContain('nothing answers');
   });
 
   it('says what to do when its bridge is too old to take the request', async () => {
