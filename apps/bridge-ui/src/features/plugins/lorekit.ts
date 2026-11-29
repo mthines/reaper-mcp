@@ -67,6 +67,14 @@ export function parseRecord(entry: LoreKitEntry): PluginRecord | null {
   };
 }
 
+/** LoreKit answered, with a status that is not a success: the status is what the page reports, never the text. */
+export class LoreKitHttpError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+    this.name = 'LoreKitHttpError';
+  }
+}
+
 /** One layer's plugin records: `plugins::` (built-in) or `user::plugins::` (the token owner's own). */
 export async function fetchRecords(api: string, token: string, layer: 'built-in' | 'user', signal?: AbortSignal): Promise<PluginRecord[]> {
   if (!token.startsWith('lk_ro_')) throw new Error('Use a read-only LoreKit token (lk_ro_…)');
@@ -82,7 +90,7 @@ export async function fetchRecords(api: string, token: string, layer: 'built-in'
     });
     if (cursor) q.set('cursor', cursor);
     const res = await fetch(`${api}/memories?${q}`, { headers: { Authorization: `Bearer ${token}`, 'X-LoreKit-Client': 'api' }, signal });
-    if (!res.ok) throw new Error(res.status === 401 || res.status === 403 ? 'LoreKit refused the token' : `LoreKit answered ${res.status}`);
+    if (!res.ok) throw new LoreKitHttpError(res.status, res.status === 401 || res.status === 403 ? 'LoreKit refused the token' : `LoreKit answered ${res.status}`);
     const body = (await res.json()) as { entries?: LoreKitEntry[]; hasMore?: boolean; nextCursor?: string | null };
     for (const e of body.entries ?? []) {
       const r = parseRecord(e);
