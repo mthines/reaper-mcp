@@ -5794,7 +5794,11 @@ local function open_status_window(url)
 end
 
 local web_port = find_web_port()
-if not web_port then
+-- A build that never installed the status page (the Claude plugin) has nothing to open and no `reaper-mcp` command
+local page_installed = file_exists(reaper.GetResourcePath() .. "/reaper_www_root/mcp_bridge.html")
+if not page_installed then
+  -- nothing to show
+elseif not web_port then
   reaper.ShowConsoleMsg("MCP Bridge: running. For the status window, quit REAPER and run `reaper-mcp setup` "
     .. "(or enable Preferences > Control/OSC/Web > Web browser interface).\n")
 elseif open_on_start() and not ui_recently_seen() then

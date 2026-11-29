@@ -27,3 +27,4 @@ debug-storybook.log
 .auth/
 apps/bridge-ui/changelog/releases.snapshot.json
 .vercel
+!plugins/reaper-mcp/.mcp.json

@@ -32,9 +32,9 @@ Because this plugin has no separate setup step, the first time it runs it copies
 
 - `Scripts/mcp_bridge.lua` and its helper libraries, the bridge Claude's commands go through
 - `Effects/reaper-mcp/`, the analyzer and meter plugins used for metering (JSFX)
-- a start-with-REAPER block in `Scripts/__startup.lua`, which you can turn off in the bridge window under Settings
+- a start-with-REAPER block in `Scripts/__startup.lua`, which you can turn off by deleting the block marked `reaper-mcp: start the bridge with REAPER` from that file
 
-It never edits `reaper.ini` and does not install the bridge status page. That page needs REAPER's web interface and has its own usage statistics (see [Privacy policy](#privacy-policy)); run `npx @mthines/reaper-mcp@0.101.1 setup` once if you want it. Commands travel as small JSON files in `Scripts/mcp_bridge_data/` inside the same folder.
+It never edits `reaper.ini` and does not install the bridge status page. That page needs REAPER's web interface and has its own usage statistics (see [Privacy policy](#privacy-policy)); run `npx @mthines/reaper-mcp@0.101.1 setup` once if you want it, and answer no when it offers to connect your AI tools, because the plugin already did that. Commands travel as small JSON files in `Scripts/mcp_bridge_data/` inside the same folder.
 
 ## Tool set
 

@@ -31,6 +31,9 @@ const DESTRUCTIVE_EXTRA = new Set([
   'clear_envelope', 'undo_project', 'redo_project', 'run_action', 'run_plan', 'save_project', 'render_project',
   'render_versions', 'snapshot_restore', 'snapshot_delete', 'load_fx_chain', 'process_items',
   'freeze_tracks', 'unfreeze_tracks', 'apply_fx_to_items',
+  // replace a saved file (`overwrite`) or existing points / stretch markers wholesale
+  'save_fx_chain', 'save_track_template', 'create_transient_automation', 'quantize_audio', 'align_audio_to_guide',
+  'edit_stretch_markers',
 ]);
 
 /** Words a plain capitalisation would get wrong. */

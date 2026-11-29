@@ -120,7 +120,7 @@ export function repairNotices(repair: BridgeRepair, version: string, bridgeRunni
   if (repair.firstInstalled) {
     notices.push(`reaper-mcp installed its bridge ${version} into REAPER (a script in Scripts/, the analyzers in Effects/reaper-mcp/ and a start-with-REAPER block in Scripts/__startup.lua). ` +
       'Restart REAPER and the bridge starts with it; to start it now, run mcp_bridge.lua from REAPER\'s Actions list. ' +
-      'Turn the autostart off in the bridge window under Settings → Start with REAPER.');
+      'To turn the autostart off, delete the block marked "reaper-mcp: start the bridge with REAPER" from Scripts/__startup.lua.');
     return notices;
   }
   if (repair.bridgeChanged) {
