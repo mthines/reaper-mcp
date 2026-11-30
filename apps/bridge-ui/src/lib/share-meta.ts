@@ -31,7 +31,7 @@ const escapeAttr = (text: string) => text.replace(/&/g, '&amp;').replace(/"/g, '
 
 /** A guide's own share text: its title (with the site's name after it), its summary, and its address, which it names as canonical */
 export function guideShare(guide: { slug: string; title: string; summary: string }): { title: string; description: string; path: string } {
-  return { title: `${guide.title} · reaper-mcp docs`, description: guide.summary, path: `/docs/${guide.slug}` };
+  return { title: `${guide.title} · Reaper MCP`, description: guide.summary, path: `/docs/${guide.slug}` };
 }
 
 /**

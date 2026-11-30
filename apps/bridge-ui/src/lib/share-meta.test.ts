@@ -42,7 +42,7 @@ describe('share tags', () => {
 
   it('gives a guide its own title, line and canonical link, with the docs picture', () => {
     const out = withShareMeta(page, 'docs', 'https://example.test', guideShare({ slug: 'how-it-works', title: 'How it works', summary: 'Where everything runs.' }));
-    expect(out).toContain('<title>How it works · reaper-mcp docs</title>');
+    expect(out).toContain('<title>How it works · Reaper MCP</title>');
     expect(out).toContain('<meta property="og:description" content="Where everything runs.">');
     expect(out).toContain('<meta property="og:url" content="https://example.test/docs/how-it-works">');
     expect(out).toContain('<meta property="og:image" content="https://example.test/share/og-docs.png">');
