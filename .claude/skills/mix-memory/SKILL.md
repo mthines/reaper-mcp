@@ -2,7 +2,7 @@
 name: mix-memory
 description: Recall and maintain the mixing skills' memory in LoreKit (scope project::reaper-mcp) — plugin knowledge records and self-healing process lessons, as a read-only built-in layer plus the user's own layer on top. Modes — recall (load what's relevant before work), consolidate (merge duplicate user lessons, fold proven plugin notes into recommended settings), promote (turn a recurring lesson into a hard rule), publish (maintainer only — move a user record into the built-in layer), status (what's stored, per layer). Triggers on "what have you learned", "recall mixing memory", "consolidate memory", "promote that lesson", "publish to built-in", "/mix-memory".
 disable-model-invocation: false
-argument-hint: '[recall|consolidate|promote|publish|status] [plugin-slug|lesson-slug]'
+argument-hint: '[recall|consolidate|promote|publish|status|prefs] [plugin-slug|lesson-slug]'
 ---
 
 # /mix-memory
@@ -40,6 +40,7 @@ Parse the first argument:
 | `promote` | | "promote that lesson", "make it a rule" |
 | `publish` | | "publish to built-in", "make it a default", "share this plugin record" |
 | `status` | | "memory status", "what's stored", "list memory" |
+| `prefs` | | "my preferences", "remember that I always…", "forget that preference", "/mix-memory prefs" |
 
 State the detected mode in one line before acting.
 
@@ -126,6 +127,27 @@ of the `reaper-mcp` org sees.
    bridge's one-click Update refuses while the clone has local changes). No
    clone found, or the script fails: say so; the daily **Plugin list** workflow
    updates the list on `main` anyway.
+
+---
+
+## prefs
+
+The user's standing preferences for music and REAPER (tag `user-preference`, keys
+`user::preferences::<slug>`; contract: *User preferences* in the protocol). A short
+list the skills read at the start of every task.
+
+- `prefs` (no argument): `memory.list { scope: "project::reaper-mcp", tags: ["user-preference"], limit: 100 }`,
+  shown as a short table (slug, the sentence, area). Over 8 entries, say only the 8
+  top-ranked are read per task and propose merging or dropping the rest; over ~30,
+  insist.
+- `prefs add <sentence>`: search the tag for a near-duplicate and update that key
+  instead; else write a new `user::preferences::<slug>` (body: the sentence, then
+  `**Why:**` if given; tags `user-preference`, `layer::user`, `area::<area>`). Apply
+  the privacy guard (no client, song or person names, no secrets) and say what you
+  stored.
+- `prefs remove <slug>`: `memory.delete` the `user::preferences::<slug>` key (a
+  `user::` key only), after showing it.
+- `prefs edit <slug> <sentence>`: read, then `memory.write` with `expected_version`.
 
 ---
 
