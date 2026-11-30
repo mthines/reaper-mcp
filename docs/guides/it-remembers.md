@@ -3,7 +3,7 @@ title: It remembers how you work
 nav: How it remembers
 summary: What LoreKit is, what the assistant saves in it, and how to see or clear it.
 section: know
-order: 2
+order: 3
 ---
 
 Without a memory, you'd explain your plugins and habits again every session. [LoreKit](https://lorekit.io) is a free memory the assistant reads before it works and adds to when it learns something. Not connected yet? [It takes five minutes](connect-lorekit.md).

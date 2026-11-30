@@ -125,10 +125,21 @@ export function neighbours<T extends GuideMeta>(guides: T[], slug: string): { pr
   return { previous: sorted[at - 1], next: sorted[at + 1] };
 }
 
-/** The `##` headings of a guide, for its "On this page" list. Fenced code and `:::` blocks are skipped over correctly. */
-export function pageHeadings(body: string): Array<{ id: string; text: string }> {
+export type Level = 'simple' | 'specifics';
+
+/** Whether a guide has two reading levels (`::: simple` and `::: specifics` blocks), so the page offers the switch */
+export function hasLevels(body: string): boolean {
+  return /^:::\s*(simple|specifics)\s*$/im.test(body);
+}
+
+/**
+ * The `##` headings of a guide, for its "On this page" list. Fenced code and `:::` blocks are skipped over correctly;
+ * with a `level`, headings inside the other level's block are left out (without one, every heading is listed).
+ */
+export function pageHeadings(body: string, level?: Level): Array<{ id: string; text: string }> {
   const out: Array<{ id: string; text: string }> = [];
   let fence: string | null = null;
+  let block: string | null = null;
   for (const line of body.replace(/\r\n?/g, '\n').split('\n')) {
     const f = /^\s*(`{3,}|~{3,})/.exec(line);
     if (f) {
@@ -136,6 +147,10 @@ export function pageHeadings(body: string): Array<{ id: string; text: string }> 
       continue;
     }
     if (fence !== null) continue;
+    const open = /^:::\s*(\w+)/.exec(line);
+    if (open) block = open[1].toLowerCase();
+    else if (/^:::\s*$/.test(line)) block = null;
+    if (level && block && (block === 'simple' || block === 'specifics') && block !== level) continue;
     const h = /^##\s+(.*?)\s*#*\s*$/.exec(line);
     if (h) out.push({ id: headingId(h[1]), text: h[1].replace(/[`*_]/g, '') });
   }

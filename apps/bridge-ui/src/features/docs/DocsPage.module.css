@@ -172,3 +172,9 @@
   .head .secondary { width: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .picture a { transition: none; } .picture a:hover { transform: none; } }
+
+/* The Simple / Specifics switch above a guide that has two reading levels */
+.levels { display: inline-flex; gap: 2px; padding: 3px; margin: 0 0 20px; border: 1px solid var(--border, rgba(127, 127, 127, 0.3)); border-radius: 999px; }
+.levels button { font: inherit; font-size: 14px; padding: 6px 16px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer; }
+.levels button[aria-pressed='true'] { background: var(--accent, #22d3a6); color: #08060f; font-weight: 600; }
+.levels button:focus-visible { outline: 2px solid var(--accent, #22d3a6); outline-offset: 2px; }

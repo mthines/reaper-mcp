@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360" role="img" aria-label="Three steps. You type what you want in a chat app on your computer. The chat app asks an AI over the internet what to do. A small helper on your computer then makes the change in REAPER. Your audio never leaves your computer.">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d0b1e"/><stop offset="1" stop-color="#1c1240"/></linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#ffffff" fill-opacity="0.75"/></marker>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif; }
+      .n { font-size: 15px; font-weight: 800; letter-spacing: 1.5px; }
+      .h { font-size: 26px; font-weight: 800; fill: #ffffff; }
+      .p { font-size: 18px; fill: #cfc9f0; }
+      .where { font-size: 14px; font-weight: 700; letter-spacing: 1.5px; fill: #22d3a6; }
+      .cloud { fill: #ff7a45; }
+    </style>
+  </defs>
+  <rect width="1200" height="360" rx="28" fill="url(#bg)"/>
+
+  <rect x="40" y="50" width="320" height="200" rx="20" fill="#ffffff" fill-opacity="0.06" stroke="#22d3a6" stroke-opacity="0.7" stroke-width="2"/>
+  <text x="64" y="86" class="n" fill="#22d3a6">1</text>
+  <text x="64" y="128" class="h">You ask</text>
+  <text x="64" y="164" class="p">Type what you want,</text>
+  <text x="64" y="190" class="p">in plain words, in a</text>
+  <text x="64" y="216" class="p">chat app.</text>
+
+  <rect x="440" y="50" width="320" height="200" rx="20" fill="#ffffff" fill-opacity="0.06" stroke="#ff7a45" stroke-opacity="0.8" stroke-width="2"/>
+  <text x="464" y="86" class="n cloud">2</text>
+  <text x="464" y="128" class="h">An AI decides</text>
+  <text x="464" y="164" class="p">The chat app asks an AI</text>
+  <text x="464" y="190" class="p">online what to do. Only</text>
+  <text x="464" y="216" class="p">text goes there.</text>
+
+  <rect x="840" y="50" width="320" height="200" rx="20" fill="#ffffff" fill-opacity="0.06" stroke="#22d3a6" stroke-opacity="0.7" stroke-width="2"/>
+  <text x="864" y="86" class="n" fill="#22d3a6">3</text>
+  <text x="864" y="128" class="h">REAPER does it</text>
+  <text x="864" y="164" class="p">A small helper on your</text>
+  <text x="864" y="190" class="p">computer makes the</text>
+  <text x="864" y="216" class="p">change in your project.</text>
+
+  <path d="M366 150 H434" stroke="#ffffff" stroke-opacity="0.75" stroke-width="3" marker-end="url(#arrow)"/>
+  <path d="M766 150 H834" stroke="#ffffff" stroke-opacity="0.75" stroke-width="3" marker-end="url(#arrow)"/>
+
+  <text x="40" y="300" class="where">STEPS 1 AND 3 HAPPEN ON YOUR COMPUTER</text>
+  <text x="40" y="330" class="p">Your audio and project files never leave it.</text>
+</svg>

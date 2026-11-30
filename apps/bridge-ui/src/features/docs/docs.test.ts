@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { searchEntries } from '../command/search.js';
 import { guideCommands } from './GuideCommands.js';
-import { groupGuides, isRecipe, neighbours, pageHeadings, parseGuide, renderLlmsFull, renderLlmsTxt, sortGuides, type Guide } from './docs.js';
+import { groupGuides, hasLevels, isRecipe, neighbours, pageHeadings, parseGuide, renderLlmsFull, renderLlmsTxt, sortGuides, type Guide } from './docs.js';
 
 const file = (extra = '', body = '## Hello\n\nText.') =>
   `---\ntitle: Install\nsummary: Get it running.\nsection: start\norder: 3\n${extra}---\n\n${body}\n`;
@@ -45,6 +45,19 @@ describe('reading order', () => {
     expect(neighbours(guides, 'a').previous).toBeUndefined();
     expect(neighbours(guides, 'd').next).toBeUndefined();
     expect(neighbours(guides, 'nope')).toEqual({});
+  });
+});
+
+describe('reading levels', () => {
+  const body = '## Always\n\n::: simple\n\n## Easy\n\n:::\n\n::: specifics\n\n## Deep\n\n:::\n\n## Also always\n';
+  it('lists only the headings of the chosen level, plus the shared ones', () => {
+    expect(pageHeadings(body, 'simple').map((h) => h.text)).toEqual(['Always', 'Easy', 'Also always']);
+    expect(pageHeadings(body, 'specifics').map((h) => h.text)).toEqual(['Always', 'Deep', 'Also always']);
+  });
+  it('lists every heading when no level is chosen, and knows which guides have levels', () => {
+    expect(pageHeadings(body)).toHaveLength(4);
+    expect(hasLevels(body)).toBe(true);
+    expect(hasLevels('## Plain guide\n')).toBe(false);
   });
 });
 
@@ -121,7 +134,12 @@ describe('the guides in docs/guides', () => {
   it('keeps emoji out of the pages and every guide short enough to read', () => {
     for (const x of guides) {
       expect(x.body, `${x.slug} has an emoji`).not.toMatch(/\p{Extended_Pictographic}/u);
-      expect(x.body.split(/\s+/).length, `${x.slug} is long`).toBeLessThan(900);
+      // A reader sees one reading level at a time, so each level is counted on its own
+      for (const level of ['simple', 'specifics']) {
+        const other = level === 'simple' ? 'specifics' : 'simple';
+        const seen = x.body.replace(new RegExp(`^:::\\s*${other}\\s*$[\\s\\S]*?^:::\\s*$`, 'gim'), '');
+        expect(seen.split(/\s+/).length, `${x.slug} (${level}) is long`).toBeLessThan(900);
+      }
     }
   });
 

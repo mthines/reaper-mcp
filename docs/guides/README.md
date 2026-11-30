@@ -37,6 +37,7 @@ Writing them:
 - Link to another guide as `[text](other-guide.md)`. Put images in `media/` and use `![alt](media/file.webp)`.
 - A collapsed block is `::: details Title` … `:::`. Put each video's transcript in one.
 - A carousel of cards is `::: gallery Title` … `:::` around a list: one `- ![alt](media/file.webp) **Name**: what it does` per card, the picture optional (a card without one shows its name). GitHub shows it as a plain list. On the site each carousel has a full screen button.
+- Two reading levels: wrap the plain version in `::: simple` … `:::` and the detail in `::: specifics` … `:::` (no other `:::` block inside them). The site shows a Simple / Specifics switch (`?level=specifics`), simple first; GitHub shows both. Put what both readers need outside the blocks.
 - Add the guide's facts to the code or docs they came from first. If a page and the code disagree, the code wins.
 
 `apps/bridge-ui/src/features/docs/docs.test.ts` checks every guide (frontmatter, links, images, the recipe template). `pnpm dev:bridge` serves them at `http://localhost:8098/docs`.

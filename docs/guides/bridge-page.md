@@ -3,7 +3,7 @@ title: The status window
 nav: The status window
 summary: A window next to REAPER that shows every move the assistant makes, with before and after.
 section: know
-order: 1
+order: 2
 poster: media/bridge-status.png
 ---
 

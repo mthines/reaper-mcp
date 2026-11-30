@@ -36,4 +36,4 @@ It isn't a separate app or a plugin to learn. It's a second pair of hands for th
 
 ## Where to go next
 
-New here? [What you need](what-you-need.md) lists the few things to download, then [Install](install.md) takes about five minutes. Already installed? Try [your first conversation](first-conversation.md).
+New here? [What you need](what-you-need.md) lists the few things to download, then [Install](install.md) takes about five minutes. Wondering what runs where, and what it costs? See [how it works](how-it-works.md). Already installed? Try [your first conversation](first-conversation.md).

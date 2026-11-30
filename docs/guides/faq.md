@@ -3,7 +3,7 @@ title: FAQ and fixes
 nav: FAQ and fixes
 summary: Quick answers to the questions people ask first, and what to try when something isn't working.
 section: know
-order: 4
+order: 5
 ---
 
 ## Questions
@@ -32,9 +32,13 @@ Every edit is one undo step, and the mix skills snapshot first. [What is and isn
 
 No. reaper-mcp analyses audio on your computer. The assistant sees measurements and settings, not your audio files. Your AI provider sees what the assistant sees, like track names and plugin settings.
 
+### Does it run on your server? Do I pay for traffic?
+
+No server: reaper-mcp runs on your computer. The only traffic you pay for is your AI app plan. [How it works](how-it-works.md) has the whole flow.
+
 ### What does it cost?
 
-reaper-mcp and LoreKit are free and open source. You need REAPER and an AI app plan.
+reaper-mcp and LoreKit are free and open source. You need REAPER and an AI app plan. [Who pays for what](how-it-works.md#who-pays-for-what).
 
 ### Which plugins does it work with?
 
