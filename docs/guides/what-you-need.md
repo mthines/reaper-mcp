@@ -21,7 +21,7 @@ SWS Extensions are optional. They give REAPER a few extra powers, and plenty of 
 
 ![You type to your AI app, which talks to its AI model in the cloud and starts reaper-mcp on your computer; reaper-mcp passes each step to the connector script inside REAPER, which changes your project. Your audio and project files stay on your computer.](media/how-it-connects.svg)
 
-You only ever talk to the AI app. It starts reaper-mcp by itself, and the connector starts with REAPER, so after the install there's nothing to launch. Your audio never leaves your computer: the AI company gets your messages and what the assistant reads back, like track names, plugin settings and measurements. reaper-mcp also sends [anonymous usage numbers](telemetry.md), which you can turn off.
+You only ever talk to the AI app. It starts reaper-mcp by itself, and the connector starts with REAPER, so after the install there's nothing to launch. Your audio never leaves your computer: the AI company gets your messages and what the assistant reads back, like track names, plugin settings and measurements. reaper-mcp also sends [anonymous usage numbers](telemetry.md), which you can turn off. The whole flow, step by step: [How it works](how-it-works.md).
 
 ## What does it cost?
 

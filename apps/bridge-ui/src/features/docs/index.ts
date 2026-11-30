@@ -10,5 +10,5 @@ export const Docs = Object.assign(DocsPage, { Page: DocsPage, PageRoute: DocsPag
 
 export { GuideCommands };
 export { parseBridgeUrl, useRemoteGuideIndex } from './useDocs.js';
-export { groupGuides, neighbours, pageHeadings, parseGuide, renderLlmsFull, renderLlmsTxt, sortGuides, SECTIONS } from './docs.js';
+export { groupGuides, hasLevels, neighbours, pageHeadings, parseGuide, renderLlmsFull, renderLlmsTxt, sortGuides, SECTIONS } from './docs.js';
 export type { Guide, GuideMeta, SectionKey } from './docs.js';

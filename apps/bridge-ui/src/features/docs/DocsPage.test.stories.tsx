@@ -158,3 +158,21 @@ export const OffersTheWayBackToTheBridgeAndOpensGuidesFromThePalette: Story = {
     await expect(canvas.queryByRole('link', { name: 'See the live demo' })).not.toBeInTheDocument();
   },
 };
+
+/** A guide with two reading levels opens on the simple one, and the switch shows the detail instead */
+export const SwitchesBetweenSimpleAndSpecifics: Story = {
+  args: {
+    slug: 'install',
+    guide: { status: 'ready', guide: { ...EXAMPLE_GUIDES[0], body: '::: simple\n\nPlain words only.\n\n:::\n\n::: specifics\n\nEvery detail named.\n\n:::\n\nFor everyone.\n' } },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText('Plain words only.')).toBeInTheDocument();
+    await expect(canvas.queryByText('Every detail named.')).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('button', { name: 'Specifics' }));
+    await expect(canvas.getByText('Every detail named.')).toBeInTheDocument();
+    await expect(canvas.queryByText('Plain words only.')).not.toBeInTheDocument();
+    await expect(canvas.getByText('For everyone.')).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('button', { name: 'Simple' })); // leave the address as it was
+  },
+};

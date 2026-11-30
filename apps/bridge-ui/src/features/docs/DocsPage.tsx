@@ -4,7 +4,8 @@ import { Gallery } from './Gallery.js';
 import { CommandPaletteButton, useCommand } from '../command/index.js';
 import { GuideCommands } from './GuideCommands.js';
 import { DISCORD_URL, REPO_URL } from '../../lib/links.js';
-import { groupGuides, isRecipe, neighbours, pageHeadings, SECTIONS, type Guide, type GuideMeta } from './docs.js';
+import { groupGuides, hasLevels, isRecipe, neighbours, pageHeadings, SECTIONS, type Guide, type GuideMeta, type Level } from './docs.js';
+import { useUrlState } from '../../lib/url-state.js';
 import { DEMO_PATH, DOCS_BASE, DOCS_HOME, useBridgeLink, useDocsPath, useGuide, useGuideIndex, type GuideState, type IndexState } from './useDocs.js';
 import { CodeBlock } from './CodeBlock.js';
 import { Logo } from './Logo.js';
@@ -351,7 +352,10 @@ function Article({ meta, guide, guides }: { meta: GuideMeta; guide: GuideState; 
   const { previous, next } = neighbours(guides, meta.slug);
   const hasVideo = Boolean(meta.youtube || meta.poster || meta.duration);
   const ready: Guide | null = guide.status === 'ready' ? guide.guide : null;
-  const headings = ready ? pageHeadings(ready.body) : [];
+  // Two reading levels: "simple" for someone new to all of this (the default), "specifics" for the detail. In the address as `level`.
+  const [level, setLevel] = useUrlState<Level>('level', 'simple', { validate: (v) => v === 'simple' || v === 'specifics', navigationMode: 'replace' });
+  const leveled = ready ? hasLevels(ready.body) : false;
+  const headings = ready ? pageHeadings(ready.body, leveled ? level : undefined) : [];
   return (
     <article className={styles.article}>
       <nav className={styles.crumbs} data-testid="breadcrumb" aria-label="Breadcrumb">
@@ -379,7 +383,15 @@ function Article({ meta, guide, guides }: { meta: GuideMeta; guide: GuideState; 
       )}
       {ready && (
         <div className={styles.cols}>
-          <Markdown className={styles.prose} source={ready.body} doc={GUIDE_MARKDOWN} />
+          <div>
+            {leveled && (
+              <div className={styles.levels} role="group" aria-label="How much detail" data-testid="levels">
+                <button type="button" aria-pressed={level === 'simple'} onClick={() => setLevel('simple')}>Simple</button>
+                <button type="button" aria-pressed={level === 'specifics'} onClick={() => setLevel('specifics')}>Specifics</button>
+              </div>
+            )}
+            <Markdown className={styles.prose} source={ready.body} doc={leveled ? { ...GUIDE_MARKDOWN, level } : GUIDE_MARKDOWN} />
+          </div>
           {headings.length > 1 && (
             <Toc headings={headings} />
           )}
