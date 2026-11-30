@@ -17,7 +17,7 @@ import { useBridgeRequest } from './useBridgeRequest.js';
 import { useErrorNotifications } from './useErrorNotifications.js';
 import { useHistory } from './useHistory.js';
 import { useSettings } from './useSettings.js';
-import { useFlagRows } from './useFlag.js';
+import { useFlag, useFlagRows } from './useFlag.js';
 import { useSharedFlags } from './useSharedFlags.js';
 import { DISCORD_URL, REPO_URL, guideUrl, hereUrl } from '../lib/links.js';
 import { load, save } from '../lib/storage.js';
@@ -26,7 +26,7 @@ import { deriveSeries } from '../lib/log.js';
 import { formatAgo } from '../lib/format.js';
 import { inSpan, type Span } from '../lib/timeline.js';
 import { labelSessions } from '../lib/sessions.js';
-import { Log, VIEW_KEY, isSpanOrNull, isView, loadView, type View } from '../features/log/index.js';
+import { Log, VIEW_KEY, isSpanOrNull, isView, openingView, type View } from '../features/log/index.js';
 import { useKnowledge, useLoreKitTokens } from '../features/plugins/index.js';
 import { SETTING_NAME, Settings } from '../features/settings/index.js';
 import { Developer } from '../features/developer/index.js';
@@ -85,7 +85,9 @@ export function App() {
   const samples = useHistory(status, now);
   const series = useMemo(() => deriveSeries(samples, log), [samples, log]);
   const sessions = useMemo(() => new Map(labelSessions(status?.sessions ?? []).map((x) => [x.id, x])), [status?.sessions]);
-  const [openedView] = useState<View>(loadView);
+  // Activity opens first for anyone who has not picked a view, once its flag is on
+  const activityOn = useFlag('activity-view');
+  const [openedView] = useState<View>(() => openingView(activityOn));
   const [view, setView] = useUrlState<View>('view', openedView, { validate: isView });
   const chooseView = (v: View) => {
     if (v !== view) trackView(v);

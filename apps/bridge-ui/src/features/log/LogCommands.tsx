@@ -1,8 +1,8 @@
 import { useCommand } from '../command/index.js';
 import type { View } from './Log.js';
 
-/** `g` then a letter: the views, in tab order. Letters are mnemonic: Calls, Tools, Agents (sessions), Plugins, Snapshots */
-const GO_KEYS: Record<View, string> = { calls: 'c', tools: 't', sessions: 'a', plugins: 'p', snapshots: 's' };
+/** `g` then a letter: the views, in tab order. Letters are mnemonic: What changed (Activity), Calls, Tools, Agents (sessions), Plugins, Snapshots */
+const GO_KEYS: Record<View, string> = { activity: 'w', calls: 'c', tools: 't', sessions: 'a', plugins: 'p', snapshots: 's' };
 
 function GoCommand({ view, label, onView }: { view: View; label: string; onView: (v: View) => void }) {
   useCommand({ id: `go-${view}`, label: `Go to ${label}`, group: 'Go to', shortcut: ['g', GO_KEYS[view]], description: 'view tab', onSelect: () => onView(view) });

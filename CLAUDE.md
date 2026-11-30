@@ -1057,7 +1057,7 @@ open http://localhost:8099/mcp_bridge.html; curl http://127.0.0.1:8099/_/GET/EXT
 - Sessions: each `reaper-mcp serve` process tags every command with flat top-level `sessionId` / `sessionDir` /
   `sessionClient` (from Claude Code's `CLAUDE_CODE_SESSION_ID` / `CLAUDE_PROJECT_DIR`, else `pid-<n>` / cwd — no hook
   needed) and pings `_session` every 20s plus a goodbye on exit (`apps/reaper-mcp-server/src/session.ts`). The bridge keeps the last hour of
-  sessions in the status; the page shows connected agents, per-session chips, and Calls / Tools / Sessions views.
+  sessions in the status; the page shows connected agents, per-session chips, and Activity / Calls / Tools / Sessions views.
   Entries also carry `s` (session) and `p` (params JSON, truncated to 400 chars).
 - Settings the page writes via `/_/SET/EXTSTATE[PERSIST]/MCPBridge/<key>/<0|1>`, echoed back in `status.settings`:
   `cfg_paused` (in-memory: every non-`_` command fails until resumed or REAPER restarts), `cfg_readonly` (persistent:
@@ -1129,6 +1129,7 @@ open http://localhost:8099/mcp_bridge.html; curl http://127.0.0.1:8099/_/GET/EXT
   (`.github/ISSUE_TEMPLATE/contributor-request.yml`). Logic: `publishRecord()` in `src/features/plugins/lorekit.ts`; `?demo` fakes it.
   One plugin installed in several formats (same title and vendor, e.g. `VST3i:`/`CLAPi:`/`VSTi: Vital (Vital Audio)`)
   is one row (`PluginRow.variants`, VST3 preferred for the Teach prompt), counting the instances of every format.
+- Activity view (`view=activity`, behind the `activity-view` flag; first view for anyone with no saved pick once the flag is on): the log cut into chunks (`src/lib/activity.ts`: one agent, a gap over 20 s or a write to a new target starts the next chunk), each with its net change per target from `editViewOf()` (first before to last after), a **Measured → Changed → Measured again** line when a reading, a write on the same track and the same reading recur (never worded as verified or fixed: the bridge knows a number moved, not that a goal was met), and its steps behind a disclosure. A Before / Both / After control (`compare`) switches the lines; `chunk` is the open chunk. A call inside such a loop gets a **Part of a check** card in its drawer (`features/log/CheckCard.tsx`). Palette `go-activity`, `g` `w`; events `activity_chunk_opened`, `activity_compare_changed`. Code: `src/features/activity/`.
 - Snapshots tab (`view=snapshots`, shown when `status.control.snapshots`): lists the project's snapshots, loads one
   with a click or Shift+`1`–`9` (A/B/C while listening) and saves the current mix (name + optional description; a name that
   saves to an existing file asks to replace it; a blank name saves under the date and time, `timeSnapshotName()`, the

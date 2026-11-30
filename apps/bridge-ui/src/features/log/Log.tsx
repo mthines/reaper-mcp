@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { track } from '../../lib/analytics.js';
 import { isNumberOrNull, isString, isStringOrNull, useUrlState } from '../../lib/url-state.js';
+import { Activity, isCompare, type Compare } from '../activity/index.js';
+import { buildChunks, loopOf } from '../../lib/activity.js';
+import { useFlag } from '../../app/useFlag.js';
+import type { Check } from './CheckCard.js';
+import { toolTitle } from './tools.js';
 import { Details } from './Details.js';
 import { LogRows } from './LogRows.js';
 import { SessionsView } from './SessionsView.js';
@@ -23,9 +28,10 @@ import listStyles from '../../styles/list.module.css';
 import styles from './Log.module.css';
 
 type Filter = 'all' | 'errors';
-export type View = 'calls' | 'tools' | 'sessions' | 'plugins' | 'snapshots';
+export type View = 'activity' | 'calls' | 'tools' | 'sessions' | 'plugins' | 'snapshots';
 export const VIEW_KEY = 'mcp-bridge-view';
 const VIEWS: Array<{ key: View; label: string }> = [
+  { key: 'activity', label: 'Activity' },
   { key: 'calls', label: 'Calls' },
   { key: 'tools', label: 'Tools' },
   { key: 'sessions', label: 'Sessions' },
@@ -38,10 +44,14 @@ const isFilter = (v: unknown): v is Filter => v === 'all' || v === 'errors';
 export const isSpanOrNull = (v: unknown): v is Span | null =>
   v === null || (typeof v === 'object' && typeof (v as Span).start === 'number' && typeof (v as Span).end === 'number');
 
-export function loadView(): View {
+/** The saved pick, else `fallback`: Activity once its flag is on, Calls before */
+export function loadView(fallback: View = 'calls'): View {
   const saved = load(VIEW_KEY);
-  return isView(saved) ? saved : 'calls';
+  return isView(saved) ? saved : fallback;
 }
+
+/** The view the page opens on: the viewer's last pick, else Activity once its flag is on, else Calls */
+export const openingView = (activityOn: boolean): View => loadView(activityOn ? 'activity' : 'calls');
 
 export function Log({
   log,
@@ -55,7 +65,7 @@ export function Log({
   sessions,
   knowledge,
   snapshots,
-  view,
+  view: viewProp,
   onView,
   paused,
   onTogglePause,
@@ -88,6 +98,11 @@ export function Log({
   onClear: () => void;
   now: number;
 }) {
+  // Without the flag the page is as it was: a link or saved pick for Activity opens Calls
+  const activityOn = useFlag('activity-view');
+  const view: View = viewProp === 'activity' && !activityOn ? 'calls' : viewProp;
+  const [openChunk, setOpenChunk] = useUrlState<number | null>('chunk', null, { validate: isNumberOrNull });
+  const [compare, setCompare] = useUrlState<Compare>('compare', 'both', { validate: isCompare });
   const [filter, setFilter] = useUrlState<Filter>('filter', 'all', { validate: isFilter });
   // Typing replaces the history entry instead of adding one per keystroke, and the URL follows once typing pauses
   const [query, setQuery] = useUrlState('q', '', { validate: isString, navigationMode: 'replace', debounceMs: 300 });
@@ -110,7 +125,7 @@ export function Log({
       setQuery(carry ?? queries.current.get(v) ?? '');
     }
     onView(v);
-    if (v !== 'calls') setSelected(null);
+    if (v !== 'calls' && v !== 'activity') setSelected(null);
   };
 
 
@@ -202,6 +217,18 @@ export function Log({
     return () => window.removeEventListener('keydown', listener);
   }, []);
 
+  // The check the open call is a step of: chunks cut from the whole log, so it is found from any view
+  const check = useMemo<Check | null>(() => {
+    if (!activityOn || !selected) return null;
+    const hit = loopOf(buildChunks(log, now), selected.n);
+    if (!hit) return null;
+    const at = (n: number) => hit.chunk.entries.find((e) => e.n === n);
+    const measured = at(hit.loop.steps.measured);
+    const changed = at(hit.loop.steps.changed);
+    const again = at(hit.loop.steps.again);
+    return measured && changed && again ? { loop: hit.loop, measured, changed, again } : null;
+  }, [activityOn, selected, log, now]);
+
   const selectRow = useCallback(
     (e: CommandEntry) => {
       const open = selected?.n === e.n;
@@ -247,8 +274,8 @@ export function Log({
     if (id !== null && sessionFilter !== id) track({ name: 'session_filtered' });
     setSessionFilter(id);
   };
-  const shownViews = VIEWS.filter((v) => (v.key !== 'plugins' || knowledge) && (v.key !== 'snapshots' || snapshots));
-  const agentsShown = multiSession && (view === 'calls' || view === 'tools');
+  const shownViews = VIEWS.filter((v) => (v.key !== 'activity' || activityOn) && (v.key !== 'plugins' || knowledge) && (v.key !== 'snapshots' || snapshots));
+  const agentsShown = multiSession && (view === 'activity' || view === 'calls' || view === 'tools');
 
   // j/k: the next or previous call (the first one when none is open), like ↑/↓ with the details open
   const step = (dir: 1 | -1) => {
@@ -443,6 +470,27 @@ export function Log({
         <Plugins feed={knowledge} query={query} now={now} onOpenSettings={onOpenSettings} />
       ) : view === 'snapshots' && snapshots ? (
         <Snapshots feed={snapshots.feed} request={snapshots.request} blocked={snapshots.blocked} query={query} now={now} onSend={snapshots.send} />
+      ) : view === 'activity' ? (
+        <Activity
+          log={scoped}
+          query={query}
+          now={now}
+          sessionOf={sessionOf}
+          showAgent={multiSession && !sessionFilter}
+          open={openChunk}
+          onOpen={(id) => {
+            if (id !== null) track({ name: 'activity_chunk_opened' });
+            setOpenChunk(id, 'push');
+          }}
+          compare={compare}
+          onCompare={(c) => {
+            if (c !== compare) track({ name: 'activity_compare_changed', compare: c });
+            setCompare(c);
+          }}
+          selectedN={selected?.n}
+          onSelect={selectRow}
+          titleOf={(e) => toolTitle(e.c)}
+        />
       ) : view === 'tools' ? (
         <ToolsView log={scoped} query={query} now={now} onPick={(tool, errors) => {
             track({ name: 'tool_picked', errors_only: errors });
@@ -512,6 +560,7 @@ export function Log({
           onClose={() => setSelected(null)}
           history={measurementHistory(log, selected)}
           onPick={(e) => setSelected(e, 'push')}
+          check={check}
         />
       )}
     </section>

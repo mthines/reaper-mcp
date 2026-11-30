@@ -8,4 +8,4 @@ import { ToolsView } from './ToolsView.js';
 /** The log panel; its parts are `Log.Rows`, `Log.Details`, `Log.Tools` and `Log.Sessions` */
 export const Log = Object.assign(LogView, { Rows: LogRows, Details, Tools: ToolsView, Sessions: SessionsView });
 
-export { VIEW_KEY, isSpanOrNull, isView, loadView, type View } from './Log.js';
+export { VIEW_KEY, isSpanOrNull, isView, loadView, openingView, type View } from './Log.js';

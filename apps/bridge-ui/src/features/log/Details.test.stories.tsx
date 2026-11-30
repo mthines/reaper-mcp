@@ -1,7 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import { DRAWER_EXAMPLES, EXAMPLE_NOW } from '../../demo/examples.js';
+import { buildChunks, loopOf } from '../../lib/activity.js';
+import { ACTIVITY_LOG } from '../activity/activity-fixtures.js';
 import { Log } from './index.js';
+
+const chunks = buildChunks(ACTIVITY_LOG, EXAMPLE_NOW);
+const inLoop = ACTIVITY_LOG.find((e) => e.c === 'set_track_property' && e.p?.includes('trackIndex":1')) ?? ACTIVITY_LOG[0];
+const hit = loopOf(chunks, inLoop.n);
+const at = (n: number) => ACTIVITY_LOG.find((e) => e.n === n) ?? inLoop;
+const check = hit && { loop: hit.loop, measured: at(hit.loop.steps.measured), changed: at(hit.loop.steps.changed), again: at(hit.loop.steps.again) };
 
 const example = (title: string) => DRAWER_EXAMPLES.find((x) => x.title === title) ?? DRAWER_EXAMPLES[0];
 
@@ -48,5 +56,24 @@ export const SaysWhatTheAgentDidFirstAndKeepsTheDebugFactsClosed: Story = {
     await expect(within(drawer).getByText('Handler time')).not.toBeVisible();
     await userEvent.click(within(drawer).getByText('Details'));
     await expect(within(drawer).getByText('Handler time')).toBeVisible();
+  },
+};
+
+export const PartOfACheckLinksToTheOtherStepsAndClaimsNothingMore: Story = {
+  args: { entry: inLoop, check },
+  play: async ({ canvasElement, args }) => {
+    const card = within(canvasElement).getByRole('region', { name: 'Part of a check' });
+    await expect(within(card).getByText(/Integrated loudness −10.8 → −11.1 LUFS/)).toBeInTheDocument();
+    await expect(within(card).getByText('this call')).toBeInTheDocument();
+    await expect(card.textContent).not.toMatch(/verified|fixed/i);
+    await userEvent.click(within(card).getByRole('button', { name: /Measured again/ }));
+    await expect(args.onPick).toHaveBeenCalledWith(check?.again);
+  },
+};
+
+export const NoPartOfACheckCardForACallOutsideALoop: Story = {
+  args: { check: null },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).queryByRole('region', { name: 'Part of a check' })).toBeNull();
   },
 };

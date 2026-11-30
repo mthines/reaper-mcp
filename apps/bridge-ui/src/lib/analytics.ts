@@ -42,6 +42,8 @@ export type TrackEvent =
   | { name: 'log_cleared' }
   | { name: 'log_entry_opened'; ok: boolean; view: string }
   | { name: 'session_filtered' }
+  | { name: 'activity_chunk_opened' }
+  | { name: 'activity_compare_changed'; compare: 'before' | 'both' | 'after' }
   | { name: 'tools_sorted'; sort: string }
   | { name: 'tool_picked'; errors_only: boolean }
   | { name: 'session_picked' }

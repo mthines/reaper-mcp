@@ -70,6 +70,9 @@ events:
     ok: boolean
     view: string             # the drawer's edit view kind (timeline, mixer, envelope, …) or none; bounded by editViewOf()
   session_filtered: {}
+  activity_chunk_opened: {}
+  activity_compare_changed:
+    compare: string          # before, both or after
   tools_sorted:
     sort: string
   tool_picked:

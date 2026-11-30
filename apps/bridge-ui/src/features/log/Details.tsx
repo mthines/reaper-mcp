@@ -1,3 +1,4 @@
+import { CheckCard, type Check } from './CheckCard.js';
 import { Sidecar } from '../sidecar/index.js';
 import { isSidecarMissing, sidecarFixCommand } from '../../lib/sidecar.js';
 import { useEffect, useRef, useState } from 'react';
@@ -28,6 +29,7 @@ export function Details({
   onClose,
   history,
   onPick,
+  check = null,
 }: {
   entry: CommandEntry;
   session: Session | null;
@@ -41,6 +43,8 @@ export function Details({
   /** Earlier calls of the same measurement on the same track, for the result's history */
   history: CommandEntry[];
   onPick: (e: CommandEntry) => void;
+  /** The measure → change → measure-again check this call belongs to, when the Activity view is on */
+  check?: Check | null;
 }) {
   const width = useDrawerWidth();
   const [copied, setCopied] = useState<string | null>(null);
@@ -120,6 +124,7 @@ export function Details({
 
         <Measurement entry={e} history={history} now={now} onPick={onPick} />
         <EditView.Section entry={e} />
+        {check && <CheckCard check={check} current={e.n} onPick={onPick} />}
 
         <div className={drawerStyles.codeBlock}>
           <div className={drawerStyles.codeHead}>
