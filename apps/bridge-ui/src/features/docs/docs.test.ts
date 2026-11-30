@@ -134,7 +134,12 @@ describe('the guides in docs/guides', () => {
   it('keeps emoji out of the pages and every guide short enough to read', () => {
     for (const x of guides) {
       expect(x.body, `${x.slug} has an emoji`).not.toMatch(/\p{Extended_Pictographic}/u);
-      expect(x.body.split(/\s+/).length, `${x.slug} is long`).toBeLessThan(900);
+      // A reader sees one reading level at a time, so each level is counted on its own
+      for (const level of ['simple', 'specifics']) {
+        const other = level === 'simple' ? 'specifics' : 'simple';
+        const seen = x.body.replace(new RegExp(`^:::\\s*${other}\\s*$[\\s\\S]*?^:::\\s*$`, 'gim'), '');
+        expect(seen.split(/\s+/).length, `${x.slug} (${level}) is long`).toBeLessThan(900);
+      }
     }
   });
 
