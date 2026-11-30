@@ -44,7 +44,7 @@ if [ "$branch" != "main" ]; then
     /^worktree / { path = substr($0, 10) }
     $0 == "branch refs/heads/main" { print path; exit }')"
   if [ -n "$main_tree" ] && [ -d "$main_tree" ] && [ "$main_tree" != "$REPO_ROOT" ]; then
-    printf '==> main is checked out in %s, updating there (%s is left as it is)\n' "$main_tree" "$branch"
+    printf '==> main is checked out in %s, updating and installing from there (%s is left as it is, but the install now points at main)\n' "$main_tree" "$branch"
     REPO_ROOT="$main_tree"
     cd "$REPO_ROOT"
     branch=main

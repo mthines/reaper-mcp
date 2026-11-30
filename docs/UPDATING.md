@@ -7,7 +7,7 @@ How an installed reaper-mcp updates itself, what each kind of install does, and 
 | You installed with | Update with |
 | --- | --- |
 | npm | Press **Update** on the bridge page in REAPER, or run `reaper-mcp update` in a terminal |
-| A git clone | **Update** on the bridge page, or `scripts/update.sh` (stashes uncommitted changes on `main`, `git pull --ff-only`, applies the stash again, then the installer; changes that conflict stay in the stash, named in the output, and the update installs without them; uncommitted changes on another branch are refused) |
+| A git clone | **Update** on the bridge page, or `scripts/update.sh` (stashes uncommitted changes on `main`, `git pull --ff-only`, applies the stash again, then the installer; changes that conflict stay in the stash, named in the output, and the update installs without them; from another branch, the update runs in the worktree where `main` is checked out, installing that copy and leaving your branch as it is; with `main` checked out nowhere, uncommitted changes on the branch are refused) |
 | ReaPack | ReaPack updates the REAPER files. The server and Claude Code side is still npm: `reaper-mcp update` |
 
 **Update** on the page downloads in the background and shows a toast: "Updating reaper-mcp…" while it runs, then
