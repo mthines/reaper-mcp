@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Sandboxed test of scripts/update.sh (the clone update) with a local bare remote and a stubbed
 # install.sh. Covers: a clean tree, local changes that apply on top, local changes that conflict
-# (the stash keeps them), and uncommitted changes off main (refused). Needs only git and bash.
+# (the stash keeps them), and uncommitted changes off main (refused), main in another worktree (updated there). Needs only git and bash.
 #
 #   scripts/test-update-clone.sh        # every case
-#   scripts/test-update-clone.sh 2      # one case: 1 applies, 2 conflicts, 3 refuses off main, 4 pull fails
+#   scripts/test-update-clone.sh 2      # one case: 1 applies, 2 conflicts, 3 refuses off main, 4 pull fails, 5 main in another worktree
 
 set -euo pipefail
 
@@ -89,8 +89,20 @@ check "no stash left behind" "$([ -z "$(git -C "$SANDBOX/c4" stash list)" ]; ech
 check "install did not run" "$([ ! -f "$SANDBOX/c4/installed.flag" ]; echo $?)"
 }
 
+want 5 && {
+echo "==> 5. run from a feature worktree while main is checked out in another one: main is updated there"
+new_clone c5; release
+git -C "$SANDBOX/c5" worktree add -q -b feature "$SANDBOX/c5-feature"
+( cd "$SANDBOX/c5-feature" && printf 'wip\n' > b.txt )
+set +e; ( cd "$SANDBOX/c5-feature" && bash scripts/update.sh ) >"$SANDBOX/c5.log" 2>&1; CODE=$?; set -e
+check "exits 0" "$([ "$CODE" -eq 0 ]; echo $?)"
+check "main's worktree got the release" "$(grep -q TWO-new "$SANDBOX/c5/a.txt"; echo $?)"
+check "install ran from main's worktree" "$([ -f "$SANDBOX/c5/installed.flag" ]; echo $?)"
+check "the feature worktree keeps its branch and uncommitted change" "$([ "$(git -C "$SANDBOX/c5-feature" rev-parse --abbrev-ref HEAD)" = feature ] && [ "$(cat "$SANDBOX/c5-feature/b.txt")" = wip ]; echo $?)"
+}
+
 echo
 if [ "$FAIL" -eq 0 ]; then echo "clone update test: $PASS checks passed"; else
   echo "clone update test: $FAIL failed, $PASS passed"
-  for f in c1 c2 c3 c4; do echo "--- $f.log"; cat "$SANDBOX/$f.log" 2>/dev/null; done; exit 1
+  for f in c1 c2 c3 c4 c5; do echo "--- $f.log"; cat "$SANDBOX/$f.log" 2>/dev/null; done; exit 1
 fi

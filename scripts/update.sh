@@ -7,7 +7,7 @@
 # The default carries uncommitted changes on main across the update (stash, pull, stash apply).
 # When they conflict with the new version the update still installs, your changes stay in the
 # stash (named below) and nothing is lost. It refuses (and changes nothing) when there are
-# uncommitted changes off main, or the branch has diverged, so local work is never overwritten. --rebuild never touches git. The bridge
+# uncommitted changes off main (when main is in another worktree the update runs there), or the branch has diverged, so local work is never overwritten. --rebuild never touches git. The bridge
 # status page runs this for its "Update" and "Rebuild & reload" buttons; the bridge restarts
 # itself once a new script is installed.
 
@@ -34,6 +34,23 @@ fi
 
 command -v git >/dev/null 2>&1 || fail "git is not installed."
 branch="$(git rev-parse --abbrev-ref HEAD)"
+
+# Releases are cut from main, so an update follows main. On another branch a pull would only
+# fast-forward that branch and report "up to date" while the release never arrives. When main is
+# checked out in another worktree (git won't check it out twice), the update runs there instead:
+# this branch, its worktree and its uncommitted changes are never touched.
+if [ "$branch" != "main" ]; then
+  main_tree="$(git worktree list --porcelain | awk '
+    /^worktree / { path = substr($0, 10) }
+    $0 == "branch refs/heads/main" { print path; exit }')"
+  if [ -n "$main_tree" ] && [ -d "$main_tree" ] && [ "$main_tree" != "$REPO_ROOT" ]; then
+    printf '==> main is checked out in %s, updating there (%s is left as it is)\n' "$main_tree" "$branch"
+    REPO_ROOT="$main_tree"
+    cd "$REPO_ROOT"
+    branch=main
+  fi
+fi
+
 dirty=0
 [ -z "$(git status --porcelain --untracked-files=no)" ] || dirty=1
 
@@ -43,13 +60,11 @@ if [ "$dirty" = 1 ] && [ "$branch" != "main" ]; then
   fail "Your clone has uncommitted changes on $branch, so it wasn't updated. Commit or discard them in $REPO_ROOT, then try again."
 fi
 
-# Releases are cut from main, so an update follows main. On another branch a pull would only
-# fast-forward that branch and report "up to date" while the release never arrives.
 if [ "$branch" != "main" ]; then
   printf '==> Switching from %s to main (your branch and its commits are left as they are)\n' "$branch"
   git fetch origin main --tags --quiet || fail "Couldn't reach the remote. Update it by hand in $REPO_ROOT."
   git switch main --quiet 2>/dev/null ||
-    fail "Couldn't switch to main (it may be checked out in another worktree). Switch to it in $REPO_ROOT, then try again."
+    fail "Couldn't switch to main. Switch to it in $REPO_ROOT, then try again."
 fi
 
 # Tag the stash so it is found again even if another one lands on the stack meanwhile.
@@ -94,4 +109,4 @@ if [ -n "$stash_sha" ]; then
   fi
 fi
 
-bash ./scripts/install.sh
+bash "$REPO_ROOT/scripts/install.sh"
