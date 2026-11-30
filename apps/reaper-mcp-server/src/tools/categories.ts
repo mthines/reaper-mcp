@@ -176,6 +176,20 @@ export function registerExtensionCategory(extension: string, description: string
   return name;
 }
 
+/**
+ * The category a tool belongs to (a key of TOOL_CATEGORIES), or `uncategorized` for a tool in none
+ * (the category tools themselves, an extension that registered no category). Read at call time, so an
+ * extension's tools (registerExtensionCategory) are found too; the first category that lists a tool wins.
+ * Set on every tool call span as `reaper.tool.category`, so usage can be grouped by feature area
+ * without a name-matching pattern in a dashboard query.
+ */
+export function toolCategory(toolName: string): string {
+  for (const [name, category] of Object.entries(TOOL_CATEGORIES)) {
+    if (category.tools.includes(toolName)) return name;
+  }
+  return 'uncategorized';
+}
+
 let visibleCategories: Set<string> | null = null;
 
 /** Limit what the category tools list to a profile's categories (null = all). See `profile.ts`. */

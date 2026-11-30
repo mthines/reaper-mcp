@@ -32,7 +32,7 @@ import { registerActionTools } from './tools/actions.js';
 import { registerItemTools } from './tools/items.js';
 import { registerArrangeTools } from './tools/arrange.js';
 import { registerFxHousekeepingTools } from './tools/fx-housekeeping.js';
-import { registerCategoryTools, setVisibleCategories } from './tools/categories.js';
+import { registerCategoryTools, setVisibleCategories, toolCategory } from './tools/categories.js';
 import { blockedTools, resolveProfile, type Profile } from './profile.js';
 import { registerAestheticsTools } from './tools/aesthetics.js';
 import { registerOfflineTools } from './tools/offline.js';
@@ -111,7 +111,7 @@ export function toolErrorCause(text: string, toolName?: string): ToolErrorCause 
 /**
  * Wraps server.tool() so every tool callback runs inside a SERVER span that
  * follows the OTel MCP semantic conventions: `tools/call {tool}` with
- * `mcp.method.name`, `gen_ai.tool.name`, `jsonrpc.request.id`, and `error.type`
+ * `mcp.method.name`, `gen_ai.tool.name`, `reaper.tool.category`, `jsonrpc.request.id`, and `error.type`
  * (`tool_error` when the result has `isError`) with the failure message in
  * `reaper.tool.error.message`. The span parents the CLIENT
  * bridge spans: tool invocation → bridge command → REAPER response.
@@ -146,6 +146,7 @@ export function instrumentToolHandlers(server: McpServer): void {
           attributes: {
             ...metricAttrs,
             'gen_ai.operation.name': 'execute_tool',
+            'reaper.tool.category': toolCategory(toolName),
             ...(extra?.requestId != null && { 'jsonrpc.request.id': String(extra.requestId) }),
             ...(extra?.sessionId && { 'mcp.session.id': extra.sessionId }),
           },
