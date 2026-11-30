@@ -27,6 +27,8 @@ You don't need to know anything about AI for this. It works like asking a helpfu
 
 That's the whole flow. Your songs and recordings are never sent anywhere.
 
+Two extras are optional. If you leave the anonymous [usage numbers](telemetry.md) on, they tell the project which tools work, and you can turn them off any time. If you connect [LoreKit](connect-lorekit.md), the assistant's notes about your plugins and taste are saved to your own free account there. Neither includes your audio.
+
 ## Three words you'll see
 
 - **AI app**: the chat you type to, like Claude Code. It's the one you pay a plan for.
@@ -68,8 +70,10 @@ Only steps 1, 2 and 5 touch the internet, and only as text.
 |---|---|
 | Your messages | Your audio files and renders |
 | What the assistant reads back: track names, plugin settings, measurements | Your project files |
-| [Anonymous usage numbers](telemetry.md), which you can turn off | Audio analysis, which runs on your computer |
-| Memory notes, only if you [connect LoreKit](connect-lorekit.md) | |
+| [Anonymous usage numbers](telemetry.md): which tool ran, whether it worked, how long it took. On by default, off with one command | Audio analysis, which runs on your computer |
+| Memory notes (what it learned about your plugins and taste), only if you [connect LoreKit](connect-lorekit.md) | Track names, plugin settings and anything you typed, as far as the usage numbers go |
+
+Two optional things have a place of their own to send to. The **usage numbers** go to the project, so its maker can see which tools break. Setup asks before sending anything, and you can turn it off any time. The **memory notes** go to your own free [LoreKit](https://lorekit.io) account, and only if you connect one. Nothing else leaves, and neither one ever includes your audio.
 
 ## Can it run offline or with a local model?
 
