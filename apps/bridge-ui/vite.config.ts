@@ -1,5 +1,7 @@
 // The bridge page: React (with the React Compiler) built by Vite into one self-contained mcp_bridge.html, since
 // REAPER's web server serves single files from reaper_www_root/. `pnpm dev:bridge` runs this config's dev server.
+// The hosted build (BRIDGE_HOSTED=1) is the exception: it keeps the script and styles as hashed files under /assets, because
+// every guide is its own copy of the HTML (hostedShare) and an inlined bundle would be downloaded again for each one.
 import { cpSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, extname, join, normalize } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
@@ -116,7 +118,7 @@ export default defineConfig(async ({ command }) => ({
   define: buildConstants(),
   // The workspace lib the page shares with the server: only its browser-safe entry (never /server)
   resolve: { alias: { '@reaper-mcp/feature-flags': join(here, '../../libs/feature-flags/src/index.ts') } },
-  plugins: [react({ babel: reactCompilerBabel }), viteSingleFile(), reaperDev(), hostedChangelogMedia(), hostedDocs(), hostedShare(), referrerMeta()],
+  plugins: [react({ babel: reactCompilerBabel }), ...(process.env.BRIDGE_HOSTED === '1' ? [] : [viteSingleFile()]), reaperDev(), hostedChangelogMedia(), hostedDocs(), hostedShare(), referrerMeta()],
   server: { host: '127.0.0.1', port: command === 'serve' ? await devPort() : 8098, strictPort: true },
   build: {
     outDir: join(here, '../../dist/apps/bridge-ui'),
