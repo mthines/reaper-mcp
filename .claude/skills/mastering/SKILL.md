@@ -48,7 +48,7 @@ a platform. Full target table: `reference/metering.md`.
 Per `reference/memory-protocol.md` — plugin knowledge and lessons in LoreKit
 (scope `project::reaper-mcp`), in two layers: the read-only **built-in** layer and
 the user's own `user::` layer on top. Reads combine both; writes go to `user::` keys only.
-- **Before:** read the `loop::mixing-lessons` bucket (capped at 5 + one search on
+- **Before:** preferences first: `memory.list { scope: "project::reaper-mcp", tags: ["user-preference"], order: "rank", limit: 8 }`; apply them as the user's stated intent and name what you applied in one line. A newly stated "always/never/I prefer" is written as `user::preferences::<slug>` (protocol: *User preferences*). Then read the `loop::mixing-lessons` bucket (capped at 5 + one search on
   "mastering limiter loudness …") and, for your limiter/EQ/comp plugins, both
   `get_builtin_knowledge { key: "plugins::{vendor}/{plugin}" }` and `memory.read`
   of `user::plugins::{vendor}/{plugin}` — past

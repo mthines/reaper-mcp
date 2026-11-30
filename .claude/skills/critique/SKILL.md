@@ -45,6 +45,7 @@ mix skill — `/critique` included).
 
 **Recall (before analyzing)** — learned memory is in LoreKit, scope
 `project::reaper-mcp` (if `memory.*` isn't connected, say so and carry on):
+- Preferences first: `memory.list { scope: "project::reaper-mcp", tags: ["user-preference"], order: "rank", limit: 8 }`; what the user likes is not a flaw to flag, so name what you applied in one line. A newly stated "always/never/I prefer" is written as `user::preferences::<slug>` (protocol: *User preferences*).
 - the `loop::mixing-lessons` bucket (capped at 5 + one keyword search) — past
   process lessons help you weight what to flag.
 - the plugin records for **every** plugin you comment on, looked up before you judge it

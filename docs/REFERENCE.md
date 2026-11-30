@@ -178,6 +178,12 @@ The mix skills keep two layers of memory:
   self-heal. Without LoreKit connected the skills still work — they just don't
   learn.
 
+**Preferences.** A short list of your standing habits (genre, loudness targets,
+"always snapshot first", how you like things explained) lives in the same scope
+as `user::preferences::<slug>` records tagged `user-preference`. Every skill reads
+the top 8 before it starts and applies them as your stated intent; say "always…"
+or "I prefer…" and the skill stores it, or manage them with `/mix-memory prefs`.
+
 Recall or tidy memory anytime with `/mix-memory`. Full contract:
 `knowledge/reference/memory-protocol.md`.
 

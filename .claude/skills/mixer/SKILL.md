@@ -71,7 +71,7 @@ the user layer with `memory.*`; the user's record wins. **Every write goes to a
 `reference/memory-protocol.md` (read it before any write — it has the exact calls,
 record shapes, layer merge and plugin lookup):
 
-- **Start of task:** read the `loop::mixing-lessons` bucket (capped at 5, plus one
+- **Start of task:** preferences first: `memory.list { scope: "project::reaper-mcp", tags: ["user-preference"], order: "rank", limit: 8 }`; apply them as the user's stated intent and name what you applied in one line. A newly stated "always/never/I prefer" is written as `user::preferences::<slug>` (protocol: *User preferences*). Then read the `loop::mixing-lessons` bucket (capped at 5, plus one
   search on the task's keywords) and treat matching lessons as soft constraints.
   For each plugin you'll touch, read both `get_builtin_knowledge
   { key: "plugins::{vendor}/{plugin}" }` and `memory.read` of
