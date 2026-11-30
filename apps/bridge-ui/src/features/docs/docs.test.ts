@@ -131,6 +131,16 @@ describe('the guides in docs/guides', () => {
     }
   });
 
+  it('serves every guide from its own share copy, so a link to it unfurls with its own title', () => {
+    const rewrites: Array<{ source: string; destination: string }> = JSON.parse(readFileSync(join(__dirname, '../../../../../vercel.json'), 'utf8')).rewrites;
+    for (const x of guides) {
+      expect(rewrites, `vercel.json needs { "source": "/docs/${x.slug}", "destination": "/mcp_bridge_docs_${x.slug}.html?page=docs" } before the /docs/:slug rule`).toContainEqual({
+        source: `/docs/${x.slug}`,
+        destination: `/mcp_bridge_docs_${x.slug}.html?page=docs`,
+      });
+    }
+  });
+
   it('keeps emoji out of the pages and every guide short enough to read', () => {
     for (const x of guides) {
       expect(x.body, `${x.slug} has an emoji`).not.toMatch(/\p{Extended_Pictographic}/u);

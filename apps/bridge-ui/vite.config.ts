@@ -7,7 +7,7 @@ import react from '@vitejs/plugin-react';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import { buildConstants, here, reactCompilerBabel, referrerMetaTag } from './build-config.mjs';
 import { devPort, reaperDev } from './vite-reaper-dev.mjs';
-import { withShareMeta, type SharePage } from './src/lib/share-meta.js';
+import { guideShare, withShareMeta, type SharePage } from './src/lib/share-meta.js';
 import { parseGuide, renderLlmsFull, renderLlmsTxt, sortGuides, type Guide } from './src/features/docs/docs.js';
 
 // The hosted build serves the changelog's media (and the highlights index) beside the page: /changelog/media/…
@@ -105,6 +105,8 @@ const hostedShare = (): Plugin => ({
     const html = readFileSync(join(out, 'mcp_bridge.html'), 'utf8');
     const files: Record<SharePage, string> = { bridge: 'mcp_bridge.html', docs: 'mcp_bridge_docs.html', changelog: 'mcp_bridge_changelog.html' };
     for (const [kind, file] of Object.entries(files) as Array<[SharePage, string]>) writeFileSync(join(out, file), withShareMeta(html, kind, origin));
+    // Each guide gets a copy too (mcp_bridge_docs_<slug>.html, served at /docs/<slug> by a rewrite in vercel.json): its own title and line when shared
+    for (const g of readGuides()) writeFileSync(join(out, `mcp_bridge_docs_${g.slug}.html`), withShareMeta(html, 'docs', origin, guideShare(g)));
     cpSync(join(here, 'share'), join(out, 'share'), { recursive: true });
   },
 });

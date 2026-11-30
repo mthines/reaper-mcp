@@ -29,9 +29,17 @@ export const SHARE: Record<SharePage, { title: string; description: string; imag
 
 const escapeAttr = (text: string) => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
-/** The page's HTML with its title and share tags swapped in for `kind`. `origin` is the site's public address (images must be absolute URLs). */
-export function withShareMeta(html: string, kind: SharePage, origin: string): string {
-  const s = SHARE[kind];
+/** A guide's own share text: its title (with the site's name after it), its summary, and its address, which it names as canonical */
+export function guideShare(guide: { slug: string; title: string; summary: string }): { title: string; description: string; path: string } {
+  return { title: `${guide.title} · Reaper MCP`, description: guide.summary, path: `/docs/${guide.slug}` };
+}
+
+/**
+ * The page's HTML with its title and share tags swapped in for `kind`. `origin` is the site's public address (images must be
+ * absolute URLs). `own` replaces the kind's title and line, and its `path` is named as canonical (a guide has a copy of its own).
+ */
+export function withShareMeta(html: string, kind: SharePage, origin: string, own?: { title: string; description: string; path: string }): string {
+  const s = { ...SHARE[kind], ...own };
   const image = `${origin}/${s.image}`;
   const tags = [
     ['name', 'description', s.description],
@@ -39,8 +47,8 @@ export function withShareMeta(html: string, kind: SharePage, origin: string): st
     ['property', 'og:site_name', 'reaper-mcp'],
     ['property', 'og:title', s.title],
     ['property', 'og:description', s.description],
-    // og:url only for the demo: / and /docs/<guide> are served from one copy, and a canonical / would redirect a guide's share to the index
-    ...(kind === 'bridge' ? [['property', 'og:url', `${origin}${s.path}`]] : []),
+    // og:url only for a page with a copy of its own (the demo, a guide): the docs home and releases share a copy, and a canonical / would send a guide's share to the index
+    ...(kind === 'bridge' || own ? [['property', 'og:url', `${origin}${s.path}`]] : []),
     ['property', 'og:image', image],
     ['property', 'og:image:width', '1200'],
     ['property', 'og:image:height', '630'],
