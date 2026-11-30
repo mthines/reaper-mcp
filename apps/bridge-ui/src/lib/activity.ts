@@ -71,7 +71,11 @@ const isChange = (e: CommandEntry) => e.ok && commandKind(e.c) === 'write';
 /** Cut the log into chunks, newest first. `connected` says whether an agent is still there (default: yes). */
 export function buildChunks(log: CommandEntry[], now: number, connected: (session: string | undefined) => boolean = () => true): Chunk[] {
   const bySession = new Map<string, CommandEntry[]>();
-  for (const e of log) bySession.set(e.s ?? '', [...(bySession.get(e.s ?? '') ?? []), e]);
+  for (const e of log) {
+    const list = bySession.get(e.s ?? '');
+    if (list) list.push(e);
+    else bySession.set(e.s ?? '', [e]);
+  }
   const chunks: Chunk[] = [];
   for (const [sid, all] of bySession) {
     const entries = [...all].sort((a, b) => a.n - b.n);
@@ -162,6 +166,13 @@ function netLines(entries: CommandEntry[]): NetLine[] {
     }
     return a;
   };
+  // Track names by index, from the calls that name them: an automation edit knows only the index
+  const names = new Map<string, string>();
+  for (const e of entries) {
+    const k = trackKey(e);
+    const v = k === '*' ? null : editViewOf(e);
+    if (v?.kind === 'changes' && v.rows[0]) names.set(k, v.rows[0].t);
+  }
   let other = 0;
   for (const e of entries) {
     if (!isChange(e)) continue;
@@ -227,13 +238,12 @@ function netLines(entries: CommandEntry[]): NetLine[] {
           a.line.after = panWords(row[4]);
         }
       });
-      for (const [, row] of listDiff(v.tracks, v.was.tracks, (_t, i) => v.ids?.[i] ?? String(i), () => true).removed) void row;
       wasIds.forEach((id, j) => {
         if (!ids.includes(id)) put(`Project|track-${id}`, () => ({ line: { target: 'Project', what: 'Tracks', before: '', after: `Removed “${v.was?.tracks[j]?.[0] ?? 'a track'}”` } }));
       });
     } else if (v.kind === 'envelope') {
       const k = trackKey(e);
-      const target = k === '*' ? 'Project' : `Track ${Number(k) + 1}`;
+      const target = k === '*' ? 'Project' : k === '-1' ? 'Master' : (names.get(k) ?? `Track ${Number(k) + 1}`);
       put(`${target}|auto|${v.env}`, () => ({ line: { target, what: 'Automation', before: '', after: `“${v.env}” edited` } }));
     } else {
       other++;
@@ -315,7 +325,9 @@ function findLoops(entries: CommandEntry[]): Loop[] {
     if (!e.ok || !measurementOf(e)) continue;
     const t = trackKey(e);
     if (t === '*') continue;
-    groups.set(`${e.c}|${t}`, [...(groups.get(`${e.c}|${t}`) ?? []), e]);
+    const list = groups.get(`${e.c}|${t}`);
+    if (list) list.push(e);
+    else groups.set(`${e.c}|${t}`, [e]);
   }
   for (const [key, ms] of groups) {
     const track = key.slice(key.lastIndexOf('|') + 1);

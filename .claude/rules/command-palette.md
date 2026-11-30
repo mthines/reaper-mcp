@@ -28,7 +28,7 @@ Same convention as LoreKit web (its `command-coverage` skill): ⌘K opens a pale
 | --- | --- |
 | `mod+k` | Command palette |
 | `?` | Keyboard shortcuts sheet |
-| `g c` / `g t` / `g a` / `g p` / `g s` | Go to Calls / Tools / Sessions (agents) / Plugins / Snapshots |
+| `g w` / `g c` / `g t` / `g a` / `g p` / `g s` | Go to Activity (what changed) / Calls / Tools / Sessions (agents) / Plugins / Snapshots |
 | `/` | Focus search |
 | `f` | Calls: errors only (toggle) |
 | `p` | Calls: pause / resume the log |

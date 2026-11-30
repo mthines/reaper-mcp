@@ -220,14 +220,14 @@ export function Log({
   // The check the open call is a step of: chunks cut from the whole log, so it is found from any view
   const check = useMemo<Check | null>(() => {
     if (!activityOn || !selected) return null;
-    const hit = loopOf(buildChunks(log, now), selected.n);
+    const hit = loopOf(buildChunks(log, selected.t), selected.n);
     if (!hit) return null;
     const at = (n: number) => hit.chunk.entries.find((e) => e.n === n);
     const measured = at(hit.loop.steps.measured);
     const changed = at(hit.loop.steps.changed);
     const again = at(hit.loop.steps.again);
     return measured && changed && again ? { loop: hit.loop, measured, changed, again } : null;
-  }, [activityOn, selected, log, now]);
+  }, [activityOn, selected, log]);
 
   const selectRow = useCallback(
     (e: CommandEntry) => {

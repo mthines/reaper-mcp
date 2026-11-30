@@ -92,8 +92,8 @@ function ChunkCard({
       </button>
       {!quiet && chunk.lines.length > 0 && (
         <ul className={styles.lines} aria-label="What changed">
-          {chunk.lines.filter((l) => compare !== 'before' || l.what !== 'Also').map((l) => (
-            <Line key={`${l.target}|${l.what}`} line={l} compare={compare} />
+          {chunk.lines.filter((l) => compare !== 'before' || l.what !== 'Also').map((l, i) => (
+            <Line key={`${i}|${l.target}|${l.what}`} line={l} compare={compare} />
           ))}
         </ul>
       )}

@@ -116,3 +116,13 @@ describe('Activity loops', () => {
     expect(loopOf(chunks, 999_999)).toBeNull();
   });
 });
+
+describe('Activity net change names', () => {
+  it('net change names an automation edit by the track name and the master as Master', () => {
+    const env = (sec: number, track: number) => call('insert_envelope_point', sec, { trackIndex: track }, { r: { from: 0, to: 1, pts: [], env: 'Volume' } });
+    const [c] = buildChunks([level(0, 3, 'Vox', -6, -5), env(2, 3)], at(5));
+    expect(c.title).toBe('“Vox”: level up 1.0 dB, automation changed');
+    const [m] = buildChunks([env(0, -1)], at(3));
+    expect(m.lines[0].target).toBe('Master');
+  });
+});
