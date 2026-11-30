@@ -100,3 +100,18 @@ export function createFlagStore(
 
 /** The page's one store */
 export const flagStore = createFlagStore();
+
+/**
+ * `?demo&flag=activity-view` (or `flag=activity-view:on`, repeatable) turns a flag on for this browser, so a preview link
+ * works without developer mode, which the demo has no bridge to offer. Not in the hosted build, and never an unknown flag.
+ */
+if (!__HOSTED__ && typeof location !== 'undefined') {
+  const params = new URLSearchParams(location.search);
+  if (params.has('demo')) {
+    for (const spec of params.getAll('flag')) {
+      const [key, variant = 'on'] = spec.split(':');
+      const def = FLAG_REGISTRY.find((f) => f.key === key);
+      if (def && Object.hasOwn(def.variants, variant)) flagStore.setOverride(key, variant);
+    }
+  }
+}
