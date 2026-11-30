@@ -48,3 +48,30 @@
 .empty { padding: 48px 16px; text-align: center; color: var(--faint); }
 @media (prefers-reduced-motion: reduce) { .chunk, .head { transition: none; } }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.expanded { border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; padding: 12px 12px 12px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 10px; align-items: stretch; }
+.card, .tile { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); cursor: pointer; }
+.card:hover, .tile:hover { border-color: var(--line-2); }
+.card:focus-visible, .tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.card[aria-pressed='true'], .tile[aria-pressed='true'] { border-color: var(--accent); }
+.cardTop { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.cardName { font-weight: 600; font-size: 13.5px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cardLevel { font-family: var(--mono, ui-monospace, monospace); font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.fader { position: relative; display: block; height: 16px; }
+.rail { position: absolute; left: 0; right: 0; top: 6px; height: 4px; border-radius: 99px; background: var(--line); }
+.span { position: absolute; top: 5px; height: 6px; border-radius: 99px; background: var(--accent); opacity: .55; transition: left .25s, width .25s; }
+.span[data-dir='down'] { background: var(--warn); }
+.dotBefore, .dotAfter { position: absolute; top: 2px; width: 12px; height: 12px; margin-left: -6px; box-sizing: border-box; border-radius: 99px; transition: left .25s; }
+.dotBefore { border: 2px solid var(--muted); background: var(--panel); }
+.dotAfter { background: var(--text); box-shadow: 0 0 10px color-mix(in srgb, var(--text) 30%, transparent); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { padding: 2px 9px; border-radius: 99px; font-size: 11.5px; border: 1px solid var(--warn); color: var(--text); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+.chip[data-gone='true'] { border-style: dashed; color: var(--muted); background: none; }
+.cardNote { font-size: 11.5px; color: var(--muted); }
+.tileLabel { font-size: 11.5px; color: var(--muted); }
+.tileValue { font-family: var(--mono, ui-monospace, monospace); font-size: 16px; font-weight: 600; color: var(--text); white-space: nowrap; }
+.tileNote { font-size: 11.5px; color: var(--accent); }
+.restHead { padding: 4px 14px; font-size: 11px; color: var(--faint); }
+.expanded .steps { border-top: 0; padding: 0; }
+@media (prefers-reduced-motion: reduce) { .span, .dotBefore, .dotAfter { transition: none; } }

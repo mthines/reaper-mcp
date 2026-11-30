@@ -6,6 +6,7 @@ import { livenessReporter } from '../lib/liveness-report.js';
 import { AppCommands } from './AppCommands.js';
 import { Header } from './Header.js';
 import { Notices } from './Notices.js';
+import { OverviewBar } from './OverviewBar.js';
 import { Offline } from './Offline.js';
 import { BridgeBoundary } from './BridgeBoundary.js';
 import { DEMO } from './demo-mode.js';
@@ -47,6 +48,7 @@ import styles from './App.module.css';
 const UPDATE_SKIP_KEY = 'mcp-bridge-update-skipped';
 
 const OVERVIEW_KEY = 'mcp-bridge-overview';
+const TOP_OPEN_KEY = 'mcp-bridge-top-open';
 // ?demo: fixed releases around the running version, so the update pill and What's new have something to show
 // The hosted demo shows the real releases (a build-time snapshot); a local ?demo shows made-up ones
 const DEMO_RELEASES = __HOSTED__ ? parseReleases(__RELEASES_SNAPSHOT__) : DEMO ? parseReleases(exampleReleaseJson(__VERSION__)) : undefined;
@@ -168,6 +170,13 @@ export function App() {
   useEffect(() => () => stateReporter.stop(), [stateReporter]);
   // Short windows show only the log; the stats and timeline are opt-in from the header menu
   const [overview, setOverview] = useState(() => load(OVERVIEW_KEY) === '1');
+  // compact-overview: the stats and timeline behind one slim line, closed until asked for
+  const compactOverview = useFlag('compact-overview');
+  const [topOpen, setTopOpen] = useState(() => load(TOP_OPEN_KEY) === '1');
+  const toggleTop = () => {
+    save(TOP_OPEN_KEY, topOpen ? '0' : '1');
+    setTopOpen(!topOpen);
+  };
   const toggleOverview = () => {
     save(OVERVIEW_KEY, overview ? '0' : '1');
     setOverview(!overview);
@@ -244,6 +253,21 @@ export function App() {
         {status ? (
           <>
             <Notices status={status} settings={settings} onSet={changeSetting('notice')} request={request} release={updateAvailable} onSkip={skipUpdate} onWhatsNew={openChangelog('notice')} />
+            {compactOverview ? (
+              <OverviewBar commands={status.commands} errors={status.errors} open={topOpen} onToggle={toggleTop}>
+                <Stats status={status} log={log} now={now} series={series} />
+                <Timeline
+                  history={history}
+                  longHistory={longHistory}
+                  now={now}
+                  rangeKey={rangeKey}
+                  onRange={chooseRange}
+                  selection={selection}
+                  onSelect={setSelection}
+                  clearedAt={clearedAt}
+                />
+              </OverviewBar>
+            ) : (
             <div className={styles.overview}>
               <Stats status={status} log={log} now={now} series={series} />
               <Timeline
@@ -257,6 +281,7 @@ export function App() {
                 clearedAt={clearedAt}
               />
             </div>
+            )}
             <Log
               log={shownLog}
               selection={selection}

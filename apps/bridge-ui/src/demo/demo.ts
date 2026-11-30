@@ -1,6 +1,7 @@
 import type { BridgeSettings, BridgeStatus, SettingKey } from '../lib/status.js';
 
 import { DEMO_CALLS } from './demo-calls.js';
+import { STORY } from './demo-story.js';
 import { DEMO_KNOWLEDGE } from './demo-plugins.js';
 import { DRAWER_EXAMPLES, EDIT_EXAMPLES, MEASUREMENT_EXAMPLES, type Example } from './examples.js';
 import { LOG_MAX } from '../lib/log.js';
@@ -146,11 +147,12 @@ export function createDemo({ now = Date.now, random = Math.random, tour = false,
   ];
 
   /** One call at `t`: a random one of COMMANDS, or `from` (an example's call: its params, result, outcome and time) */
-  const push = (t: number, from?: CommandEntry) => {
-    const [c, base, params] = from ? [from.c, from.ms, undefined] : COMMANDS[Math.floor(random() * COMMANDS.length)];
+  const push = (t: number, from?: CommandEntry, readsOnly = false) => {
+    const pool = readsOnly ? COMMANDS.filter(([name]) => commandKind(name) === 'read') : COMMANDS;
+    const [c, base, params] = from ? [from.c, from.ms, undefined] : pool[Math.floor(random() * pool.length)];
     // The first session does most of the work; the third went quiet after ~25 minutes
     const r = random();
-    const session = t - startedAt > 25 * 60_000 && r > 0.75 ? sessions[1] : r > 0.9 && t - startedAt < 25 * 60_000 ? sessions[2] : sessions[0];
+    const session = from?.s ? sessions.find((x) => x.id === from.s) ?? sessions[0] : t - startedAt > 25 * 60_000 && r > 0.75 ? sessions[1] : r > 0.9 && t - startedAt < 25 * 60_000 ? sessions[2] : sessions[0];
     let ok = from ? from.ok : random() > 0.06;
     let e = from ? from.e : ok ? undefined : ERRORS[Math.floor(random() * ERRORS.length)];
     if (settings.paused) {
@@ -194,26 +196,37 @@ export function createDemo({ now = Date.now, random = Math.random, tour = false,
   // The tour: every command over the last five minutes, each example after its previous call so the drawer can compare
   const calls = tour ? [...PLAIN_CALLS, ...TOUR.flatMap((x) => [...x.history].reverse())] : [];
   const tourStart = now() - 5 * 60_000;
+  // The scripted session of the last 13 minutes and the tour's calls, one list in time order
+  const storyStart = now() - 13 * 60_000;
+  const timed: Array<{ t: number; call: CommandEntry }> = [
+    // The tour's calls come from the second agent, so the first agent's afternoon stays its own story
+    ...calls.map((call, i) => ({ t: tourStart + Math.floor((i / calls.length) * 5 * 60_000), call: call.src ? call : { ...call, s: sessions[1].id } })),
+    ...STORY.map((x) => ({
+      t: now() - x.ago * 1000,
+      call: { n: 0, t: 0, c: x.c, ms: x.ms ?? 2, ok: x.ok ?? true, e: x.e, s: sessions[0].id, p: JSON.stringify(x.p), r: x.r } satisfies CommandEntry,
+    })),
+  ].sort((x, y) => x.t - y.t);
   let next = 0;
 
-  // Seed the last 47 minutes with bursty agent sessions separated by quiet stretches, the tour among them in time order
+  // Seed the last 47 minutes with bursty agent sessions separated by quiet stretches; the last 13 are the scripted session
+  // (no random traffic there, so each part reads as its own chunk), the tour's calls among them in time order
   for (let t = startedAt; t < now(); t += 1000) {
-    for (; next < calls.length && tourStart + Math.floor((next / calls.length) * 5 * 60_000) <= t; next++) {
-      push(tourStart + Math.floor((next / calls.length) * 5 * 60_000), calls[next]);
-    }
+    for (; next < timed.length && timed[next].t <= t; next++) push(timed[next].t, timed[next].call);
+    if (t >= storyStart) continue;
     const minute = Math.floor((t - startedAt) / 60_000);
     const busy = minute % 9 < 4 || minute > 40;
     const rate = busy ? 0.25 + 0.45 * Math.abs(Math.sin(minute)) : 0.02;
-    if (random() < rate) push(t);
+    // Writes only when touring every tool: a random write would be a chunk with nothing to say
+    if (random() < rate) push(t, undefined, !tour);
   }
   sessions[2].ended = true;
 
-  for (; next < calls.length; next++) push(tourStart + Math.floor((next / calls.length) * 5 * 60_000), calls[next]);
-  const exampleCalls = tour ? [...PLAIN_CALLS, ...TOUR.map((x) => x.entry)] : [];
+  for (; next < timed.length; next++) push(timed[next].t, timed[next].call);
+  const exampleCalls = tour ? [...PLAIN_CALLS, ...TOUR.map((x) => x.entry)].map((c) => (c.src ? c : { ...c, s: sessions[1].id })) : [];
 
   return {
     tick() {
-      if (random() < 0.35) push(now(), exampleCalls.length && random() < 0.5 ? exampleCalls[Math.floor(random() * exampleCalls.length)] : undefined);
+      if (random() < 0.35) push(now(), exampleCalls.length && random() < 0.5 ? exampleCalls[Math.floor(random() * exampleCalls.length)] : undefined, !tour);
       const log = first ? saved : undefined;
       first = false;
       // Idle agents still ping every 20s

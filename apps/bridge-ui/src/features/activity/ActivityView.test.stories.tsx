@@ -71,9 +71,8 @@ export const ActivityNamesARefusedStepInsteadOfHidingIt: Story = {
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
     await expect(c.getByText(/1 refused|1 failed/)).toBeInTheDocument();
-    const [first] = c.getAllByRole('button', { name: /Show steps/ });
-    await userEvent.click(first);
-    await expect(c.getByRole('group', { name: 'Steps' })).toBeInTheDocument();
+    // The newest chunk is open without a click, and its refused call is listed by name
+    await expect(c.getByRole('group', { name: 'Other steps' })).toBeInTheDocument();
     await expect(c.getByText('Refused')).toBeInTheDocument();
   },
 };

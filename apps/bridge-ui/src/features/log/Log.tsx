@@ -479,7 +479,7 @@ export function Log({
           showAgent={multiSession && !sessionFilter}
           open={openChunk}
           onOpen={(id) => {
-            if (id !== null) track({ name: 'activity_chunk_opened' });
+            if (id !== 0) track({ name: 'activity_chunk_opened' });
             setOpenChunk(id, 'push');
           }}
           compare={compare}

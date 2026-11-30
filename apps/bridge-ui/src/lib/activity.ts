@@ -25,6 +25,11 @@ export interface NetLine {
   /** Plugins added or removed, by name, for lines about a plugin chain */
   added?: string[];
   removed?: string[];
+  /** The level before and after in dB, for a fader line (drawn as a slider) */
+  fromDb?: number;
+  toDb?: number;
+  /** Sequence number of the last call that touched it */
+  n?: number;
 }
 
 /** A reading, a change, and the same reading again, on one track */
@@ -72,6 +77,8 @@ const isChange = (e: CommandEntry) => e.ok && commandKind(e.c) === 'write';
 export function buildChunks(log: CommandEntry[], now: number, connected: (session: string | undefined) => boolean = () => true): Chunk[] {
   const bySession = new Map<string, CommandEntry[]>();
   for (const e of log) {
+    // A call from the page itself (restoring a snapshot) is the person's, not the agent's
+    if (e.src) continue;
     const list = bySession.get(e.s ?? '');
     if (list) list.push(e);
     else bySession.set(e.s ?? '', [e]);
@@ -155,6 +162,7 @@ interface Acc {
 }
 
 function netLines(entries: CommandEntry[]): NetLine[] {
+  let curN = 0;
   const acc = new Map<string, Acc>();
   const order: string[] = [];
   const put = (key: string, make: () => Acc): Acc => {
@@ -164,6 +172,7 @@ function netLines(entries: CommandEntry[]): NetLine[] {
       acc.set(key, a);
       order.push(key);
     }
+    a.line.n = curN;
     return a;
   };
   // Track names by index, from the calls that name them: an automation edit knows only the index
@@ -176,6 +185,7 @@ function netLines(entries: CommandEntry[]): NetLine[] {
   let other = 0;
   for (const e of entries) {
     if (!isChange(e)) continue;
+    curN = e.n;
     const v = editViewOf(e);
     if (!v) {
       other++;
@@ -264,6 +274,10 @@ function netLines(entries: CommandEntry[]): NetLine[] {
       if (a.unit) {
         l.dir = a.to > a.from ? 'up' : 'down';
         l.delta = `${Math.abs(a.to - a.from).toFixed(1)} ${a.unit}`;
+        if (a.unit === 'dB') {
+          l.fromDb = a.from;
+          l.toDb = a.to;
+        }
       }
     } else if (l.before === l.after) {
       continue;

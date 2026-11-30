@@ -57,6 +57,15 @@ describe('Activity chunks', () => {
   });
 });
 
+describe('Activity whose calls count', () => {
+  it('chunks leave out calls the person made from the page', () => {
+    const fromPage = call('snapshot_restore', 1, {}, { s: undefined, src: 'page' });
+    const chunks = buildChunks([level(0, 1, 'Vox', -6, -5), fromPage], at(4));
+    expect(chunks).toHaveLength(1);
+    expect(chunks[0].entries).toHaveLength(1);
+  });
+});
+
 describe('Activity net change', () => {
   it('net change merges several nudges of one fader into first before to last after', () => {
     const [c] = buildChunks([level(0, 1, 'Vox', -6, -5.5), level(2, 1, 'Vox', -5.5, -5), level(4, 1, 'Vox', -5, -4.2)], at(6));

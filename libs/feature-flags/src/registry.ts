@@ -27,6 +27,16 @@ const REGISTRY_INPUT = [
     owner: 'reaper-mcp',
     tags: ['bridge-ui'],
   },
+  {
+    key: 'compact-overview',
+    description:
+      'The bridge page\'s stats and timeline at the top. Off: always shown, as before. On: one slim line (commands and errors) that opens the stats and timeline on a click, closed at first, so the log gets the height.',
+    type: 'boolean',
+    variants: { off: false, on: true },
+    defaultVariant: 'off',
+    owner: 'reaper-mcp',
+    tags: ['bridge-ui'],
+  },
 ] satisfies unknown[];
 
 /** The validated, canonical set of flags. Import this, never `REGISTRY_INPUT`. */
