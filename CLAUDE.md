@@ -133,7 +133,7 @@ reaper-mcp/
     src/test/stories.test.tsx # Runs every story's play function as a vitest test (jsdom)
     .storybook/               # Storybook (React + Vite): pnpm storybook, nx build-storybook bridge-ui
     mcp_bridge.html           # The page's HTML template (Vite entry)
-    vite.config.ts            # Vite + React Compiler, inlined into one dist/apps/bridge-ui/mcp_bridge.html (vite-plugin-singlefile)
+    vite.config.ts            # Vite + React Compiler, inlined into one dist/apps/bridge-ui/mcp_bridge.html (vite-plugin-singlefile; the hosted build, BRIDGE_HOSTED=1, keeps hashed files under /assets instead, so the guides' HTML copies share one cached bundle)
     build-config.mjs          # Build-time constants (version, LoreKit, Dash0) + the React Compiler's Babel options, shared by Vite, vitest and Storybook
     vite-reaper-dev.mjs       # pnpm dev:bridge's REAPER side: /_/ proxied over one socket, reaper/ installed on save
 
