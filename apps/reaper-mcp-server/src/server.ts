@@ -32,7 +32,7 @@ import { registerActionTools } from './tools/actions.js';
 import { registerItemTools } from './tools/items.js';
 import { registerArrangeTools } from './tools/arrange.js';
 import { registerFxHousekeepingTools } from './tools/fx-housekeeping.js';
-import { registerCategoryTools, setHiddenTools, setVisibleCategories, toolCategory } from './tools/categories.js';
+import { registerCategoryTools, setVisibleCategories, toolCategory } from './tools/categories.js';
 import { blockedTools, resolveProfile, type Profile } from './profile.js';
 import { registerAestheticsTools } from './tools/aesthetics.js';
 import { registerOfflineTools } from './tools/offline.js';
@@ -229,22 +229,6 @@ function applyProfile(server: McpServer, profile: Profile): void {
   (server as any).tool = (...args: any[]) => (blocked.has(args[0] as string) ? undefined : (register as any)(...args));
 }
 
-/** What brings each server's advertised tools in line with the feature flags (see `startFlagWatch`). */
-const flagSyncs = new WeakMap<McpServer, () => void>();
-
-/**
- * Keep what the server advertises in step with the feature flags while it runs: a flag changed with
- * `reaper-mcp flags set` shows up within `intervalMs`, and the client is sent tools/list_changed. Calls do not
- * wait for this, they read the flag themselves. Returns the function that stops it.
- */
-export function startFlagWatch(server: McpServer, intervalMs = 1000): () => void {
-  const sync = flagSyncs.get(server);
-  if (!sync) return () => undefined;
-  const timer = setInterval(sync, intervalMs);
-  timer.unref();
-  return () => clearInterval(timer);
-}
-
 export function createServer(profile: Profile = resolveProfile()): McpServer {
   const server = new McpServer({
     name: 'reaper-mcp',
@@ -284,7 +268,7 @@ export function createServer(profile: Profile = resolveProfile()): McpServer {
   registerAestheticsTools(server);
   registerOfflineTools(server);
   registerTransientTools(server);
-  const pitch = registerPitchTools(server);
+  registerPitchTools(server);
   registerMixcheckTools(server);
   registerMixingTools(server);
   registerAlignTools(server);
@@ -296,18 +280,6 @@ export function createServer(profile: Profile = resolveProfile()): McpServer {
   registerPluginBuildTools(server);
 
   annotateTools(server);
-
-  // Tools the flags add while the server runs get the same annotations as the ones registered above
-  const registered = () => Object.keys((server as unknown as { _registeredTools: Record<string, unknown> })._registeredTools);
-  const syncFlags = () => {
-    const before = new Set(registered());
-    pitch.sync();
-    const added = registered().filter((name) => !before.has(name));
-    if (added.length > 0) annotateTools(server, added);
-    setHiddenTools(pitch.hidden());
-  };
-  setHiddenTools(pitch.hidden());
-  flagSyncs.set(server, syncFlags);
 
   return server;
 }

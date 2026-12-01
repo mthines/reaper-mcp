@@ -16,18 +16,7 @@
  */
 import { parseRegistry, type FlagDefinition } from './schema.js';
 
-const REGISTRY_INPUT = [
-  {
-    key: 'vocal-pitch-correction',
-    description:
-      'Envelope-based vocal pitch correction: correct_vocal_pitch writes one shift per note into the take Pitch envelope (instead of splitting the item) and create_pitch_lane draws the sung notes and their targets as MIDI. Off: correct_vocal_pitch splits the item as it did before, and create_pitch_lane is not offered. Each call reads the flag, and the tool list follows within a second.',
-    type: 'boolean',
-    variants: { off: false, on: true },
-    defaultVariant: 'off',
-    owner: 'reaper-mcp',
-    tags: ['server', 'pitch'],
-  },
-] satisfies unknown[];
+const REGISTRY_INPUT = [] satisfies unknown[];
 
 /** The validated, canonical set of flags. Import this, never `REGISTRY_INPUT`. */
 export const FLAG_REGISTRY: readonly FlagDefinition[] = parseRegistry(REGISTRY_INPUT);

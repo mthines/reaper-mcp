@@ -72,10 +72,9 @@ type Registered = { title?: string; annotations?: Record<string, unknown> };
  * Give every registered tool a title and the annotations of its kind. Hints a tool set itself win, so one tool can
  * deviate from the table with its own `server.tool(name, description, schema, annotations, cb)`.
  */
-export function annotateTools(server: McpServer, only?: readonly string[]): void {
+export function annotateTools(server: McpServer): void {
   const tools = (server as unknown as { _registeredTools: Record<string, Registered> })._registeredTools;
   for (const [name, tool] of Object.entries(tools)) {
-    if (only && !only.includes(name)) continue;
     tool.title ??= toolTitle(name);
     tool.annotations = { title: tool.title, ...toolKind(name), ...tool.annotations };
   }
