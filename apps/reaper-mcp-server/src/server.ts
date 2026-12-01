@@ -220,17 +220,17 @@ export function instrumentToolHandlers(server: McpServer): void {
   };
 }
 
-/** Skip registering the tools a profile leaves out; everything else (own tools, extensions) goes through. */
-function applyProfile(server: McpServer, profile: Profile): void {
+/** Skip registering the tools a profile leaves out, and those whose flag is off; everything else (own tools, extensions) goes through. */
+function applyProfile(server: McpServer, profile: Profile, flaggedOff: readonly string[] = []): void {
   setVisibleCategories(profile.categories);
-  const blocked = blockedTools(profile.categories);
+  const blocked = new Set([...blockedTools(profile.categories), ...flaggedOff]);
   if (blocked.size === 0) return;
   const register = server.tool.bind(server);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (server as any).tool = (...args: any[]) => (blocked.has(args[0] as string) ? undefined : (register as any)(...args));
 }
 
-/** Tools registered only while their flag is on, so `list_tool_categories` does not offer them while it is off. */
+/** Tools registered only while their flag is on: skipped at registration and left out of `list_tool_categories` while it is off. */
 const FLAGGED_TOOLS = { 'vocal-pitch-correction': ['create_pitch_lane'] } as const;
 
 export function createServer(profile: Profile = resolveProfile()): McpServer {
@@ -240,12 +240,13 @@ export function createServer(profile: Profile = resolveProfile()): McpServer {
   });
 
   // Wrap server.tool() before any tools register
-  instrumentToolHandlers(server);
-  applyProfile(server, profile);
-
   // Feature flags that decide, once at start, what is registered (docs/FEATURE-FLAGS.md: a change applies after a restart)
   const envelopePitch = serverFlagValueSync('vocal-pitch-correction');
-  setHiddenTools(envelopePitch ? [] : FLAGGED_TOOLS['vocal-pitch-correction']);
+  const flaggedOff: readonly string[] = envelopePitch ? [] : FLAGGED_TOOLS['vocal-pitch-correction'];
+  setHiddenTools(flaggedOff);
+
+  instrumentToolHandlers(server);
+  applyProfile(server, profile, flaggedOff);
 
   registerProjectTools(server);
   registerTrackTools(server);

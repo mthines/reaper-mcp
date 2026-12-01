@@ -10,7 +10,7 @@
  *
  * The envelope flavour of correct_vocal_pitch and create_pitch_lane are behind the `vocal-pitch-correction`
  * flag (off by default, read once when the server starts). Off, correct_vocal_pitch is the tool as released
- * (split the item, set each piece's pitch) and create_pitch_lane is not registered.
+ * (split the item, set each piece's pitch); create_pitch_lane is skipped by the server (`FLAGGED_TOOLS`).
  *
  * Detection runs in the Python sidecar (SwiftF0 when installed, else YIN). Writing goes through the
  * bridge's split_media_item and set_media_item_properties, so no handler of its own is needed.
@@ -448,116 +448,116 @@ export function registerPitchTools(server: McpServer, options: PitchToolsOptions
 
   if (!envelope) {
     registerSplitCorrection(server);
-    return;
+  } else {
+    server.tool(
+      'correct_vocal_pitch',
+      'Tune a vocal to a key: detect the sung notes of a track (same options as detect_vocal_pitch), then write one shift per note ' +
+      'into the item\'s own take Pitch envelope (semitones to the cent, held through the note, a short glide into the next) and set ' +
+      'the item\'s shift engine (élastique Soloist by default). One item, no splits: the envelope can be edited, bypassed or cleared ' +
+      'in REAPER, and one shift per note keeps the vibrato and slides inside a note as sung. `strength` pulls only part of the way ' +
+      '(less robotic), `rampMs` is the glide between notes (0 = hard steps). Refuses an item that already has a Pitch envelope unless ' +
+      '`replace` (the detection must hear the audio as recorded); use dryRun to see the plan first and detect_vocal_pitch afterwards ' +
+      'to check the result by number. Requires the Python sidecar.',
+      {
+        ...trackSchema,
+        ...correctSchema,
+        dryRun: z.boolean().optional().default(false).describe('Report the planned shifts without touching the project'),
+      },
+      async (args) => {
+        const startedAt = Date.now();
+        const log = (e?: string) => logToolResult('correct_vocal_pitch', args, startedAt, null, e);
+        const fail = (message: string) => {
+          log(message);
+          return error(message);
+        };
+        try {
+          const start = args.startTime ?? 0;
+          const end = args.endTime ?? start + DEFAULT_TRACK_SECONDS;
+          // A lane made by create_pitch_lane remembers what was sung: apply it as it stands, with no detection
+          if (args.fromTargets != null) {
+            const applied = await sendCommand('_pitch_lane_apply' as Parameters<typeof sendCommand>[0], {
+              laneTrackIndex: args.fromTargets,
+              dryRun: args.dryRun,
+              strength: args.strength !== undefined && args.strength !== 1 ? args.strength : undefined,
+              rampMs: args.rampMs !== undefined && args.rampMs !== DEFAULT_RAMP_MS ? args.rampMs : undefined,
+              pitchMode: args.pitchMode !== undefined && args.pitchMode !== DEFAULT_PITCH_MODE ? args.pitchMode : undefined,
+              pitchSubMode: args.pitchSubMode,
+            });
+            if (applied.success) {
+              log();
+              return text(applied.data);
+            }
+            if (applied.error !== 'NO_STORED_LANE') return fail(applied.error ?? '_pitch_lane_apply failed');
+            // An older lane remembers nothing: fall through to detecting again
+          }
+          if (args.dryRun) {
+            const existing = await itemsInRange(args.trackIndex, start, end);
+            if (typeof existing === 'string') return fail(existing);
+            if (existing.some((i) => i.envelopePoints > 0)) {
+              return fail('A dry run would hear the existing Pitch envelope; clear it first (replace: true on a real run) or detect on a copy');
+            }
+          }
+          const items = await itemsToMeasure(args.trackIndex, start, end, args.replace);
+          if (typeof items === 'string') return fail(items);
+
+          const d = await detect(args);
+          if (typeof d === 'string') return fail(d);
+          if (args.fromTargets != null) {
+            const read = await sendCommand('_pitch_lane_read' as Parameters<typeof sendCommand>[0], {
+              laneTrackIndex: args.fromTargets, startTime: d.start, endTime: d.end,
+            });
+            if (!read.success) return fail(read.error ?? '_pitch_lane_read failed');
+            const targets = ((read.data as { notes?: TargetNote[] }).notes ?? []);
+            if (targets.length === 0) return fail(`No target notes on track ${args.fromTargets} between ${d.start} and ${d.end} s`);
+            d.notes = applyTargets(d.notes, targets, args.strength ?? 1);
+          }
+          const todo = d.notes.filter((n) => n.shiftCents !== 0);
+          const plan = { ...d.summary, total: d.notes.length, toCorrect: todo.length };
+          if (args.dryRun || todo.length === 0) {
+            log();
+            return text({ dryRun: Boolean(args.dryRun), ...plan, items: items.map((i) => i.itemIndex), notes: d.notes });
+          }
+
+          const failed: { start: number; reason: string }[] = [];
+          const written: { itemIndex: number; notes: number; points: number; created: boolean; pitchMode?: unknown }[] = [];
+          const applied: PitchNote[] = [];
+          const pitchMode = args.pitchMode ?? DEFAULT_PITCH_MODE;
+          const rampMs = args.rampMs ?? DEFAULT_RAMP_MS;
+          const keepMode = pitchMode.toLowerCase() === 'keep';
+          for (const item of items) {
+            const itemEnd = item.position + item.length;
+            const inside = d.notes.filter((n) => n.start >= item.position - 0.001 && n.end <= itemEnd + 0.001);
+            const mine = inside.filter((n) => n.shiftCents !== 0);
+            if (mine.length === 0) continue;
+            // In-tune notes are passed too, as holds at 0, so a neighbour's shift never bleeds into them
+            const points = pitchPoints(inside, item.position, itemEnd, rampMs);
+            const res = await sendCommand('_set_take_pitch' as Parameters<typeof sendCommand>[0], {
+              trackIndex: args.trackIndex,
+              itemIndex: item.itemIndex,
+              replace: true,
+              points: JSON.stringify(points),
+              ...(keepMode ? {} : { pitchMode, pitchSubMode: args.pitchSubMode }),
+            });
+            if (!res.success) {
+              for (const n of mine) failed.push({ start: n.start, reason: res.error ?? '_set_take_pitch failed' });
+              continue;
+            }
+            const data = res.data as { insertedPoints: number; created: boolean; pitchMode?: unknown };
+            written.push({ itemIndex: item.itemIndex, notes: mine.length, points: data.insertedPoints, created: data.created, pitchMode: data.pitchMode });
+            applied.push(...mine);
+          }
+          for (const n of todo) {
+            if (!applied.includes(n) && !failed.some((f) => f.start === n.start)) failed.push({ start: n.start, reason: 'the note is not inside one item' });
+          }
+          log(applied.length === 0 ? 'no note could be corrected' : undefined);
+          return text({ ...plan, corrected: applied.length, failed, items: written, notes: applied });
+        } catch (err) {
+          return fail(err instanceof Error ? err.message : String(err));
+        }
+      },
+    );
   }
 
-  server.tool(
-    'correct_vocal_pitch',
-    'Tune a vocal to a key: detect the sung notes of a track (same options as detect_vocal_pitch), then write one shift per note ' +
-    'into the item\'s own take Pitch envelope (semitones to the cent, held through the note, a short glide into the next) and set ' +
-    'the item\'s shift engine (élastique Soloist by default). One item, no splits: the envelope can be edited, bypassed or cleared ' +
-    'in REAPER, and one shift per note keeps the vibrato and slides inside a note as sung. `strength` pulls only part of the way ' +
-    '(less robotic), `rampMs` is the glide between notes (0 = hard steps). Refuses an item that already has a Pitch envelope unless ' +
-    '`replace` (the detection must hear the audio as recorded); use dryRun to see the plan first and detect_vocal_pitch afterwards ' +
-    'to check the result by number. Requires the Python sidecar.',
-    {
-      ...trackSchema,
-      ...correctSchema,
-      dryRun: z.boolean().optional().default(false).describe('Report the planned shifts without touching the project'),
-    },
-    async (args) => {
-      const startedAt = Date.now();
-      const log = (e?: string) => logToolResult('correct_vocal_pitch', args, startedAt, null, e);
-      const fail = (message: string) => {
-        log(message);
-        return error(message);
-      };
-      try {
-        const start = args.startTime ?? 0;
-        const end = args.endTime ?? start + DEFAULT_TRACK_SECONDS;
-        // A lane made by create_pitch_lane remembers what was sung: apply it as it stands, with no detection
-        if (args.fromTargets != null) {
-          const applied = await sendCommand('_pitch_lane_apply' as Parameters<typeof sendCommand>[0], {
-            laneTrackIndex: args.fromTargets,
-            dryRun: args.dryRun,
-            strength: args.strength !== undefined && args.strength !== 1 ? args.strength : undefined,
-            rampMs: args.rampMs !== undefined && args.rampMs !== DEFAULT_RAMP_MS ? args.rampMs : undefined,
-            pitchMode: args.pitchMode !== undefined && args.pitchMode !== DEFAULT_PITCH_MODE ? args.pitchMode : undefined,
-            pitchSubMode: args.pitchSubMode,
-          });
-          if (applied.success) {
-            log();
-            return text(applied.data);
-          }
-          if (applied.error !== 'NO_STORED_LANE') return fail(applied.error ?? '_pitch_lane_apply failed');
-          // An older lane remembers nothing: fall through to detecting again
-        }
-        if (args.dryRun) {
-          const existing = await itemsInRange(args.trackIndex, start, end);
-          if (typeof existing === 'string') return fail(existing);
-          if (existing.some((i) => i.envelopePoints > 0)) {
-            return fail('A dry run would hear the existing Pitch envelope; clear it first (replace: true on a real run) or detect on a copy');
-          }
-        }
-        const items = await itemsToMeasure(args.trackIndex, start, end, args.replace);
-        if (typeof items === 'string') return fail(items);
-
-        const d = await detect(args);
-        if (typeof d === 'string') return fail(d);
-        if (args.fromTargets != null) {
-          const read = await sendCommand('_pitch_lane_read' as Parameters<typeof sendCommand>[0], {
-            laneTrackIndex: args.fromTargets, startTime: d.start, endTime: d.end,
-          });
-          if (!read.success) return fail(read.error ?? '_pitch_lane_read failed');
-          const targets = ((read.data as { notes?: TargetNote[] }).notes ?? []);
-          if (targets.length === 0) return fail(`No target notes on track ${args.fromTargets} between ${d.start} and ${d.end} s`);
-          d.notes = applyTargets(d.notes, targets, args.strength ?? 1);
-        }
-        const todo = d.notes.filter((n) => n.shiftCents !== 0);
-        const plan = { ...d.summary, total: d.notes.length, toCorrect: todo.length };
-        if (args.dryRun || todo.length === 0) {
-          log();
-          return text({ dryRun: Boolean(args.dryRun), ...plan, items: items.map((i) => i.itemIndex), notes: d.notes });
-        }
-
-        const failed: { start: number; reason: string }[] = [];
-        const written: { itemIndex: number; notes: number; points: number; created: boolean; pitchMode?: unknown }[] = [];
-        const applied: PitchNote[] = [];
-        const pitchMode = args.pitchMode ?? DEFAULT_PITCH_MODE;
-        const rampMs = args.rampMs ?? DEFAULT_RAMP_MS;
-        const keepMode = pitchMode.toLowerCase() === 'keep';
-        for (const item of items) {
-          const itemEnd = item.position + item.length;
-          const inside = d.notes.filter((n) => n.start >= item.position - 0.001 && n.end <= itemEnd + 0.001);
-          const mine = inside.filter((n) => n.shiftCents !== 0);
-          if (mine.length === 0) continue;
-          // In-tune notes are passed too, as holds at 0, so a neighbour's shift never bleeds into them
-          const points = pitchPoints(inside, item.position, itemEnd, rampMs);
-          const res = await sendCommand('_set_take_pitch' as Parameters<typeof sendCommand>[0], {
-            trackIndex: args.trackIndex,
-            itemIndex: item.itemIndex,
-            replace: true,
-            points: JSON.stringify(points),
-            ...(keepMode ? {} : { pitchMode, pitchSubMode: args.pitchSubMode }),
-          });
-          if (!res.success) {
-            for (const n of mine) failed.push({ start: n.start, reason: res.error ?? '_set_take_pitch failed' });
-            continue;
-          }
-          const data = res.data as { insertedPoints: number; created: boolean; pitchMode?: unknown };
-          written.push({ itemIndex: item.itemIndex, notes: mine.length, points: data.insertedPoints, created: data.created, pitchMode: data.pitchMode });
-          applied.push(...mine);
-        }
-        for (const n of todo) {
-          if (!applied.includes(n) && !failed.some((f) => f.start === n.start)) failed.push({ start: n.start, reason: 'the note is not inside one item' });
-        }
-        log(applied.length === 0 ? 'no note could be corrected' : undefined);
-        return text({ ...plan, corrected: applied.length, failed, items: written, notes: applied });
-      } catch (err) {
-        return fail(err instanceof Error ? err.message : String(err));
-      }
-    },
-  );
   server.tool(
     'create_pitch_lane',
     'Draw a vocal\'s notes as MIDI so the piano roll shows them, and tune the vocal from it: detect the sung notes (same options ' +

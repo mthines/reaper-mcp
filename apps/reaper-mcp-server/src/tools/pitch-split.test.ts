@@ -1,7 +1,7 @@
 /**
  * Vitest unit tests for tools/pitch.ts with `vocal-pitch-correction` off, the default: correct_vocal_pitch
  * is the tool that shipped in v0.102 (split the item at each note that is off, set that piece's pitch)
- * and create_pitch_lane is not offered. The sidecar is mocked; the bridge is a small fake holding one
+ * (the server leaves create_pitch_lane out: server.flags.test.ts). The sidecar is mocked; the bridge is a small fake holding one
  * track's items, where a split appends the right half at the end of the list (the worst case for item
  * indexes).
  */
@@ -90,10 +90,6 @@ beforeEach(() => {
 });
 
 describe('vocal-pitch-correction off', () => {
-  it('offers detect_vocal_pitch and correct_vocal_pitch, and no pitch lane', () => {
-    expect(Object.keys(tools()).sort()).toEqual(['correct_vocal_pitch', 'detect_vocal_pitch']);
-  });
-
   it('still reports the sung notes in project time when the range starts later in the song', async () => {
     sidecar();
     const data = json(await tool('detect_vocal_pitch')({ trackIndex: 2, startTime: 10, endTime: 18 }));
