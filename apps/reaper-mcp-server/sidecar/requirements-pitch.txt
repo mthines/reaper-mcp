@@ -1,0 +1,4 @@
+# Vocal pitch tracker (detect_vocal_pitch / correct_vocal_pitch engine "swiftf0") — opt-in: reaper-mcp setup-sidecar --with-pitch
+# SwiftF0 (MIT): a small neural monophonic pitch tracker on ONNX Runtime, far steadier than the built-in YIN on
+# breathy or low notes and without its octave slips. The model ships in the wheel; adds onnxruntime (~15 MB).
+swift-f0[audio]==0.3.0

@@ -268,7 +268,7 @@ from the clone (`npm run doctor` / `npm run setup` are shortcuts):
 |---------|-------------|
 | `reaper-mcp` / `reaper-mcp serve` | Start the MCP server in stdio mode (what Claude Code runs) |
 | `reaper-mcp setup` | Install the Lua bridge, snapshot scripts, JSFX and status page into REAPER; enable the web interface |
-| `reaper-mcp setup-sidecar` | Install the optional Python sidecar: a picker in a terminal; `--yes`, `--all`, `--with-separation`, `--with-chords`, `--without-aesthetics`, `--list [--json]` for agents and CI |
+| `reaper-mcp setup-sidecar` | Install the optional Python sidecar: a picker in a terminal; `--yes`, `--all`, `--with-separation`, `--with-chords`, `--with-pitch`, `--without-aesthetics`, `--list [--json]` for agents and CI |
 | `reaper-mcp init` | Configure Claude Code — tool allow-list + `.mcp.json` (copy-free) |
 | `reaper-mcp extension <list\|add\|link\|remove\|new>` | Manage opt-in extensions (Vital, Helix, your own): [docs/EXTENSIONS.md](EXTENSIONS.md) |
 | `reaper-mcp doctor` | Verify everything is configured correctly |
@@ -330,7 +330,7 @@ What differs from Claude Code:
   files in `.claude/skills/`. A client that does not load skills still has every
   tool, without the mixing workflow; pasting a skill's `SKILL.md` into the chat
   gets you most of it.
-- **Context budget:** the server lists all 192 tools (about 51k tokens of schemas)
+- **Context budget:** the server lists all 193 tools (about 51k tokens of schemas)
   at once. `list_tool_categories` gives a compact overview, but clients still load
   every schema. Local models need a context window of 64k or more.
 
@@ -387,7 +387,7 @@ out of version control.
 ```
 reaper-mcp/
 ├── apps/
-│   ├── reaper-mcp-server/        # MCP server (192 tools, esbuild bundle)
+│   ├── reaper-mcp-server/        # MCP server (193 tools, esbuild bundle)
 │   └── bridge-ui/                # Bridge status page (React → one self-contained HTML file)
 ├── libs/protocol/                # Shared TypeScript types
 ├── libs/extension-api/           # The contract extensions are written against (docs/EXTENSIONS.md)

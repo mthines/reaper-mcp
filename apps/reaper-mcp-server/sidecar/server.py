@@ -577,7 +577,7 @@ def handle_detect_pitch(request_id: Any, params: dict) -> str:
     Sung notes in a file range with the shift (cents) that puts each in key. Never edits audio.
 
     params: path, startTime?, endTime?, key? (C, F#, Bb or auto), scale?, strength? (0..1),
-            maxShiftCents?, engine? (auto|swiftf0|yin), minNoteMs?, splitCents?
+            maxShiftCents?, engine? (auto|swiftf0|yin), minNoteMs?, splitCents?, withContour? (also the voiced pitch frames)
     """
     import analysis
     import pitch
@@ -597,7 +597,9 @@ def handle_detect_pitch(request_id: Any, params: dict) -> str:
             audio.mean(axis=0), sr, key=str(params.get("key", "auto")), scale=str(params.get("scale", "major")),
             strength=float(params.get("strength", 1.0)), max_shift_cents=float(params.get("maxShiftCents", 200)),
             engine=str(params.get("engine", "auto")), min_note=float(params.get("minNoteMs", 80)) / 1000,
-            split_cents=float(params.get("splitCents", 80)))
+            split_cents=float(params.get("splitCents", 80)), with_contour=bool(params.get("withContour", False)))
+        for frame in result.get("contour", []):
+            frame[0] = round(frame[0] + start, 3)
         for note in result["notes"]:
             note["start"] = round(note["start"] + start, 4)
             note["end"] = round(note["end"] + start, 4)

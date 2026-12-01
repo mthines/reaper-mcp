@@ -584,13 +584,14 @@ async function doctor(): Promise<number> {
     }
   }
 
-  // Check (c2): the optional add-ons in the venv (setup-sidecar --with-separation / --with-chords)
-  const addOns = { demucs: false, lv_chordia: false };
+  // Check (c2): the optional add-ons in the venv (setup-sidecar --with-separation / --with-chords / --with-pitch)
+  const addOns = { demucs: false, lv_chordia: false, swift_f0: false };
   if (depsOk) {
     // The same check setup-sidecar plans its installs from: a chord model counts only when it imports
     const found = await detectInstalled();
     addOns.demucs = found.separation;
     addOns.lv_chordia = found.chords;
+    addOns.swift_f0 = found.pitch;
   }
 
   // Check (d): model weights in HuggingFace cache
@@ -643,6 +644,14 @@ async function doctor(): Promise<number> {
             status: 'info',
             detail: 'Optional: chords with sevenths and inversions from a full mix (detect_chords uses templates without it)',
             fix: `~135 MB · ${repair} --with-chords`,
+          },
+      addOns.swift_f0
+        ? { label: 'Pitch tracker', status: 'ok', detail: 'SwiftF0 · detect_vocal_pitch and correct_vocal_pitch use it' }
+        : {
+            label: 'Pitch tracker',
+            status: 'info',
+            detail: 'Optional: a steadier vocal pitch tracker (detect_vocal_pitch uses the built-in YIN without it)',
+            fix: `~90 MB · ${repair} --with-pitch`,
           },
       addOns.demucs
         ? { label: 'Stem separation', status: 'ok', detail: 'Demucs · separate_stems' }
@@ -939,7 +948,7 @@ Usage:
                               (--yes: do all three without asking; --verbose lists every file)
   reaper-mcp setup-sidecar    Install the Python sidecar (opt-in audio analysis); in a terminal it asks which parts.
                               Agents/CI: --yes (core + aesthetics weights), --all, --with-separation (Demucs),
-                              --with-chords (chord model), --without-aesthetics, --list [--json] (what is installed)
+                              --with-chords (chord model), --with-pitch (vocal pitch tracker), --without-aesthetics, --list [--json] (what is installed)
   reaper-mcp extension        Manage opt-in extensions: list | add <name|folder|git-url> | link <folder> | remove <name> | new <name>
   reaper-mcp instance         A second REAPER for the agent to work in while you work in yours: create <name> | start <name> [project.rpp] |
                               connect <name> | stop <name> | list | remove <name>

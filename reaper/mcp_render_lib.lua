@@ -387,6 +387,15 @@ local function take_fx_readable(reaper, take)
   return true
 end
 
+-- A take pitch (D_PITCH) or a take Pitch envelope is not heard by the accessor (seen live in REAPER 7.40:
+-- an envelope came back as one stale shift held across whole stretches), so such a take is rendered for real
+local function take_pitch_readable(reaper, take)
+  if reaper.GetMediaItemTakeInfo_Value(take, "D_PITCH") ~= 0 then return false end
+  local env = reaper.GetTakeEnvelopeByName and reaper.GetTakeEnvelopeByName(take, "Pitch")
+  if env and reaper.CountEnvelopePoints(env) > 0 then return false end
+  return true
+end
+
 -- Whether a dry read of this track over the range says what the track plays: audio items only,
 -- not a folder parent, not the master, and a range short enough to read in one go
 local function dry_eligible(reaper, t, start, stop)
@@ -408,6 +417,7 @@ local function dry_eligible(reaper, t, start, stop)
       local take = reaper.GetActiveTake(item)
       if take and not reaper.TakeIsMIDI(take) then audio = true else return false end
       if not take_fx_readable(reaper, take) then return false end
+      if not take_pitch_readable(reaper, take) then return false end
     end
   end
   if not audio then return false end

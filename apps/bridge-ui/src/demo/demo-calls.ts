@@ -156,6 +156,7 @@ export const DEMO_CALLS: Record<LoggedCommand, Record<string, unknown> | 'exampl
   detect_transients: { trackIndex: 1, startTime: 0, endTime: 30, band: 'low' },
   detect_vocal_pitch: { trackIndex: 2, startTime: 0, endTime: 30, key: 'auto' },
   correct_vocal_pitch: { trackIndex: 2, startTime: 0, endTime: 30, key: 'C', scale: 'major', strength: 0.8 },
+  create_pitch_lane: { trackIndex: 2, startTime: 0, endTime: 30, key: 'C', scale: 'major' },
   write_jsfx: { name: 'mutate-verb', overwrite: false },
   create_transient_automation: { trackIndex: 1, targetTrack: 'Lights', envelopeIndex: 0, startTime: 0, endTime: 30, band: 'low' },
   analyze_loudness_curve: 'example',

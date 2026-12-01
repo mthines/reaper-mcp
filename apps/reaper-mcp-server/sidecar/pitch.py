@@ -149,7 +149,8 @@ def _nearest(value: float, allowed: list[int]) -> int:
 
 def analyze(mono: np.ndarray, sr: int, *, key: str = "auto", scale: str = "major", strength: float = 1.0,
             max_shift_cents: float = 200, fmin: float = 65, fmax: float = 1100, engine: str = "auto",
-            split_cents: float = 80, min_note: float = 0.08, dead_zone_cents: float = 8) -> dict[str, Any]:
+            split_cents: float = 80, min_note: float = 0.08, dead_zone_cents: float = 8,
+            with_contour: bool = False) -> dict[str, Any]:
     """Notes with their target and the shift (cents) that moves each onto it.
 
     `strength` scales every shift (1 = all the way onto the note); a shift past `max_shift_cents`
@@ -185,7 +186,17 @@ def analyze(mono: np.ndarray, sr: int, *, key: str = "auto", scale: str = "major
                     "targetMidi": target, "offsetCents": round(raw, 1), "shiftCents": round(shift, 1),
                     "confidence": round(float(np.mean(conf[frames])), 3), **({"skipped": skipped} if skipped else {})})
     offsets = [n["offsetCents"] for n in out]
-    return {"engine": used, "key": NOTE_NAMES[tonic], "scale": scale, "keyConfidence": key_confidence,
+    extra: dict[str, Any] = {}
+    if with_contour:
+        # The voiced frames themselves (time s, fractional MIDI), thinned to one per 24 ms: what a pitch lane
+        # needs to follow a slide the note grouping cannot hold as a note.
+        frames, last = [], -1.0
+        for t, m, v in zip(times, midi, voiced):
+            if v and np.isfinite(m) and float(t) - last >= 0.024:
+                frames.append([round(float(t), 3), round(float(m), 2)])
+                last = float(t)
+        extra["contour"] = frames
+    return {"engine": used, **extra, "key": NOTE_NAMES[tonic], "scale": scale, "keyConfidence": key_confidence,
             "notes": out,
             # A singer who is flat or sharp on average, as opposed to a few wrong notes.
             "averageOffsetCents": round(float(np.mean(offsets)), 1) if offsets else 0.0,

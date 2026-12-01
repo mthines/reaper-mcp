@@ -281,6 +281,7 @@ export const LONG_RUNNING = new Set([
   'detect_transients',
   'detect_vocal_pitch',
   'correct_vocal_pitch',
+  'create_pitch_lane',
   'create_transient_automation',
   'process_items',
   'analyze_track_aesthetics',

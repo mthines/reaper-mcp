@@ -749,6 +749,13 @@ export const TOOLS: Record<LoggedCommand, ToolInfo> = {
       return `${p.dryRun ? 'planned the tuning of' : 'tuned'} the vocal on ${on(e)}${between(p.startTime, p.endTime)} to ${str(p.key) && p.key !== 'auto' ? `the key of ${p.key}` : 'the key it found'}`;
     },
   },
+  create_pitch_lane: {
+    title: 'Draw the pitch lane',
+    did: (e) => {
+      const p = paramsOf(e);
+      return `drew the sung and target notes of ${on(e)}${between(p.startTime, p.endTime)} as MIDI`;
+    },
+  },
   write_jsfx: {
     title: 'Write a plugin',
     did: (e) => {

@@ -14,9 +14,10 @@
  *   aesthetics  Audiobox Aesthetics weights (831 MB; downloaded on first use when skipped)
  *   separation  Demucs + htdemucs (--with-separation, ~80 MB model + package)
  *   chords      lv-chordia chord model (--with-chords, ~135 MB)
+ *   pitch       SwiftF0 vocal pitch tracker (--with-pitch, ~90 MB)
  * On an existing install only the missing picked components are added; the scripts are always refreshed.
  *
- * Usage: reaper-mcp setup-sidecar [--yes] [--all] [--with-separation] [--with-chords] [--without-aesthetics] [--list [--json]]
+ * Usage: reaper-mcp setup-sidecar [--yes] [--all] [--with-separation] [--with-chords] [--with-pitch] [--without-aesthetics] [--list [--json]]
  */
 
 import { exec as execImpl } from 'node:child_process';
@@ -219,6 +220,21 @@ export async function installChords(baseDir: string): Promise<void> {
   if (check.stdout) process.stdout.write(check.stdout);
 }
 
+/** Install the SwiftF0 pitch tracker into the existing venv (its ONNX model ships in the wheel). */
+export async function installPitch(baseDir: string): Promise<void> {
+  const requirements = join(resolveAssetDir(baseDir, 'sidecar'), 'requirements-pitch.txt');
+  if (!existsSync(requirements)) {
+    throw new Error(`requirements-pitch.txt not found at: ${requirements}\nRun \`pnpm nx build reaper-mcp-server\` first.`);
+  }
+  const pip = join(SIDECAR_VENV_PATH, VENV_BIN, VENV_PIP_NAME);
+  const python = join(SIDECAR_VENV_PATH, VENV_BIN, VENV_PYTHON_NAME);
+  const install = await exec(`"${pip}" install -r "${requirements}"`);
+  if (install.stdout) process.stdout.write(install.stdout);
+  if (install.stderr) process.stderr.write(install.stderr);
+  const check = await exec(`"${python}" -c "from swift_f0 import SwiftF0; print('Pitch tracker ready.')"`);
+  if (check.stdout) process.stdout.write(check.stdout);
+}
+
 /** Pre-download the Audiobox Aesthetics model weights. */
 export async function downloadModelWeights(): Promise<void> {
   const python = join(SIDECAR_VENV_PATH, VENV_BIN, VENV_PYTHON_NAME);
@@ -256,7 +272,7 @@ export function copySidecarScript(baseDir: string): void {
 // Components: what can be installed, what each one is for, and how big it is
 // ---------------------------------------------------------------------------
 
-export type ComponentId = 'core' | 'aesthetics' | 'separation' | 'chords';
+export type ComponentId = 'core' | 'aesthetics' | 'separation' | 'chords' | 'pitch';
 
 export interface Component {
   id: ComponentId;
@@ -317,6 +333,16 @@ export const COMPONENTS: Component[] = [
     flag: '--with-chords',
     defaultOn: false,
   },
+  {
+    id: 'pitch',
+    title: 'Vocal pitch tracker (SwiftF0)',
+    enables: 'detect_vocal_pitch and correct_vocal_pitch engine "swiftf0" (the default once installed)',
+    why: 'A small neural pitch tracker for sung notes: steadier than the built-in YIN on breathy, quiet or low notes ' +
+      'and free of its octave slips, so fewer notes get a wrong correction. Worth it before you tune a lead vocal.',
+    size: '~90 MB installed (SwiftF0 + ONNX Runtime; the model ships in the package)',
+    flag: '--with-pitch',
+    defaultOn: false,
+  },
 ];
 
 export type Selection = Record<ComponentId, boolean>;
@@ -333,7 +359,7 @@ export interface SetupArgs {
   unknown: string[];
 }
 
-const SETUP_FLAGS = new Set(['--yes', '-y', '--non-interactive', '--all', '--with-separation', '--with-chords',
+const SETUP_FLAGS = new Set(['--yes', '-y', '--non-interactive', '--all', '--with-separation', '--with-chords', '--with-pitch',
   '--with-aesthetics', '--without-aesthetics', '--list', '--json']);
 
 /**
@@ -343,9 +369,10 @@ const SETUP_FLAGS = new Set(['--yes', '-y', '--non-interactive', '--all', '--wit
 export function parseSetupArgs(argv: string[], env: NodeJS.ProcessEnv = process.env, tty = Boolean(process.stdin.isTTY && process.stdout.isTTY)): SetupArgs {
   const has = (f: string) => argv.includes(f);
   const picks: Partial<Selection> = {};
-  if (has('--all')) Object.assign(picks, { aesthetics: true, separation: true, chords: true });
+  if (has('--all')) Object.assign(picks, { aesthetics: true, separation: true, chords: true, pitch: true });
   if (has('--with-separation')) picks.separation = true;
   if (has('--with-chords')) picks.chords = true;
+  if (has('--with-pitch')) picks.pitch = true;
   if (has('--with-aesthetics')) picks.aesthetics = true;
   if (has('--without-aesthetics')) picks.aesthetics = false;
   const ci = Boolean(env['CI']) && env['CI'] !== 'false' && env['CI'] !== '0';
@@ -370,14 +397,15 @@ export function resolveSelection(picks: Partial<Selection>): Selection {
 /** What is installed now: the venv, the weights in the HF cache, and the optional packages in the venv. */
 export async function detectInstalled(): Promise<Selection> {
   const python = join(SIDECAR_VENV_PATH, VENV_BIN, VENV_PYTHON_NAME);
-  const out: Selection = { core: false, aesthetics: existsSync(AESTHETICS_WEIGHTS_PATH), separation: false, chords: false };
+  const out: Selection = { core: false, aesthetics: existsSync(AESTHETICS_WEIGHTS_PATH), separation: false, chords: false, pitch: false };
   if (!existsSync(python)) return out;
-  const script = "import importlib.util as u, json; print(json.dumps({k: u.find_spec(m) is not None for k, m in [('core', 'audiobox_aesthetics'), ('separation', 'demucs'), ('chords', 'lv_chordia')]}))";
+  const script = "import importlib.util as u, json; print(json.dumps({k: u.find_spec(m) is not None for k, m in [('core', 'audiobox_aesthetics'), ('separation', 'demucs'), ('chords', 'lv_chordia'), ('pitch', 'swift_f0')]}))";
   try {
     const { stdout } = await exec(`"${python}" -c "${script}"`);
     const found = JSON.parse(stdout.trim().split('\n').pop() ?? '{}') as Partial<Selection>;
     out.core = Boolean(found.core);
     out.separation = Boolean(found.separation);
+    out.pitch = Boolean(found.pitch);
     // The package can be there but fail to import (a missing dependency): only a model that loads counts
     out.chords = Boolean(found.chords) && await exec(`"${python}" -c "import lv_chordia.chord_recognition"`).then(() => true, () => false);
   } catch {
@@ -527,6 +555,15 @@ export async function setupSidecar(argv: string[] = []): Promise<void> {
       console.log('  Chord model installed: detect_chords reads audio with it.');
     } catch (err) {
       fatal(`Failed to install the chord model: ${errText(err)}`);
+    }
+  }
+  if (steps.includes('pitch')) {
+    console.log('\nInstalling the vocal pitch tracker (SwiftF0, ~90 MB)...');
+    try {
+      await installPitch(__dirname);
+      console.log('  Pitch tracker installed: detect_vocal_pitch and correct_vocal_pitch use it.');
+    } catch (err) {
+      fatal(`Failed to install the pitch tracker: ${errText(err)}`);
     }
   }
 

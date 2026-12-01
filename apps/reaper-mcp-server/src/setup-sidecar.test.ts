@@ -38,6 +38,7 @@ import {
   downloadModelWeights,
   installSeparation,
   installChords,
+  installPitch,
   parseSetupArgs,
   resolveSelection,
   planSetup,
@@ -336,11 +337,36 @@ describe('installChords', () => {
 });
 
 // ---------------------------------------------------------------------------
+// installPitch (--with-pitch)
+// ---------------------------------------------------------------------------
+
+describe('installPitch', () => {
+  beforeEach(() => execMock.mockReset());
+
+  it('installs SwiftF0 from its own requirements file into the venv, then checks it imports', async () => {
+    vi.mocked(existsSync).mockReturnValue(true);
+    mockExecSuccess('');
+    mockExecSuccess('Pitch tracker ready.');
+    await installPitch('/fake/dist');
+    const [install, check] = execMock.mock.calls.map((c) => String(c[0]));
+    expect(install).toContain(SIDECAR_VENV_PATH);
+    expect(install).toMatch(/install -r ".*requirements-pitch\.txt"/);
+    expect(check).toContain('from swift_f0 import SwiftF0');
+  });
+
+  it('refuses before running pip when the requirements file is missing', async () => {
+    vi.mocked(existsSync).mockReturnValue(false);
+    await expect(installPitch('/fake/dist')).rejects.toThrow(/requirements-pitch\.txt not found/);
+    expect(execMock).not.toHaveBeenCalled();
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Picking components: a picker in a terminal, flags for agents and CI
 // ---------------------------------------------------------------------------
 
 describe('setup-sidecar options', () => {
-  const none = { core: false, aesthetics: false, separation: false, chords: false };
+  const none = { core: false, aesthetics: false, separation: false, chords: false, pitch: false };
 
   it('asks in a terminal without flags, and never without a terminal, in CI, with --yes or with a component flag', () => {
     expect(parseSetupArgs([], {}, true).interactive).toBe(true);
@@ -349,27 +375,30 @@ describe('setup-sidecar options', () => {
     expect(parseSetupArgs(['--yes'], {}, true).interactive).toBe(false);
     expect(parseSetupArgs(['-y'], {}, true).interactive).toBe(false);
     expect(parseSetupArgs(['--with-chords'], {}, true).interactive).toBe(false);
+    expect(parseSetupArgs(['--with-pitch'], {}, true)).toMatchObject({ interactive: false, unknown: [] });
     expect(parseSetupArgs(['--list', '--json'], {}, true)).toMatchObject({ interactive: false, list: true, json: true });
     expect(parseSetupArgs(['--with-chrods'], {}, false).unknown).toEqual(['--with-chrods']);
   });
 
   it('installs the core and the aesthetics weights by default, add-ons only when asked', () => {
-    expect(resolveSelection(parseSetupArgs(['--yes'], {}, false).picks)).toEqual({ core: true, aesthetics: true, separation: false, chords: false });
+    expect(resolveSelection(parseSetupArgs(['--yes'], {}, false).picks)).toEqual({ core: true, aesthetics: true, separation: false, chords: false, pitch: false });
     expect(resolveSelection(parseSetupArgs(['--with-chords', '--without-aesthetics'], {}, false).picks))
-      .toEqual({ core: true, aesthetics: false, separation: false, chords: true });
-    expect(resolveSelection(parseSetupArgs(['--all'], {}, false).picks)).toEqual({ core: true, aesthetics: true, separation: true, chords: true });
+      .toEqual({ core: true, aesthetics: false, separation: false, chords: true, pitch: false });
+    expect(resolveSelection(parseSetupArgs(['--with-pitch'], {}, false).picks))
+      .toEqual({ core: true, aesthetics: true, separation: false, chords: false, pitch: true });
+    expect(resolveSelection(parseSetupArgs(['--all'], {}, false).picks)).toEqual({ core: true, aesthetics: true, separation: true, chords: true, pitch: true });
   });
 
   it('adds only what is missing to an existing install', () => {
-    const installed = { core: true, aesthetics: true, separation: true, chords: false };
+    const installed = { core: true, aesthetics: true, separation: true, chords: false, pitch: false };
     expect(planSetup(resolveSelection({ chords: true, separation: true }), installed)).toEqual(['chords']);
     expect(planSetup(resolveSelection({}), installed)).toEqual([]);
     expect(planSetup(resolveSelection({ separation: true }), none)).toEqual(['core', 'aesthetics', 'separation']);
   });
 
   it('reinstalls the venv add-ons when the venv itself is rebuilt, but keeps the cached weights', () => {
-    const broken = { core: false, aesthetics: true, separation: true, chords: false };
-    expect(planSetup(resolveSelection({ separation: true }), broken)).toEqual(['core', 'separation']);
+    const broken = { core: false, aesthetics: true, separation: true, chords: false, pitch: false };
+    expect(planSetup(resolveSelection({ separation: true, pitch: true }), broken)).toEqual(['core', 'separation', 'pitch']);
   });
 
   it('toggles components by number in the picker; the core and installed ones stay', () => {
@@ -386,6 +415,7 @@ describe('setup-sidecar options', () => {
     expect(text).toMatch(/1\. \[x\] Audio analysis \(required\)/);
     expect(text).toMatch(/3\. \[installed\] Stem separation/);
     expect(text).toMatch(/4\. \[ \] Chord recognition model/);
+    expect(text).toMatch(/5\. \[ \] Vocal pitch tracker \(SwiftF0\)/);
     expect(text).toContain('831 MB');
     expect(text).toContain('separate_stems');
   });
@@ -403,9 +433,9 @@ describe('setup-sidecar options', () => {
   it('reads the installed add-ons from the venv', async () => {
     execMock.mockReset();
     vi.mocked(existsSync).mockReturnValue(true);
-    mockExecSuccess('{"core": true, "separation": false, "chords": true}\n');
+    mockExecSuccess('{"core": true, "separation": false, "chords": true, "pitch": true}\n');
     mockExecSuccess('');
-    expect(await detectInstalled()).toEqual({ core: true, aesthetics: true, separation: false, chords: true });
+    expect(await detectInstalled()).toEqual({ core: true, aesthetics: true, separation: false, chords: true, pitch: true });
     vi.mocked(existsSync).mockReturnValue(false);
     expect(await detectInstalled()).toEqual(none);
   });

@@ -14,7 +14,7 @@ import { sendCommand } from '../bridge.js';
 import { getSidecarClient } from '../sidecar.js';
 import { unlink } from 'node:fs/promises';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { registerPitchTools } from './pitch.js';
+import { registerPitchTools, pitchPoints, applyTargets, type PitchNote } from './pitch.js';
 
 const sendCommandMock = sendCommand as unknown as ReturnType<typeof vi.fn>;
 const unlinkMock = unlink as unknown as ReturnType<typeof vi.fn>;
@@ -43,37 +43,47 @@ const NOTES = [
 function sidecar() {
   const client = {
     isAvailable: vi.fn().mockReturnValue(true),
-    detectPitch: vi.fn().mockImplementation(async () => ({ engine: 'yin', key: 'C', scale: 'major', notes: structuredClone(NOTES) })),
+    detectPitch: vi.fn().mockImplementation(async (opts: { withContour?: boolean }) => ({
+      engine: 'yin', key: 'C', scale: 'major', notes: structuredClone(NOTES),
+      ...(opts.withContour ? { contour: [[1, 59.7], [1.03, 59.7]] } : {}),
+    })),
   };
   getSidecarClientMock.mockReturnValue(client);
   return client;
 }
 
-interface Item { position: number; length: number; pitch: number; fadeIn: number; fadeOut: number }
+interface Item { position: number; length: number; pitch: number; envelope: { time: number; semitones: number }[]; mode?: string }
 let items: Item[] = [];
+let laneWrites: { params: Record<string, unknown>; notes: Record<string, number>[] }[] = [];
+let laneTargets: { start: number; stop: number; pitch: number }[] = [];
+let laneApply: { data?: unknown; error?: string } = { error: 'NO_STORED_LANE' };
+let laneApplies: Record<string, unknown>[] = [];
 
 function bridge() {
   sendCommandMock.mockImplementation(async (type: string, params: Record<string, unknown>) => {
     const ok = (data: unknown) => ({ id: 'r', success: true, timestamp: 0, data });
     if (type === 'render_track_to_wav') return ok({ trackIndex: params['trackIndex'], trackName: 'Vox', wavPath: '/tmp/vox.wav', durationSeconds: 8, sampleRate: 44100, channelCount: 1 });
     if (type === '_log_result') return ok({});
-    if (type === 'list_media_items') {
-      return ok({ items: items.map((i, itemIndex) => ({ itemIndex, position: i.position, length: i.length, isMidi: false, muted: false })) });
+    if (type === '_pitch_lane_write') {
+      laneWrites.push({ params, notes: JSON.parse(params['notes'] as string) });
+      return ok({ laneTrackIndex: 3, created: true, notes: laneWrites[laneWrites.length - 1].notes.length });
     }
-    if (type === 'get_media_item_properties') return ok({ pitch: items[params['itemIndex'] as number].pitch });
-    if (type === 'split_media_item') {
-      const item = items[params['itemIndex'] as number];
-      const at = params['position'] as number;
-      items.push({ ...item, position: at, length: item.position + item.length - at, pitch: item.pitch });
-      item.length = at - item.position;
-      return ok({});
+    if (type === '_pitch_lane_read') return ok({ notes: laneTargets });
+    if (type === '_pitch_lane_apply') {
+      laneApplies.push(params);
+      if (laneApply.error) return { id: 'r', success: false, timestamp: 0, error: laneApply.error };
+      return ok(laneApply.data);
     }
-    if (type === 'set_media_item_properties') {
+    if (type === '_get_take_pitch') {
+      return ok({ items: items.map((i, itemIndex) => ({ itemIndex, position: i.position, length: i.length, playRate: 1, pitch: i.pitch, envelopePoints: i.envelope.length })) });
+    }
+    if (type === '_set_take_pitch') {
       const item = items[params['itemIndex'] as number];
-      item.pitch = params['pitch'] as number;
-      item.fadeIn = params['fadeInLength'] as number;
-      item.fadeOut = params['fadeOutLength'] as number;
-      return ok({});
+      const points = JSON.parse(params['points'] as string) as { time: number; semitones: number }[];
+      if (params['replace'] !== false) item.envelope = [];
+      item.envelope.push(...points);
+      if (params['pitchMode']) item.mode = params['pitchMode'] as string;
+      return ok({ insertedPoints: points.length, created: true, pitchMode: { mode: item.mode } });
     }
     throw new Error(`unexpected command ${type}`);
   });
@@ -82,7 +92,11 @@ function bridge() {
 beforeEach(() => {
   vi.clearAllMocks();
   unlinkMock.mockResolvedValue(undefined);
-  items = [{ position: 10, length: 8, pitch: 0, fadeIn: 0, fadeOut: 0 }];
+  items = [{ position: 10, length: 8, pitch: 0, envelope: [] }];
+  laneWrites = [];
+  laneTargets = [];
+  laneApply = { error: 'NO_STORED_LANE' };
+  laneApplies = [];
   bridge();
 });
 
@@ -104,45 +118,234 @@ describe('detect_vocal_pitch', () => {
   });
 });
 
+const at = (item: Item, time: number) => {
+  // The envelope's value at a project time: linear between points, held outside them
+  const pts = item.envelope;
+  if (time <= pts[0].time) return pts[0].semitones;
+  for (let k = 1; k < pts.length; k++) {
+    if (time <= pts[k].time) {
+      const f = (time - pts[k - 1].time) / (pts[k].time - pts[k - 1].time);
+      return pts[k - 1].semitones + f * (pts[k].semitones - pts[k - 1].semitones);
+    }
+  }
+  return pts.at(-1)!.semitones;
+};
+
 describe('correct_vocal_pitch', () => {
-  it('shifts only the notes that are off, each as a piece of its own, in semitones', async () => {
+  it('writes one envelope on the one item: each off note held at its shift, back to 0 between them', async () => {
     sidecar();
     const data = json(await tool('correct_vocal_pitch')({ trackIndex: 2, startTime: 10, endTime: 18 }));
 
     expect(data).toMatchObject({ corrected: 2, failed: [] });
-    const shifted = items.filter((i) => i.pitch !== 0).sort((a, b) => a.position - b.position);
-    expect(shifted.map((i) => [i.position, i.position + i.length, i.pitch])).toEqual([[11, 12, 0.3], [15, 16, -0.4]]);
-    expect(shifted.every((i) => i.fadeIn > 0 && i.fadeOut > 0)).toBe(true);
-    // The audio is still covered end to end: no gap and no overlap between the pieces
-    const sorted = [...items].sort((a, b) => a.position - b.position);
-    expect(sorted[0].position).toBe(10);
-    sorted.slice(1).forEach((item, k) => expect(item.position).toBeCloseTo(sorted[k].position + sorted[k].length, 6));
-    expect(sorted.at(-1)!.position + sorted.at(-1)!.length).toBeCloseTo(18, 6);
+    expect(items).toHaveLength(1);
+    const item = items[0];
+    expect(at(item, 11.5)).toBeCloseTo(0.3, 3); // inside the first note (11–12 s)
+    expect(at(item, 13.5)).toBeCloseTo(0, 3); // the in-tune note and the gaps stay put
+    expect(at(item, 15.5)).toBeCloseTo(-0.4, 3);
+    expect(at(item, 17.5)).toBeCloseTo(0, 3);
+    expect(item.envelope.every((p, k) => k === 0 || p.time > item.envelope[k - 1].time)).toBe(true);
+  });
+
+  it('sets the shift engine on the item, or leaves it alone with keep', async () => {
+    sidecar();
+    await tool('correct_vocal_pitch')({ trackIndex: 2, startTime: 10, endTime: 18 });
+    expect(items[0].mode).toBe('soloist');
+    items = [{ position: 10, length: 8, pitch: 0, envelope: [] }];
+    await tool('correct_vocal_pitch')({ trackIndex: 2, startTime: 10, endTime: 18, pitchMode: 'keep' });
+    expect(items[0].mode).toBeUndefined();
   });
 
   it('changes nothing on a dry run', async () => {
     sidecar();
     const data = json(await tool('correct_vocal_pitch')({ trackIndex: 2, startTime: 10, endTime: 18, dryRun: true }));
     expect(data).toMatchObject({ dryRun: true, toCorrect: 2 });
-    expect(items).toHaveLength(1);
-    expect(sendCommandMock.mock.calls.some(([type]) => type === 'split_media_item')).toBe(false);
+    expect(items[0].envelope).toEqual([]);
+    expect(sendCommandMock.mock.calls.some(([type]) => type === '_set_take_pitch')).toBe(false);
   });
 
-  it('refuses an item that already has a pitch, so a second run never doubles the shift', async () => {
+  it('refuses an item that already has a Pitch envelope, so a second run never measures corrected audio', async () => {
     sidecar();
-    items[0].pitch = 0.3;
+    items[0].envelope = [{ time: 11, semitones: 0.3 }];
     const result = await tool('correct_vocal_pitch')({ trackIndex: 2, startTime: 10, endTime: 18 });
     expect(result.isError).toBe(true);
-    expect(result.content[0].text).toMatch(/already has its pitch set/);
-    expect(items).toHaveLength(1);
+    expect(result.content[0].text).toMatch(/already has a take Pitch envelope/);
+    expect(items[0].envelope).toHaveLength(1);
+  });
+
+  it('with replace, clears the old envelope before it detects and writes a fresh one', async () => {
+    const client = sidecar();
+    items[0].envelope = [{ time: 11, semitones: 5 }];
+    client.detectPitch.mockImplementation(async () => {
+      expect(items[0].envelope).toEqual([]); // detection ran on the cleared item
+      return { engine: 'yin', key: 'C', scale: 'major', notes: structuredClone(NOTES) };
+    });
+    const data = json(await tool('correct_vocal_pitch')({ trackIndex: 2, startTime: 10, endTime: 18, replace: true }));
+    expect(data.corrected).toBe(2);
+    expect(at(items[0], 11.5)).toBeCloseTo(0.3, 3);
   });
 
   it('reports a note that sits across two items instead of failing the whole call', async () => {
     sidecar();
-    items = [{ position: 10, length: 1.5, pitch: 0, fadeIn: 0, fadeOut: 0 }, { position: 11.5, length: 6.5, pitch: 0, fadeIn: 0, fadeOut: 0 }];
+    items = [{ position: 10, length: 1.5, pitch: 0, envelope: [] }, { position: 11.5, length: 6.5, pitch: 0, envelope: [] }];
     const data = json(await tool('correct_vocal_pitch')({ trackIndex: 2, startTime: 10, endTime: 18 }));
     expect(data.corrected).toBe(1);
     expect(data.failed).toHaveLength(1);
     expect(data.failed[0]).toMatchObject({ start: 11 });
+  });
+
+  it('a smaller strength and a longer ramp are what make it less robotic: the detected shift is passed through as is', async () => {
+    const client = sidecar();
+    await tool('correct_vocal_pitch')({ trackIndex: 2, startTime: 10, endTime: 18, strength: 0.5, rampMs: 80 });
+    expect(client.detectPitch).toHaveBeenCalledWith(expect.objectContaining({ strength: 0.5 }));
+    const first = items[0].envelope.find((p) => p.semitones !== 0)!;
+    const before = items[0].envelope[items[0].envelope.indexOf(first) - 1];
+    expect(first.time - before.time).toBeCloseTo(0.08, 3);
+  });
+});
+
+
+describe('pitchPoints', () => {
+  const note = (start: number, end: number, shiftCents: number): PitchNote => ({
+    start, end, medianMidi: 60, name: 'C4', targetMidi: 60, offsetCents: -shiftCents, shiftCents, confidence: 0.9,
+  });
+  const value = (points: { time: number; semitones: number }[], time: number) => {
+    if (time <= points[0].time) return points[0].semitones;
+    for (let k = 1; k < points.length; k++) {
+      if (time <= points[k].time) {
+        const f = (time - points[k - 1].time) / (points[k].time - points[k - 1].time);
+        return points[k - 1].semitones + f * (points[k].semitones - points[k - 1].semitones);
+      }
+    }
+    return points.at(-1)!.semitones;
+  };
+
+  it('holds an in-tune note at 0 between two corrected ones, so neither shift bleeds into it', () => {
+    const pts = pitchPoints([note(1, 2, 80), note(2, 3, 0), note(3, 4, -60)], 0, 5, 20);
+    expect(value(pts, 1.5)).toBeCloseTo(0.8, 3);
+    expect(value(pts, 2.5)).toBeCloseTo(0, 3);
+    expect(value(pts, 2.05)).toBeCloseTo(0, 2);
+    expect(value(pts, 3.5)).toBeCloseTo(-0.6, 3);
+  });
+
+  it('glides across the boundary of two contiguous notes: halfway at the boundary, done within the ramp', () => {
+    const pts = pitchPoints([note(1, 2, 100), note(2, 3, -100)], 0, 5, 40);
+    expect(value(pts, 2)).toBeCloseTo(0, 2);
+    expect(value(pts, 1.97)).toBeGreaterThan(0.7);
+    expect(value(pts, 2.03)).toBeLessThan(-0.7);
+    expect(value(pts, 1.5)).toBeCloseTo(1, 3);
+    expect(value(pts, 2.5)).toBeCloseTo(-1, 3);
+  });
+
+  it('keeps a short note mostly at its own shift: the glide never takes more than 40% of it per side', () => {
+    const pts = pitchPoints([note(1, 1.08, 100), note(1.08, 1.16, -100)], 0, 5, 200);
+    expect(value(pts, 1.04)).toBeCloseTo(1, 1); // the middle of an 80 ms note under a 200 ms ramp setting
+    expect(value(pts, 1.12)).toBeCloseTo(-1, 1);
+  });
+
+  it('steps instead of gliding with a ramp of 0, and stays strictly increasing inside the item', () => {
+    const pts = pitchPoints([note(1, 2, 100), note(2, 3, -100)], 0, 5, 0);
+    expect(value(pts, 1.99)).toBeCloseTo(1, 3);
+    expect(value(pts, 2.01)).toBeCloseTo(-1, 3);
+    expect(pts.every((p, k) => p.time >= 0 && p.time <= 5 && (k === 0 || p.time > pts[k - 1].time))).toBe(true);
+  });
+});
+
+describe('create_pitch_lane', () => {
+  it('draws every detected note, in project time, with what was sung and the note it was aimed at', async () => {
+    sidecar();
+    laneApply = { data: { corrected: 2, items: [], notes: [] } };
+    const data = json(await tool('create_pitch_lane')({ trackIndex: 2, startTime: 10, endTime: 18 }));
+
+    expect(data).toMatchObject({ laneTrackIndex: 3, created: true, notes: 3 });
+    expect(laneWrites[0].params['trackIndex']).toBe(2);
+    expect(laneWrites[0].notes[0]).toMatchObject({ start: 11, stop: 12, sung: 59.7, target: 60, offsetCents: 30 });
+  });
+
+  it('applies the lane at once and keeps it in step with edits, unless told only to draw', async () => {
+    sidecar();
+    laneApply = { data: { corrected: 2, items: [], notes: [] } };
+    const data = json(await tool('create_pitch_lane')({ trackIndex: 2, startTime: 10, endTime: 18 }));
+    expect(data).toMatchObject({ autoApply: true, applied: { corrected: 2 } });
+    expect(laneWrites[0].params['auto']).toBe(true);
+    expect(laneApplies).toHaveLength(1);
+
+    laneWrites = [];
+    laneApplies = [];
+    const drawn = json(await tool('create_pitch_lane')({ trackIndex: 2, startTime: 10, endTime: 18, autoApply: false }));
+    expect(drawn).toMatchObject({ autoApply: false });
+    expect(laneWrites[0].params['auto']).toBe(false);
+    expect(laneApplies).toHaveLength(0);
+  });
+
+  it('remembers the voiced pitch frames in project time, so a slide no note holds can still be followed', async () => {
+    sidecar();
+    laneApply = { data: { corrected: 2, items: [], notes: [] } };
+    const data = json(await tool('create_pitch_lane')({ trackIndex: 2, startTime: 10, endTime: 18 }));
+    expect(laneWrites[0].params['contour']).toBe('11,59.7;11.03,59.7');
+    expect(data).not.toHaveProperty('contour'); // never dumped into the agent's answer
+  });
+
+  it('leaves an in-tune note as sung until its target is moved', async () => {
+    sidecar();
+    laneApply = { data: { corrected: 2, items: [], notes: [] } };
+    await tool('create_pitch_lane')({ trackIndex: 2, startTime: 10, endTime: 18 });
+    expect(laneWrites[0].notes.map((n) => n['skip'])).toEqual([0, 1, 0]);
+  });
+
+  it('refuses an item that already has a Pitch envelope, so the lane is never drawn from corrected audio', async () => {
+    sidecar();
+    items[0].envelope = [{ time: 0, semitones: 0.5 }];
+    const r = await tool('create_pitch_lane')({ trackIndex: 2, startTime: 10, endTime: 18 });
+    expect(r.isError).toBe(true);
+    expect(laneWrites).toHaveLength(0);
+  });
+
+  it('says so when there is nothing to draw', async () => {
+    getSidecarClientMock.mockReturnValue({ isAvailable: () => true, detectPitch: async () => ({ engine: 'yin', key: 'C', scale: 'major', notes: [] }) });
+    const r = await tool('create_pitch_lane')({ trackIndex: 2, startTime: 10, endTime: 18 });
+    expect(r.isError).toBe(true);
+  });
+});
+
+describe('correct_vocal_pitch fromTargets', () => {
+  it('applies a lane that remembers its notes as it stands, without detecting again', async () => {
+    const client = sidecar();
+    laneApply = { data: { corrected: 3, items: [{ itemIndex: 0, notes: 3, points: 12 }], notes: [] } };
+    const data = json(await tool('correct_vocal_pitch')({ trackIndex: 2, startTime: 10, endTime: 18, fromTargets: 3, dryRun: true }));
+
+    expect(data).toMatchObject({ corrected: 3 });
+    expect(client.detectPitch).not.toHaveBeenCalled();
+    expect(laneApplies[0]).toMatchObject({ laneTrackIndex: 3, dryRun: true });
+  });
+
+  it('shifts each note to the target drawn on the lane, not to the key', async () => {
+    sidecar();
+    // the person moved the first note up a whole tone from the key's C, deleted the second and kept the third
+    laneTargets = [{ start: 11, stop: 12, pitch: 62 }, { start: 15, stop: 16, pitch: 67 }];
+    const data = json(await tool('correct_vocal_pitch')({ trackIndex: 2, startTime: 10, endTime: 18, fromTargets: 3 }));
+
+    expect(data).toMatchObject({ corrected: 2 });
+    expect(at(items[0], 11.5)).toBeCloseTo(2.3, 3); // 59.7 -> 62
+    expect(at(items[0], 13.5)).toBeCloseTo(0, 3); // no target there: left as sung
+    expect(at(items[0], 15.5)).toBeCloseTo(0.4, 3); // 66.6 -> 67
+  });
+
+  it('refuses when the lane holds no target notes in the range, and changes nothing', async () => {
+    sidecar();
+    const r = await tool('correct_vocal_pitch')({ trackIndex: 2, startTime: 10, endTime: 18, fromTargets: 3 });
+    expect(r.isError).toBe(true);
+    expect(items[0].envelope).toHaveLength(0);
+  });
+});
+
+describe('applyTargets', () => {
+  const note = (start: number, end: number, medianMidi: number): PitchNote => ({
+    start, end, medianMidi, name: 'x', targetMidi: Math.round(medianMidi), offsetCents: 0, shiftCents: 0, confidence: 1,
+  });
+
+  it('scales the pull by strength and ignores a target that barely touches the note', () => {
+    const [a, b] = applyTargets([note(0, 1, 60.4), note(2, 3, 60)], [{ start: 0, stop: 1, pitch: 60 }, { start: 2.9, stop: 4, pitch: 64 }], 0.5);
+    expect(a.shiftCents).toBeCloseTo(-20, 1);
+    expect(b.shiftCents).toBe(0);
   });
 });
