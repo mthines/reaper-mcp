@@ -120,7 +120,7 @@ const PLAIN_CALLS: CommandEntry[] = Object.entries(DEMO_CALLS).flatMap(([c, para
  * `tour` puts a call of every command (`DEMO_CALLS`) and every example (each with its previous call) in the log and
  * keeps drawing new calls from them, so every tool and every view the page can show is one click away.
  */
-export function createDemo({ now = Date.now, random = Math.random, tour = false }: { now?: () => number; random?: () => number; tour?: boolean } = {}): Demo {
+export function createDemo({ now = Date.now, random = Math.random, tour = false, instance }: { now?: () => number; random?: () => number; tour?: boolean; /** Draw the page of a second REAPER with this name (`?demo&instance=background`) */ instance?: string } = {}): Demo {
   const startedAt = now() - 47 * 60_000;
   let n = 0;
   let errors = 0;
@@ -226,6 +226,7 @@ export function createDemo({ now = Date.now, random = Math.random, tour = false 
           reaperVersion: '7.27/macOS-arm64',
           project: '/Users/you/Music/Projects/Midnight Drive/Midnight Drive — mix v3.rpp',
           bridgeDir: '/Users/you/Library/Application Support/REAPER/Scripts/mcp_bridge_data/',
+          ...(instance ? { instance } : {}),
           commands: n,
           errors,
           deferMs: 33 + random() * 2,

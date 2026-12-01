@@ -2,6 +2,18 @@
   "version": 1,
   "highlights": [
     {
+      "id": "background-reaper",
+      "pr": 215,
+      "kind": "graphic",
+      "group": "new",
+      "title": "Let the agent work in a second REAPER",
+      "blurb": "Start a background REAPER and the agent edits, renders and measures there while you keep mixing in yours. No frozen session, no stolen window, and your project is never touched.",
+      "tryIt": "reaper-mcp instance create background",
+      "media": "media/background-reaper.svg",
+      "poster": "media/background-reaper.webp",
+      "alt": "Your REAPER on the left keeps playing while the background REAPER on the right fills a render progress bar."
+    },
+    {
       "id": "take-gain",
       "pr": 198,
       "kind": "graphic",

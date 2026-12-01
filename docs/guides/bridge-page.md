@@ -3,7 +3,7 @@ title: The status window
 nav: The status window
 summary: A window next to REAPER that shows every move the assistant makes, with before and after.
 section: know
-order: 1
+order: 2
 poster: media/bridge-status.png
 ---
 
@@ -23,7 +23,7 @@ When the connector is running, a small window opens next to REAPER. Think of it 
 
 ## Try it without REAPER
 
-The [live demo](https://reaper-mcp.vercel.app/) is the same window with pretend data, so you can click around before installing anything.
+The [live demo](https://reaper-mcp.vercel.app/demo) is the same window with pretend data, so you can click around before installing anything.
 
 ## Shortcuts
 

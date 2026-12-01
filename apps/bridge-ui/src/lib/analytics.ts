@@ -3,12 +3,15 @@ import { INSTALL_ID_KEY } from './storage-keys.js';
 import type { Liveness } from './status.js';
 import type { Coverage } from '../features/plugins/index.js';
 
+/** Why a LoreKit load failed, as a closed set: never the error text (it can carry a URL or a status line). */
+export type KnowledgeFailureReason = 'token_refused' | 'http_4xx' | 'http_5xx' | 'network' | 'parse' | 'other';
+
 // Pseudonymous usage statistics for the bridge page: which views and actions people use, so the
 // page can be improved. The only module that talks to the Dash0 Web SDK. Same destination and the
 // same promises as the server's telemetry (TELEMETRY.md): no plugin, track or project names, no
 // search text, tokens, paths or host names. The events are listed in tracking-plan.yaml.
 //
-// The hosted site's public pages (/docs, /changelog) are measured separately, as their own service
+// The hosted site's public pages (/, /docs/<guide>, /changelog) are measured separately, as their own service
 // with page views, errors, web events and session replay: see "The hosted site" below.
 
 
@@ -49,7 +52,7 @@ export type TrackEvent =
   | { name: 'plugin_contribute_clicked'; count: number; prefilled: boolean }
   | { name: 'plugin_publish_completed'; outcome: 'published' | 'refused' | 'failed'; removed_copy: boolean; replaced: boolean }
   | { name: 'bridge_state_changed'; state: Liveness }
-  | { name: 'knowledge_load_failed'; layer: 'built-in' | 'user' }
+  | { name: 'knowledge_load_failed'; layer: 'built-in' | 'user'; reason: KnowledgeFailureReason }
   | { name: 'snapshot_restored'; outcome: 'ok' | 'refused' | 'lost'; warnings: boolean }
   | { name: 'snapshot_saved'; outcome: 'ok' | 'refused' | 'lost'; described: boolean; replaced: boolean; named: boolean }
   | { name: 'snapshot_deleted'; outcome: 'ok' | 'refused' | 'lost' }
@@ -329,7 +332,7 @@ export function scrollMilestone(scrollY: number, viewport: number, height: numbe
 export function siteCtaOf(href: string): SiteCta | null {
   let u: URL;
   try {
-    // Resolved against a page below the root, so an in-page `#heading` or a relative link never reads as `/` (the demo)
+    // Resolved against a page below the root, so an in-page `#heading` or a relative link never reads as `/` (the docs home)
     u = new URL(href, 'https://site.invalid/_/page');
   } catch {
     return null;
@@ -345,7 +348,7 @@ export function siteCtaOf(href: string): SiteCta | null {
     return /\/mcp_bridge\.html$/.test(u.pathname) ? 'bridge' : null;
   }
   if (u.hostname !== 'site.invalid') return null;
-  if (u.pathname === '/' || u.searchParams.has('demo')) return 'demo';
+  if (u.pathname === '/demo' || u.searchParams.has('demo')) return 'demo';
   if (u.pathname === '/docs/install') return 'install';
   if (u.pathname === '/changelog') return 'changelog';
   return null;

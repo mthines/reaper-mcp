@@ -19,7 +19,9 @@ export function Markdown({ source, className, doc }: { source: string; className
  * Guide pages (docs): headings keep their level and get an id for anchors, `![alt](path)` renders an image when
  * the path is relative (resolved against `baseUrl`, never a URL or an escape), `> say:` / `> your-call:` blockquotes go
  * to `callout`, `::: details Title` … `:::` is a collapsed section, and `::: gallery Title` … `:::` hands its list
- * items (`- ![alt](media/x.webp) **Name**: text`, the image optional) to `gallery`.
+ * items (`- ![alt](media/x.webp) **Name**: text`, the image optional) to `gallery`. `::: simple` … `:::` and
+ * `::: specifics` … `:::` are two reading levels of one guide: only the block matching `level` is drawn (both when
+ * `level` is not set). They don't nest, and take no other `:::` block inside.
  */
 export interface MarkdownDoc {
   baseUrl: string;
@@ -28,6 +30,8 @@ export interface MarkdownDoc {
   code?: (text: string, lang: string) => ReactNode;
   /** How a `::: gallery` block is drawn; without it the items render as a plain list */
   gallery?: (title: string, items: GalleryItem[]) => ReactNode;
+  /** Which `::: simple` / `::: specifics` blocks are drawn; unset draws both */
+  level?: 'simple' | 'specifics';
 }
 
 /** One card of a `::: gallery` block: its bold name, an optional picture from the guide folder, and the rest of the line */
@@ -107,6 +111,16 @@ function blocks(source: string, doc?: MarkdownDoc): ReactNode[] {
           <code>{text}</code>
         </pre>,
       );
+      continue;
+    }
+
+    const levelBlock = doc ? line.match(/^:::\s*(simple|specifics)\s*$/i) : null;
+    if (doc && levelBlock) {
+      const body: string[] = [];
+      i++;
+      while (i < lines.length && lines[i].trim() !== ':::') body.push(lines[i++]);
+      i++; // closing :::
+      if (!doc.level || doc.level === levelBlock[1].toLowerCase()) out.push(<Fragment key={key()}>{blocks(body.join('\n'), doc)}</Fragment>);
       continue;
     }
 

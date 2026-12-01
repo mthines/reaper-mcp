@@ -3,7 +3,7 @@ title: Words you'll hear
 nav: Glossary
 summary: Plain-language explanations of the mixing terms and the AI terms you'll run into.
 section: know
-order: 3
+order: 4
 ---
 
 Two kinds of words come up here: mixing ones and AI ones. You probably know half of each list. Here's the other half, in short.

@@ -6,6 +6,7 @@ How the mix skills recall and persist what they know.
 |------|-------|
 | **Reference knowledge** — genres, workflows, reference material | `~/.claude/knowledge/` (symlink to the repo's `knowledge/`, versioned in git) |
 | **Plugin knowledge + process lessons** | **LoreKit**, scope `project::reaper-mcp`, via the `memory.*` MCP tools — in two layers, below |
+| **User preferences** — how this person likes to work with music and REAPER | **LoreKit**, same scope, a short list read at the start of every task — see [User preferences](#user-preferences) |
 
 ## The two layers
 
@@ -46,6 +47,62 @@ they just can't write anything.
 continue on the built-in layer plus general mixing knowledge — nothing is written.
 If the built-in tools error (offline), continue on the user layer alone.
 
+## User preferences
+
+A **very small** list of standing facts about how this person works with music and
+REAPER — the things they would otherwise repeat every session. Not lessons (those
+are corrections to *your* process, tag `loop::mixing-lessons`) and not plugin
+knowledge: a preference is the user's taste or habit, stated or confirmed by them.
+
+Examples: "Metalcore, 4-string and 7-string guitars, tight low end", "Mix at
+-18 LUFS-I into the bus, master separately", "Always snapshot before a mix pass",
+"Explain in plain language, no jargon", "Samples live in /Volumes/…" (only when the
+path holds nothing personal).
+
+| | |
+|---|---|
+| Scope / key | `project::reaper-mcp` / `user::preferences::<slug>` |
+| Tags | `user-preference`, `layer::user`, optionally `area::<mixing\|mastering\|editing\|plugins\|workflow\|style>` |
+| Layer | **User only.** There is no built-in layer: a preference is personal |
+| Body | Pure markdown, one statement, at most 3 lines: the preference, then `**Why:**` when the user gave a reason |
+| Cap | **8 read per task, ~30 preferences stored.** Keep each short; merge near-duplicates instead of adding. Over the cap, `/mix-memory prefs` proposes what to merge or drop |
+| TTL | None |
+
+**Reading.** Every skill reads the list at the start of a task (the call above) and
+treats each entry as the user's **stated intent**: it outranks a lesson and a
+built-in default, and loses only to what the user says *in this task*. Say what you
+applied in one line ("Preferences: tight low end, -18 LUFS-I into the bus") so a
+wrong one gets corrected. Not connected: say so once and carry on with none.
+
+**Writing.** Only on the user's own words, never inferred from one accepted
+change:
+
+- they say "always / never / I prefer / I like / remember that…" about their work
+  → write it now and say so (key + the sentence);
+- `/mix-memory prefs add <sentence>` writes one on request.
+
+Before writing, `memory.search` the tag for a near-duplicate and update that key
+instead (`expected_version` from the read). The privacy guard applies: no names of
+clients, songs or people, no secrets.
+
+```text
+memory.write {
+  scope: "project::reaper-mcp",
+  key:   "user::preferences::<slug>",
+  value: "Tight low end: high-pass guitars at 80 Hz, keep kick and bass as the only low-end sources.\n**Why:** metalcore, muddy below 100 Hz.",
+  tags:  ["user-preference", "layer::user", "area::mixing"],
+  kind:  "signal",
+  host:  "mixing",
+  trigger: "manual",
+  source_agent: "<mixer | mastering | critique | editing | make-plugin | mix-memory>"
+}
+```
+
+A preference the user withdraws is archived with `memory.delete` on its **`user::`
+key** (rule 2 above applies).
+
+---
+
 ## Privacy guard
 
 Only write audio knowledge — plugins and mixing. Never secrets, license keys,
@@ -82,6 +139,14 @@ analysis**. Read-only means they don't change the *mix*, not that they don't lea
 ---
 
 ## Read step (start of every task)
+
+**Preferences first** — one call, read before anything else (see
+[User preferences](#user-preferences)):
+
+```text
+memory.list { scope: "project::reaper-mcp", tags: ["user-preference"], order: "rank", limit: 8 }
+```
+
 
 Lessons are capped — at most 5 per layer per read, so memory never crowds out the session.
 

@@ -4,8 +4,9 @@ import { Gallery } from './Gallery.js';
 import { CommandPaletteButton, useCommand } from '../command/index.js';
 import { GuideCommands } from './GuideCommands.js';
 import { DISCORD_URL, REPO_URL } from '../../lib/links.js';
-import { groupGuides, isRecipe, neighbours, pageHeadings, SECTIONS, type Guide, type GuideMeta } from './docs.js';
-import { DOCS_BASE, useBridgeLink, useDocsPath, useGuide, useGuideIndex, type GuideState, type IndexState } from './useDocs.js';
+import { groupGuides, hasLevels, isRecipe, neighbours, pageHeadings, SECTIONS, type Guide, type GuideMeta, type Level } from './docs.js';
+import { useUrlState } from '../../lib/url-state.js';
+import { DEMO_PATH, DOCS_BASE, DOCS_HOME, useBridgeLink, useDocsPath, useGuide, useGuideIndex, type GuideState, type IndexState } from './useDocs.js';
 import { CodeBlock } from './CodeBlock.js';
 import { Logo } from './Logo.js';
 import { PromptBox } from './PromptBox.js';
@@ -112,7 +113,8 @@ export function DocsPage({
     const a = (e.target as HTMLElement).closest('a');
     const href = a?.getAttribute('href');
     if (!a || !href || a.target === '_blank') return;
-    const m = /^\/docs(?:\/([a-z0-9-]+))?\/?(#[\w-]+)?$/.exec(href);
+    // The docs home is `/` on the hosted site (`/docs` redirects there); the demo at /demo is a page load
+    const m = /^(?:\/docs(?:\/([a-z0-9-]+))?|\/)\/?(#[\w-]+)?$/.exec(href);
     if (!m) return;
     e.preventDefault();
     setNavOpen(false);
@@ -124,7 +126,7 @@ export function DocsPage({
       <GuideCommands guides={index.status === 'ready' ? index.guides : undefined} onOpen={onNavigate} fallback={() => onNavigate(undefined)} contextual />
       <a className={styles.skip} href="#guide-main">Skip to the page</a>
       <header className={styles.head} data-testid="site-header">
-        <a className={styles.brand} href="/docs">
+        <a className={styles.brand} href={DOCS_HOME}>
           <Logo size={26} /> <span className={styles.brandSub}>docs</span>
         </a>
         <nav className={styles.headLinks} aria-label="Site">
@@ -134,7 +136,7 @@ export function DocsPage({
           {bridgeUrl ? (
             <a className={styles.secondary} href={bridgeUrl}>← Back to the bridge</a>
           ) : (
-            <a className={styles.secondary} href={demoHref}>Try the live demo</a>
+            <a className={styles.secondary} href={demoHref}>See the demo</a>
           )}
         </nav>
       </header>
@@ -164,7 +166,7 @@ export function DocsPage({
         <main className={styles.main} data-testid="guide" id="guide-main" ref={mainRef} tabIndex={-1}>
           {slug !== undefined && index.status === 'loading' && <p className={styles.hint}>Loading…</p>}
           {index.status === 'error' && slug !== undefined && <p className={styles.hint}>Couldn’t load this page. <a href={`${REPO_URL}/tree/main/docs/guides`} target="_blank" rel="noreferrer">Read the docs on GitHub</a>.</p>}
-          {slug === undefined && <Landing index={index} />}
+          {slug === undefined && <Landing index={index} demoHref={demoHref} bridged={Boolean(bridgeUrl)} />}
           {unknown && <NotFound />}
           {current && <Article meta={current} guide={guide} guides={guides} />}
         </main>
@@ -215,7 +217,7 @@ const START_GUIDE = 'what-this-is';
  * sections as different shapes (a numbered path, picture cards, reassurance cards, a plain list) so the eye can tell
  * "start here" from "look it up".
  */
-function Landing({ index }: { index: IndexState }) {
+function Landing({ index, demoHref, bridged }: { index: IndexState; demoHref: string; bridged: boolean }) {
   const sections = index.status === 'ready' ? groupGuides(index.guides) : [];
   const of = (key: string) => sections.find((s) => s.key === key);
   const path = of('start');
@@ -244,6 +246,8 @@ function Landing({ index }: { index: IndexState }) {
           </ul>
           <div className={styles.actions}>
             <a className={styles.primary} href={`${DOCS_BASE}/${START_GUIDE}`}>Start here</a>
+            {/* Someone who came from their own bridge has seen the real thing; the demo is for those still deciding */}
+            {!bridged && <a className={styles.secondary} href={demoHref}>See the live demo</a>}
             <a className={styles.secondary} href={`${DOCS_BASE}/install`}>Already sold? Jump to install</a>
           </div>
         </div>
@@ -339,7 +343,7 @@ function NotFound() {
     <article>
       <h1 className={styles.title}>That page isn’t here</h1>
       <p className={styles.lead}>It may have moved, or the link has a typo.</p>
-      <p><a className={styles.primary} href="/docs">Back to all docs</a></p>
+      <p><a className={styles.primary} href={DOCS_HOME}>Back to all docs</a></p>
     </article>
   );
 }
@@ -348,11 +352,14 @@ function Article({ meta, guide, guides }: { meta: GuideMeta; guide: GuideState; 
   const { previous, next } = neighbours(guides, meta.slug);
   const hasVideo = Boolean(meta.youtube || meta.poster || meta.duration);
   const ready: Guide | null = guide.status === 'ready' ? guide.guide : null;
-  const headings = ready ? pageHeadings(ready.body) : [];
+  // Two reading levels: "simple" for someone new to all of this (the default), "specifics" for the detail. In the address as `level`.
+  const [level, setLevel] = useUrlState<Level>('level', 'simple', { validate: (v) => v === 'simple' || v === 'specifics', navigationMode: 'replace' });
+  const leveled = ready ? hasLevels(ready.body) : false;
+  const headings = ready ? pageHeadings(ready.body, leveled ? level : undefined) : [];
   return (
     <article className={styles.article}>
       <nav className={styles.crumbs} data-testid="breadcrumb" aria-label="Breadcrumb">
-        <a href="/docs">Docs</a>
+        <a href={DOCS_HOME}>Docs</a>
         <span aria-hidden="true">/</span>
         <span>{SECTIONS.find((s) => s.key === meta.section)?.title}</span>
         {meta.duration && <span className={styles.crumbTime}>{hasVideo ? '▶ ' : ''}{meta.duration}</span>}
@@ -376,7 +383,15 @@ function Article({ meta, guide, guides }: { meta: GuideMeta; guide: GuideState; 
       )}
       {ready && (
         <div className={styles.cols}>
-          <Markdown className={styles.prose} source={ready.body} doc={GUIDE_MARKDOWN} />
+          <div>
+            {leveled && (
+              <div className={styles.levels} role="group" aria-label="How much detail" data-testid="levels">
+                <button type="button" aria-pressed={level === 'simple'} onClick={() => setLevel('simple')}>Simple</button>
+                <button type="button" aria-pressed={level === 'specifics'} onClick={() => setLevel('specifics')}>Specifics</button>
+              </div>
+            )}
+            <Markdown className={styles.prose} source={ready.body} doc={leveled ? { ...GUIDE_MARKDOWN, level } : GUIDE_MARKDOWN} />
+          </div>
           {headings.length > 1 && (
             <Toc headings={headings} />
           )}
@@ -466,5 +481,5 @@ export function DocsPageRoute() {
   const bridgeUrl = useBridgeLink();
   const known = index.status === 'ready' && index.guides.some((g) => g.slug === slug);
   const guide = useGuide(known ? slug : undefined);
-  return <DocsPage index={index} slug={slug} guide={guide} onNavigate={go} demoHref={__HOSTED__ ? '/' : '/mcp_bridge.html?demo'} bridgeUrl={bridgeUrl} />;
+  return <DocsPage index={index} slug={slug} guide={guide} onNavigate={go} demoHref={__HOSTED__ ? DEMO_PATH : '/mcp_bridge.html?demo'} bridgeUrl={bridgeUrl} />;
 }

@@ -9,7 +9,8 @@ function new_fake(spec)
 
   local function new_fx(f)
     local fx = { name = f.name or "ReaEQ", params = {}, cfg = {}, enabled = true, offline = false,
-                 ins = f.ins or 2, outs = f.outs or 2, pins = { [0] = {}, [1] = {} } }
+                 ins = f.ins or 2, outs = f.outs or 2, pins = { [0] = {}, [1] = {} },
+                 refuse_in_pin = f.refuse_in_pin } -- an input pin REAPER refuses although the FX reports it
     for i = 1, (f.params or 4) do fx.params[i] = { name = "P" .. (i - 1), v = 0.5 } end
     for pin = 0, fx.ins - 1 do fx.pins[0][pin] = { 1 << pin, 0 } end
     for pin = 0, fx.outs - 1 do fx.pins[1][pin] = { 1 << pin, 0 } end
@@ -147,6 +148,7 @@ function new_fake(spec)
   function api.TrackFX_SetPinMappings(tr, i, out, pin, lo, hi)
     local fx = fx_of(tr, i)
     if pin >= (out == 1 and fx.outs or fx.ins) then return false end
+    if out == 0 and pin == fx.refuse_in_pin then return false end
     w()
     fx.pins[out][pin] = { lo, hi }
     return true

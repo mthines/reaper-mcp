@@ -94,10 +94,11 @@ events:
     outcome: [published, refused, failed]
     removed_copy: boolean
     replaced: boolean
-  bridge_state_changed:      # while the page is open
+  bridge_state_changed:      # while the page is open; only a state that held 10 s (the bridge bounces live/stale when the tab is throttled)
     state: [live, stale, offline]
-  knowledge_load_failed:     # LoreKit records couldn't be loaded
+  knowledge_load_failed:     # LoreKit records couldn't be loaded; once per outage (again after a load that worked)
     layer: [built-in, user]
+    reason: [token_refused, http_4xx, http_5xx, network, parse, other]   # never the error text
   snapshot_restored:         # the bridge answered a restore from the Snapshots view (or never did: lost)
     outcome: [ok, refused, lost]
     warnings: boolean        # restored with warnings (a track renamed, a plugin changed)
@@ -121,14 +122,14 @@ events:
 
 # What would turn red (regression signals, to set up in Dash0):
 # - bridge_ui.plugin_publish_completed with outcome != published, by outcome
-# - bridge_ui.knowledge_load_failed rate, by layer (LoreKit or token trouble)
+# - bridge_ui.knowledge_load_failed rate, by layer and reason (LoreKit, token or network trouble)
 # - bridge_ui.bridge_state_changed to offline/stale, per session
 # - bridge_ui.page_error by bridge_ui.type after a release (service.version); NotFoundError by operation and translated
 
 # ── The hosted site ──────────────────────────────────────────────────────────────────────────────────────────────
 # The public guides (/docs) and changelog (/changelog) on the hosted build (BRIDGE_HOSTED=1, Vercel). A public
 # address with no bridge, tokens or LAN host behind it, so the full Web SDK runs there, session replay included.
-# src/lib/analytics.ts (SiteEvent) must match this section. The demo at / sends nothing.
+# src/lib/analytics.ts (SiteEvent) must match this section. The demo at /demo sends nothing.
 #
 # Naming: site.<object>_<action>; attributes are site.<snake_case>. The page path rides on every signal as
 # page.url.path (SDK), so events carry no guide slug of their own.

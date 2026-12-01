@@ -1,6 +1,6 @@
-# The guides page (`/docs`)
+# The guides page (`/`, and `/docs/<guide>`)
 
-Guides for musicians new to AI, as a page on the hosted build (`BRIDGE_HOSTED=1`, Vercel). The source is Markdown in
+Guides for musicians new to AI, as a page on the hosted build (`BRIDGE_HOSTED=1`, Vercel): the front page is the site's root (`/docs` redirects to it), a guide is `/docs/<slug>`, and the live demo is `/demo`. The front page offers the demo twice (the header's "See the demo", the hero's "See the live demo"); both go to `/demo`, and neither shows to someone who came from their own bridge. The source is Markdown in
 [`docs/guides/`](../../../../../docs/guides/README.md) (frontmatter and writing rules are there); this folder draws it.
 The REAPER page never bundles the guides: the hosted build copies them next to the page and writes `docs/pages.json`,
 `/llms.txt` and `/llms-full.txt` (`hostedDocs()` in `vite.config.ts`, rendering in `docs.ts`).
@@ -17,11 +17,12 @@ The REAPER page never bundles the guides: the hosted build copies them next to t
 - **Markdown** renders with `MarkdownDoc` (`components/Markdown.tsx`): `> say:` → `PromptBox`, `> your-call:` → `YourCall`,
   fenced code → `CodeBlock`, `::: gallery Title` (a list of `- ![alt](media/x) **Name**: text` items) → `Gallery`,
   a scroll-snap carousel (a plain bullet list on GitHub) with a **Full screen** button (and a click on a picture) that opens `Overlay`: a modal `<dialog>` over the page, the blur on its `::backdrop` (faded with opacity, never animated), one big card centred with the neighbours scaled back by a scroll-driven `view()` animation, arrow keys / dots / Esc. The view is in the address (`?gallery=<title slug>&card=<card name slug>` through `useUrlState`: opening and closing push, moving between cards replaces), so a link reopens it; an unknown gallery or card is ignored. Entry and exit are `@starting-style` transitions plus a `data-state="closing"` that `CLOSE_MS` waits out; `prefers-reduced-motion` cuts them. Relative images only. Add a new block type there and here together.
+- **Reading levels**: a guide with `::: simple` / `::: specifics` blocks gets a Simple / Specifics switch above its text (`level` in the address through `useUrlState`, default simple, `hasLevels()` in `docs.ts`); `MarkdownDoc.level` picks the block drawn and `pageHeadings(body, level)` keeps "On this page" in step.
 - **The video** is a click-to-load facade: nothing reaches Google until a viewer presses play (`youtube-nocookie.com`).
   The front page's hero plays the video of the guide "Start here" opens (`START_GUIDE` in `DocsPage.tsx`, read from the index, so its frontmatter `youtube:` is the only place to change it): beside the text once the landing column is ≥ 760 px (a container query), after the two buttons below that, and no video at all when that guide has none.
 - **Usage analytics and session replay** run here on the hosted build (`startSiteAnalytics()` in `src/lib/analytics.ts`,
   started from `main.tsx`; service `reaper-mcp-site`): page views, errors, fetch timings, rage clicks, a replay with every
   input masked, and the `site.*` events in `tracking-plan.yaml` (`trackSite()`: copy, video, scroll depth, links followed, and every plain click through the one listener in `analytics.ts`: give a new control a name and keep it inside a `data-testid` container, add no tracker call; `data-capture="off"` opts out).
-  Add an event there and in `SiteEvent` together. The query (`?bridge=`) is scrubbed from URL attributes, not from the replay, which records the page address and the link back to the bridge; the demo at `/` stays silent.
+  Add an event there and in `SiteEvent` together. The query (`?bridge=`) is scrubbed from URL attributes, not from the replay, which records the page address and the link back to the bridge; the demo at `/demo` stays silent.
 - Follow `.claude/rules/command-palette.md` for palette commands. Stories and play-function tests: `DocsPage.stories.tsx`,
   `DocsPage.test.stories.tsx`; `docs.test.ts` checks every real guide.

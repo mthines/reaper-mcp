@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { registerCategoryTools, TOOL_CATEGORIES } from './categories.js';
+import { registerCategoryTools, TOOL_CATEGORIES, toolCategory } from './categories.js';
 
 function captureTools() {
   const tools: Record<string, { handler: (...args: unknown[]) => unknown }> = {};
@@ -24,6 +24,19 @@ describe('category tools', () => {
     expect(tools['list_tool_categories']).toBeDefined();
     expect(tools['enable_tool_category']).toBeDefined();
     expect(tools['disable_tool_category']).toBeDefined();
+  });
+
+  describe('toolCategory', () => {
+    it('names the category a tool is listed in', () => {
+      expect(toolCategory('add_fx')).toBe('fx');
+      expect(toolCategory('analyze_midi')).toBe('midi');
+      expect(toolCategory('get_transport_state')).toBe('transport');
+      expect(toolCategory('correct_vocal_pitch')).toBe('analysis');
+    });
+
+    it('returns uncategorized for a tool in no category', () => {
+      expect(toolCategory('list_tool_categories')).toBe('uncategorized');
+    });
   });
 
   describe('TOOL_CATEGORIES map', () => {

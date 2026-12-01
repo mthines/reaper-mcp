@@ -340,7 +340,7 @@ Mixing tools add attributes to their `tools/call` span: `reaper.quantize.hits` /
 | `reaper.bridge.bridge_start` / `bridge_stop` | INFO / WARN | Lua bridge lifecycle, read from `bridge_events.jsonl` with Lua's own timestamp |
 | `reaper.bridge.handler_error` / `handler_unknown` | ERROR | Lua handler crashed / unknown command |
 | `reaper.bridge.command.failed` | WARN or ERROR | handler returned an error (WARN) or crashed (ERROR) |
-| `reaper.bridge.command.timeout` | ERROR | no response from REAPER |
+| `reaper.bridge.command.timeout` | ERROR or WARN | no response from REAPER: ERROR for a command a tool or a user asked for, WARN for the server's own plumbing (`_session`, `_bridge_diagnostics`, `_log_result`), which times out whenever REAPER is busy, e.g. in a render |
 | `reaper.bridge.command.not_sent` | WARN | command refused at once: the bridge is not running (`reaper.bridge.state` says why) |
 | `reaper.sidecar.timeout` / `exit` / `spawn_error` / `restart` | ERROR/WARN | Python sidecar lifecycle |
 | `reaper.sidecar.request.failed` | WARN or ERROR | a sidecar request failed (`rpc.method`, `error.type`): expected (`not_installed`, `busy`, `sidecar_rejected`, WARN) or a regression (`timeout`, `sidecar_error`, ERROR) |

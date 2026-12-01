@@ -68,12 +68,13 @@ decide what to do. Explain mode is never on otherwise.
 4. **Validate, then write.** Check pitch range, track and item before the first
    write. A MIDI write that fails halfway is undone by the server; a bad import
    can still leave an item you did not want, so list items after.
-5. **Check the instrument before writing MIDI.** A sampled instrument has note
+5. **Preferences first**: `memory.list { scope: "project::reaper-mcp", tags: ["user-preference"], order: "rank", limit: 8 }`; apply them as the user's stated intent and name what you applied in one line. A newly stated "always/never/I prefer" is written as `user::preferences::<slug>` (protocol: *User preferences*).
+6. **Check the instrument before writing MIDI.** A sampled instrument has note
    ranges and keyswitch zones (Odin x Ari Lite: notes below 36 are keyswitches,
    so music written there is silent or switches articulation). Read the plugin's
    record (`get_builtin_knowledge`, `memory.read` of `user::plugins::…`) before
    writing a part, and probe one note if it is unverified.
-6. **Plugin gate — no plugin is touched before its memory is read.** Before the
+7. **Plugin gate — no plugin is touched before its memory is read.** Before the
    first call that adds, sets, loads a preset for, writes MIDI to, or reads parameters
    of a plugin (`add_fx`, `setup_fx_chain`, `set_fx_parameter`,
    `set_multiple_fx_parameters`, `set_fx_preset`, `load_fx_chain`, MIDI for an

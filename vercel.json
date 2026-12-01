@@ -3,9 +3,20 @@
   "installCommand": "pnpm install --frozen-lockfile",
   "buildCommand": "node apps/bridge-ui/scripts/snapshot-releases.mjs && BRIDGE_HOSTED=1 pnpm nx build bridge-ui --skip-nx-cache",
   "outputDirectory": "dist/apps/bridge-ui",
+  "redirects": [
+    {
+      "source": "/docs",
+      "destination": "/",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/",
+      "destination": "/mcp_bridge_docs.html?page=docs"
+    },
+    {
+      "source": "/demo",
       "destination": "/mcp_bridge.html"
     },
     {
@@ -17,11 +28,128 @@
       "destination": "/mcp_bridge_docs.html?page=docs"
     },
     {
+      "source": "/docs/balance-a-mix",
+      "destination": "/mcp_bridge_docs_balance-a-mix.html?page=docs"
+    },
+    {
+      "source": "/docs/bridge-page",
+      "destination": "/mcp_bridge_docs_bridge-page.html?page=docs"
+    },
+    {
+      "source": "/docs/connect-lorekit",
+      "destination": "/mcp_bridge_docs_connect-lorekit.html?page=docs"
+    },
+    {
+      "source": "/docs/faq",
+      "destination": "/mcp_bridge_docs_faq.html?page=docs"
+    },
+    {
+      "source": "/docs/first-conversation",
+      "destination": "/mcp_bridge_docs_first-conversation.html?page=docs"
+    },
+    {
+      "source": "/docs/glossary",
+      "destination": "/mcp_bridge_docs_glossary.html?page=docs"
+    },
+    {
+      "source": "/docs/honest-expectations",
+      "destination": "/mcp_bridge_docs_honest-expectations.html?page=docs"
+    },
+    {
+      "source": "/docs/how-it-works",
+      "destination": "/mcp_bridge_docs_how-it-works.html?page=docs"
+    },
+    {
+      "source": "/docs/install",
+      "destination": "/mcp_bridge_docs_install.html?page=docs"
+    },
+    {
+      "source": "/docs/it-remembers",
+      "destination": "/mcp_bridge_docs_it-remembers.html?page=docs"
+    },
+    {
+      "source": "/docs/learn-as-you-go",
+      "destination": "/mcp_bridge_docs_learn-as-you-go.html?page=docs"
+    },
+    {
+      "source": "/docs/light-show",
+      "destination": "/mcp_bridge_docs_light-show.html?page=docs"
+    },
+    {
+      "source": "/docs/make-a-plugin",
+      "destination": "/mcp_bridge_docs_make-a-plugin.html?page=docs"
+    },
+    {
+      "source": "/docs/master-for-streaming",
+      "destination": "/mcp_bridge_docs_master-for-streaming.html?page=docs"
+    },
+    {
+      "source": "/docs/prep-from-template",
+      "destination": "/mcp_bridge_docs_prep-from-template.html?page=docs"
+    },
+    {
+      "source": "/docs/second-opinion",
+      "destination": "/mcp_bridge_docs_second-opinion.html?page=docs"
+    },
+    {
+      "source": "/docs/second-reaper",
+      "destination": "/mcp_bridge_docs_second-reaper.html?page=docs"
+    },
+    {
+      "source": "/docs/section-levels",
+      "destination": "/mcp_bridge_docs_section-levels.html?page=docs"
+    },
+    {
+      "source": "/docs/set-up-your-ai-app",
+      "destination": "/mcp_bridge_docs_set-up-your-ai-app.html?page=docs"
+    },
+    {
+      "source": "/docs/sketch-a-song",
+      "destination": "/mcp_bridge_docs_sketch-a-song.html?page=docs"
+    },
+    {
+      "source": "/docs/teach-it-a-plugin",
+      "destination": "/mcp_bridge_docs_teach-it-a-plugin.html?page=docs"
+    },
+    {
+      "source": "/docs/telemetry",
+      "destination": "/mcp_bridge_docs_telemetry.html?page=docs"
+    },
+    {
+      "source": "/docs/undo-and-safety",
+      "destination": "/mcp_bridge_docs_undo-and-safety.html?page=docs"
+    },
+    {
+      "source": "/docs/vocal-doubles",
+      "destination": "/mcp_bridge_docs_vocal-doubles.html?page=docs"
+    },
+    {
+      "source": "/docs/what-it-can-do",
+      "destination": "/mcp_bridge_docs_what-it-can-do.html?page=docs"
+    },
+    {
+      "source": "/docs/what-this-is",
+      "destination": "/mcp_bridge_docs_what-this-is.html?page=docs"
+    },
+    {
+      "source": "/docs/what-you-need",
+      "destination": "/mcp_bridge_docs_what-you-need.html?page=docs"
+    },
+    {
       "source": "/docs/:slug([a-z0-9-]+)",
       "destination": "/mcp_bridge_docs.html?page=docs"
     }
   ],
   "headers": [
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
     {
       "source": "/changelog/media/(.*)",
       "headers": [

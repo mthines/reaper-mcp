@@ -7,7 +7,7 @@ How an installed reaper-mcp updates itself, what each kind of install does, and 
 | You installed with | Update with |
 | --- | --- |
 | npm | Press **Update** on the bridge page in REAPER, or run `reaper-mcp update` in a terminal |
-| A git clone | **Update** on the bridge page, or `scripts/update.sh` (`git pull --ff-only`, then the installer) |
+| A git clone | **Update** on the bridge page, or `scripts/update.sh` (stashes uncommitted changes on `main`, `git pull --ff-only`, applies the stash again, then the installer; changes that conflict stay in the stash, named in the output, and the update installs without them; from another branch, the update runs in the worktree where `main` is checked out, installing that copy and leaving your branch as it is; with `main` checked out nowhere, uncommitted changes on the branch are refused) |
 | ReaPack | ReaPack updates the REAPER files. The server and Claude Code side is still npm: `reaper-mcp update` |
 
 **Update** on the page downloads in the background and shows a toast: "Updating reaper-mcp…" while it runs, then
@@ -55,6 +55,7 @@ page: Update ──► ExtState MCPBridge/request/update-<token> ──► Lua b
 | Logic, exit codes, config, status mapping | `pnpm nx test reaper-mcp-server` (`update.test.ts`, `update-check.test.ts`, the update cases in `bridge-status.test.ts`, which run the real bridge in wasmoon) |
 | The page: offer, toasts, Reload | `pnpm nx test bridge-ui` (`UpdateToasts.test.stories.tsx`, `Notices.test.stories.tsx`, `update.test.ts`) |
 | The CLI against the real npm registry, in a sandbox | `scripts/test-update.sh` (below) |
+| The clone update's stash, pull and apply (local bare remote, stubbed installer) | `scripts/test-update-clone.sh` |
 | The button, bridge restart and toast in a real REAPER | Manual, on a clean npm install, once a release newer than the installed one is on npm (below) |
 
 ### `scripts/test-update.sh`

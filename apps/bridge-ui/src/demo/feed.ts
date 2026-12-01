@@ -7,8 +7,8 @@ import { EXAMPLE_NOW } from './examples.js';
  * A fixed bridge feed for stories: the ?demo bridge on a frozen clock and seeded dice, so every load draws the
  * same 47 minutes of agent traffic.
  */
-export function exampleFeed() {
-  const demo = createDemo({ now: () => EXAMPLE_NOW, random: seededRandom(7) });
+export function exampleFeed({ instance }: { instance?: string } = {}) {
+  const demo = createDemo({ now: () => EXAMPLE_NOW, random: seededRandom(7), instance });
   const { status, history, longHistory, log = [] } = demo.tick();
   const sessions = new Map<string, Session>(labelSessions(status.sessions ?? []).map((s) => [s.id, s]));
   // A minute of 1 s counter samples for the stat sparklines

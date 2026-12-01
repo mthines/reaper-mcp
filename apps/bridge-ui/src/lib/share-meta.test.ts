@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SHARE, withShareMeta, type SharePage } from './share-meta.js';
+import { guideShare, SHARE, withShareMeta, type SharePage } from './share-meta.js';
 
 const page = '<!doctype html><head><title>MCP Bridge</title><meta name="theme-color" content="#000"></head><body></body>';
 
@@ -16,8 +16,8 @@ describe('share tags', () => {
     expect(titles.size).toBe(3);
   });
 
-  it('names the home page as canonical but leaves guides and releases to their own link', () => {
-    expect(withShareMeta(page, 'bridge', 'https://example.test')).toContain('property="og:url" content="https://example.test/"');
+  it('names the demo as canonical but leaves the docs home, guides and releases to their own link', () => {
+    expect(withShareMeta(page, 'bridge', 'https://example.test')).toContain('property="og:url" content="https://example.test/demo"');
     expect(withShareMeta(page, 'docs', 'https://example.test')).not.toContain('og:url');
     expect(withShareMeta(page, 'changelog', 'https://example.test')).not.toContain('og:url');
   });
@@ -38,5 +38,13 @@ describe('share tags', () => {
   it('keeps a quote in the text from breaking out of the attribute', () => {
     const out = withShareMeta(page, 'changelog', 'https://example.test"><script>');
     expect(out).not.toContain('"><script>');
+  });
+
+  it('gives a guide its own title, line and canonical link, with the docs picture', () => {
+    const out = withShareMeta(page, 'docs', 'https://example.test', guideShare({ slug: 'how-it-works', title: 'How it works', summary: 'Where everything runs.' }));
+    expect(out).toContain('<title>How it works · Reaper MCP</title>');
+    expect(out).toContain('<meta property="og:description" content="Where everything runs.">');
+    expect(out).toContain('<meta property="og:url" content="https://example.test/docs/how-it-works">');
+    expect(out).toContain('<meta property="og:image" content="https://example.test/share/og-docs.png">');
   });
 });

@@ -91,6 +91,8 @@ export interface BridgeStatus {
   reaperVersion: string;
   project: string;
   bridgeDir: string;
+  /** Set only in a second REAPER made with `reaper-mcp instance create`: its name. Absent in the REAPER a person works in */
+  instance?: string;
   commands: number;
   errors: number;
   deferMs: number;
@@ -189,4 +191,9 @@ export type SettingKey = 'cfg_paused' | 'cfg_readonly' | 'cfg_open_on_start' | '
 export function settingUrl(key: SettingKey, on: boolean): string {
   const verb = key === 'cfg_paused' ? 'SET/EXTSTATE' : 'SET/EXTSTATEPERSIST';
   return `/_/${verb}/MCPBridge/${key}/${on ? 1 : 0}`;
+}
+
+/** The browser tab's title: the live dot, and the instance's name when this bridge belongs to a second REAPER */
+export function pageTitle(live: boolean, instance?: string): string {
+  return `${live ? '●' : '○'} MCP Bridge${instance ? ` · ${instance}` : ''}`;
 }

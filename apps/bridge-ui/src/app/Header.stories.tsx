@@ -31,6 +31,9 @@ export const Playground: Story = {};
 
 export const RebuildAvailable: Story = { args: { onRebuild: fn() } };
 
+/** The page of a second REAPER (reaper-mcp instance create): its name leads the line under the title */
+export const InstanceNamed: Story = { args: { status: exampleFeed({ instance: 'background' }).status } };
+
 export const Offline: Story = { args: { status: null, state: 'offline', reachable: false } };
 
 /** A newer release is out: the pill opens What's new, where the Update button is */

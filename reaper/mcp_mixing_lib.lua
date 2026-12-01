@@ -485,7 +485,12 @@ function M.set_pins(api, p, inputs, outputs)
     for _, w in ipairs(writes) do
       local lo, hi = masks_of(w[3])
       if not api.TrackFX_SetPinMappings(tr, fx, w[1], w[2], lo, hi) then
-        error("REAPER refused the mapping of " .. (w[1] == 1 and "output" or "input") .. " pin " .. w[2], 0)
+        -- The pin passed the count check above, so REAPER (or the plugin) is the one refusing: say how many
+        -- pins the plugin reports, so a plugin that lies about its pins is recognisable from the message
+        local side_name, count = "input", int(ins) or 0
+        if w[1] == 1 then side_name, count = "output", int(outs) or 0 end
+        error("REAPER refused the mapping of " .. side_name .. " pin " .. w[2] .. " (the FX reports " .. count
+          .. " " .. side_name .. " pins, 0.." .. (count - 1) .. ")", 0)
       end
     end
     local res = read_pins(api, tr, fx)

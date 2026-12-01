@@ -204,6 +204,19 @@ describe('mcp_mixing_lib.lua: FX pins', () => {
     `);
   });
 
+  it('refuses a pin REAPER rejects with the pin count the FX reports, and leaves the track as it was', async () => {
+    await runLua(`
+      local api = new_fake{ tracks = { { nchan = 2, fx = { { name = "Synth", ins = 5, outs = 2, refuse_in_pin = 4 } } } } }
+      local ok, err = pcall(mix.set_pins, api, { trackIndex = 0, fxIndex = 0, trackChannels = 4 },
+        { { pin = 0, channels = { 3 } }, { pin = 4, channels = { 3 } } })
+      assert(not ok, "expected the refusal")
+      assert(tostring(err):find("input pin 4", 1, true), "names the side and pin: " .. tostring(err))
+      assert(tostring(err):find("reports 5 input pins", 1, true), "names the count: " .. tostring(err))
+      -- The block's undo is what leaves the track as it was (the fake restores FX config only)
+      assert(tostring(err):find("the edit was undone", 1, true), "says it undid the partial edit: " .. tostring(err))
+    `);
+  });
+
   it('refuses a pin the FX does not have, a channel outside 1..64 or too few track channels and changes nothing', async () => {
     await runLua(`
       local api = new_fake{ tracks = { { nchan = 2, fx = { { ins = 2, outs = 2 } } } } }

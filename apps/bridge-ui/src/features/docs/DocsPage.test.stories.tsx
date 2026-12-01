@@ -19,7 +19,14 @@ export const ListsGuidesBySectionAndLinksToTheDemo: Story = {
     const nav = within(canvas.getByRole('navigation', { name: 'Docs' }));
     for (const title of ['Getting started', 'Mix it', 'Reference']) await expect(nav.getByText(title)).toBeInTheDocument();
     await expect(nav.queryByText('Safety and privacy')).not.toBeInTheDocument(); // no guide in it yet
-    await expect(canvas.getByRole('link', { name: 'Try the live demo' })).toHaveAttribute('href', '/demo-here');
+    await expect(canvas.getByRole('link', { name: 'See the demo' })).toHaveAttribute('href', '/demo-here');
+  },
+};
+
+/** The front page offers the demo beside "Start here" for someone still deciding, but not to someone who came from their own bridge */
+export const OffersTheDemoInTheHeroUnlessTheyCameFromTheirBridge: Story = {
+  play: async ({ canvasElement }) => {
+    await expect(within(within(canvasElement).getByTestId('hero')).getByRole('link', { name: 'See the live demo' })).toHaveAttribute('href', '/demo-here');
   },
 };
 
@@ -147,6 +154,25 @@ export const OffersTheWayBackToTheBridgeAndOpensGuidesFromThePalette: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole('link', { name: /Back to the bridge/ })).toHaveAttribute('href', 'http://127.0.0.1:8099/mcp_bridge.html');
-    await expect(canvas.queryByRole('link', { name: 'Try the live demo' })).not.toBeInTheDocument();
+    await expect(canvas.queryByRole('link', { name: 'See the demo' })).not.toBeInTheDocument();
+    await expect(canvas.queryByRole('link', { name: 'See the live demo' })).not.toBeInTheDocument();
+  },
+};
+
+/** A guide with two reading levels opens on the simple one, and the switch shows the detail instead */
+export const SwitchesBetweenSimpleAndSpecifics: Story = {
+  args: {
+    slug: 'install',
+    guide: { status: 'ready', guide: { ...EXAMPLE_GUIDES[0], body: '::: simple\n\nPlain words only.\n\n:::\n\n::: specifics\n\nEvery detail named.\n\n:::\n\nFor everyone.\n' } },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText('Plain words only.')).toBeInTheDocument();
+    await expect(canvas.queryByText('Every detail named.')).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('button', { name: 'Specifics' }));
+    await expect(canvas.getByText('Every detail named.')).toBeInTheDocument();
+    await expect(canvas.queryByText('Plain words only.')).not.toBeInTheDocument();
+    await expect(canvas.getByText('For everyone.')).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('button', { name: 'Simple' })); // leave the address as it was
   },
 };

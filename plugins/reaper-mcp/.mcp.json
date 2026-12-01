@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "reaper": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@mthines/reaper-mcp@0.104.0",
+        "serve"
+      ],
+      "env": {
+        "REAPER_MCP_DISTRIBUTION": "plugin",
+        "REAPER_MCP_PROFILE": "${user_config.profile}",
+        "REAPER_MCP_TELEMETRY": "${user_config.telemetry}",
+        "REAPER_MCP_UPDATE_CHECK": "0"
+      }
+    }
+  }
+}

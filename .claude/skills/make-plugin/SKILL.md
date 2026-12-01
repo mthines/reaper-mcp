@@ -65,7 +65,7 @@ made.
 
 ### Step 0: Load what earlier runs learned
 
-Read the LoreKit lessons (`memory.list` in `project::reaper-mcp`, tag `loop::make-plugin-lessons`,
+Preferences first: `memory.list { scope: "project::reaper-mcp", tags: ["user-preference"], order: "rank", limit: 8 }`; apply them as the user's stated intent and name what you applied in one line. A newly stated "always/never/I prefer" is written as `user::preferences::<slug>` (protocol: *User preferences*). Then read the LoreKit lessons (`memory.list` in `project::reaper-mcp`, tag `loop::make-plugin-lessons`,
 at most 5). They are considerations, not rules. Continue without them if LoreKit is not
 connected, and say so in the report.
 

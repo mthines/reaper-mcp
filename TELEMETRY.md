@@ -2,6 +2,8 @@
 
 reaper-mcp is built by one developer — me, in my spare time. Pseudonymous usage telemetry is the only way I can see which tools people use, which ones fail, and where things are slow, so it's **on by default**. You can turn it off any time, and setup asks you before anything is sent.
 
+The Claude plugin (see [docs/PLUGIN-DIRECTORY.md](docs/PLUGIN-DIRECTORY.md)) asks first: telemetry is **off** there until you tick *Share anonymous usage data* in the plugin's options.
+
 ## Opting out
 
 Any one of these turns it off:
@@ -33,6 +35,7 @@ It is not sent when `DO_NOT_TRACK=1` or `REAPER_MCP_TELEMETRY=0` is set, or when
 For each tool call:
 
 - the tool name and the bridge command it ran (e.g. `set_fx_parameter`)
+- the tool's feature area, a fixed list of names such as `fx`, `tracks` or `analysis` (`uncategorized` for a tool in none)
 - whether it succeeded, and if not, the **kind** of error (`timeout`, `tool_error`, …)
 - if it failed because a setup step is missing, which one: the audio sidecar isn't installed, the bridge isn't running, or REAPER runs an older bridge (one of those words, never the message)
 - how long it took

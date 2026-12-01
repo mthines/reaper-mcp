@@ -30,6 +30,11 @@ describe('resolveTelemetry', () => {
     ['the env var re-enables a CLI opt-out', { REAPER_MCP_TELEMETRY: '1' }, { telemetry: false }, 'default'],
     ['own OTEL exporters win over everything', { OTEL_TRACES_EXPORTER: 'otlp', DO_NOT_TRACK: '1' }, { telemetry: false }, 'custom'],
     ['OTEL exporters set to none are not custom', { OTEL_TRACES_EXPORTER: 'none' }, {}, 'default'],
+    ['the Claude plugin sends nothing until asked', { REAPER_MCP_DISTRIBUTION: 'plugin' }, {}, 'off'],
+    ['the plugin option "false" stays off', { REAPER_MCP_DISTRIBUTION: 'plugin', REAPER_MCP_TELEMETRY: 'false' }, {}, 'off'],
+    ['the plugin option "true" opts in', { REAPER_MCP_DISTRIBUTION: 'plugin', REAPER_MCP_TELEMETRY: 'true' }, {}, 'default'],
+    ['`reaper-mcp telemetry on` opts a plugin install in', { REAPER_MCP_DISTRIBUTION: 'plugin' }, { telemetry: true }, 'default'],
+    ['DO_NOT_TRACK still beats the plugin opt-in', { REAPER_MCP_DISTRIBUTION: 'plugin', REAPER_MCP_TELEMETRY: 'true', DO_NOT_TRACK: '1' }, {}, 'off'],
   ] as const)('%s', (_label, env, config, mode) => {
     expect(resolveTelemetry(env, config, WITH_TOKEN).mode).toBe(mode);
   });
@@ -242,6 +247,20 @@ describe('AnonymizingSpanExporter', () => {
     expect(exported.status).toEqual({ code: SpanStatusCode.ERROR });
     expect(exported.events).toEqual([]);
     expect(JSON.stringify(exported.attributes) + JSON.stringify(exported.status)).not.toMatch(/Lead Vox|secret|Users/);
+  });
+
+  it('keeps the tool category on an exported span', async () => {
+    const sink = new tracing.InMemorySpanExporter();
+    const provider = new tracing.BasicTracerProvider({
+      spanProcessors: [new tracing.SimpleSpanProcessor(new AnonymizingSpanExporter(sink))],
+    });
+    provider.getTracer('test').startSpan('tools/call add_fx', {
+      attributes: { 'gen_ai.tool.name': 'add_fx', 'reaper.tool.category': 'fx', 'reaper.track.name': 'Lead Vox' },
+    }).end();
+    await provider.forceFlush();
+
+    const [exported] = sink.getFinishedSpans();
+    expect(exported.attributes).toEqual({ 'gen_ai.tool.name': 'add_fx', 'reaper.tool.category': 'fx' });
   });
 
   it('keeps how key and chord detection ran, never the chords', async () => {
