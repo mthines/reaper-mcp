@@ -165,6 +165,21 @@ export async function evaluateServerFlag<K extends FlagKey>(key: K): Promise<Fla
   return (await defaultFlags.details(key)).value as FlagValue<K>;
 }
 
+/**
+ * A registered flag's value, read once and synchronously: for a decision taken while the server starts
+ * (which tools to register), where `evaluateServerFlag`'s promise cannot be awaited. It reads the same
+ * overrides and the same registry, so the answer matches `reaper-mcp flags list`, but it stamps no span.
+ * The result stays what it was at start: an override changed later applies after a restart.
+ */
+export function serverFlagValueSync<K extends FlagKey>(key: K, options: ServerFlagsOptions = {}): FlagValue<K> {
+  const registry = options.registry ?? FLAG_REGISTRY;
+  const def = registry.find((f) => f.key === key);
+  if (!def) throw new Error(`unknown flag "${key}"`);
+  const installId = options.installId ?? (() => readInstallId());
+  const overrides = readFlagOverrides(options.dir, options.env, registry);
+  return resolveFlag(def, { targetingKey: installId, overrides }).value as FlagValue<K>;
+}
+
 // ---------------------------------------------------------------------------
 // reaper-mcp flags list | set <key> <variant> | reset [key]
 // ---------------------------------------------------------------------------

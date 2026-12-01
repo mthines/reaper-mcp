@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, beforeAll, afterAll } from 'vitest';
 import { createServer } from './server.js';
 import { PROFILES, resolveProfile } from './profile.js';
 import { TOOL_CATEGORIES, setVisibleCategories } from './tools/categories.js';
@@ -6,6 +6,17 @@ import { TOOL_CATEGORIES, setVisibleCategories } from './tools/categories.js';
 const toolsOf = (profile?: string) => Object.keys((createServer(resolveProfile(profile)) as unknown as { _registeredTools: Record<string, unknown> })._registeredTools);
 
 afterEach(() => setVisibleCategories(null));
+
+// Every category tool is registered only with the feature flags on: force them, so the checks below
+// are about profiles and not about what this machine's flags.json says
+const savedFlags = process.env['REAPER_MCP_FLAGS'];
+beforeAll(() => {
+  process.env['REAPER_MCP_FLAGS'] = JSON.stringify({ 'vocal-pitch-correction': 'on' });
+});
+afterAll(() => {
+  if (savedFlags === undefined) delete process.env['REAPER_MCP_FLAGS'];
+  else process.env['REAPER_MCP_FLAGS'] = savedFlags;
+});
 
 describe('REAPER_MCP_PROFILE', () => {
   it('registers every tool when unset or "full"', () => {

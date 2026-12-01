@@ -1,5 +1,6 @@
 /**
- * Vitest unit tests for tools/pitch.ts (detect_vocal_pitch, correct_vocal_pitch).
+ * Vitest unit tests for tools/pitch.ts with `vocal-pitch-correction` on (detect_vocal_pitch, correct_vocal_pitch,
+ * create_pitch_lane). The flag-off behaviour is in pitch-split.test.ts.
  * The sidecar is mocked; the bridge is a small fake holding one track's items, where a split
  * appends the right half at the end of the list (the worst case for item indexes).
  */
@@ -27,7 +28,7 @@ function tool(name: string): ToolCallback {
   const tools: Record<string, ToolCallback> = {};
   registerPitchTools({
     tool: (n: string, _d: string, _s: unknown, cb: ToolCallback) => { tools[n] = cb; },
-  } as unknown as McpServer);
+  } as unknown as McpServer, { envelope: true });
   return tools[name];
 }
 

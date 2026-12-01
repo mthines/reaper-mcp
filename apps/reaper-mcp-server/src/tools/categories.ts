@@ -197,9 +197,24 @@ export function setVisibleCategories(names: Set<string> | null): void {
   visibleCategories = names;
 }
 
+let hiddenTools: ReadonlySet<string> = new Set();
+
+/**
+ * Tools that exist only while a feature flag is on (see `FLAGGED_TOOLS` in `server.ts`). They stay in
+ * `TOOL_CATEGORIES`, so the coverage checks still see them, but the category tools do not offer a tool
+ * the server did not register.
+ */
+export function setHiddenTools(names: Iterable<string>): void {
+  hiddenTools = new Set(names);
+}
+
 function visible(): Record<string, ToolCategory> {
-  if (!visibleCategories) return TOOL_CATEGORIES;
-  return Object.fromEntries(Object.entries(TOOL_CATEGORIES).filter(([n]) => visibleCategories?.has(n)));
+  const shown = visibleCategories
+    ? Object.entries(TOOL_CATEGORIES).filter(([n]) => visibleCategories?.has(n))
+    : Object.entries(TOOL_CATEGORIES);
+  return Object.fromEntries(
+    shown.map(([n, cat]) => [n, hiddenTools.size === 0 ? cat : { ...cat, tools: cat.tools.filter((t) => !hiddenTools.has(t)) }]),
+  );
 }
 
 export function registerCategoryTools(server: McpServer): void {

@@ -32,7 +32,8 @@ import { registerActionTools } from './tools/actions.js';
 import { registerItemTools } from './tools/items.js';
 import { registerArrangeTools } from './tools/arrange.js';
 import { registerFxHousekeepingTools } from './tools/fx-housekeeping.js';
-import { registerCategoryTools, setVisibleCategories, toolCategory } from './tools/categories.js';
+import { registerCategoryTools, setHiddenTools, setVisibleCategories, toolCategory } from './tools/categories.js';
+import { serverFlagValueSync } from './flags.js';
 import { blockedTools, resolveProfile, type Profile } from './profile.js';
 import { registerAestheticsTools } from './tools/aesthetics.js';
 import { registerOfflineTools } from './tools/offline.js';
@@ -229,6 +230,9 @@ function applyProfile(server: McpServer, profile: Profile): void {
   (server as any).tool = (...args: any[]) => (blocked.has(args[0] as string) ? undefined : (register as any)(...args));
 }
 
+/** Tools registered only while their flag is on, so `list_tool_categories` does not offer them while it is off. */
+const FLAGGED_TOOLS = { 'vocal-pitch-correction': ['create_pitch_lane'] } as const;
+
 export function createServer(profile: Profile = resolveProfile()): McpServer {
   const server = new McpServer({
     name: 'reaper-mcp',
@@ -238,6 +242,10 @@ export function createServer(profile: Profile = resolveProfile()): McpServer {
   // Wrap server.tool() before any tools register
   instrumentToolHandlers(server);
   applyProfile(server, profile);
+
+  // Feature flags that decide, once at start, what is registered (docs/FEATURE-FLAGS.md: a change applies after a restart)
+  const envelopePitch = serverFlagValueSync('vocal-pitch-correction');
+  setHiddenTools(envelopePitch ? [] : FLAGGED_TOOLS['vocal-pitch-correction']);
 
   registerProjectTools(server);
   registerTrackTools(server);
@@ -268,7 +276,7 @@ export function createServer(profile: Profile = resolveProfile()): McpServer {
   registerAestheticsTools(server);
   registerOfflineTools(server);
   registerTransientTools(server);
-  registerPitchTools(server);
+  registerPitchTools(server, { envelope: envelopePitch });
   registerMixcheckTools(server);
   registerMixingTools(server);
   registerAlignTools(server);

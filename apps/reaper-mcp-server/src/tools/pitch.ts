@@ -8,6 +8,10 @@
  *                       One item, no splits: the curve can be edited by hand, bypassed or cleared,
  *                       and one shift per note keeps the vibrato and slides inside it.
  *
+ * The envelope flavour of correct_vocal_pitch and create_pitch_lane are behind the `vocal-pitch-correction`
+ * flag (off by default, read once when the server starts). Off, correct_vocal_pitch is the tool as released
+ * (split the item, set each piece's pitch) and create_pitch_lane is not registered.
+ *
  * Detection runs in the Python sidecar (SwiftF0 when installed, else YIN). Writing goes through the
  * bridge's split_media_item and set_media_item_properties, so no handler of its own is needed.
  */
@@ -17,6 +21,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { RenderTrackToWavResult } from '@reaper-mcp/protocol';
 import { sendCommand } from '../bridge.js';
 import { discardRender, renderTrack } from '../render.js';
+import { serverFlagValueSync } from '../flags.js';
 import { getSidecarClient } from '../sidecar.js';
 import { logToolResult } from '../tool-log.js';
 import { MAX_OFFLINE_SECONDS } from './offline.js';
@@ -288,7 +293,133 @@ const { path: _path, filePosition: _filePosition, ...trackSchema } = {
   trackIndex: z.coerce.number().int().min(0).describe('Track with the vocal'),
 };
 
-export function registerPitchTools(server: McpServer): void {
+// ---------------------------------------------------------------------------
+// Flag off (`vocal-pitch-correction`): correct_vocal_pitch as released in v0.102 to v0.109 —
+// split the item at each note that is off and set that piece's pitch. Delete this block with the flag.
+// ---------------------------------------------------------------------------
+
+/** Fade at both ends of a corrected piece, so the cut never clicks (seconds). */
+const EDGE_FADE = 0.004;
+/** Positions closer than this are the same place (seconds). */
+const EPS = 0.001;
+
+/** An audio item as list_media_items reports it. */
+interface SplitItem {
+  itemIndex: number;
+  position: number;
+  length: number;
+  isMidi?: boolean;
+  muted?: boolean;
+}
+
+async function listAudioItems(trackIndex: number): Promise<SplitItem[] | string> {
+  const res = await sendCommand('list_media_items', { trackIndex });
+  if (!res.success) return res.error ?? 'list_media_items failed';
+  return ((res.data as { items?: SplitItem[] }).items ?? []).filter((i) => !i.isMidi);
+}
+
+/** Split the item holding [start, end] so the note is a piece of its own; returns that piece's index. */
+async function isolate(trackIndex: number, start: number, end: number): Promise<number | string> {
+  let items = await listAudioItems(trackIndex);
+  if (typeof items === 'string') return items;
+  const holds = (i: SplitItem) => i.position <= start + EPS && i.position + i.length >= end - EPS;
+  let item = items.find(holds);
+  if (!item) return 'the note is not inside one item';
+  if (end < item.position + item.length - EPS) {
+    const res = await sendCommand('split_media_item', { trackIndex, itemIndex: item.itemIndex, position: end });
+    if (!res.success) return res.error ?? 'split failed';
+  }
+  if (start > item.position + EPS) {
+    const res = await sendCommand('split_media_item', { trackIndex, itemIndex: item.itemIndex, position: start });
+    if (!res.success) return res.error ?? 'split failed';
+  }
+  items = await listAudioItems(trackIndex);
+  if (typeof items === 'string') return items;
+  item = items.find((i) => Math.abs(i.position - start) < EPS && i.position + i.length <= end + EPS);
+  return item ? item.itemIndex : 'could not find the piece after splitting';
+}
+
+function registerSplitCorrection(server: McpServer): void {
+  server.tool(
+    'correct_vocal_pitch',
+    'Tune a vocal to a key: detect the sung notes of a track (same options as detect_vocal_pitch), then split its audio item at ' +
+    'each note that is off and set that piece\'s pitch (REAPER\'s own pitch engine, semitones to the cent) so it lands on the ' +
+    'nearest scale note. One shift per note, so vibrato and slides inside a note stay as sung. Pieces get a few ms of fade at the ' +
+    'cut. Refuses when an item in the range already has a pitch set (so a second run never doubles the shift). Each edit is its ' +
+    'own undo point; use dryRun to see the plan first and run detect_vocal_pitch afterwards to check the result by ear and by ' +
+    'number. Requires the Python sidecar.',
+    {
+      ...trackSchema,
+      dryRun: z.boolean().optional().default(false).describe('Report the planned shifts without touching the project'),
+    },
+    async (args) => {
+      const startedAt = Date.now();
+      const log = (e?: string) => logToolResult('correct_vocal_pitch', args, startedAt, null, e);
+      try {
+        const d = await detect(args);
+        if (typeof d === 'string') {
+          log(d);
+          return error(d);
+        }
+        const todo = d.notes.filter((n) => n.shiftCents !== 0);
+        if (args.dryRun || todo.length === 0) {
+          log();
+          return text({ dryRun: Boolean(args.dryRun), ...d.summary, total: d.notes.length, toCorrect: todo.length, notes: d.notes });
+        }
+        const items = await listAudioItems(args.trackIndex);
+        if (typeof items === 'string') {
+          log(items);
+          return error(items);
+        }
+        for (const item of items.filter((i) => i.position < d.end && i.position + i.length > d.start)) {
+          const props = await sendCommand('get_media_item_properties', { trackIndex: args.trackIndex, itemIndex: item.itemIndex });
+          const pitch = props.success ? Number((props.data as { pitch?: number }).pitch ?? 0) : 0;
+          if (Math.abs(pitch) > 1e-6) {
+            const message = `An item at ${round(item.position, 2)} s already has its pitch set to ${pitch} semitones; set it back to 0 first so the shift is not doubled`;
+            log(message);
+            return error(message);
+          }
+        }
+        const applied: PitchNote[] = [];
+        const failed: { start: number; reason: string }[] = [];
+        // Last note first: splitting later in the item never moves an earlier note
+        for (const note of [...todo].sort((a, b) => b.start - a.start)) {
+          const index = await isolate(args.trackIndex, note.start, note.end);
+          if (typeof index === 'string') {
+            failed.push({ start: note.start, reason: index });
+            continue;
+          }
+          const res = await sendCommand('set_media_item_properties', {
+            trackIndex: args.trackIndex,
+            itemIndex: index,
+            pitch: round(note.shiftCents / 100, 3),
+            fadeInLength: EDGE_FADE,
+            fadeOutLength: EDGE_FADE,
+          });
+          if (res.success) applied.push(note);
+          else failed.push({ start: note.start, reason: res.error ?? 'set_media_item_properties failed' });
+        }
+        log(failed.length === todo.length ? 'no note could be corrected' : undefined);
+        return text({ ...d.summary, total: d.notes.length, corrected: applied.length, failed, notes: applied.reverse() });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        log(message);
+        return error(message);
+      }
+    },
+  );
+}
+
+export interface PitchToolsOptions {
+  /**
+   * Write corrections into the take Pitch envelope and offer create_pitch_lane (true), or split the item
+   * as before (false). Defaults to the `vocal-pitch-correction` flag, read once when the server starts.
+   */
+  envelope?: boolean;
+}
+
+export function registerPitchTools(server: McpServer, options: PitchToolsOptions = {}): void {
+  const envelope = options.envelope ?? serverFlagValueSync('vocal-pitch-correction');
   server.tool(
     'detect_vocal_pitch',
     'Find the sung notes in a vocal track (read from its own items, before track FX and fader) or audio file and say how far each ' +
@@ -314,6 +445,11 @@ export function registerPitchTools(server: McpServer): void {
       }
     },
   );
+
+  if (!envelope) {
+    registerSplitCorrection(server);
+    return;
+  }
 
   server.tool(
     'correct_vocal_pitch',

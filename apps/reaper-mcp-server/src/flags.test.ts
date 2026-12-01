@@ -6,7 +6,7 @@ import { trace } from '@opentelemetry/api';
 import { node, tracing } from '@opentelemetry/sdk-node';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { parseRegistry } from '@reaper-mcp/feature-flags';
-import { createServerFlags, defaultFlagsDir, flagOverrideCheck, flagsCommand, readFlagOverrides, type FlagsCommandIO } from './flags.js';
+import { createServerFlags, defaultFlagsDir, flagOverrideCheck, flagsCommand, readFlagOverrides, serverFlagValueSync, type FlagsCommandIO } from './flags.js';
 import { instrumentToolHandlers } from './server.js';
 import { AnonymizingSpanExporter } from './telemetry-consent.js';
 
@@ -220,5 +220,22 @@ describe('a tool call that evaluates a flag', () => {
     });
     expect(JSON.stringify(span?.attributes)).not.toContain('install-private-id');
     expect(trace.getActiveSpan()).toBeUndefined();
+  });
+});
+
+describe('serverFlagValueSync', () => {
+  it('reads the flag the way `flags list` resolves it: default off, then the override file, then the environment', () => {
+    expect(serverFlagValueSync('vocal-pitch-correction', { dir, env: {} })).toBe(false);
+
+    writeFileSync(join(dir, 'flags.json'), JSON.stringify({ 'vocal-pitch-correction': 'on' }));
+    expect(serverFlagValueSync('vocal-pitch-correction', { dir, env: {} })).toBe(true);
+
+    // One run's environment wins over the file
+    expect(serverFlagValueSync('vocal-pitch-correction', { dir, env: { REAPER_MCP_FLAGS: '{"vocal-pitch-correction":"off"}' } })).toBe(false);
+  });
+
+  it('ignores a stale or hand-edited override instead of failing', () => {
+    writeFileSync(join(dir, 'flags.json'), JSON.stringify({ 'vocal-pitch-correction': 'maybe', 'gone-flag': 'on' }));
+    expect(serverFlagValueSync('vocal-pitch-correction', { dir, env: {} })).toBe(false);
   });
 });
