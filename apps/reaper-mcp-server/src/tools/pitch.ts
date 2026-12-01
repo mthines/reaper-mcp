@@ -8,8 +8,8 @@
  *                       One item, no splits: the curve can be edited by hand, bypassed or cleared,
  *                       and one shift per note keeps the vibrato and slides inside it.
  *
- * Detection runs in the Python sidecar (SwiftF0 when installed, else YIN). Writing goes through the
- * bridge's split_media_item and set_media_item_properties, so no handler of its own is needed.
+ * Detection runs in the Python sidecar (SwiftF0 when installed, else YIN). The envelope is written
+ * through the bridge's internal _get_take_pitch / _set_take_pitch commands.
  */
 
 import { z } from 'zod/v4';
