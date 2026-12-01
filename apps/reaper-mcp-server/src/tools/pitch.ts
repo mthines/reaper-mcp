@@ -154,25 +154,42 @@ async function listItems(trackIndex: number): Promise<ItemInfo[] | string> {
   return ((res.data as { items?: ItemInfo[] }).items ?? []).filter((i) => !i.isMidi);
 }
 
+/**
+ * Split an item at `position`, then cut the left piece back to exactly that position. REAPER lets the left
+ * piece of a split run on past the cut (its default crossfade is 50 ms), so left alone the pieces overlap:
+ * the piece to shift would carry a tail of the next note, and the one before it would sound under its start.
+ */
+async function splitAt(trackIndex: number, item: ItemInfo, position: number): Promise<string | undefined> {
+  const split = await sendCommand('split_media_item', { trackIndex, itemIndex: item.itemIndex, position });
+  if (!split.success) return split.error ?? 'split failed';
+  // The left piece keeps the item's index
+  const trim = await sendCommand('set_media_item_properties', {
+    trackIndex,
+    itemIndex: item.itemIndex,
+    length: round(position - item.position, 6),
+  });
+  return trim.success ? undefined : (trim.error ?? 'could not trim the piece at the cut');
+}
+
 /** Split the item holding [start, end] so the note is a piece of its own; returns that piece's index. */
 async function isolate(trackIndex: number, start: number, end: number): Promise<number | string> {
   let items = await listItems(trackIndex);
   if (typeof items === 'string') return items;
   const holds = (i: ItemInfo) => i.position <= start + EPS && i.position + i.length >= end - EPS;
-  let item = items.find(holds);
+  const item = items.find(holds);
   if (!item) return 'the note is not inside one item';
   if (end < item.position + item.length - EPS) {
-    const res = await sendCommand('split_media_item', { trackIndex, itemIndex: item.itemIndex, position: end });
-    if (!res.success) return res.error ?? 'split failed';
+    const failed = await splitAt(trackIndex, item, end);
+    if (failed) return failed;
   }
   if (start > item.position + EPS) {
-    const res = await sendCommand('split_media_item', { trackIndex, itemIndex: item.itemIndex, position: start });
-    if (!res.success) return res.error ?? 'split failed';
+    const failed = await splitAt(trackIndex, item, start);
+    if (failed) return failed;
   }
   items = await listItems(trackIndex);
   if (typeof items === 'string') return items;
-  item = items.find((i) => Math.abs(i.position - start) < EPS && i.position + i.length <= end + EPS);
-  return item ? item.itemIndex : 'could not find the piece after splitting';
+  const piece = items.find((i) => Math.abs(i.position - start) < EPS && i.position + i.length <= end + EPS);
+  return piece ? piece.itemIndex : 'could not find the piece after splitting';
 }
 
 const { path: _path, filePosition: _filePosition, ...trackSchema } = {

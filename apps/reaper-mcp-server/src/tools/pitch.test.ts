@@ -51,6 +51,8 @@ function sidecar() {
 
 interface Item { position: number; length: number; pitch: number; fadeIn: number; fadeOut: number }
 let items: Item[] = [];
+/** How far REAPER lets the left piece of a split run on past the cut (seconds; its default crossfade) */
+const SPLIT_OVERLAP = 0.05;
 
 function bridge() {
   sendCommandMock.mockImplementation(async (type: string, params: Record<string, unknown>) => {
@@ -65,14 +67,16 @@ function bridge() {
       const item = items[params['itemIndex'] as number];
       const at = params['position'] as number;
       items.push({ ...item, position: at, length: item.position + item.length - at, pitch: item.pitch });
-      item.length = at - item.position;
+      // REAPER's auto-crossfade: the left piece runs on past the cut and overlaps the right one
+      item.length = Math.min(at - item.position + SPLIT_OVERLAP, item.length);
       return ok({});
     }
     if (type === 'set_media_item_properties') {
       const item = items[params['itemIndex'] as number];
-      item.pitch = params['pitch'] as number;
-      item.fadeIn = params['fadeInLength'] as number;
-      item.fadeOut = params['fadeOutLength'] as number;
+      if (params['pitch'] !== undefined) item.pitch = params['pitch'] as number;
+      if (params['fadeInLength'] !== undefined) item.fadeIn = params['fadeInLength'] as number;
+      if (params['fadeOutLength'] !== undefined) item.fadeOut = params['fadeOutLength'] as number;
+      if (params['length'] !== undefined) item.length = params['length'] as number;
       return ok({});
     }
     throw new Error(`unexpected command ${type}`);
@@ -105,7 +109,7 @@ describe('detect_vocal_pitch', () => {
 });
 
 describe('correct_vocal_pitch', () => {
-  it('shifts only the notes that are off, each as a piece of its own, in semitones', async () => {
+  it('shifts only the notes that are off, each as a piece of its own, in semitones, even when REAPER overlaps the pieces at a split', async () => {
     sidecar();
     const data = json(await tool('correct_vocal_pitch')({ trackIndex: 2, startTime: 10, endTime: 18 }));
 
