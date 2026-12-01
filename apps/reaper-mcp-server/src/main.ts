@@ -3,7 +3,7 @@
 import { createInterface } from 'node:readline';
 import { SpanKind, SpanStatusCode } from '@opentelemetry/api';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { createServer } from './server.js';
+import { createServer, startFlagWatch } from './server.js';
 import { resolveProfile } from './profile.js';
 import { checkExtensions, loadExtensions } from './extensions.js';
 import { extensionCommand } from './extension-cli.js';
@@ -793,6 +793,7 @@ async function serve(): Promise<void> {
       const transport = new StdioServerTransport();
 
       await server.connect(transport);
+      startFlagWatch(server); // a flag changed with `reaper-mcp flags set` shows up in the tool list without a restart
       server.server.oninitialized = () => {
         setSessionClient(server.server.getClientVersion()?.name);
         recordClientConnected();

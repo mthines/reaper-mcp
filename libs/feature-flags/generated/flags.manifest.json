@@ -3,7 +3,7 @@
   "flags": [
     {
       "key": "vocal-pitch-correction",
-      "description": "Envelope-based vocal pitch correction: correct_vocal_pitch writes one shift per note into the take Pitch envelope (instead of splitting the item) and create_pitch_lane draws the sung notes and their targets as MIDI. Off: correct_vocal_pitch splits the item as it did before, and create_pitch_lane is not offered. Read when the server starts, so restart it after changing the override.",
+      "description": "Envelope-based vocal pitch correction: correct_vocal_pitch writes one shift per note into the take Pitch envelope (instead of splitting the item) and create_pitch_lane draws the sung notes and their targets as MIDI. Off: correct_vocal_pitch splits the item as it did before, and create_pitch_lane is not offered. Each call reads the flag, and the tool list follows within a second.",
       "type": "boolean",
       "variants": {
         "off": false,

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createServer } from './server.js';
+import { createServer, startFlagWatch } from './server.js';
 import { setHiddenTools, setVisibleCategories } from './tools/categories.js';
 
 type Registered = Record<string, { handler: (a: unknown, e: unknown) => Promise<{ content: { text: string }[] }> }>;
@@ -52,9 +52,36 @@ describe('the vocal-pitch-correction flag, as an agent sees the server', () => {
     expect(await categoryTools(server)).toContain('create_pitch_lane');
   });
 
-  it('follows the override file `reaper-mcp flags set` writes, after a restart', () => {
+  it('follows the override file `reaper-mcp flags set` writes at the next start', () => {
     mkdirSync(join(dir, 'reaper-mcp'));
     writeFileSync(join(dir, 'reaper-mcp', 'flags.json'), JSON.stringify({ [FLAG]: 'on' }));
     expect(Object.keys(registered(createServer()))).toContain('create_pitch_lane');
+  });
+
+  it('follows `reaper-mcp flags set` while running: the lane appears, is listed and annotated, then goes again', async () => {
+    const server = createServer();
+    const stop = startFlagWatch(server, 10);
+    const file = join(dir, 'reaper-mcp', 'flags.json');
+    const until = async (done: () => Promise<boolean> | boolean) => {
+      for (let i = 0; i < 200 && !(await done()); i++) await new Promise((r) => setTimeout(r, 10));
+    };
+    try {
+      expect(Object.keys(registered(server))).not.toContain('create_pitch_lane');
+
+      mkdirSync(join(dir, 'reaper-mcp'), { recursive: true });
+      writeFileSync(file, JSON.stringify({ [FLAG]: 'on' }));
+      await until(() => 'create_pitch_lane' in registered(server));
+      expect(Object.keys(registered(server))).toContain('create_pitch_lane');
+      expect(await categoryTools(server)).toContain('create_pitch_lane');
+      const lane = registered(server)['create_pitch_lane'] as unknown as { annotations?: unknown };
+      expect(lane.annotations).toBeDefined();
+
+      writeFileSync(file, JSON.stringify({ [FLAG]: 'off' }));
+      await until(() => !('create_pitch_lane' in registered(server)));
+      expect(Object.keys(registered(server))).not.toContain('create_pitch_lane');
+      expect(await categoryTools(server)).not.toContain('create_pitch_lane');
+    } finally {
+      stop?.();
+    }
   });
 });

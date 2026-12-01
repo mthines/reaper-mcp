@@ -28,7 +28,7 @@ function tool(name: string): ToolCallback {
   const tools: Record<string, ToolCallback> = {};
   registerPitchTools({
     tool: (n: string, _d: string, _s: unknown, cb: ToolCallback) => { tools[n] = cb; },
-  } as unknown as McpServer, { envelope: true });
+  } as unknown as McpServer, { flagNow: () => true, flagForCall: async () => true });
   return tools[name];
 }
 

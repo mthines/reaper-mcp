@@ -33,7 +33,6 @@ import { registerItemTools } from './tools/items.js';
 import { registerArrangeTools } from './tools/arrange.js';
 import { registerFxHousekeepingTools } from './tools/fx-housekeeping.js';
 import { registerCategoryTools, setHiddenTools, setVisibleCategories, toolCategory } from './tools/categories.js';
-import { serverFlagValueSync } from './flags.js';
 import { blockedTools, resolveProfile, type Profile } from './profile.js';
 import { registerAestheticsTools } from './tools/aesthetics.js';
 import { registerOfflineTools } from './tools/offline.js';
@@ -220,18 +219,31 @@ export function instrumentToolHandlers(server: McpServer): void {
   };
 }
 
-/** Skip registering the tools a profile leaves out, and those whose flag is off; everything else (own tools, extensions) goes through. */
-function applyProfile(server: McpServer, profile: Profile, flaggedOff: readonly string[] = []): void {
+/** Skip registering the tools a profile leaves out; everything else (own tools, extensions) goes through. */
+function applyProfile(server: McpServer, profile: Profile): void {
   setVisibleCategories(profile.categories);
-  const blocked = new Set([...blockedTools(profile.categories), ...flaggedOff]);
+  const blocked = blockedTools(profile.categories);
   if (blocked.size === 0) return;
   const register = server.tool.bind(server);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (server as any).tool = (...args: any[]) => (blocked.has(args[0] as string) ? undefined : (register as any)(...args));
 }
 
-/** Tools registered only while their flag is on: skipped at registration and left out of `list_tool_categories` while it is off. */
-const FLAGGED_TOOLS = { 'vocal-pitch-correction': ['create_pitch_lane'] } as const;
+/** What brings each server's advertised tools in line with the feature flags (see `startFlagWatch`). */
+const flagSyncs = new WeakMap<McpServer, () => void>();
+
+/**
+ * Keep what the server advertises in step with the feature flags while it runs: a flag changed with
+ * `reaper-mcp flags set` shows up within `intervalMs`, and the client is sent tools/list_changed. Calls do not
+ * wait for this, they read the flag themselves. Returns the function that stops it.
+ */
+export function startFlagWatch(server: McpServer, intervalMs = 1000): () => void {
+  const sync = flagSyncs.get(server);
+  if (!sync) return () => undefined;
+  const timer = setInterval(sync, intervalMs);
+  timer.unref();
+  return () => clearInterval(timer);
+}
 
 export function createServer(profile: Profile = resolveProfile()): McpServer {
   const server = new McpServer({
@@ -240,13 +252,8 @@ export function createServer(profile: Profile = resolveProfile()): McpServer {
   });
 
   // Wrap server.tool() before any tools register
-  // Feature flags that decide, once at start, what is registered (docs/FEATURE-FLAGS.md: a change applies after a restart)
-  const envelopePitch = serverFlagValueSync('vocal-pitch-correction');
-  const flaggedOff: readonly string[] = envelopePitch ? [] : FLAGGED_TOOLS['vocal-pitch-correction'];
-  setHiddenTools(flaggedOff);
-
   instrumentToolHandlers(server);
-  applyProfile(server, profile, flaggedOff);
+  applyProfile(server, profile);
 
   registerProjectTools(server);
   registerTrackTools(server);
@@ -277,7 +284,7 @@ export function createServer(profile: Profile = resolveProfile()): McpServer {
   registerAestheticsTools(server);
   registerOfflineTools(server);
   registerTransientTools(server);
-  registerPitchTools(server, { envelope: envelopePitch });
+  const pitch = registerPitchTools(server);
   registerMixcheckTools(server);
   registerMixingTools(server);
   registerAlignTools(server);
@@ -289,6 +296,18 @@ export function createServer(profile: Profile = resolveProfile()): McpServer {
   registerPluginBuildTools(server);
 
   annotateTools(server);
+
+  // Tools the flags add while the server runs get the same annotations as the ones registered above
+  const registered = () => Object.keys((server as unknown as { _registeredTools: Record<string, unknown> })._registeredTools);
+  const syncFlags = () => {
+    const before = new Set(registered());
+    pitch.sync();
+    const added = registered().filter((name) => !before.has(name));
+    if (added.length > 0) annotateTools(server, added);
+    setHiddenTools(pitch.hidden());
+  };
+  setHiddenTools(pitch.hidden());
+  flagSyncs.set(server, syncFlags);
 
   return server;
 }
