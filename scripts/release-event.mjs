@@ -30,16 +30,18 @@ async function main() {
   if (!args.includes('--tag') || !tag || tag.startsWith('--')) throw new Error('Pass --tag <vX.Y.Z>.');
   const dryRun = args.includes('--dry-run');
 
+  // Not configured is a no-op that never touches GitHub, so it cannot fail on a `gh` problem first.
+  const { DASH0_OTLP_URL: otlpUrl, DASH0_AUTH_TOKEN: token, DASH0_DATASET: dataset } = process.env;
+  if (!dryRun && (!otlpUrl || !token)) {
+    console.log('::notice::DASH0_OTLP_URL or DASH0_AUTH_TOKEN is not set; no changelog event was sent to Dash0');
+    return;
+  }
+
   const view = JSON.parse(execFileSync('gh', ['release', 'view', tag, '--json', 'body,url'], { encoding: 'utf8' }));
   const event = buildReleaseEvent({ tag, url: view.url, body: view.body });
 
   if (dryRun) {
     console.log(JSON.stringify(toOtlpPayload(event), null, 2));
-    return;
-  }
-  const { DASH0_OTLP_URL: otlpUrl, DASH0_AUTH_TOKEN: token, DASH0_DATASET: dataset } = process.env;
-  if (!otlpUrl || !token) {
-    console.log('::notice::DASH0_OTLP_URL or DASH0_AUTH_TOKEN is not set; no changelog event was sent to Dash0');
     return;
   }
   await sendEvent(event, { otlpUrl, token, dataset });
