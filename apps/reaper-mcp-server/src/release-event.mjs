@@ -5,6 +5,8 @@ export const EVENT_NAME = 'dash0.changelog.published';
 export const SERVICE_NAME = 'reaper-mcp';
 const DESCRIPTION_MAX = 500;
 const SEVERITY_INFO = 9;
+// Dash0 drops a log record older than 6 hours; this leaves margin for clock skew and queueing.
+const MAX_EVENT_AGE_MS = 5 * 60 * 60 * 1000;
 // The release-bump commit, and the placeholder ci.yml writes when a release has no commits of its own.
 const NOT_A_CHANGE = /^(chore\(release\):|maintenance release$)/i;
 const CONVENTIONAL = /^([a-z]+)(?:\([^)]+\))?!?:\s*(.+)$/i;
@@ -41,24 +43,33 @@ export function tagsFromChanges(changes) {
   return tags;
 }
 
-/** The event for one release: `release` is `{ tag, url, body }`. */
+/**
+ * The event for one release: `release` is `{ tag, url, body, publishedAt? }`.
+ *
+ * The event is recorded when the release was published while Dash0 still ingests that time, which is the
+ * normal case (CI sends it right after creating the release). A hand re-send of an older release is recorded
+ * now instead, since Dash0 drops older records; `changelog.date` keeps the real publication date either way.
+ */
 export function buildReleaseEvent(release, now = new Date()) {
   const changes = changesFromNotes(release.body);
   const tags = tagsFromChanges(changes);
+  const published = release.publishedAt ? new Date(release.publishedAt) : now;
+  const usable = !Number.isNaN(published.getTime()) && published <= now && now - published <= MAX_EVENT_AGE_MS;
+  const time = (usable ? published : now).toISOString();
   const logAttributes = {
     'changelog.slug': release.tag,
     'changelog.version': release.tag.replace(/^v/, ''),
     'changelog.url': release.url,
     'changelog.github_url': release.url,
     'changelog.description': describeChanges(changes),
-    'changelog.date': now.toISOString(),
+    'changelog.date': (Number.isNaN(published.getTime()) ? now : published).toISOString(),
     'changelog.changes': String(changes.length),
   };
   if (tags.length > 0) logAttributes['changelog.tags'] = tags.join(',');
   return {
     eventName: EVENT_NAME,
     body: `${SERVICE_NAME} ${release.tag}`,
-    time: now.toISOString(),
+    time,
     severityNumber: SEVERITY_INFO,
     resourceAttributes: { 'service.name': SERVICE_NAME },
     logAttributes,

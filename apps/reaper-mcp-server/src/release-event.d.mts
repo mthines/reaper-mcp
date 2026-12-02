@@ -5,6 +5,7 @@ export interface ReleaseInput {
   tag: string;
   url: string;
   body?: string | null;
+  publishedAt?: string | null;
 }
 
 export interface ReleaseEvent {

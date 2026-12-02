@@ -67,6 +67,18 @@ describe('the release changelog event', () => {
     expect(logAttributes).not.toHaveProperty('changelog.tags');
   });
 
+  it('keeps the release time when it was published inside the window Dash0 still ingests', () => {
+    const event = buildReleaseEvent({ ...release, publishedAt: '2026-12-02T09:00:00Z' }, NOW);
+    expect(event.time).toBe('2026-12-02T09:00:00.000Z');
+    expect(event.logAttributes['changelog.date']).toBe('2026-12-02T09:00:00.000Z');
+  });
+
+  it('records a hand re-send of an older release now, and keeps its real date in changelog.date', () => {
+    const event = buildReleaseEvent({ ...release, publishedAt: '2026-11-29T11:29:57Z' }, NOW);
+    expect(event.time).toBe('2026-12-02T10:00:00.000Z');
+    expect(event.logAttributes['changelog.date']).toBe('2026-11-29T11:29:57.000Z');
+  });
+
   it('cuts a long description to fit an attribute', () => {
     const body = `## What's Changed\n\n${Array.from({ length: 40 }, (_, i) => `- feat(area): a change number ${i} with some words`).join('\n')}\n`;
     const description = buildReleaseEvent({ ...release, body }, NOW).logAttributes['changelog.description'];

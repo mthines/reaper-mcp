@@ -37,8 +37,8 @@ async function main() {
     return;
   }
 
-  const view = JSON.parse(execFileSync('gh', ['release', 'view', tag, '--json', 'body,url'], { encoding: 'utf8' }));
-  const event = buildReleaseEvent({ tag, url: view.url, body: view.body });
+  const view = JSON.parse(execFileSync('gh', ['release', 'view', tag, '--json', 'body,url,publishedAt'], { encoding: 'utf8' }));
+  const event = buildReleaseEvent({ tag, url: view.url, body: view.body, publishedAt: view.publishedAt });
 
   if (dryRun) {
     console.log(JSON.stringify(toOtlpPayload(event), null, 2));
