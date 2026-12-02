@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildReleaseEvent, sendEvent, toOtlpPayload } from '../../../scripts/release-event.mjs';
+import { buildReleaseEvent, sendEvent, toOtlpPayload } from './release-event.mjs';
 
 const NOTES = `## What's Changed
 
