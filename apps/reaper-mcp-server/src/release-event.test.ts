@@ -60,6 +60,13 @@ describe('the release changelog event', () => {
     expect(logAttributes['changelog.description']).toBe('Maintenance release');
   });
 
+  it('does not count the placeholder CI writes for a release with no commits as a change', () => {
+    const { logAttributes } = buildReleaseEvent({ ...release, body: "## What's Changed\n\n- Maintenance release\n\n## Install\n" }, NOW);
+    expect(logAttributes['changelog.changes']).toBe('0');
+    expect(logAttributes['changelog.description']).toBe('Maintenance release');
+    expect(logAttributes).not.toHaveProperty('changelog.tags');
+  });
+
   it('cuts a long description to fit an attribute', () => {
     const body = `## What's Changed\n\n${Array.from({ length: 40 }, (_, i) => `- feat(area): a change number ${i} with some words`).join('\n')}\n`;
     const description = buildReleaseEvent({ ...release, body }, NOW).logAttributes['changelog.description'];

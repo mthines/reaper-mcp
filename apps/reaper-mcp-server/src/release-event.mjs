@@ -5,6 +5,8 @@ export const EVENT_NAME = 'dash0.changelog.published';
 export const SERVICE_NAME = 'reaper-mcp';
 const DESCRIPTION_MAX = 500;
 const SEVERITY_INFO = 9;
+// The release-bump commit, and the placeholder ci.yml writes when a release has no commits of its own.
+const NOT_A_CHANGE = /^(chore\(release\):|maintenance release$)/i;
 const CONVENTIONAL = /^([a-z]+)(?:\([^)]+\))?!?:\s*(.+)$/i;
 
 /** The lines under `## What's Changed`, without bullets and the release-bump commits. */
@@ -16,7 +18,7 @@ export function changesFromNotes(body) {
   for (const line of lines.slice(start + 1)) {
     if (/^##\s/.test(line.trim())) break;
     const bullet = /^\s*[-*]\s+(.+)$/.exec(line);
-    if (bullet && !/^chore\(release\):/i.test(bullet[1].trim())) changes.push(bullet[1].trim());
+    if (bullet && !NOT_A_CHANGE.test(bullet[1].trim())) changes.push(bullet[1].trim());
   }
   return changes;
 }
