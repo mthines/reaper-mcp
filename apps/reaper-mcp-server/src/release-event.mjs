@@ -11,6 +11,7 @@ const CONVENTIONAL = /^([a-z]+)(?:\([^)]+\))?!?:\s*(.+)$/i;
 export function changesFromNotes(body) {
   const lines = String(body ?? '').replace(/\r\n?/g, '\n').split('\n');
   const start = lines.findIndex((l) => /^##\s+what'?s changed/i.test(l.trim()));
+  if (start === -1) return [];
   const changes = [];
   for (const line of lines.slice(start + 1)) {
     if (/^##\s/.test(line.trim())) break;
