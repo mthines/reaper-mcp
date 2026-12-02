@@ -167,6 +167,7 @@ reaper-mcp/
     sync-symlinks.sh          # Symlink .claude/skills/*/ (skill dirs), .claude/agents/*.md + knowledge/ into ~/.claude, and skills + agents also into ~/.agents for Codex/Gemini/Cursor (`--no-agents` skips that; clone install; an npm install copies them with `install-skills`)
     gen-feature-flags.mjs     # Generate libs/feature-flags' typed keys + manifest from its registry (`--check` fails on drift; `pnpm nx run feature-flags:generate`)
     ext-call.mjs              # Call any tool on a fresh `reaper-mcp serve` (so a new extension can be tried without restarting Claude Code): --list [prefix] | <tool> [json]
+    release-event.mjs         # Record a stable release in Dash0 as a `dash0.changelog.published` log event (annotation on charts; same event name and `changelog.*` attributes as dash0-website, `service.name=reaper-mcp`), OTLP/JSON straight to `DASH0_OTLP_URL`; the release job runs it after the GitHub release (secret DASH0_AUTH_TOKEN, vars DASH0_OTLP_URL / DASH0_DATASET; no-op without them, a failure only warns). Re-run by hand with `--tag vX.Y.Z` (`--dry-run` prints the payload); Dash0 does not deduplicate. Test: apps/reaper-mcp-server/src/release-event.test.ts
     plugin-list.mjs           # Rebuild docs/PLUGINS.md's built-in plugin table from LoreKit (logic: apps/bridge-ui/src/features/plugins/plugin-list.mjs)
 
   reaper/                     # Files installed INTO REAPER (copied by setup command)
