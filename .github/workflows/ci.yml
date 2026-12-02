@@ -518,6 +518,22 @@ jobs:
           curl -fsS -X POST "$VERCEL_DEPLOY_HOOK" > /dev/null \
             || echo "::warning::Could not trigger the Vercel deploy hook; the public changelog updates on the next deploy"
 
+      # Records the release in Dash0 as a `dash0.changelog.published` log event, so it shows as an annotation on
+      # charts ("what shipped when"). Stable releases only: a beta is not a changelog entry. Needs the repo secret
+      # DASH0_AUTH_TOKEN (an auth_ token that may ingest logs) and the variables DASH0_OTLP_URL and, optionally,
+      # DASH0_DATASET; without them it is a no-op, and a failure never fails the release (Dash0 does not
+      # deduplicate, so a missed event is added by hand: node scripts/release-event.mjs --tag vX.Y.Z).
+      - name: Record the release in Dash0
+        if: ${{ !contains(needs.version.outputs.version, '-beta.') }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DASH0_OTLP_URL: ${{ vars.DASH0_OTLP_URL }}
+          DASH0_AUTH_TOKEN: ${{ secrets.DASH0_AUTH_TOKEN }}
+          DASH0_DATASET: ${{ vars.DASH0_DATASET }}
+        run: |
+          node scripts/release-event.mjs --tag "${{ needs.version.outputs.tag }}" \
+            || echo "::warning::Could not record the release in Dash0; add the annotation by hand with scripts/release-event.mjs"
+
       - name: Comment on PR (beta releases)
         if: contains(needs.version.outputs.version, '-beta.')
         uses: actions/github-script@v7
