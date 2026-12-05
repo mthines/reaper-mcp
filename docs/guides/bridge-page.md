@@ -5,6 +5,8 @@ summary: A window next to REAPER that shows every move the assistant makes, with
 section: know
 order: 2
 poster: media/bridge-status.png
+youtube: wJHx1RdxrVk
+duration: 6 min
 ---
 
 When the connector is running, a small window opens next to REAPER. Think of it as the assistant's receipt printer: every question it asks, every change it makes, in order.
