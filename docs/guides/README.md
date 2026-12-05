@@ -14,6 +14,8 @@ order: 3
 youtube: dQw4w9WgXcQ
 poster: media/x.webp
 duration: 3 min
+start: 2:59
+end: 4:08
 image: media/x.png
 keywords: tools features capabilities
 ---
@@ -27,6 +29,7 @@ A value runs to the end of its line, so never put a `# comment` after one. What 
 - `youtube` (optional): the 11-character video id, not a URL. Without it the page says "Video coming soon".
 - `poster` (optional): the still shown before the video plays.
 - `duration` (optional): for example `3 min`.
+- `start` and `end` (optional): play one part of a longer video, as `m:ss` (`2:59`). Several guides can share one video this way, each starting at its own part; the caption says where it starts. Both need `youtube`, and `end` comes after `start`.
 - `image` (optional): a picture for the guide's card when it has no video.
 - `keywords` (optional): words a reader might search for that the title and summary don't use (`tools features capabilities`). The palette's search reads them; they're never shown.
 

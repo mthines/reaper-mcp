@@ -372,6 +372,8 @@ function Article({ meta, guide, guides }: { meta: GuideMeta; guide: GuideState; 
           poster={meta.poster ? `${DOCS_BASE}/${meta.poster}` : undefined}
           title={meta.title}
           duration={meta.duration}
+          start={meta.start}
+          end={meta.end}
         />
       )}
       {guide.status === 'loading' && <p className={styles.hint}>Loading…</p>}
