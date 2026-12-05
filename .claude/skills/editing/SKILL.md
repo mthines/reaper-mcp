@@ -62,7 +62,11 @@ decide what to do. Explain mode is never on otherwise.
    the original" below), or as the A lane of a lane pair. **Never mute an
    original and leave it under or beside the new item**: overlapping muted items
    clutter the timeline and are easy to leave muted. Delete the original only
-   when the user says the new version won.
+   when the user says the new version won. **Editing the user's own items is
+   fine:** they rely on REAPER's undo history (Undo History, `undo_project`), so
+   edit in place, with no copies on temporary tracks. When the original should stay
+   available, make the change in a **new take** of the same item, never a new item
+   or track.
 3. **Keep the user's selection in mind.** `set_selected_items` and item actions
    replace it; say so when it ends up changed.
 4. **Validate, then write.** Check pitch range, track and item before the first
@@ -278,8 +282,12 @@ Gotchas:
 Tightening doubles, harmonies or backing vocals to a lead, and judging a stretch,
 use `knowledge/workflows/vocal-alignment.md`; load it first. In short:
 
-1. Edit **copies** on temporary tracks (the user's items and solo state stay
-   untouched) and delete them when the user is done.
+1. Edit the user's items **in place**; REAPER's undo history is the safety net. To keep
+   the original timing, duplicate the active take of the double first (action 40639,
+   "Item: Duplicate active take") and align that new take: a new take, never a new item
+   or track. The tool aligns one guide item per call, so a double that is one long item
+   over several guide items has to be split at the guide items' starts (the only case
+   that makes new items; say so).
 2. `align_audio_to_guide` with `dryRun` first, then apply; it reads the items'
    source files, so take FX such as Melodyne are not heard.
 3. **Verify and iterate before you say it is done; the user should never have to
@@ -293,8 +301,8 @@ use `knowledge/workflows/vocal-alignment.md`; load it first. In short:
    which edits to listen to**. A plain speed change (rates outside about 0.97x-1.03x) is reported as info (pitch follows speed);
    a pitch-kept slow-down below 0.9x gets stretch artifacts that only the
    dropout check and the user's ear catch. A pass is evidence, not a verdict.
-4. Put each copied item straight at its final position; batch-moving items on a
-   track re-sorts their indexes.
+4. Re-list the items after every split or move: indexes shift, and batch-moving items
+   on a track re-sorts them.
 5. A dry run that reports `replacedMarkers` above 1 means the double already has
    stretch markers: say so before applying. Before applying, `snapshot_save` with
    `stretchMarkers: true` and `trackIndices` of the guide and double tracks: it keeps
@@ -306,8 +314,8 @@ use `knowledge/workflows/vocal-alignment.md`; load it first. In short:
 
 1. **Understand** the edit and the song structure (`list_regions`, `list_markers`,
    `get_tempo_map`). Load `workflows/editing.md` for audio editing.
-2. **Protect:** `snapshot_save { name: "before-{task}" }` for the mix, and keep
-   the original items (rule 2).
+2. **Protect:** `snapshot_save { name: "before-{task}" }` for the mix. Item edits rest
+   on REAPER's undo history; for a change worth comparing, add a new take (rule 2).
 3. **Re-list**, then edit (rule 1), explaining the musical reason for each change.
 4. **Verify:** list the items and lanes again, play the changed range for the user
    (`set_cursor_position` + `play`), and check the result with the meters through
