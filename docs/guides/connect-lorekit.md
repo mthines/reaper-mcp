@@ -7,7 +7,7 @@ order: 1
 poster: media/teach.webp
 ---
 
-Out of the box, the assistant starts every conversation from scratch. [LoreKit](https://lorekit.io) is a free memory it reads before it works and writes to when it learns something. It's optional, but [`/learn-plugin`](teach-it-a-plugin.md) needs it, and it's how your corrections and favourite plugins carry over to the next song. [More on what it stores](it-remembers.md). The [status window tour](https://www.youtube.com/watch?v=wJHx1RdxrVk&t=248s) shows where the key goes and the plugins syncing.
+Out of the box, the assistant starts every conversation from scratch. [LoreKit](https://lorekit.io) is a free memory it reads before it works and writes to when it learns something. It's optional, but [`/learn-plugin`](teach-it-a-plugin.md) needs it, and it's how your corrections and favourite plugins carry over to the next song. [More on what it stores](it-remembers.md). The [status window tour](https://www.youtube.com/watch?v=wJHx1RdxrVk&t=248s) shows where you add the key and your plugins syncing to it.
 
 About five minutes.
 
