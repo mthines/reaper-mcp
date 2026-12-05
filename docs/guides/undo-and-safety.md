@@ -4,6 +4,11 @@ nav: Undo and snapshots
 summary: What happens if it gets something wrong, and the three ways to stop it or take it back.
 section: safe
 order: 1
+poster: media/video-snapshots.webp
+youtube: wJHx1RdxrVk
+start: 5:02
+end: 6:12
+duration: 1 min
 ---
 
 The first worry is usually "what if it wrecks my project?". Here's what's in place, and where the limits are.
@@ -14,7 +19,7 @@ Each edit it makes is a single undo step in REAPER, labelled `MCP: …`. Press *
 
 ## Snapshots
 
-Before a big task the mix skills save a **snapshot**: your levels, pans, plugin settings and sends. Restore it and you're back. They save another one afterwards, so you can flip between before and after and listen. [Watch snapshots in use](https://www.youtube.com/watch?v=wJHx1RdxrVk&t=302s) in the status window tour. Ask for one whenever you like:
+Before a big task the mix skills save a **snapshot**: your levels, pans, plugin settings and sends. Restore it and you're back. They save another one afterwards, so you can flip between before and after and listen. Ask for one whenever you like:
 
 > say: Save a snapshot called "before the chorus tweaks"
 

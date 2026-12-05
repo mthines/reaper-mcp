@@ -39,6 +39,10 @@ export interface GuideMeta {
   image?: string;
   /** "4 min" */
   duration?: string;
+  /** Seconds into the video where this guide's part starts (frontmatter `start: 2:59`), for a guide that plays part of a longer video */
+  start?: number;
+  /** Seconds into the video where this guide's part ends (frontmatter `end: 4:08`) */
+  end?: number;
   /** Words a reader might search for that the title and summary don't use ("tools features capabilities"); searched, never shown */
   keywords?: string;
 }
@@ -88,6 +92,10 @@ export function parseGuide(slug: string, raw: string): Guide {
   if (data.youtube && !YOUTUBE_ID.test(data.youtube)) fail('youtube must be the 11-character video id, not a URL');
   if (data.poster && !MEDIA.test(data.poster)) fail('poster must be a path under media/');
   if (data.image && !MEDIA.test(data.image)) fail('image must be a path under media/');
+  const start = data.start ? (seconds(data.start) ?? fail('start is a time in the video, like 2:59')) : undefined;
+  const end = data.end ? (seconds(data.end) ?? fail('end is a time in the video, like 4:08')) : undefined;
+  if ((start !== undefined || end !== undefined) && !data.youtube) fail('start and end need a youtube video');
+  if (start !== undefined && end !== undefined && end <= start) fail('end must come after start');
   if (!body.trim()) fail('the guide is empty');
   return {
     slug,
@@ -100,6 +108,8 @@ export function parseGuide(slug: string, raw: string): Guide {
     poster: data.poster || undefined,
     image: data.image || undefined,
     duration: data.duration || undefined,
+    start,
+    end,
     keywords: data.keywords || undefined,
     body,
   };
@@ -157,9 +167,22 @@ export function pageHeadings(body: string, level?: Level): Array<{ id: string; t
   return out;
 }
 
-/** The page's embed: `https://www.youtube-nocookie.com/embed/<id>`, which sets no cookie until the viewer plays it. */
-export function embedUrl(youtube: string): string {
-  return `https://www.youtube-nocookie.com/embed/${youtube}?autoplay=1&rel=0`;
+/** `2:59` (or `179`) as seconds; null when it is neither */
+function seconds(value: string): number | null {
+  const m = /^(?:(\d+):)?(\d+)$/.exec(value.trim());
+  if (!m) return null;
+  if (m[1] !== undefined && Number(m[2]) > 59) return null;
+  return Number(m[1] ?? 0) * 60 + Number(m[2]);
+}
+
+/** `179` as `2:59` */
+export function clock(total: number): string {
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
+
+/** The page's embed: `https://www.youtube-nocookie.com/embed/<id>`, which sets no cookie until the viewer plays it; `start`/`end` play one part. */
+export function embedUrl(youtube: string, { start, end }: { start?: number; end?: number } = {}): string {
+  return `https://www.youtube-nocookie.com/embed/${youtube}?autoplay=1&rel=0${start ? `&start=${start}` : ''}${end ? `&end=${end}` : ''}`;
 }
 
 const BLURB =

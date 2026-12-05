@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { searchEntries } from '../command/search.js';
 import { guideCommands } from './GuideCommands.js';
-import { groupGuides, hasLevels, isRecipe, neighbours, pageHeadings, parseGuide, renderLlmsFull, renderLlmsTxt, sortGuides, type Guide } from './docs.js';
+import { parseIndex } from './useDocs.js';
+import { embedUrl, groupGuides, hasLevels, isRecipe, neighbours, pageHeadings, parseGuide, renderLlmsFull, renderLlmsTxt, sortGuides, type Guide } from './docs.js';
 
 const file = (extra = '', body = '## Hello\n\nText.') =>
   `---\ntitle: Install\nsummary: Get it running.\nsection: start\norder: 3\n${extra}---\n\n${body}\n`;
@@ -23,6 +24,26 @@ describe('parseGuide', () => {
     expect(() => parseGuide('install', file('youtube: https://youtu.be/abc\n'))).toThrow(/video id, not a URL/);
     expect(() => parseGuide('install', file('poster: https://x.test/a.png\n'))).toThrow(/under media/);
     expect(() => parseGuide('install', file('', ''))).toThrow(/empty/);
+  });
+
+  it('plays one part of a longer video from its start and end times', () => {
+    const g = parseGuide('install', file('youtube: dQw4w9WgXcQ\nstart: 2:59\nend: 4:08\n'));
+    expect(g).toMatchObject({ start: 179, end: 248 });
+    expect(embedUrl(g.youtube!, g)).toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&rel=0&start=179&end=248');
+    expect(embedUrl('dQw4w9WgXcQ')).toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&rel=0');
+  });
+
+  it('keeps a part of a video through the published index, and drops times that are not whole seconds', () => {
+    const row = { slug: 'install', title: 'Install', summary: 'Get it running.', section: 'start', order: 3, youtube: 'dQw4w9WgXcQ' };
+    expect(parseIndex([{ ...row, start: 179, end: 248 }])[0]).toMatchObject({ start: 179, end: 248 });
+    expect(parseIndex([{ ...row, start: '2:59', end: 1.5 }])[0]).toMatchObject({ start: undefined, end: undefined });
+  });
+
+  it('refuses a start or end that is not a time in its video', () => {
+    expect(() => parseGuide('install', file('youtube: dQw4w9WgXcQ\nstart: 2m59\n'))).toThrow(/start is a time in the video/);
+    expect(() => parseGuide('install', file('youtube: dQw4w9WgXcQ\nend: 1:75\n'))).toThrow(/end is a time in the video/);
+    expect(() => parseGuide('install', file('start: 0:30\n'))).toThrow(/need a youtube video/);
+    expect(() => parseGuide('install', file('youtube: dQw4w9WgXcQ\nstart: 4:08\nend: 2:59\n'))).toThrow(/end must come after start/);
   });
 });
 
