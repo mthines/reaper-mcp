@@ -22,7 +22,7 @@ The ear decides in the end. These steps find the problems the agent can measure 
 
 ## Steps
 
-1. **Keep the originals.** Copy the guide and each double to new tracks (`T ref`, `T edit` are fine as temporary names, delete them when done) and edit the copies. Never touch the user's items or solo state. Tracks created without a master send are silent in playback but still render, so turn the master send on for tracks the user will audition.
+1. **Edit in place, keep the original as a take.** Work on the user's own items; REAPER's undo history is the safety net, so no copies on temporary tracks. Duplicate the active take of each double first (action 40639, "Item: Duplicate active take") and align that new take: a new take, never a new item or track. The tool aligns one guide item per call, so a double that is one long item over several guide items must be split at the guide items' starts (the one case that makes new items; say so). Re-list the items after every split, since indexes shift.
 2. **Pick the guide.** The louder, tighter take. A quiet backing vocal against a loud lead is a good test: onsets are found per source file, so level does not matter.
 3. **Dry run.** `align_audio_to_guide` with `dryRun: true`: read the offset before and after (avg and max ms) per double. Start with `strength` around 0.8 and a `maxShiftMs` under the typical phrase gap; raise it only when hits are missed.
    A dry run that reports `replacedMarkers` above 1 means the double already had stretch markers (an earlier alignment or edit by the user): say so before applying, and keep the original on the copy.
