@@ -257,6 +257,8 @@ function Landing({ index, demoHref, bridged }: { index: IndexState; demoHref: st
               youtube={video.youtube}
               poster={video.poster ? `${DOCS_BASE}/${video.poster}` : undefined}
               title={video.title}
+              start={video.start}
+              end={video.end}
             />
             {/* The length goes in the cue below, so the player's own caption doesn't repeat it */}
             <figcaption className={styles.heroVideoCue}>Watch it work{video.duration ? ` · ${video.duration}` : ''}</figcaption>

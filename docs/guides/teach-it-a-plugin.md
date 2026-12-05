@@ -4,7 +4,6 @@ nav: Teach it your plugins
 summary: Have it research a plugin, test it live in REAPER, and remember how it behaves for next time.
 section: yours
 order: 2
-image: media/spectrum.png
 poster: media/video-teach-it-a-plugin.webp
 youtube: wJHx1RdxrVk
 start: 2:59
