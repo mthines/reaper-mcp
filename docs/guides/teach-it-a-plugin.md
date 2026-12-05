@@ -7,7 +7,7 @@ order: 2
 image: media/spectrum.png
 ---
 
-The assistant can use any plugin REAPER can load, but it uses the ones it knows *well*. `/learn-plugin` is how it gets to know one: it does its homework, tries the controls, then asks you the few things only you can answer.
+The assistant can use any plugin REAPER can load, but it uses the ones it knows *well*. `/learn-plugin` is how it gets to know one: it does its homework, tries the controls, then asks you the few things only you can answer. [Watch it happen](https://www.youtube.com/watch?v=wJHx1RdxrVk&t=179s) (about two minutes, in the status window tour).
 
 ## You'll need
 
