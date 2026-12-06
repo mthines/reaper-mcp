@@ -4,10 +4,14 @@ nav: Teach it your plugins
 summary: Have it research a plugin, test it live in REAPER, and remember how it behaves for next time.
 section: yours
 order: 2
-image: media/spectrum.png
+poster: media/video-teach-it-a-plugin.webp
+youtube: wJHx1RdxrVk
+start: 2:59
+end: 4:08
+duration: 1 min
 ---
 
-The assistant can use any plugin REAPER can load, but it uses the ones it knows *well*. `/learn-plugin` is how it gets to know one: it does its homework, tries the controls, then asks you the few things only you can answer. [See what it learns and saves](https://www.youtube.com/watch?v=wJHx1RdxrVk&t=179s) (about a minute, in the status window tour).
+The assistant can use any plugin REAPER can load, but it uses the ones it knows *well*. `/learn-plugin` is how it gets to know one: it does its homework, tries the controls, then asks you the few things only you can answer.
 
 ## You'll need
 

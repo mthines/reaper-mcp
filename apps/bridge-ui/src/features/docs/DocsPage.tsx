@@ -257,6 +257,8 @@ function Landing({ index, demoHref, bridged }: { index: IndexState; demoHref: st
               youtube={video.youtube}
               poster={video.poster ? `${DOCS_BASE}/${video.poster}` : undefined}
               title={video.title}
+              start={video.start}
+              end={video.end}
             />
             {/* The length goes in the cue below, so the player's own caption doesn't repeat it */}
             <figcaption className={styles.heroVideoCue}>Watch it work{video.duration ? ` · ${video.duration}` : ''}</figcaption>
@@ -372,6 +374,8 @@ function Article({ meta, guide, guides }: { meta: GuideMeta; guide: GuideState; 
           poster={meta.poster ? `${DOCS_BASE}/${meta.poster}` : undefined}
           title={meta.title}
           duration={meta.duration}
+          start={meta.start}
+          end={meta.end}
         />
       )}
       {guide.status === 'loading' && <p className={styles.hint}>Loading…</p>}

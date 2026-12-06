@@ -22,6 +22,8 @@ export function parseIndex(json: unknown): GuideMeta[] {
       poster: typeof row.poster === 'string' ? row.poster : undefined,
       image: typeof row.image === 'string' ? row.image : undefined,
       duration: typeof row.duration === 'string' ? row.duration : undefined,
+      start: Number.isInteger(row.start) ? (row.start as number) : undefined,
+      end: Number.isInteger(row.end) ? (row.end as number) : undefined,
       keywords: typeof row.keywords === 'string' ? row.keywords : undefined,
     });
   }
