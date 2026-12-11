@@ -468,6 +468,8 @@ OTEL_METRICS_EXPORTER=console \
   dist/apps/reaper-mcp-server/main.js serve
 ```
 
+`@opentelemetry/auto-instrumentations-node` is a dependency of this repo's root only, not of the published `@mthines/reaper-mcp` package: the server never imports it, and its GCP detector pulls in the deprecated `glob@10` ([#243](https://github.com/mthines/reaper-mcp/issues/243)). To use `--import` against a published install, run `npm i @opentelemetry/auto-instrumentations-node` in the directory you start the server from.
+
 ### Sending to Dash0 (or another OTLP backend)
 
 Add the `OTEL_*` environment variables to your `.mcp.json` `env` block. Get your auth token at [Settings > Auth Tokens](https://app.dash0.com/settings/auth-tokens) (Ingesting permission):
