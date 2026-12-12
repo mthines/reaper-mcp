@@ -105,6 +105,17 @@ describe('analyze_track_offline', () => {
     expect(unlinkMock).not.toHaveBeenCalled();
   });
 
+  it('passes on what the bridge warned about the render, and says nothing when it did not', async () => {
+    const warning = 'Fixed lanes: this render is digital silence, but 3 audio items on playing lanes cover the range.';
+    sidecar();
+    renderOk({ warnings: [warning] });
+    const warned = JSON.parse((await tool('analyze_track_offline')({ trackIndex: 2, startTime: 0, durationSeconds: 10 })).content[0].text);
+    expect(warned.warnings).toEqual([warning]);
+    renderOk();
+    const clean = JSON.parse((await tool('analyze_track_offline')({ trackIndex: 2, startTime: 0, durationSeconds: 10 })).content[0].text);
+    expect(clean).not.toHaveProperty('warnings');
+  });
+
   it('passes a reference file through', async () => {
     const client = sidecar();
     renderOk();

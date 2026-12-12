@@ -112,6 +112,19 @@ describe('detect_transients', () => {
     expect(asked?.[1]).toMatchObject({ trackIndex: 7, dry: true });
   });
 
+  it('passes on what the bridge warned about the track\'s render', async () => {
+    sidecar();
+    const warning = 'Fixed lanes: this render is digital silence, but 2 audio items on playing lanes cover the range.';
+    sendCommandMock.mockImplementation(async (type: string) => ({ id: 'r', success: true, timestamp: 0,
+      data: type === 'render_track_to_wav'
+        ? { trackIndex: 7, trackName: 'Gtr', wavPath: '/tmp/gtr.wav', durationSeconds: 3, sampleRate: 44100, channelCount: 2, warnings: [warning] }
+        : {} }));
+    const data = json(await tool('detect_transients')({ trackIndex: 7, startTime: 0, endTime: 3 }));
+    expect(data.warnings).toEqual([warning]);
+    bridge();
+    expect(json(await tool('detect_transients')({ trackIndex: 7, startTime: 0, endTime: 3 }))).not.toHaveProperty('warnings');
+  });
+
   it('keeps only the strong hits of the chosen bands', async () => {
     sidecar();
     const data = json(await tool('detect_transients')({ path: '/a.wav', minStrength: 0.6, bands: ['low'] }));

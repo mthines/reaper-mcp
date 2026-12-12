@@ -396,6 +396,13 @@ local function take_pitch_readable(reaper, take)
   return true
 end
 
+-- Whether REAPER plays this item's lane: C_LANEPLAYS is 1 (exclusive) or 2 (layered) on a playing lane and on
+-- a track without lanes, 0 on a lane that does not play, -1 on a hidden lane of a formerly fixed-lane track
+local function lane_plays(reaper, item)
+  local v = reaper.GetMediaItemInfo_Value(item, "C_LANEPLAYS")
+  return v == 1 or v == 2
+end
+
 -- Whether a dry read of this track over the range says what the track plays: audio items only,
 -- not a folder parent, not the master, and a range short enough to read in one go
 local function dry_eligible(reaper, t, start, stop)
@@ -414,6 +421,9 @@ local function dry_eligible(reaper, t, start, stop)
     local l = reaper.GetMediaItemInfo_Value(item, "D_LENGTH")
     spans[#spans + 1] = { p, p + l }
     if p < stop and p + l > start then
+      -- The accessor reads every item, a lane that does not play included (seen live in REAPER 7.40: three
+      -- lanes with one playing read back as the sum of all three). A render plays only the playing lanes.
+      if not lane_plays(reaper, item) then return false end
       local take = reaper.GetActiveTake(item)
       if take and not reaper.TakeIsMIDI(take) then audio = true else return false end
       if not take_fx_readable(reaper, take) then return false end
@@ -548,6 +558,74 @@ local function playback_info(reaper, t)
   return offset_ms, inverted
 end
 
+-- ---------------------------------------------------------------------------
+-- Silent renders of fixed-lane tracks
+-- ---------------------------------------------------------------------------
+-- A fixed-lane track can come back from a render as digital silence while REAPER plays it (reported on
+-- REAPER 7.86 with a playing lane set to exclusive). Nothing in the render says so, and the tools measure
+-- the silence, so a track whose lanes say it has sound is checked and the caller is told.
+
+-- Audio items that REAPER plays on this track's playing lanes inside the range: how many (0: nothing should sound)
+local function playing_lane_audio(reaper, track, start, stop)
+  if reaper.GetMediaTrackInfo_Value(track, "I_FREEMODE") ~= 2 then return 0 end
+  if reaper.GetMediaTrackInfo_Value(track, "B_MUTE") ~= 0 then return 0 end
+  if reaper.GetMediaTrackInfo_Value(track, "D_VOL") <= 0 then return 0 end
+  local off = play_offset_s(reaper, track)
+  local n = 0
+  for j = 0, reaper.CountTrackMediaItems(track) - 1 do
+    local item = reaper.GetTrackMediaItem(track, j)
+    local p = reaper.GetMediaItemInfo_Value(item, "D_POSITION") + off
+    local l = reaper.GetMediaItemInfo_Value(item, "D_LENGTH")
+    if p < stop and p + l > start and lane_plays(reaper, item)
+      and reaper.GetMediaItemInfo_Value(item, "B_MUTE") == 0 then
+      local take = reaper.GetActiveTake(item)
+      if take and not reaper.TakeIsMIDI(take) then n = n + 1 end
+    end
+  end
+  return n
+end
+
+-- true when the WAV at path holds only zero samples, false when it holds sound, nil when it cannot be read
+local function wav_is_silent(env, path)
+  local f = env.io.open(path, "rb")
+  if not f then return nil end
+  local ok, res = pcall(function()
+    local head = f:read(12)
+    if not head or #head < 12 or head:sub(1, 4) ~= "RIFF" or head:sub(9, 12) ~= "WAVE" then return nil end
+    while true do
+      local h = f:read(8)
+      if not h or #h < 8 then return nil end
+      local size = string.unpack("<I4", h, 5)
+      if h:sub(1, 4) == "data" then
+        local left = size
+        while left > 0 do
+          local chunk = f:read(math.min(left, 1048576))
+          if not chunk or #chunk == 0 then break end
+          if chunk:find("[^%z]") then return false end
+          left = left - #chunk
+        end
+        return true
+      end
+      if size > 1048576 then return nil end
+      local skipped = f:read(size + size % 2)
+      if not skipped then return nil end
+    end
+  end)
+  f:close()
+  if ok then return res end
+  return nil
+end
+
+local function lane_warnings(reaper, env, t, path, start, stop)
+  if t.master then return nil end
+  local items = playing_lane_audio(reaper, t.track, start, stop)
+  if items == 0 or wav_is_silent(env, path) ~= true then return nil end
+  return { string.format(
+    "This track uses fixed lanes and its render is digital silence, although %d audio item%s on playing lanes cover%s the range, "
+    .. "so the numbers below measure silence, not the track. Measure it live (measure_tracks) or analyze an item's source file instead.",
+    items, items == 1 and "" or "s", items == 1 and "s" or "") }
+end
+
 --- Render (or reuse) the given tracks over a range.
 --- params: trackIndices (0-based, -1 = master), startTime, endTime, commandId, fresh (skip the
 --- cache), restoreFocus (false: leave focus where the render put it).
@@ -586,7 +664,7 @@ function M.render_tracks(reaper, params, e)
   for _, t in ipairs(targets) do
     local hit = stamp and params.fresh ~= true and lookup(env, t.key)
     if hit then
-      t.path, t.cached, t.dry = hit.path, true, t.planned_dry == true
+      t.path, t.cached, t.dry, t.warnings = hit.path, true, t.planned_dry == true, hit.warnings
       cached = cached + 1
     else
       missing[#missing + 1] = t
@@ -681,8 +759,9 @@ function M.render_tracks(reaper, params, e)
           "First 4 bytes: " .. (info.magic and string.format("%q", info.magic) or "<empty>")
       end
       t.path = path
+      t.warnings = lane_warnings(reaper, env, t, path, params.startTime, params.endTime)
       if after then
-        store(env, { key = t.key, path = path, bytes = info.bytes, at = env.now(), stamp = after })
+        store(env, { key = t.key, path = path, bytes = info.bytes, at = env.now(), stamp = after, warnings = t.warnings })
       end
     end
   end
@@ -704,6 +783,7 @@ function M.render_tracks(reaper, params, e)
       dry = t.dry == true,
       -- The cache deletes its files itself: callers must leave them alone
       cacheOwned = true,
+      warnings = t.warnings,
     }
   end
   return { tracks = out, rendered = #missing, cached = cached, dryRead = dry_count }

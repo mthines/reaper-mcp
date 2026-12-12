@@ -132,6 +132,12 @@ export function chordsSummary(name: string | undefined, source: string, per: str
   };
 }
 
+/** The warnings a render carried (a silent fixed-lane track), as text to put after a failure */
+function warningsNote(extra: Record<string, unknown>): string {
+  const w = extra['warnings'];
+  return Array.isArray(w) && w.length ? ` ${w.join(' ')}` : '';
+}
+
 export function registerCompositionTools(server: McpServer): void {
   server.tool(
     'quantize_midi',
@@ -348,7 +354,7 @@ export function registerCompositionTools(server: McpServer): void {
             try {
               const c = await sidecar.chroma({ path: wav.wavPath });
               profile = c.chroma;
-              extra = { durationSeconds: c.durationSeconds };
+              extra = { durationSeconds: c.durationSeconds, ...(wav.warnings?.length ? { warnings: wav.warnings } : {}) };
             } finally {
               await discardRender(wav);
             }
@@ -358,7 +364,7 @@ export function registerCompositionTools(server: McpServer): void {
         }
 
         const k = estimateKey(profile);
-        if (!k) return fail('No pitched content found in the range (silence, or only drums/noise)');
+        if (!k) return fail(`No pitched content found in the range (silence, or only drums/noise)${warningsNote(extra)}`);
         const span = trace.getActiveSpan();
         span?.setAttribute('reaper.key.source', source);
         span?.setAttribute('reaper.key.confidence', k.confidence);
@@ -542,11 +548,12 @@ export function registerCompositionTools(server: McpServer): void {
             }
             source = 'audio';
             name = wav.trackName;
+            if (wav.warnings?.length) extra = { ...extra, warnings: wav.warnings };
           }
         }
 
         const key = estimateKey(profile);
-        if (!key) return fail('No pitched content found in the range (silence, or only drums/noise)');
+        if (!key) return fail(`No pitched content found in the range (silence, or only drums/noise)${warningsNote(extra)}`);
         const spans = picks ? mergeSpans(segments, picks, key) : chordSpans(segments, key);
         const page = spans.slice(offset, offset + limit);
         const chords = spans.filter((s) => s.chord !== 'N');

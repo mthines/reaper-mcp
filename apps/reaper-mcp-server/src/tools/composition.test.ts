@@ -135,6 +135,20 @@ describe('detect_key', () => {
     expect(asked?.[1]).toMatchObject({ trackIndex: 1, dry: true });
   });
 
+  it('tells a render that came back silent on fixed lanes apart from a track with no pitched content', async () => {
+    const warning = 'Fixed lanes: this render is digital silence, but 2 audio items on playing lanes cover the range.';
+    vi.mocked(getSidecarClient).mockReturnValue({ isAvailable: () => true, chroma: async () => ({ chroma: new Array(12).fill(0), durationSeconds: 5, frames: 0 }) } as never);
+    sendCommandMock.mockImplementation(async (type) => {
+      if ((type as string) === '_midi_pitch_profile') return ok({ chroma: new Array(12).fill(0), notes: 0, midiItems: 0, audioItems: 3 });
+      if (type === 'render_track_to_wav') return ok({ wavPath: join(dir, 'missing-render.wav'), trackName: 'Gtr', durationSeconds: 5, warnings: [warning] });
+      return ok({});
+    });
+    const res = await tool('detect_key')({ trackIndex: 1, endTime: 5 });
+    expect(res.isError).toBe(true);
+    expect(res.content[0].text).toMatch(/No pitched content/);
+    expect(res.content[0].text).toContain(warning);
+  });
+
   it('says what is missing: a source, the sidecar for audio, or pitched content', async () => {
     expect((await tool('detect_key')({})).content[0].text).toMatch(/exactly one of trackIndex or path/);
     expect((await tool('detect_key')({ trackIndex: -1, source: 'midi' })).content[0].text).toMatch(/master track holds no MIDI/);
@@ -220,6 +234,22 @@ describe('detect_chords', () => {
     // The file is 5 s long: the bar starting at 6 s is past its end
     expect(res).toMatchObject({ source: 'file', name: 'song.wav', per: 'bar', startTime: 0, endTime: 5, progression: 'C F C' });
     expect(res.chords[2]).toMatchObject({ start: 4, end: 5, bar: 3 });
+  });
+
+  it('carries the warning of a silent fixed-lane render into the chords it finds, and into the failure when it finds none', async () => {
+    const warning = 'Fixed lanes: this render is digital silence, but 2 audio items on playing lanes cover the range.';
+    const chroma = vi.fn().mockResolvedValue({ chroma: tri(2, 6, 9, 7, 11), durationSeconds: 4, frames: 40, segments: [tri(2, 6, 9), tri(7, 11, 2)] });
+    vi.mocked(getSidecarClient).mockReturnValue({ isAvailable: () => true, chroma } as never);
+    sendCommandMock.mockImplementation(async (type) => {
+      if ((type as string) === '_chord_grid') return ok({ startTime: 10, endTime: 14, segments: grid(2, 10), notes: 0 });
+      if (type === 'render_track_to_wav') return ok({ wavPath: join(dir, 'missing-render.wav'), trackName: 'Gtr', durationSeconds: 4, warnings: [warning] });
+      return ok({});
+    });
+    expect(json(await tool('detect_chords')({ trackIndex: 1 })).warnings).toEqual([warning]);
+    chroma.mockResolvedValue({ chroma: new Array(12).fill(0), durationSeconds: 4, frames: 0, segments: [new Array(12).fill(0), new Array(12).fill(0)] });
+    const silent = await tool('detect_chords')({ trackIndex: 1 });
+    expect(silent.isError).toBe(true);
+    expect(silent.content[0].text).toContain(warning);
   });
 
   const installed = async () => ({ installed: true, message: '' });
