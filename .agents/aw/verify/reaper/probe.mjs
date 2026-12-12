@@ -1,0 +1,296 @@
+#!/usr/bin/env node
+// The live-REAPER witness's probe (verify.yml, driver: command). Run by aw-verify's custom-verify.mjs from the repo root,
+// after setup.sh started the second REAPER (instance "aw-verify") on an empty scratch project.
+//
+// Drives this checkout's built server (dist/.../main.js serve) through a Node MCP client, against that instance only,
+// then writes the fixed output contract into $AW_VERIFY_OUT: probes.jsonl (one row per criterion), findings.jsonl, and the
+// evidence files the rows cite. A criterion's target names its check: render-vs-live, state-restored, no-modal-focus.
+//
+//   node .agents/aw/verify/reaper/probe.mjs --self-test     # the pure parts (parsing, comparison, snapshots), no REAPER
+import { spawnSync } from "node:child_process";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const INSTANCE = "aw-verify";
+const TOLERANCE_LU = 1.0; // a live reading and a render of the same range agreed to 0.06 LU on a plain track; 1 LU is far below the 6 LU the bug adds
+const CHECKS = ["dry-read-lanes", "render-vs-live", "state-restored", "no-modal-focus"];
+// Tone bursts the fixture puts on the lane that plays and on the lane that does not. The expected answer of a read is
+// where the playing lane's bursts are: known from how the files are written, never from what the product returns.
+export const PLAYED_BURSTS = [0.5, 1.5, 2.5, 3.5];
+export const SILENT_BURSTS = [1.0, 2.0, 3.0];
+const ONSET_TOLERANCE_S = 0.06;
+const iso = () => new Date().toISOString().replace(/\.\d+Z$/, "Z");
+
+// ─────────────── Pure parts ───────────────
+
+// A tool answers JSON, then sometimes a "Bridge page (before/after view): <url>" line.
+export function parseResult(text) {
+  const body = String(text ?? "").split("\nBridge page")[0].trim();
+  try { return JSON.parse(body); } catch { return { text: body }; }
+}
+const list = (x, ...keys) => (Array.isArray(x) ? x : keys.map((k) => x?.[k]).find(Array.isArray) ?? []);
+
+// What "the project is the same" means: the facts a measurement or render must not change.
+export function snapshotOf({ info, tracks, items, lanes }) {
+  const pick = (o, ks) => Object.fromEntries(ks.map((k) => [k, o?.[k] ?? null]));
+  return {
+    project: pick(info, ["trackCount", "tempo", "cursorPosition", "isPlaying", "isRecording", "timeSignatureNumerator", "timeSignatureDenominator"]),
+    tracks: list(tracks, "tracks").map((t) => pick(t, ["index", "name", "fxCount", "volume", "pan", "mute", "solo", "sendCount", "receiveCount"])),
+    items: Object.fromEntries(Object.entries(items).map(([i, v]) => [i, list(v, "items").map((m) => pick(m, ["position", "length", "name"]))])),
+    lanes: Object.fromEntries(Object.entries(lanes).map(([i, v]) => [i, { fixedLanes: v?.fixedLanes ?? null, lanes: list(v, "lanes").map((l) => ({ lane: l.lane, plays: l.plays, items: list(l, "items").length })) }])),
+  };
+}
+
+// Every difference between two snapshots, as `path: before → after`.
+export function diffSnapshots(a, b, path = "") {
+  if (a === b) return [];
+  if (a && b && typeof a === "object" && typeof b === "object") {
+    return [...new Set([...Object.keys(a), ...Object.keys(b)])].flatMap((k) => diffSnapshots(a[k], b[k], path ? `${path}.${k}` : k));
+  }
+  if (typeof a === "number" && typeof b === "number" && Math.abs(a - b) < 1e-6) return [];
+  return [`${path}: ${JSON.stringify(a)} → ${JSON.stringify(b)}`];
+}
+
+// The integrated loudness a live measure_tracks reading and an analyze_track_offline render report.
+export const liveLufs = (r, trackIndex) => list(r, "tracks").find((t) => t.trackIndex === trackIndex)?.lufs?.integrated;
+export const renderLufs = (r) => r?.loudness?.integratedLufs;
+
+// dry-read-lanes: a dry read (detect_transients) of the lane track hears the lane that plays and nothing of the lane that does not.
+export function judgeDryRead({ detected, played = PLAYED_BURSTS, silent = SILENT_BURSTS, tolerance = ONSET_TOLERANCE_S }) {
+  const near = (t, list) => list.some((x) => Math.abs(x - t) <= tolerance);
+  const heardSilent = detected.filter((t) => near(t, silent));
+  const missed = played.filter((x) => !near(x, detected));
+  const stray = detected.filter((t) => !near(t, played) && !near(t, silent));
+  const evidence = { played_bursts: played, silent_lane_bursts: silent, detected_onsets: detected, tolerance_s: tolerance, heard_from_silent_lane: heardSilent, missed_from_playing_lane: missed, stray };
+  if (heardSilent.length) return { result: "fail", observed: `the read heard ${heardSilent.length} onset${heardSilent.length === 1 ? "" : "s"} of the lane that does not play (at ${heardSilent.map((t) => t.toFixed(2)).join(", ")} s); it returned ${detected.length}, the playing lane has ${played.length}`, expected: `only the playing lane's ${played.length} onsets (${played.join(", ")} s)`, evidence };
+  if (missed.length || stray.length) return { result: "fail", observed: `the read returned ${detected.length} onsets (${detected.map((t) => t.toFixed(2)).join(", ")} s); missed ${missed.join(", ") || "none"}, unexplained ${stray.map((t) => t.toFixed(2)).join(", ") || "none"}`, expected: `the playing lane's ${played.length} onsets (${played.join(", ")} s)`, evidence };
+  return { result: "pass", evidence };
+}
+
+// render-vs-live: the control track calibrates the setup; the lane track is the claim.
+export function compareRenderLive({ control, lanes, lanePlays }) {
+  const delta = (x) => (typeof x.live === "number" && typeof x.render === "number" ? +(x.render - x.live).toFixed(2) : null);
+  const c = { ...control, delta: delta(control) };
+  const l = { ...lanes, delta: delta(lanes) };
+  const evidence = { tolerance_lu: TOLERANCE_LU, control: c, lanes: l, lane_play_states: lanePlays };
+  if (c.delta === null || l.delta === null) return { result: "fail", observed: "a loudness reading is missing from a tool answer", evidence };
+  if (typeof c.live === "number" && typeof l.live === "number" && Math.abs(l.live - c.live) > TOLERANCE_LU) return { result: "skipped", reason: `the lane that does not play is audible live (the lane track reads ${l.live} LUFS, the plain track with the same audio ${c.live}), so the fixture is not what it claims`, evidence };
+  const playing = lanePlays.filter((p) => p !== "off");
+  if (!lanePlays.includes("off") || playing.length !== 1) return { result: "skipped", reason: `the fixture is not one playing lane beside a silent one (${lanePlays.join(",")})`, evidence };
+  if (Math.abs(c.delta) > TOLERANCE_LU) return { result: "skipped", reason: `calibration failed: the plain control track reads ${c.delta} LU apart live and rendered, so this setup cannot tell`, evidence };
+  if (Math.abs(l.delta) > TOLERANCE_LU) return { result: "fail", observed: `the fixed-lane track renders ${l.delta} LU away from its live reading (${l.render} vs ${l.live} LUFS); the control track agrees to ${c.delta} LU`, evidence };
+  return { result: "pass", evidence };
+}
+
+// ─────────────── The instance and the MCP client ───────────────
+
+const instancesRoot = () => process.env.REAPER_MCP_INSTANCES_DIR || join(homedir(), ".reaper-mcp", "instances");
+
+function instanceInfo() {
+  const file = join(instancesRoot(), INSTANCE, "instance.json");
+  if (!existsSync(file)) throw new Error(`no instance ${INSTANCE} (setup.sh starts it)`);
+  const info = JSON.parse(readFileSync(file, "utf8"));
+  // Never drive a REAPER that is not the witness's own: the person's resource folder is not under instances/aw-verify/.
+  if (!String(info.resourcePath).includes(`/instances/${INSTANCE}/`)) throw new Error(`refusing: ${info.resourcePath} is not the ${INSTANCE} instance's resource folder`);
+  return info;
+}
+
+// `lsappinfo info -only bundleid <asn>` prints `"CFBundleIdentifier"="com.x.y"`.
+export const bundleIdOf = (text) => String(text ?? "").match(/"CFBundleIdentifier"="([^"]+)"/)?.[1] ?? null;
+const frontApp = () => {
+  if (process.platform !== "darwin") return null;
+  const asn = spawnSync("lsappinfo", ["front"], { encoding: "utf8" }).stdout.trim();
+  if (!asn.startsWith("ASN:")) return null;
+  return bundleIdOf(spawnSync("lsappinfo", ["info", "-only", "bundleid", asn], { encoding: "utf8" }).stdout);
+};
+
+const heartbeatAgeSeconds = (info) => {
+  try { return (Date.now() - JSON.parse(readFileSync(join(info.resourcePath, "Scripts", "mcp_bridge_data", "heartbeat.json"), "utf8")).timestamp) / 1000; } catch { return null; }
+};
+
+// 16-bit mono WAV of `seconds`; sampleAt(i, sr) is the sample as a fraction of full scale.
+function writeWav(path, sampleAt, seconds = 6, sr = 48000) {
+  const n = sr * seconds;
+  const b = Buffer.alloc(44 + n * 2);
+  b.write("RIFF", 0); b.writeUInt32LE(36 + n * 2, 4); b.write("WAVEfmt ", 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(sr, 24); b.writeUInt32LE(sr * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write("data", 36); b.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(32767 * sampleAt(i, sr)), 44 + i * 2);
+  writeFileSync(path, b);
+}
+// A decaying 150 ms tone burst (0.04 s time constant) starting at each time, silence between.
+const writeBursts = (path, times, amp, hz) => writeWav(path, (i, sr) => {
+  for (const t0 of times) { const k = i - Math.round(t0 * sr); if (k >= 0 && k < sr * 0.15) return amp * Math.exp(-k / (sr * 0.04)) * Math.sin((2 * Math.PI * hz * k) / sr); }
+  return 0;
+});
+const writeTone = (path, amp, hz) => writeWav(path, (i, sr) => amp * Math.sin((2 * Math.PI * hz * i) / sr));
+
+async function connect(info) {
+  const req = createRequire(join(process.cwd(), "package.json"));
+  const sdk = (p) => import(pathToFileURL(req.resolve(`@modelcontextprotocol/sdk/${p}`)).href);
+  const { Client } = await sdk("client/index.js");
+  const { StdioClientTransport } = await sdk("client/stdio.js");
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [join(process.cwd(), "dist", "apps", "reaper-mcp-server", "main.js"), "serve"],
+    stderr: "ignore",
+    env: { ...process.env, REAPER_MCP_TELEMETRY: "off", REAPER_RESOURCE_PATH: info.resourcePath, REAPER_WEB_PORT: String(info.port), REAPER_MCP_INSTANCE: info.name },
+  });
+  const client = new Client({ name: "aw-verify-reaper", version: "1" });
+  await client.connect(transport);
+  const call = async (name, args = {}) => {
+    const r = await client.callTool({ name, arguments: args });
+    const text = (r.content ?? []).map((c) => c.text).join("\n");
+    if (r.isError) throw new Error(`${name}: ${text.slice(0, 300)}`);
+    return parseResult(text);
+  };
+  return { call, close: () => client.close() };
+}
+
+// ─────────────── The run ───────────────
+
+async function main() {
+  const out = process.env.AW_VERIFY_OUT;
+  if (!out) throw new Error("AW_VERIFY_OUT is not set: run this through custom-verify.mjs");
+  const criteria = JSON.parse(readFileSync(process.env.AW_VERIFY_CRITERIA, "utf8"));
+  const prefix = process.env.AW_VERIFY_FINDING_PREFIX || "REAPER";
+  const info = instanceInfo();
+  mkdirSync(out, { recursive: true });
+  const { call, close } = await connect(info);
+  const rows = {};
+  let findingN = 0;
+  const evidenceFile = (name, data) => { const f = join(out, name); writeFileSync(f, JSON.stringify(data, null, 2) + "\n"); return f; };
+  const finish = (check, r, window, surface) => {
+    const file = evidenceFile(`${check}.json`, r.evidence);
+    rows[check] = { result: r.result, window_start: window[0], window_end: window[1], evidence: [file], ...(r.reason ? { reason: r.reason } : {}), measured: r.evidence };
+    if (r.result === "fail") {
+      appendFileSync(join(out, "findings.jsonl"), JSON.stringify({ id: `${prefix}-${++findingN}`, kind: "functional", severity: "high", source: check, surface, observed: r.observed, expected: r.expected, evidence: [file], in_scope: true, status: "open" }) + "\n");
+    }
+  };
+  try {
+    // Fixture: a fixed-lane track whose lane 0 holds bursts that never play (a comp of its last second, which is silent,
+    // is the lane that plays, and the playing bursts are added to that lane), and a plain control track with the playing
+    // bursts only. A reader that ignores lane play states hears the silent lane's bursts too.
+    writeBursts(join(out, "played.wav"), PLAYED_BURSTS, 0.5, 880);
+    writeBursts(join(out, "silent-lane.wav"), SILENT_BURSTS, 0.5, 1320);
+    const lanesTrack = (await call("add_track", { name: "lanes" })).index;
+    await call("insert_audio_file", { trackIndex: lanesTrack, filePath: join(out, "silent-lane.wav"), position: 0 });
+    await call("set_track_lanes", { track: lanesTrack, fixedLanes: true, laneCount: 2 });
+    await call("comp_lanes", { track: lanesTrack, ranges: [{ start: 5, end: 6, lane: 0 }] });
+    await call("insert_audio_file", { trackIndex: lanesTrack, filePath: join(out, "played.wav"), position: 0 });
+    // The same shape with steady tones, for a loudness comparison that does not depend on where a burst falls in a window:
+    // the lane that does not play holds a louder tone, whose last second is the comp the playing lane starts from.
+    writeTone(join(out, "tone-quiet.wav"), 0.063, 440);
+    writeTone(join(out, "tone-loud.wav"), 0.25, 440);
+    const toneLanes = (await call("add_track", { name: "lanes-tone" })).index;
+    await call("insert_audio_file", { trackIndex: toneLanes, filePath: join(out, "tone-loud.wav"), position: 0 });
+    await call("set_track_lanes", { track: toneLanes, fixedLanes: true, laneCount: 2 });
+    await call("comp_lanes", { track: toneLanes, ranges: [{ start: 5, end: 6, lane: 0 }] });
+    await call("insert_audio_file", { trackIndex: toneLanes, filePath: join(out, "tone-quiet.wav"), position: 0 });
+    const controlTrack = (await call("add_track", { name: "control" })).index;
+    await call("insert_audio_file", { trackIndex: controlTrack, filePath: join(out, "tone-quiet.wav"), position: 0 });
+    const snap = async () => {
+      const tracks = await call("list_tracks");
+      const idx = list(tracks, "tracks").map((t) => t.index);
+      const items = {}; const lanes = {};
+      for (const i of idx) items[i] = await call("list_media_items", { trackIndex: i });
+      for (const i of [lanesTrack, toneLanes]) lanes[i] = await call("get_track_lanes", { track: i });
+      return snapshotOf({ info: await call("get_project_info"), tracks, items, lanes });
+    };
+    const before = await snap();
+    const frontBefore = frontApp();
+
+    // The dry read comes first: a render of the same range would sit in the render cache and answer it.
+    const d1 = iso();
+    const lanePlays = list(await call("get_track_lanes", { track: lanesTrack }), "lanes").map((l) => l.plays);
+    const dry = await call("detect_transients", { trackIndex: lanesTrack, startTime: 0, endTime: 4 });
+    const detected = list(dry, "transients").map((x) => x.time).filter((x) => typeof x === "number");
+    const rd = judgeDryRead({ detected });
+    if (rd.result === "pass" && !(lanePlays.includes("off") && lanePlays.filter((x) => x !== "off").length === 1)) { rd.result = "skipped"; rd.reason = `the fixture is not one playing lane beside a silent one (${lanePlays.join(",")})`; }
+    finish("dry-read-lanes", rd, [d1, iso()], "cli:detect_transients");
+
+    // The workload the other checks judge: a live reading and an offline read of the same four seconds of each track.
+    const t1 = iso();
+    const live = {};
+    const render = {};
+    for (const i of [controlTrack, toneLanes]) live[i] = liveLufs(await call("measure_tracks", { trackIndices: [i], metrics: ["lufs"], durationSeconds: 4, startPosition: 0 }), i);
+    for (const i of [controlTrack, toneLanes]) render[i] = renderLufs(await call("analyze_track_offline", { trackIndex: i, startTime: 0, endTime: 4 }));
+    const t2 = iso();
+    const r1 = compareRenderLive({ control: { live: live[controlTrack], render: render[controlTrack] }, lanes: { live: live[toneLanes], render: render[toneLanes] }, lanePlays: list(await call("get_track_lanes", { track: toneLanes }), "lanes").map((l) => l.plays) });
+    finish("render-vs-live", { ...r1, expected: `a render within ${TOLERANCE_LU} LU of the live reading` }, [t1, t2], "cli:analyze_track_offline");
+
+    const t3 = iso();
+    const after = await snap();
+    const changes = diffSnapshots(before, after);
+    finish("state-restored", { result: changes.length ? "fail" : "pass", observed: `the project changed: ${changes.slice(0, 6).join("; ")}`, expected: "the same tracks, items, lane play states, effect counts and transport as before", evidence: { before, after, changes } }, [t2, iso()], "cli:measure_tracks");
+
+    const t4 = iso();
+    const asked = Date.now();
+    let answered = null;
+    try { await call("get_project_info"); answered = (Date.now() - asked) / 1000; } catch { /* the bridge is held */ }
+    const age = heartbeatAgeSeconds(info);
+    const frontAfter = frontApp();
+    const instanceId = info.bundleId;
+    const focusMeasured = frontBefore !== null && frontAfter !== null;
+    const problems = [];
+    if (answered === null || answered > 3) problems.push(`the bridge did not answer within 3 s (${answered === null ? "no answer" : answered.toFixed(1) + " s"}): a modal dialog may hold it`);
+    if (age === null || age > 5) problems.push(`the bridge heartbeat is ${age === null ? "missing" : age.toFixed(1) + " s old"}`);
+    if (focusMeasured && (frontAfter === instanceId || frontAfter !== frontBefore)) problems.push(`the frontmost app changed from ${frontBefore} to ${frontAfter}`);
+    const evidence = { bridge_answer_seconds: answered, heartbeat_age_seconds: age, frontmost_before: frontBefore, frontmost_after: frontAfter, instance_bundle_id: instanceId };
+    finish("no-modal-focus", problems.length ? { result: "fail", observed: problems.join("; "), expected: "a responsive bridge and the same frontmost app", evidence } : focusMeasured ? { result: "pass", evidence } : { result: "skipped", reason: "the frontmost app cannot be read on this host (needs macOS lsappinfo and a GUI session); the bridge answered and its heartbeat is fresh", evidence }, [t4, iso()], "cli:reaper-mcp");
+  } finally {
+    await close().catch(() => undefined);
+  }
+
+  const stamp = iso();
+  for (const c of criteria) {
+    const row = rows[c.target];
+    const base = { id: c.id, window_start: stamp, window_end: stamp };
+    appendFileSync(join(out, "probes.jsonl"), JSON.stringify(row ? { id: c.id, ...row } : { ...base, result: "skipped", reason: `no check named ${c.target} (checks: ${CHECKS.join(", ")})`, evidence: [] }) + "\n");
+  }
+}
+
+// ─────────────── Self-test ───────────────
+
+function selfTest() {
+  let pass = 0, fail = 0;
+  const t = (name, cond) => { if (cond) pass++; else { fail++; console.error(`FAIL ${name}`); } };
+  const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  t("a tool answer with the bridge-page line parses", eq(parseResult('{"a":1}\nBridge page (before/after view): http://x'), { a: 1 }));
+  t("a non-JSON answer is kept as text", parseResult("nope").text === "nope");
+  t("a bundle id is read from lsappinfo output", bundleIdOf('"CFBundleIdentifier"="com.ampcode.amp.macos"') === "com.ampcode.amp.macos" && bundleIdOf("") === null);
+  t("live and render readings are found", liveLufs({ tracks: [{ trackIndex: 2, lufs: { integrated: -20 } }] }, 2) === -20 && renderLufs({ loudness: { integratedLufs: -21 } }) === -21);
+  t("the playing lane's onsets alone pass", judgeDryRead({ detected: [0.4989, 1.4989, 2.4989, 3.4989] }).result === "pass");
+  const leaked = judgeDryRead({ detected: [0.4998, 0.9997, 1.4998, 1.9997, 2.4998, 2.9997, 3.4998] });
+  t("✗ the onsets of the lane that does not play fail, and name where", leaked.result === "fail" && leaked.evidence.heard_from_silent_lane.length === 3 && /3 onsets of the lane that does not play/.test(leaked.observed));
+  t("✗ a missing playing onset fails", judgeDryRead({ detected: [0.5, 1.5, 2.5] }).result === "fail");
+  t("✗ an onset nothing explains fails", judgeDryRead({ detected: [0.5, 1.5, 2.5, 3.5, 3.9] }).result === "fail");
+  t("an onset just inside the tolerance of a playing burst passes, just outside fails", judgeDryRead({ detected: [0.55, 1.5, 2.5, 3.5] }).result === "pass" && judgeDryRead({ detected: [0.57, 1.5, 2.5, 3.5] }).result === "fail");
+  const plays = ["off", "off", "exclusive"];
+  const ok = { control: { live: -24.76, render: -24.7 }, lanes: { live: -24.76, render: -24.7 }, lanePlays: plays };
+  t("agreeing readings pass", compareRenderLive(ok).result === "pass");
+  t("✗ a render 6 LU louder than live (the lanes summed) fails", compareRenderLive({ ...ok, lanes: { live: -24.76, render: -18.7 } }).result === "fail");
+  t("✗ a render 6 LU quieter than live fails too", compareRenderLive({ ...ok, lanes: { live: -24.76, render: -30.8 } }).result === "fail");
+  t("a drift just inside the tolerance passes, just outside fails", compareRenderLive({ ...ok, lanes: { live: -24, render: -24.9 } }).result === "pass" && compareRenderLive({ ...ok, lanes: { live: -24, render: -25.1 } }).result === "fail");
+  t("a control track that disagrees makes the run skip, not fail", compareRenderLive({ ...ok, control: { live: -24, render: -18 } }).result === "skipped");
+  t("a silent lane that is audible live makes the run skip", compareRenderLive({ ...ok, control: { live: -30, render: -30 }, lanes: { live: -24, render: -24 } }).result === "skipped");
+  t("a fixture with no silent lane is skipped", compareRenderLive({ ...ok, lanePlays: ["exclusive"] }).result === "skipped");
+  t("a missing reading is a failure, never a pass", compareRenderLive({ ...ok, lanes: { live: -24, render: undefined } }).result === "fail");
+  const snap = { info: { trackCount: 2, tempo: 120, cursorPosition: 0 }, tracks: [{ index: 0, name: "a", fxCount: 0 }], items: { 0: [{ position: 0, length: 6, name: "x" }] }, lanes: { 0: { fixedLanes: true, lanes: [{ lane: 0, plays: "off", items: [1] }] } } };
+  const a = snapshotOf(snap);
+  t("identical snapshots differ nowhere", diffSnapshots(a, snapshotOf(snap)).length === 0);
+  const moved = snapshotOf({ ...snap, tracks: [{ index: 0, name: "a", fxCount: 1 }] });
+  t("✗ a leftover meter effect is a difference", diffSnapshots(a, moved).some((d) => d.startsWith("tracks.0.fxCount: 0 → 1")));
+  t("✗ a lane that changed play state is a difference", diffSnapshots(a, snapshotOf({ ...snap, lanes: { 0: { fixedLanes: true, lanes: [{ lane: 0, plays: "exclusive", items: [1] }] } } })).some((d) => d.includes("plays")));
+  t("float noise is not a difference", diffSnapshots({ x: 0.5 }, { x: 0.5000000001 }).length === 0);
+  console.log(`reaper probe self-test: ${pass} passed, ${fail} failed`);
+  return fail ? 1 : 0;
+}
+
+const isMain = () => { try { return Boolean(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); } catch { return false; } };
+if (isMain()) {
+  if (process.argv.includes("--self-test")) process.exit(selfTest());
+  main().catch((e) => { console.error(`reaper witness: ${e.message}`); process.exit(1); });
+}
