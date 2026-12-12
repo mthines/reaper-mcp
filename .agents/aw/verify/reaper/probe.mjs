@@ -94,6 +94,20 @@ export function outputsFor({ check, r, wanted, window, surface, file, findingId 
   return { row, finding };
 }
 
+// no-modal-focus: the bridge answers and is alive, and the instance did not take the frontmost app. A person switching to another
+// app during the run is not a failure, so only the instance's own bundle id as the frontmost app afterwards fails; both apps are evidence.
+export function judgeNoModalFocus({ answered, age, frontBefore, frontAfter, instanceId }) {
+  const focusMeasured = typeof instanceId === "string" && typeof frontAfter === "string";
+  const problems = [];
+  if (answered === null || answered > 3) problems.push(`the bridge did not answer within 3 s (${answered === null ? "no answer" : answered.toFixed(1) + " s"}): a modal dialog may hold it`);
+  if (age === null || age > 5) problems.push(`the bridge heartbeat is ${age === null ? "missing" : age.toFixed(1) + " s old"}`);
+  if (focusMeasured && frontAfter === instanceId) problems.push(`the instance took the frontmost app (${frontBefore} → ${frontAfter})`);
+  const evidence = { bridge_answer_seconds: answered, heartbeat_age_seconds: age, frontmost_before: frontBefore, frontmost_after: frontAfter, instance_bundle_id: instanceId };
+  if (problems.length) return { result: "fail", observed: problems.join("; "), expected: "a responsive bridge, and the instance not the frontmost app", evidence };
+  if (!focusMeasured) return { result: "skipped", reason: "the frontmost app cannot be read on this host (needs macOS lsappinfo and a GUI session); the bridge answered and its heartbeat is fresh", evidence };
+  return { result: "pass", evidence };
+}
+
 // ─────────────── The instance and the MCP client ───────────────
 
 const instancesRoot = () => process.env.REAPER_MCP_INSTANCES_DIR || join(homedir(), ".reaper-mcp", "instances");
@@ -242,14 +256,7 @@ async function main() {
     try { await call("get_project_info"); answered = (Date.now() - asked) / 1000; } catch { /* the bridge is held */ }
     const age = heartbeatAgeSeconds(info);
     const frontAfter = frontApp();
-    const instanceId = info.bundleId;
-    const focusMeasured = frontBefore !== null && frontAfter !== null;
-    const problems = [];
-    if (answered === null || answered > 3) problems.push(`the bridge did not answer within 3 s (${answered === null ? "no answer" : answered.toFixed(1) + " s"}): a modal dialog may hold it`);
-    if (age === null || age > 5) problems.push(`the bridge heartbeat is ${age === null ? "missing" : age.toFixed(1) + " s old"}`);
-    if (focusMeasured && (frontAfter === instanceId || frontAfter !== frontBefore)) problems.push(`the frontmost app changed from ${frontBefore} to ${frontAfter}`);
-    const evidence = { bridge_answer_seconds: answered, heartbeat_age_seconds: age, frontmost_before: frontBefore, frontmost_after: frontAfter, instance_bundle_id: instanceId };
-    finish("no-modal-focus", problems.length ? { result: "fail", observed: problems.join("; "), expected: "a responsive bridge and the same frontmost app", evidence } : focusMeasured ? { result: "pass", evidence } : { result: "skipped", reason: "the frontmost app cannot be read on this host (needs macOS lsappinfo and a GUI session); the bridge answered and its heartbeat is fresh", evidence }, [t4, iso()], "cli:reaper-mcp");
+    finish("no-modal-focus", judgeNoModalFocus({ answered, age, frontBefore, frontAfter, instanceId: info.bundleId }), [t4, iso()], "cli:reaper-mcp");
   } finally {
     await close().catch(() => undefined);
   }
@@ -339,6 +346,15 @@ function selfTest() {
   const named = out("state-restored", failed);
   t("a failing check a criterion names writes its row and an open finding", named.row.result === "fail" && named.finding.id === "REAPER-1" && named.finding.source === "state-restored" && named.finding.status === "open");
   t("a passing check a criterion names writes a row and no finding", out("state-restored", { result: "pass", evidence: {} }).finding === null);
+  const focus = (o) => judgeNoModalFocus({ answered: 0.1, age: 1, frontBefore: "com.a", frontAfter: "com.a", instanceId: "com.reaper.aw", ...o });
+  t("the same frontmost app, and a live bridge, pass", focus({}).result === "pass");
+  const switched = focus({ frontAfter: "com.b" });
+  t("a person switching apps during the run passes, and both apps are evidence", switched.result === "pass" && switched.evidence.frontmost_before === "com.a" && switched.evidence.frontmost_after === "com.b");
+  const taken = focus({ frontAfter: "com.reaper.aw" });
+  t("✗ the instance as the frontmost app afterwards fails", taken.result === "fail" && /took the frontmost app/.test(taken.observed));
+  t("✗ a bridge that does not answer fails whatever is frontmost", focus({ answered: null }).result === "fail" && focus({ age: 9 }).result === "fail");
+  t("a frontmost app that cannot be read skips when the bridge is fine", focus({ frontAfter: null }).result === "skipped" && focus({ frontBefore: null, frontAfter: "com.b" }).result === "pass");
+  t("an unknown instance bundle id skips instead of passing vacuously", focus({ instanceId: null }).result === "skipped");
   if (process.platform !== "win32") {
     const custom = runTeardown({ instancesDir: "elsewhere/instances" });
     t("teardown removes an instance under REAPER_MCP_INSTANCES_DIR", custom.status === 0 && custom.removed);
