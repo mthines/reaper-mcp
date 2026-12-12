@@ -108,6 +108,14 @@ export function judgeNoModalFocus({ answered, age, frontBefore, frontAfter, inst
   return { result: "pass", evidence };
 }
 
+// The probe adds tracks, so it runs only in the empty scratch project setup.sh opened: a person's project must never get a fixture.
+export function judgeScratch(info) {
+  const name = String(info?.name ?? info?.path ?? "");
+  const evidence = { project_name: info?.name ?? null, project_path: info?.path ?? null, track_count: info?.trackCount ?? null };
+  if (info?.trackCount === 0 && name.endsWith("scratch.rpp")) return { ok: true, evidence };
+  return { ok: false, reason: `refusing to add a fixture: the open project is ${name || "unnamed"} with ${info?.trackCount ?? "an unknown number of"} tracks, not the empty scratch.rpp`, evidence };
+}
+
 // ─────────────── The instance and the MCP client ───────────────
 
 const instancesRoot = () => process.env.REAPER_MCP_INSTANCES_DIR || join(homedir(), ".reaper-mcp", "instances");
@@ -193,6 +201,22 @@ async function main() {
     rows[check] = row;
     if (finding) { findingN++; appendFileSync(join(out, "findings.jsonl"), JSON.stringify(finding) + "\n"); }
   };
+  const writeProbes = () => {
+    const stamp = iso();
+    for (const c of criteria) {
+      const row = rows[c.target];
+      const base = { id: c.id, window_start: stamp, window_end: stamp };
+      appendFileSync(join(out, "probes.jsonl"), JSON.stringify(row ? { id: c.id, ...row } : { ...base, result: "skipped", reason: `no check named ${c.target} (checks: ${CHECKS.join(", ")})`, evidence: [] }) + "\n");
+    }
+  };
+  const scratch = judgeScratch(await call("get_project_info").catch(() => null));
+  if (!scratch.ok) {
+    const now = iso();
+    for (const check of wanted) finish(check, { result: "skipped", reason: scratch.reason, evidence: scratch.evidence }, [now, now], "cli:get_project_info");
+    await close().catch(() => undefined);
+    writeProbes();
+    return;
+  }
   try {
     // Fixture: a fixed-lane track whose lane 0 holds bursts that never play (a comp of its last second, which is silent,
     // is the lane that plays, and the playing bursts are added to that lane), and a plain control track with the playing
@@ -260,13 +284,7 @@ async function main() {
   } finally {
     await close().catch(() => undefined);
   }
-
-  const stamp = iso();
-  for (const c of criteria) {
-    const row = rows[c.target];
-    const base = { id: c.id, window_start: stamp, window_end: stamp };
-    appendFileSync(join(out, "probes.jsonl"), JSON.stringify(row ? { id: c.id, ...row } : { ...base, result: "skipped", reason: `no check named ${c.target} (checks: ${CHECKS.join(", ")})`, evidence: [] }) + "\n");
-  }
+  writeProbes();
 }
 
 // ─────────────── Self-test ───────────────
@@ -346,6 +364,11 @@ function selfTest() {
   const named = out("state-restored", failed);
   t("a failing check a criterion names writes its row and an open finding", named.row.result === "fail" && named.finding.id === "REAPER-1" && named.finding.source === "state-restored" && named.finding.status === "open");
   t("a passing check a criterion names writes a row and no finding", out("state-restored", { result: "pass", evidence: {} }).finding === null);
+  const scratchInfo = { name: "/tmp/out/scratch.rpp", path: "/tmp/out", trackCount: 0 };
+  t("the empty scratch project is accepted", judgeScratch(scratchInfo).ok === true);
+  t("✗ a project with tracks is refused", judgeScratch({ ...scratchInfo, trackCount: 3 }).ok === false && /3 tracks/.test(judgeScratch({ ...scratchInfo, trackCount: 3 }).reason));
+  t("✗ an empty project that is not scratch.rpp is refused", judgeScratch({ ...scratchInfo, name: "/Users/x/song.rpp" }).ok === false && judgeScratch({ ...scratchInfo, name: "" }).ok === false);
+  t("✗ an unreadable project info is refused", judgeScratch(null).ok === false && judgeScratch({ name: "scratch.rpp" }).ok === false);
   const focus = (o) => judgeNoModalFocus({ answered: 0.1, age: 1, frontBefore: "com.a", frontAfter: "com.a", instanceId: "com.reaper.aw", ...o });
   t("the same frontmost app, and a live bridge, pass", focus({}).result === "pass");
   const switched = focus({ frontAfter: "com.b" });
