@@ -85,6 +85,15 @@ export function compareRenderLive({ control, lanes, lanePlays }) {
   return { result: "pass", evidence };
 }
 
+// Only a check a criterion's target names writes anything: an evidence file, a probe row, or a finding (a finding only for a failure).
+export const requestedChecks = (criteria) => CHECKS.filter((c) => criteria.some((x) => x.target === c));
+export function outputsFor({ check, r, wanted, window, surface, file, findingId }) {
+  if (!wanted.includes(check)) return { row: null, finding: null };
+  const row = { result: r.result, window_start: window[0], window_end: window[1], evidence: [file], ...(r.reason ? { reason: r.reason } : {}), measured: r.evidence };
+  const finding = r.result === "fail" ? { id: findingId, kind: "functional", severity: "high", source: check, surface, observed: r.observed, expected: r.expected, evidence: [file], in_scope: true, status: "open" } : null;
+  return { row, finding };
+}
+
 // ─────────────── The instance and the MCP client ───────────────
 
 const instancesRoot = () => process.env.REAPER_MCP_INSTANCES_DIR || join(homedir(), ".reaper-mcp", "instances");
@@ -161,13 +170,14 @@ async function main() {
   const { call, close } = await connect(info);
   const rows = {};
   let findingN = 0;
-  const evidenceFile = (name, data) => { const f = join(out, name); writeFileSync(f, JSON.stringify(data, null, 2) + "\n"); return f; };
+  const wanted = requestedChecks(criteria);
   const finish = (check, r, window, surface) => {
-    const file = evidenceFile(`${check}.json`, r.evidence);
-    rows[check] = { result: r.result, window_start: window[0], window_end: window[1], evidence: [file], ...(r.reason ? { reason: r.reason } : {}), measured: r.evidence };
-    if (r.result === "fail") {
-      appendFileSync(join(out, "findings.jsonl"), JSON.stringify({ id: `${prefix}-${++findingN}`, kind: "functional", severity: "high", source: check, surface, observed: r.observed, expected: r.expected, evidence: [file], in_scope: true, status: "open" }) + "\n");
-    }
+    const file = join(out, `${check}.json`);
+    const { row, finding } = outputsFor({ check, r, wanted, window, surface, file, findingId: `${prefix}-${findingN + 1}` });
+    if (!row) return;
+    writeFileSync(file, JSON.stringify(r.evidence, null, 2) + "\n");
+    rows[check] = row;
+    if (finding) { findingN++; appendFileSync(join(out, "findings.jsonl"), JSON.stringify(finding) + "\n"); }
   };
   try {
     // Fixture: a fixed-lane track whose lane 0 holds bursts that never play (a comp of its last second, which is silent,
@@ -321,6 +331,14 @@ function selfTest() {
   t("✗ a leftover meter effect is a difference", diffSnapshots(a, moved).some((d) => d.startsWith("tracks.0.fxCount: 0 → 1")));
   t("✗ a lane that changed play state is a difference", diffSnapshots(a, snapshotOf({ ...snap, lanes: { 0: { fixedLanes: true, lanes: [{ lane: 0, plays: "exclusive", items: [1] }] } } })).some((d) => d.includes("plays")));
   t("float noise is not a difference", diffSnapshots({ x: 0.5 }, { x: 0.5000000001 }).length === 0);
+  const asked = [{ id: "AC-1", target: "state-restored" }, { id: "AC-2", target: "nope" }];
+  t("only a check a criterion names is requested", eq(requestedChecks(asked), ["state-restored"]) && eq(requestedChecks([]), []));
+  const failed = { result: "fail", observed: "o", expected: "e", evidence: { k: 1 } };
+  const out = (check, r) => outputsFor({ check, r, wanted: requestedChecks(asked), window: ["a", "b"], surface: "s", file: "f.json", findingId: "REAPER-1" });
+  t("✗ a failing check no criterion asked for writes no finding and no row", eq(out("dry-read-lanes", failed), { row: null, finding: null }));
+  const named = out("state-restored", failed);
+  t("a failing check a criterion names writes its row and an open finding", named.row.result === "fail" && named.finding.id === "REAPER-1" && named.finding.source === "state-restored" && named.finding.status === "open");
+  t("a passing check a criterion names writes a row and no finding", out("state-restored", { result: "pass", evidence: {} }).finding === null);
   if (process.platform !== "win32") {
     const custom = runTeardown({ instancesDir: "elsewhere/instances" });
     t("teardown removes an instance under REAPER_MCP_INSTANCES_DIR", custom.status === 0 && custom.removed);
