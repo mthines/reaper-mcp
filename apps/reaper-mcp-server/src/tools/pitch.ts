@@ -206,6 +206,7 @@ async function detect(args: DetectArgs, withContour = false): Promise<Detection 
 
   let result: Record<string, unknown>;
   let offset: number;
+  let warnings: string[] | undefined;
   if (path != null) {
     if (start < position) return `startTime ${start} is before the file starts (filePosition ${position})`;
     result = await sidecar.detectPitch({ path, startTime: start - position, endTime: end - position, ...options });
@@ -225,6 +226,7 @@ async function detect(args: DetectArgs, withContour = false): Promise<Detection 
     }
     // The render starts at `start`
     offset = start;
+    warnings = wav.warnings;
   }
   const notes = ((result['notes'] as PitchNote[] | undefined) ?? []).map((n) => ({
     ...n,
@@ -235,7 +237,7 @@ async function detect(args: DetectArgs, withContour = false): Promise<Detection 
     ([t, m]) => [round(t + offset, 3), m] as [number, number],
   );
   const { notes: _notes, contour: _contour, ...summary } = result;
-  return { start, end, notes, contour, summary };
+  return { start, end, notes, contour, summary: { ...summary, ...(warnings?.length ? { warnings } : {}) } };
 }
 
 type ItemsReply = { items: ItemInfo[] };

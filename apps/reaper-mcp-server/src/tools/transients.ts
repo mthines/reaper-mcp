@@ -219,7 +219,7 @@ async function detect(args: SourceArgs): Promise<Detection | string> {
     }
     // The render starts at `start`
     for (const t of (result['transients'] as Transient[] | undefined) ?? []) t.time = round(t.time + start);
-    source = { trackIndex, trackName: wav.trackName };
+    source = { trackIndex, trackName: wav.trackName, ...(wav.warnings?.length ? { warnings: wav.warnings } : {}) };
   }
 
   const all = (result['transients'] as Transient[] | undefined) ?? [];

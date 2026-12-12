@@ -54,6 +54,15 @@ local function planned()
   return out
 end
 
+-- A 24-bit stereo WAV the way REAPER writes one: an odd-sized chunk (padded) before the data, so a reader has to skip it
+function wav_bytes(silent)
+  local data = string.rep(silent and "\\0" or "\\1", 100 * 6)
+  return "RIFF" .. string.pack("<I4", 4 + 8 + 4 + 8 + 16 + 8 + #data) .. "WAVE"
+    .. "bext" .. string.pack("<I4", 3) .. "abc\\0"
+    .. "fmt " .. string.pack("<I4I2I2I4I4I2I2", 16, 1, 2, 44100, 44100 * 6, 6, 24)
+    .. "data" .. string.pack("<I4", #data) .. data
+end
+
 reaper = {
   GetMasterTrack = function() return master end,
   GetTrack = function(_, i) return w.tracks[i + 1] end,
@@ -73,13 +82,24 @@ reaper = {
     if key == "D_PLAY_OFFSET" then return t.offset or 0 end
     if key == "B_PHASE" then return t.phase and 1 or 0 end
     if key == "I_FOLDERDEPTH" then return t.folder or 0 end
+    if key == "I_FREEMODE" then return t.fixed_lanes and 2 or 0 end
+    if key == "B_MUTE" then return t.mute and 1 or 0 end
+    if key == "B_MAINSEND" then return t.no_main_send and 0 or 1 end
+    if key == "D_VOL" then return t.vol or 1 end
     return 0
   end,
   -- Items and the audio accessor: a track's items as the accessor hears them (dry: no FX, no pan).
   -- The fake plays a constant +0.5 on the left and -0.5 on the right, and records what was read.
   CountTrackMediaItems = function(t) return #(t.items or {}) end,
   GetTrackMediaItem = function(t, j) return t.items[j + 1] end,
-  GetMediaItemInfo_Value = function(item, key) if key == "D_POSITION" then return item.pos end return item.len end,
+  -- C_LANEPLAYS: 1 on a track without lanes, 0 on a lane that does not play, -1 on a lane a formerly fixed-lane track hides
+  GetMediaItemInfo_Value = function(item, key)
+    if key == "D_POSITION" then return item.pos end
+    if key == "D_LENGTH" then return item.len end
+    if key == "C_LANEPLAYS" then return item.lane_plays or 1 end
+    if key == "B_MUTE" then return item.mute and 1 or 0 end
+    return 0
+  end,
   GetActiveTake = function(item) return item.take end,
   TakeIsMIDI = function(take) return take.midi == true end,
   TakeFX_GetCount = function(take) return #(take.fx or {}) end,
@@ -143,6 +163,7 @@ reaper = {
     local labels = {}
     for _, p in ipairs(plan) do
       w.files[p.path] = (w.not_wav and "ID3 " or "RIFF") .. p.label
+      if w.real_wavs then w.files[p.path] = wav_bytes(w.silent_labels and w.silent_labels[p.label]) end
       labels[#labels + 1] = p.label
     end
     w.renders[#w.renders + 1] = { mode = w.settings.RENDER_SETTINGS, labels = labels, solos = solos,
@@ -177,7 +198,17 @@ ENV = {
     end
     local content = w.files[path]
     if not content then return nil end
-    return { read = function(_, n) return content:sub(1, n) end, seek = function() return #content end, close = function() end }
+    local pos = 1
+    return {
+      read = function(_, n)
+        local piece = content:sub(pos, pos + n - 1)
+        pos = pos + #piece
+        if piece == "" then return nil end
+        return piece
+      end,
+      seek = function() return #content end,
+      close = function() end,
+    }
   end },
   os = { remove = function(path) w.files[path] = nil end, tmpname = function() return "/tmp/x" end, time = function() return w.now end },
   now = function() return w.now end,
@@ -775,5 +806,179 @@ describe('dry read', () => {
       assert(#w.renders == 1 and #w.renders[1].labels == 1 and w.renders[1].labels[1] == "Snare", "only Snare was rendered")
       assert(res.rendered == 1 and res.dryRead == 1)
     `);
+  });
+});
+
+// REAPER 7 fixed lanes. An item on a lane that does not play is not heard in playback and not in a
+// render, but the audio accessor reads it all the same (seen live in REAPER 7.40: a three-lane track
+// with one lane playing read back as the sum of the three). Such a track is rendered, never read.
+describe('fixed lanes', () => {
+  const LANES = `${DRY}
+    -- Kick has fixed lanes: an item on lane 0 that does not play, one on lane 1 that plays exclusively
+    function lanes(first, second)
+      w.tracks[1].fixed_lanes = true
+      w.tracks[1].items = {
+        { pos = 0, len = 100, take = { midi = false }, lane_plays = first },
+        { pos = 0, len = 100, take = { midi = false }, lane_plays = second },
+      }
+    end
+  `;
+
+  it('renders, rather than reads, a track with audio on a lane that does not play', async () => {
+    await runWorld(`${LANES}
+      lanes(0, 1)
+      local res = assert(dry({ 0 }))
+      assert(res.tracks[1].dry == false and #w.renders == 1 and #w.reads == 0, "rendered: the accessor would also play lane 0")
+    `);
+  });
+
+  it('still reads a fixed-lane track when every lane that has audio in the range plays', async () => {
+    await runWorld(`${LANES}
+      lanes(2, 1) -- layered lanes play together
+      local res = assert(dry({ 0 }))
+      assert(res.tracks[1].dry == true and #w.renders == 0 and #w.reads == 2)
+    `);
+  });
+
+  it('is not held back by a lane that does not play where the range does not reach', async () => {
+    await runWorld(`${LANES}
+      lanes(0, 1)
+      w.tracks[1].items[1].pos = 500 -- the silent lane has audio only after the range
+      local res = assert(dry({ 0 }))
+      assert(res.tracks[1].dry == true and #w.renders == 0)
+    `);
+  });
+
+  it('renders a track whose lanes were turned off and that hides the lanes it did not play', async () => {
+    await runWorld(`${LANES}
+      lanes(-1, 1)
+      w.tracks[1].fixed_lanes = false
+      local res = assert(dry({ 0 }))
+      assert(res.tracks[1].dry == false and #w.renders == 1 and #w.reads == 0)
+    `);
+  });
+
+  it('reads a track on a REAPER that has no lanes, where C_LANEPLAYS reads 0 for every item', async () => {
+    await runWorld(`${LANES}
+      lanes(0, 0)
+      w.tracks[1].fixed_lanes = false
+      local res = assert(dry({ 0 }))
+      assert(res.tracks[1].dry == true and #w.renders == 0)
+    `);
+  });
+
+  it('reads an ordinary track whose items do not mention lanes', async () => {
+    await runWorld(`${LANES}
+      audio_on(0, 0, 100)
+      local res = assert(dry({ 0 }))
+      assert(res.tracks[1].dry == true and #w.renders == 0)
+    `);
+  });
+
+  describe('a render that comes back as digital silence', () => {
+    it('warns when a playing lane has audio in the range, and says so again from the cache', async () => {
+      await runWorld(`${LANES}
+        w.real_wavs = true; w.silent_labels = { Kick = true }
+        lanes(0, 1)
+        local res = assert(render({ 0 }))
+        local warnings = res.tracks[1].warnings
+        assert(warnings and #warnings == 1, "one warning")
+        assert(warnings[1]:find("fixed lanes", 1, true) and warnings[1]:find("silence", 1, true), warnings[1])
+        local again = assert(render({ 0 }))
+        assert(again.tracks[1].cached == true and again.tracks[1].warnings and #again.tracks[1].warnings == 1, "the cache keeps it")
+      `);
+    });
+
+    it('stays quiet when the render has sound', async () => {
+      await runWorld(`${LANES}
+        w.real_wavs = true
+        lanes(0, 1)
+        local res = assert(render({ 0 }))
+        assert(res.tracks[1].warnings == nil)
+      `);
+    });
+
+    it('stays quiet where silence is what REAPER plays', async () => {
+      await runWorld(`${LANES}
+        w.real_wavs = true; w.silent_labels = { Kick = true, Snare = true, Bass = true, Keys = true }
+        -- no lane that plays has audio in the range
+        lanes(0, 0)
+        assert(render({ 0 }).tracks[1].warnings == nil, "nothing plays")
+        lanes(0, 1); w.tracks[1].items[2].mute = true
+        assert(render({ 0 }, { fresh = true }).tracks[1].warnings == nil, "the item is muted")
+        lanes(0, 1); w.tracks[1].items[2].take = { midi = true }
+        assert(render({ 0 }, { fresh = true }).tracks[1].warnings == nil, "MIDI is not audio")
+        lanes(0, 1); w.tracks[1].mute = true
+        assert(render({ 0 }, { fresh = true }).tracks[1].warnings == nil, "the track is muted")
+        lanes(0, 1); w.tracks[1].mute = false; w.tracks[1].vol = 0
+        assert(render({ 0 }, { fresh = true }).tracks[1].warnings == nil, "the fader is at minus infinity")
+        -- a track without lanes is not this check's business
+        audio_on(1, 0, 100)
+        assert(render({ 1 }).tracks[1].warnings == nil, "no fixed lanes")
+        -- the master has no lanes of its own
+        assert(render({ -1 }).tracks[1].warnings == nil, "the master")
+      `);
+    });
+
+    it('does not mistake a file it cannot read for silence', async () => {
+      await runWorld(`${LANES}
+        lanes(0, 1) -- the fake render writes "RIFF" and a label: no WAV structure to read
+        local res = assert(render({ 0 }))
+        assert(res.tracks[1].warnings == nil)
+      `);
+    });
+  });
+  describe('a master or folder render that leaves a silent fixed-lane track out', () => {
+    // Snare has fixed lanes with audio on its playing lane; Kick is a plain track with audio
+    const FEED = `${LANES}
+      w.real_wavs = true
+      lanes(0, 1) -- Kick has the lanes
+      w.tracks[2].items = { { pos = 0, len = 100, take = { midi = false } } }
+    `;
+
+    it('warns on the master, naming the lane track whose own render is silent', async () => {
+      await runWorld(`${FEED}
+        w.silent_labels = { Kick = true }
+        local res = assert(render({ -1 }))
+        local warnings = res.tracks[1].warnings
+        assert(warnings and #warnings == 1 and warnings[1]:find("Kick", 1, true) and not warnings[1]:find("Snare", 1, true), "names Kick only")
+        local again = assert(render({ -1 }))
+        assert(again.tracks[1].cached == true and again.tracks[1].warnings and #again.tracks[1].warnings == 1, "kept in the cache")
+        -- the lane track's own render warns too, and the project settings are back as they were
+        assert(w.settings.RENDER_PATTERN == "mix" and w.settings.RENDER_SETTINGS == 1)
+      `);
+    });
+
+    it('warns on a folder parent for its children only', async () => {
+      await runWorld(`${FEED}
+        w.silent_labels = { Kick = true }
+        -- Bass is a folder parent with Keys inside; Kick sits elsewhere in the project
+        w.tracks[3].folder = 1; w.tracks[4].folder = -1
+        w.tracks[4].fixed_lanes = true
+        w.tracks[4].items = { { pos = 0, len = 100, take = { midi = false }, lane_plays = 1 } }
+        w.silent_labels = { Keys = true }
+        local res = assert(render({ 2 }))
+        local warnings = res.tracks[1].warnings
+        assert(warnings and warnings[1]:find("Keys", 1, true) and not warnings[1]:find("Kick", 1, true), "names its child, not Kick")
+      `);
+    });
+
+    it('stays quiet when the lane tracks render with sound, or do not reach the master', async () => {
+      await runWorld(`${FEED}
+        assert(render({ -1 }).tracks[1].warnings == nil, "Kick renders with sound")
+        w.silent_labels = { Kick = true }
+        w.tracks[1].no_main_send = true
+        assert(render({ -1 }, { fresh = true }).tracks[1].warnings == nil, "Kick does not reach the master")
+      `);
+    });
+
+    it('stays quiet when no fixed-lane track has audio on a playing lane in the range', async () => {
+      await runWorld(`${FEED}
+        w.silent_labels = { Kick = true, MASTER = false }
+        lanes(0, 0)
+        local res = assert(render({ -1 }))
+        assert(res.tracks[1].warnings == nil and #w.renders == 1, "nothing to check, so no extra render")
+      `);
+    });
   });
 });

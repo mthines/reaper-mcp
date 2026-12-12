@@ -108,6 +108,19 @@ describe('detect_vocal_pitch', () => {
     expect(data).toMatchObject({ key: 'C', total: 3 });
   });
 
+  it('passes on what the bridge warned about the track\'s render', async () => {
+    sidecar();
+    const warning = 'This track uses fixed lanes and its render is digital silence.';
+    const plain = sendCommandMock.getMockImplementation()!;
+    sendCommandMock.mockImplementation(async (type: string, params: Record<string, unknown>) => {
+      const res = await plain(type, params);
+      return type === 'render_track_to_wav' ? { ...res, data: { ...(res.data as object), warnings: [warning] } } : res;
+    });
+    expect(json(await tool('detect_vocal_pitch')({ trackIndex: 2, startTime: 10, endTime: 18 })).warnings).toEqual([warning]);
+    bridge();
+    expect(json(await tool('detect_vocal_pitch')({ trackIndex: 2, startTime: 10, endTime: 18 }))).not.toHaveProperty('warnings');
+  });
+
   it('asks for exactly one source and says so when the sidecar is missing', async () => {
     sidecar();
     expect((await tool('detect_vocal_pitch')({})).isError).toBe(true);

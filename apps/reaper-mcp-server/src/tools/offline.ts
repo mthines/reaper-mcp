@@ -126,6 +126,7 @@ export function registerOfflineTools(server: McpServer): void {
           trackName: wav.trackName,
           startTime: start,
           endTime: end,
+          ...(wav.warnings?.length ? { warnings: wav.warnings } : {}),
           ...data,
         });
       } catch (err) {

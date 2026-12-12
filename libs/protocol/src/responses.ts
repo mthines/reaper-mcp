@@ -503,6 +503,7 @@ export interface RenderTrackToWavResult {
   cached?: boolean;       // true: the bridge reused an earlier render, nothing was rendered for this call
   cacheOwned?: boolean;   // true: the bridge's render cache owns the file and deletes it itself; callers must not
   dry?: boolean;          // true: the track's own audio before its FX, pan and fader, read (not rendered) because the call asked for `dry`
+  warnings?: string[];    // what the bridge noticed about this render (a fixed-lane track that rendered as digital silence); callers pass it on
 }
 
 export interface RenderTracksToWavResult {
