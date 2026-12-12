@@ -857,6 +857,15 @@ describe('fixed lanes', () => {
     `);
   });
 
+  it('reads a track on a REAPER that has no lanes, where C_LANEPLAYS reads 0 for every item', async () => {
+    await runWorld(`${LANES}
+      lanes(0, 0)
+      w.tracks[1].fixed_lanes = false
+      local res = assert(dry({ 0 }))
+      assert(res.tracks[1].dry == true and #w.renders == 0)
+    `);
+  });
+
   it('reads an ordinary track whose items do not mention lanes', async () => {
     await runWorld(`${LANES}
       audio_on(0, 0, 100)

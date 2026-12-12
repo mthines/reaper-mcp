@@ -398,9 +398,12 @@ end
 
 -- Whether REAPER plays this item's lane: C_LANEPLAYS is 1 (exclusive) or 2 (layered) on a playing lane and on
 -- a track without lanes, 0 on a lane that does not play, -1 on a hidden lane of a formerly fixed-lane track
-local function lane_plays(reaper, item)
+-- REAPER 6 has no C_LANEPLAYS and reads 0 for it, so a 0 only means "does not play" on a fixed-lane track
+local function lane_plays(reaper, item, track)
   local v = reaper.GetMediaItemInfo_Value(item, "C_LANEPLAYS")
-  return v == 1 or v == 2
+  if v == -1 then return false end
+  if v == 0 then return reaper.GetMediaTrackInfo_Value(track, "I_FREEMODE") ~= 2 end
+  return true
 end
 
 -- Whether a dry read of this track over the range says what the track plays: audio items only,
@@ -423,7 +426,7 @@ local function dry_eligible(reaper, t, start, stop)
     if p < stop and p + l > start then
       -- The accessor reads every item, a lane that does not play included (seen live in REAPER 7.40: three
       -- lanes with one playing read back as the sum of all three). A render plays only the playing lanes.
-      if not lane_plays(reaper, item) then return false end
+      if not lane_plays(reaper, item, t.track) then return false end
       local take = reaper.GetActiveTake(item)
       if take and not reaper.TakeIsMIDI(take) then audio = true else return false end
       if not take_fx_readable(reaper, take) then return false end
@@ -576,7 +579,7 @@ local function playing_lane_audio(reaper, track, start, stop)
     local item = reaper.GetTrackMediaItem(track, j)
     local p = reaper.GetMediaItemInfo_Value(item, "D_POSITION") + off
     local l = reaper.GetMediaItemInfo_Value(item, "D_LENGTH")
-    if p < stop and p + l > start and lane_plays(reaper, item)
+    if p < stop and p + l > start and lane_plays(reaper, item, track)
       and reaper.GetMediaItemInfo_Value(item, "B_MUTE") == 0 then
       local take = reaper.GetActiveTake(item)
       if take and not reaper.TakeIsMIDI(take) then n = n + 1 end
