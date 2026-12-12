@@ -101,9 +101,12 @@ export function judgeNoModalFocus({ answered, age, frontBefore, frontAfter, inst
   const problems = [];
   if (answered === null || answered > 3) problems.push(`the bridge did not answer within 3 s (${answered === null ? "no answer" : answered.toFixed(1) + " s"}): a modal dialog may hold it`);
   if (age === null || age > 5) problems.push(`the bridge heartbeat is ${age === null ? "missing" : age.toFixed(1) + " s old"}`);
-  if (focusMeasured && frontAfter === instanceId) problems.push(`the instance took the frontmost app (${frontBefore} → ${frontAfter})`);
+  // Focus the instance already held before the workload cannot be blamed on it: nothing to judge.
+  const alreadyFront = focusMeasured && frontBefore === instanceId;
+  if (focusMeasured && !alreadyFront && frontAfter === instanceId) problems.push(`the instance took the frontmost app (${frontBefore} → ${frontAfter})`);
   const evidence = { bridge_answer_seconds: answered, heartbeat_age_seconds: age, frontmost_before: frontBefore, frontmost_after: frontAfter, instance_bundle_id: instanceId };
   if (problems.length) return { result: "fail", observed: problems.join("; "), expected: "a responsive bridge, and the instance not the frontmost app", evidence };
+  if (alreadyFront) return { result: "skipped", reason: "the instance was already the frontmost app before the workload, so the run cannot tell whether it took focus", evidence };
   if (!focusMeasured) return { result: "skipped", reason: "the frontmost app cannot be read on this host (needs macOS lsappinfo and a GUI session); the bridge answered and its heartbeat is fresh", evidence };
   return { result: "pass", evidence };
 }
@@ -311,7 +314,7 @@ function runTeardown({ instancesDir, processes = false }) {
       mkdirSync(dirname(app), { recursive: true });
       symlinkSync("/bin/sleep", app);
       real = startBackground([app, "30"]);
-      decoy = startBackground(["sh", "-c", 'sleep 10; :', app]);
+      decoy = startBackground(["sh", "-c", 'sleep 60; :', app]);
     }
     const env = { ...process.env, HOME: home };
     delete env.REAPER_MCP_INSTANCES_DIR;
@@ -376,6 +379,7 @@ function selfTest() {
   t("✗ the instance as the frontmost app afterwards fails", taken.result === "fail" && /took the frontmost app/.test(taken.observed));
   t("✗ a bridge that does not answer fails whatever is frontmost", focus({ answered: null }).result === "fail" && focus({ age: 9 }).result === "fail");
   t("a frontmost app that cannot be read skips when the bridge is fine", focus({ frontAfter: null }).result === "skipped" && focus({ frontBefore: null, frontAfter: "com.b" }).result === "pass");
+  t("the instance already frontmost before the workload skips, never fails", focus({ frontBefore: "com.reaper.aw", frontAfter: "com.reaper.aw" }).result === "skipped");
   t("an unknown instance bundle id skips instead of passing vacuously", focus({ instanceId: null }).result === "skipped");
   if (process.platform !== "win32") {
     const custom = runTeardown({ instancesDir: "elsewhere/instances" });
