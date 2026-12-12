@@ -269,7 +269,6 @@ async function main() {
     const r1 = compareRenderLive({ control: { live: live[controlTrack], render: render[controlTrack] }, lanes: { live: live[toneLanes], render: render[toneLanes] }, lanePlays: list(await call("get_track_lanes", { track: toneLanes }), "lanes").map((l) => l.plays) });
     finish("render-vs-live", { ...r1, expected: `a render within ${TOLERANCE_LU} LU of the live reading` }, [t1, t2], "cli:analyze_track_offline");
 
-    const t3 = iso();
     const after = await snap();
     const changes = diffSnapshots(before, after);
     finish("state-restored", { result: changes.length ? "fail" : "pass", observed: `the project changed: ${changes.slice(0, 6).join("; ")}`, expected: "the same tracks, items, lane play states, effect counts and transport as before", evidence: { before, after, changes } }, [t2, iso()], "cli:measure_tracks");
