@@ -22,7 +22,7 @@
 ## Live-REAPER witness (`proof: custom reaper`)
 - Defined in `.agents/aw/verify/reaper/` (`verify.yml`: what it covers and how it runs; `profile.md`: the checks a criterion names). Build the checkout first
   (`pnpm nx build reaper-mcp-server --skip-nx-cache`), then run `node <agent-skills>/skills/testing/aw-verify/scripts/custom-verify.mjs --run reaper --intent <intent.md> --out .agent/<branch>/verify/reaper`.
-- Rules it keeps: only the instance named `aw-verify` is touched, never `pkill -f "main.js serve"`, never REAPER's :8099 page, never your resource folder or project.
+- Rules it keeps (the full list is `run.safety` in `verify.yml`): only the instance named `aw-verify` is touched, never `pkill -f "main.js serve"`, never REAPER's :8099 page, never your resource folder or project.
 - Needs REAPER.app, a REAPER that ran once, and the Python sidecar; one run at a time.
 
 ## Tests and commits
