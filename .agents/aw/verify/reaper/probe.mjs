@@ -8,10 +8,10 @@
 //
 //   node .agents/aw/verify/reaper/probe.mjs --self-test     # the pure parts (parsing, comparison, snapshots), no REAPER
 import { spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { homedir, tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const INSTANCE = "aw-verify";
@@ -260,18 +260,33 @@ const STUB_MAIN = `const fs = require("fs"), path = require("path"), os = requir
 const root = process.env.REAPER_MCP_INSTANCES_DIR || path.join(os.homedir(), ".reaper-mcp", "instances");
 if (process.argv[2] === "instance" && process.argv[3] === "remove") fs.rmSync(path.join(root, process.argv[4]), { recursive: true, force: true });
 `;
-function runTeardown({ instancesDir }) {
+// With `processes`, two long sleeps run under the instance's private app path: one whose command line starts with it (what the
+// instance's REAPER looks like) and one that only carries it as an argument (a shell, an editor). Only the first may be ended.
+const startBackground = (args) => Number(spawnSync("sh", ["-c", '"$@" >/dev/null 2>&1 & echo $!', "sh", ...args], { encoding: "utf8" }).stdout.trim());
+const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+function runTeardown({ instancesDir, processes = false }) {
   const home = mkdtempSync(join(tmpdir(), "aw-teardown-"));
   try {
     const root = instancesDir ? join(home, instancesDir) : join(home, ".reaper-mcp", "instances");
     mkdirSync(join(root, INSTANCE), { recursive: true });
     mkdirSync(join(home, "dist", "apps", "reaper-mcp-server"), { recursive: true });
     writeFileSync(join(home, "dist", "apps", "reaper-mcp-server", "main.js"), STUB_MAIN);
+    const app = join(root, INSTANCE, "REAPER.app", "Contents", "MacOS", "REAPER");
+    let real = 0, decoy = 0;
+    if (processes) {
+      mkdirSync(dirname(app), { recursive: true });
+      symlinkSync("/bin/sleep", app);
+      real = startBackground([app, "30"]);
+      decoy = startBackground(["sh", "-c", 'sleep 10; :', app]);
+    }
     const env = { ...process.env, HOME: home };
     delete env.REAPER_MCP_INSTANCES_DIR;
     if (instancesDir) env.REAPER_MCP_INSTANCES_DIR = root;
     const r = spawnSync("sh", [fileURLToPath(new URL("./teardown.sh", import.meta.url))], { cwd: home, env, encoding: "utf8" });
-    return { status: r.status, removed: !existsSync(join(root, INSTANCE)) };
+    const result = { status: r.status, removed: !existsSync(join(root, INSTANCE)), appEnded: !alive(real), decoyAlive: alive(decoy) };
+    if (decoy && alive(decoy)) process.kill(decoy);
+    if (real && alive(real)) process.kill(real);
+    return result;
   } finally { rmSync(home, { recursive: true, force: true }); }
 }
 
@@ -311,6 +326,9 @@ function selfTest() {
     t("teardown removes an instance under REAPER_MCP_INSTANCES_DIR", custom.status === 0 && custom.removed);
     const home = runTeardown({});
     t("teardown removes an instance under the default folder", home.status === 0 && home.removed);
+    const procs = runTeardown({ instancesDir: "elsewhere/instances", processes: true });
+    t("teardown ends the process that runs from the instance's app path", procs.appEnded);
+    t("✗ teardown leaves a process that only carries the app path as an argument", procs.decoyAlive);
   }
   console.log(`reaper probe self-test: ${pass} passed, ${fail} failed`);
   return fail ? 1 : 0;
