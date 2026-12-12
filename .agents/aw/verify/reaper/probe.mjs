@@ -8,9 +8,9 @@
 //
 //   node .agents/aw/verify/reaper/probe.mjs --self-test     # the pure parts (parsing, comparison, snapshots), no REAPER
 import { spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { homedir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -254,6 +254,27 @@ async function main() {
 
 // ─────────────── Self-test ───────────────
 
+// teardown.sh run in a temp folder against a stub build (no REAPER, no dist, no real HOME): `instance stop` does nothing and
+// `instance remove` deletes the instance folder under the same root the server reads.
+const STUB_MAIN = `const fs = require("fs"), path = require("path"), os = require("os");
+const root = process.env.REAPER_MCP_INSTANCES_DIR || path.join(os.homedir(), ".reaper-mcp", "instances");
+if (process.argv[2] === "instance" && process.argv[3] === "remove") fs.rmSync(path.join(root, process.argv[4]), { recursive: true, force: true });
+`;
+function runTeardown({ instancesDir }) {
+  const home = mkdtempSync(join(tmpdir(), "aw-teardown-"));
+  try {
+    const root = instancesDir ? join(home, instancesDir) : join(home, ".reaper-mcp", "instances");
+    mkdirSync(join(root, INSTANCE), { recursive: true });
+    mkdirSync(join(home, "dist", "apps", "reaper-mcp-server"), { recursive: true });
+    writeFileSync(join(home, "dist", "apps", "reaper-mcp-server", "main.js"), STUB_MAIN);
+    const env = { ...process.env, HOME: home };
+    delete env.REAPER_MCP_INSTANCES_DIR;
+    if (instancesDir) env.REAPER_MCP_INSTANCES_DIR = root;
+    const r = spawnSync("sh", [fileURLToPath(new URL("./teardown.sh", import.meta.url))], { cwd: home, env, encoding: "utf8" });
+    return { status: r.status, removed: !existsSync(join(root, INSTANCE)) };
+  } finally { rmSync(home, { recursive: true, force: true }); }
+}
+
 function selfTest() {
   let pass = 0, fail = 0;
   const t = (name, cond) => { if (cond) pass++; else { fail++; console.error(`FAIL ${name}`); } };
@@ -285,6 +306,12 @@ function selfTest() {
   t("✗ a leftover meter effect is a difference", diffSnapshots(a, moved).some((d) => d.startsWith("tracks.0.fxCount: 0 → 1")));
   t("✗ a lane that changed play state is a difference", diffSnapshots(a, snapshotOf({ ...snap, lanes: { 0: { fixedLanes: true, lanes: [{ lane: 0, plays: "exclusive", items: [1] }] } } })).some((d) => d.includes("plays")));
   t("float noise is not a difference", diffSnapshots({ x: 0.5 }, { x: 0.5000000001 }).length === 0);
+  if (process.platform !== "win32") {
+    const custom = runTeardown({ instancesDir: "elsewhere/instances" });
+    t("teardown removes an instance under REAPER_MCP_INSTANCES_DIR", custom.status === 0 && custom.removed);
+    const home = runTeardown({});
+    t("teardown removes an instance under the default folder", home.status === 0 && home.removed);
+  }
   console.log(`reaper probe self-test: ${pass} passed, ${fail} failed`);
   return fail ? 1 : 0;
 }

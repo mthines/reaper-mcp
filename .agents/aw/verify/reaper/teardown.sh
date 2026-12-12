@@ -4,8 +4,10 @@
 # seconds the instance's own process (matched by its private app path, never the person's REAPER) is ended.
 M=dist/apps/reaper-mcp-server/main.js
 NAME=aw-verify
-APP="$HOME/.reaper-mcp/instances/$NAME/REAPER.app/Contents/MacOS/REAPER"
-[ -d "$HOME/.reaper-mcp/instances/$NAME" ] || exit 0
+# The same folder the server and probe.mjs use.
+ROOT="${REAPER_MCP_INSTANCES_DIR:-$HOME/.reaper-mcp/instances}"
+APP="$ROOT/$NAME/REAPER.app/Contents/MacOS/REAPER"
+[ -d "$ROOT/$NAME" ] || exit 0
 
 # `instance stop` waits for REAPER to exit and a dirty project keeps it open on a save dialog, so it gets a few seconds.
 { node "$M" instance stop "$NAME" >/dev/null 2>&1 & } 2>/dev/null
