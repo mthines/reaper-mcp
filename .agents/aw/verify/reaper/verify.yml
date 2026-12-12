@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mthines/agent-skills/main/skills/testing/aw-verify/verify.schema.json
+# The live-REAPER witness (aw-verify's rules/custom-verify.md). A criterion `proof: custom reaper` is proven here.
+# The criterion's target names the check: [cli:dry-read-lanes], [cli:render-vs-live], [cli:state-restored], [cli:no-modal-focus] (profile.md).
+version: 1
+description: Proves a change inside a live REAPER, in a second REAPER instance on a scratch project, driven through the checkout's own build
+driver: command
+applies:
+  paths: ['reaper/**', 'apps/reaper-mcp-server/src/**', 'libs/protocol/**']
+environment:
+  preconditions:
+    - name: REAPER installed
+      run: 'test -d "${REAPER_APP:-/Applications/REAPER.app}" || test -d "$HOME/Applications/REAPER.app"'
+      why: 'install REAPER, or set REAPER_APP to REAPER.app'
+    - name: REAPER has run once
+      run: 'test -f "$HOME/Library/Application Support/REAPER/reaper.ini"'
+      why: 'start REAPER once and quit it; the instance copies its settings'
+    - name: checkout is built
+      run: 'test -f dist/apps/reaper-mcp-server/main.js'
+      why: 'build this checkout first: pnpm nx build reaper-mcp-server --skip-nx-cache'
+    - name: dependencies installed
+      run: 'test -d node_modules/@modelcontextprotocol/sdk'
+      why: 'run pnpm install'
+    - name: Python sidecar installed
+      run: 'test -x "$HOME/.reaper-mcp/sidecar-venv/bin/python"'
+      why: 'analyze_track_offline needs it: node dist/apps/reaper-mcp-server/main.js setup-sidecar --yes'
+  setup:
+    - name: start the second REAPER
+      run: 'sh .agents/aw/verify/reaper/setup.sh'
+      timeout_seconds: 120
+  ready: { run: 'sh .agents/aw/verify/reaper/ready.sh', timeout_seconds: 90 }
+  teardown:
+    - name: stop and remove the second REAPER
+      run: 'sh .agents/aw/verify/reaper/teardown.sh'
+      timeout_seconds: 60
+  lock: reaper-instance
+  lock_wait_seconds: 120
+run:
+  command: node .agents/aw/verify/reaper/probe.mjs
+  timeout_seconds: 300
+  safety:
+    - Never touch the person's REAPER, its project, or its resource folder: only the instance named aw-verify, on a project file written under the output folder.
+    - Never end a process by a pattern that can match the person's REAPER or an MCP server session (never pkill -f "main.js serve"); the instance is ended by its private app path.
+    - Never load REAPER's own web page on its port (:8099 or the instance's port); read the bridge through the files the checkout's server reads.
+    - Never save the scratch project.
