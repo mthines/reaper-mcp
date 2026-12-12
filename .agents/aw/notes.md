@@ -20,15 +20,10 @@
 - Optional sidecar parts a PR adds may be installed (`node dist/apps/reaper-mcp-server/main.js setup-sidecar --with-…`).
 
 ## Live-REAPER witness (`proof: custom reaper`)
-- `.agents/aw/verify/reaper/` proves a change inside a live REAPER without touching yours: `setup.sh` makes the
-  `reaper-mcp instance` named `aw-verify` (own resource folder, own port) and starts it on an empty scratch project
-  written under the run's output folder; `probe.mjs` drives this checkout's built `main.js` against that instance only;
-  `teardown.sh` always ends and removes it. Run it from the checkout under test, after `pnpm nx build reaper-mcp-server
-  --skip-nx-cache`: `node <agent-skills>/skills/testing/aw-verify/scripts/custom-verify.mjs --run reaper --intent <intent.md> --out .agent/<branch>/verify/reaper`.
-- A criterion's target names the check: `[cli:dry-read-lanes]`, `[cli:render-vs-live]`, `[cli:state-restored]`,
-  `[cli:no-modal-focus]` (`profile.md`). `node .agents/aw/verify/reaper/probe.mjs --self-test` tests the comparisons without REAPER.
-- Needs REAPER.app, a REAPER that ran once, and the Python sidecar. One run at a time (lock `reaper-instance`).
-  The instance is never reached through `pkill -f "main.js serve"`, REAPER's :8099 page, or your resource folder.
+- Defined in `.agents/aw/verify/reaper/` (`verify.yml`: what it covers and how it runs; `profile.md`: the checks a criterion names). Build the checkout first
+  (`pnpm nx build reaper-mcp-server --skip-nx-cache`), then run `node <agent-skills>/skills/testing/aw-verify/scripts/custom-verify.mjs --run reaper --intent <intent.md> --out .agent/<branch>/verify/reaper`.
+- Rules it keeps: only the instance named `aw-verify` is touched, never `pkill -f "main.js serve"`, never REAPER's :8099 page, never your resource folder or project.
+- Needs REAPER.app, a REAPER that ran once, and the Python sidecar; one run at a time.
 
 ## Tests and commits
 - `pnpm nx run-many -t typecheck,lint,test,build`; sidecar: `~/.reaper-mcp/sidecar-venv/bin/python -m pytest apps/reaper-mcp-server/sidecar/tests`.
