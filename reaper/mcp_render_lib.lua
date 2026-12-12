@@ -629,6 +629,45 @@ local function lane_warnings(reaper, env, t, path, start, stop)
     items, items == 1 and "" or "s", items == 1 and "s" or "") }
 end
 
+-- A master or folder-parent render that leaves a fixed-lane track out does not come back silent: it is
+-- only quieter (reported: the master measured the drums alone). The tracks that feed it are the ones to
+-- check, so they are rendered on their own (from the cache when they were) and any that is silent is named.
+local function feeder_candidates(reaper, t, start, stop)
+  local out = {}
+  local count = reaper.CountTracks(0)
+  local first, depth = 0, 0
+  if not t.master then
+    first, depth = t.index + 1, reaper.GetMediaTrackInfo_Value(t.track, "I_FOLDERDEPTH")
+  end
+  for j = first, count - 1 do
+    if not t.master and depth <= 0 then break end
+    local tr = reaper.GetTrack(0, j)
+    if not tr then break end
+    if not t.master then depth = depth + reaper.GetMediaTrackInfo_Value(tr, "I_FOLDERDEPTH") end
+    local reaches = not t.master or reaper.GetMediaTrackInfo_Value(tr, "B_MAINSEND") ~= 0
+    if reaches and playing_lane_audio(reaper, tr, start, stop) > 0 and #out < M.MAX_TRACKS then out[#out + 1] = j end
+  end
+  return out
+end
+
+local function feeder_warnings(reaper, params, t)
+  if not (t.master or reaper.GetMediaTrackInfo_Value(t.track, "I_FOLDERDEPTH") == 1) then return nil end
+  local cands = feeder_candidates(reaper, t, params.startTime, params.endTime)
+  if #cands == 0 then return nil end
+  local res = M.render_tracks(reaper, {
+    trackIndices = cands, startTime = params.startTime, endTime = params.endTime,
+    commandId = tostring(params.commandId or "") .. "f", restoreFocus = params.restoreFocus, feeders = false,
+  }, params.env)
+  if not res then return nil end
+  local names = {}
+  for _, r in ipairs(res.tracks) do if r.warnings then names[#names + 1] = r.trackName end end
+  if #names == 0 then return nil end
+  local shown = table.concat(names, ", ", 1, math.min(#names, 5)) .. (#names > 5 and (" and " .. (#names - 5) .. " more") or "")
+  return { string.format(
+    "Fixed-lane tracks that feed this render came back from their own render as digital silence (%s), although their playing lanes "
+    .. "have audio in the range, so the numbers below leave them out. Measure it live (measure_tracks) instead.", shown) }
+end
+
 --- Render (or reuse) the given tracks over a range.
 --- params: trackIndices (0-based, -1 = master), startTime, endTime, commandId, fresh (skip the
 --- cache), restoreFocus (false: leave focus where the render put it).
@@ -765,6 +804,19 @@ function M.render_tracks(reaper, params, e)
       t.warnings = lane_warnings(reaper, env, t, path, params.startTime, params.endTime)
       if after then
         store(env, { key = t.key, path = path, bytes = info.bytes, at = env.now(), stamp = after, warnings = t.warnings })
+      end
+    end
+    -- The lane tracks feeding a master or folder parent, rendered on their own (this may render again)
+    if params.feeders ~= false then
+      for _, t in ipairs(missing) do
+        if not t.warnings then
+          local w = feeder_warnings(reaper, { startTime = params.startTime, endTime = params.endTime, commandId = params.commandId,
+            restoreFocus = params.restoreFocus, env = e }, t)
+          if w then
+            t.warnings = w
+            for _, c in ipairs(cache) do if c.key == t.key then c.warnings = w end end
+          end
+        end
       end
     end
   end

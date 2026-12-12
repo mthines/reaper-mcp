@@ -84,6 +84,7 @@ reaper = {
     if key == "I_FOLDERDEPTH" then return t.folder or 0 end
     if key == "I_FREEMODE" then return t.fixed_lanes and 2 or 0 end
     if key == "B_MUTE" then return t.mute and 1 or 0 end
+    if key == "B_MAINSEND" then return t.no_main_send and 0 or 1 end
     if key == "D_VOL" then return t.vol or 1 end
     return 0
   end,
@@ -924,6 +925,59 @@ describe('fixed lanes', () => {
         lanes(0, 1) -- the fake render writes "RIFF" and a label: no WAV structure to read
         local res = assert(render({ 0 }))
         assert(res.tracks[1].warnings == nil)
+      `);
+    });
+  });
+  describe('a master or folder render that leaves a silent fixed-lane track out', () => {
+    // Snare has fixed lanes with audio on its playing lane; Kick is a plain track with audio
+    const FEED = `${LANES}
+      w.real_wavs = true
+      lanes(0, 1) -- Kick has the lanes
+      w.tracks[2].items = { { pos = 0, len = 100, take = { midi = false } } }
+    `;
+
+    it('warns on the master, naming the lane track whose own render is silent', async () => {
+      await runWorld(`${FEED}
+        w.silent_labels = { Kick = true }
+        local res = assert(render({ -1 }))
+        local warnings = res.tracks[1].warnings
+        assert(warnings and #warnings == 1 and warnings[1]:find("Kick", 1, true) and not warnings[1]:find("Snare", 1, true), "names Kick only")
+        local again = assert(render({ -1 }))
+        assert(again.tracks[1].cached == true and again.tracks[1].warnings and #again.tracks[1].warnings == 1, "kept in the cache")
+        -- the lane track's own render warns too, and the project settings are back as they were
+        assert(w.settings.RENDER_PATTERN == "mix" and w.settings.RENDER_SETTINGS == 1)
+      `);
+    });
+
+    it('warns on a folder parent for its children only', async () => {
+      await runWorld(`${FEED}
+        w.silent_labels = { Kick = true }
+        -- Bass is a folder parent with Keys inside; Kick sits elsewhere in the project
+        w.tracks[3].folder = 1; w.tracks[4].folder = -1
+        w.tracks[4].fixed_lanes = true
+        w.tracks[4].items = { { pos = 0, len = 100, take = { midi = false }, lane_plays = 1 } }
+        w.silent_labels = { Keys = true }
+        local res = assert(render({ 2 }))
+        local warnings = res.tracks[1].warnings
+        assert(warnings and warnings[1]:find("Keys", 1, true) and not warnings[1]:find("Kick", 1, true), "names its child, not Kick")
+      `);
+    });
+
+    it('stays quiet when the lane tracks render with sound, or do not reach the master', async () => {
+      await runWorld(`${FEED}
+        assert(render({ -1 }).tracks[1].warnings == nil, "Kick renders with sound")
+        w.silent_labels = { Kick = true }
+        w.tracks[1].no_main_send = true
+        assert(render({ -1 }, { fresh = true }).tracks[1].warnings == nil, "Kick does not reach the master")
+      `);
+    });
+
+    it('stays quiet when no fixed-lane track has audio on a playing lane in the range', async () => {
+      await runWorld(`${FEED}
+        w.silent_labels = { Kick = true, MASTER = false }
+        lanes(0, 0)
+        local res = assert(render({ -1 }))
+        assert(res.tracks[1].warnings == nil and #w.renders == 1, "nothing to check, so no extra render")
       `);
     });
   });
