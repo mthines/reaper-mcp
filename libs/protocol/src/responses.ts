@@ -58,7 +58,6 @@ export interface FxInfo {
   enabled: boolean;
   offline: boolean;
   preset: string;
-  presetModified?: boolean; // the settings were changed after the preset was loaded
 }
 
 export interface FxParameterInfo {

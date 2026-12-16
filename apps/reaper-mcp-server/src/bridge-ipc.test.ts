@@ -107,25 +107,6 @@ describe('mcp_bridge.lua over file IPC', () => {
     expect((await bridge.send('get_track_properties', { trackIndex: 1 })).data).toMatchObject({ color: 0x10000ff });
   });
 
-  // TrackFX_GetPreset returns the name still in the dropdown, and false once a parameter has moved away from it
-  it('says when the settings no longer match the preset the FX shows', async () => {
-    const bridge = await startBridge('{ tracks = { { name = "Vox", fx = { "ReaEQ" } } } }');
-    const read = async () => {
-      const props = (await bridge.send('get_track_properties', { trackIndex: 0 })).data as { fxList: { preset: string; presetModified?: boolean }[] };
-      const res = await bridge.send('analyze_fx', { trackIndex: 0, fxIndex: 0 });
-      expect(res.error).toBeUndefined();
-      const fx = res.data as { presetName: string; presetModified?: boolean };
-      return [props.fxList[0].preset, props.fxList[0].presetModified, fx.presetName, fx.presetModified];
-    };
-    await bridge.lua('reaper.TrackFX_GetNumParams = function() return 1 end; reaper.TrackFX_GetParam = function() return 0, 0, 1 end');
-    await bridge.lua('reaper.TrackFX_GetPreset = function() return true, "Warm" end');
-    expect(await read()).toEqual(['Warm', undefined, 'Warm', undefined]);
-    await bridge.lua('reaper.TrackFX_GetPreset = function() return false, "Warm" end');
-    expect(await read()).toEqual(['Warm', true, 'Warm', true]);
-    await bridge.lua('reaper.TrackFX_GetPreset = function() return false, "" end'); // no preset at all
-    expect(await read()).toEqual(['', undefined, '', undefined]);
-  });
-
   it('rejects an unknown command type without crashing the loop', async () => {
     const bridge = await startBridge();
     const bad = await bridge.send('no_such_command');

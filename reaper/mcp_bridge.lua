@@ -584,13 +584,6 @@ ext.custom_color = function(track)
   local color = math.floor(reaper.GetMediaTrackInfo_Value(track, "I_CUSTOMCOLOR") or 0)
   return color & 0x1000000 ~= 0 and color or 0
 end
--- The preset an FX shows, and true when its settings have been changed since (nil otherwise):
--- REAPER keeps the name in that case and only its first return value says so.
-ext.preset_of = function(track, fx_idx)
-  local matches, name = reaper.TrackFX_GetPreset(track, fx_idx)
-  name = name or ""
-  return name, (name ~= "" and matches == false) or nil
-end
 
 function handlers.list_tracks(params)
   local tracks = {}
@@ -656,13 +649,12 @@ function handlers.get_track_properties(params)
   for i = 0, fx_count - 1 do
     local _, fx_name = reaper.TrackFX_GetFXName(track, i)
     local enabled = reaper.TrackFX_GetEnabled(track, i)
-    local preset, preset_modified = ext.preset_of(track, i)
+    local _, preset = reaper.TrackFX_GetPreset(track, i)
     fx_list[#fx_list + 1] = {
       index = i,
       name = fx_name,
       enabled = enabled,
-      preset = preset,
-      presetModified = preset_modified,
+      preset = preset or "",
     }
   end
 
@@ -878,7 +870,7 @@ function handlers.analyze_fx(params)
   if param_count == 0 then return nil, "FX " .. fx_idx .. " not found or has no parameters" end
 
   local _, fx_name = reaper.TrackFX_GetFXName(track, fx_idx)
-  local preset_name, preset_modified = ext.preset_of(track, fx_idx)
+  local _, preset_name = reaper.TrackFX_GetPreset(track, fx_idx)
 
   -- Detect plugin type from name
   local fx_lower = (fx_name or ""):lower()
@@ -961,7 +953,6 @@ function handlers.analyze_fx(params)
     fxIndex = fx_idx,
     fxName = fx_name or "",
     presetName = preset_name or "",
-    presetModified = preset_modified,
     parameterCount = param_count,
     notableParamCount = #notable,
     pluginType = plugin_type,
@@ -1237,11 +1228,10 @@ function handlers.get_fx_preset_list(params)
   if total and total > PRESET_LIST_MAX then
     -- e.g. Kontakt's 2048 "Program N" slots: cycling them is slow, and each load can send
     -- program changes, so only report the current preset
-    local current_preset, modified = ext.preset_of(track, fx_idx)
+    local _, current_preset = reaper.TrackFX_GetPreset(track, fx_idx)
     return {
       trackIndex = track_idx, fxIndex = fx_idx, total = total, truncated = true,
       currentPreset = current_preset,
-      currentPresetModified = modified,
       presets = {},
       note = "More than " .. PRESET_LIST_MAX .. " presets (usually generic program slots); not enumerated",
     }
