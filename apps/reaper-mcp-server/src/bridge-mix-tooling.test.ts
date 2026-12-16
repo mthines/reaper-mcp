@@ -353,6 +353,13 @@ describe('MCP LUFS meter', () => {
     expect(Math.abs(measure([quietSeconds, sine(quiet)], [loudSeconds, sine(loud)]).integrated - expected)).toBeLessThan(0.06);
   }, 60_000);
 
+  it('reports the peak between samples as true peak, per channel', () => {
+    // A quarter-rate sine at 0 dB, sampled 45° off its peaks: every sample is 3 dB lower
+    const { peakL, peakR } = measure([1, (n) => Math.sin((Math.PI / 2) * n + Math.PI / 4), sine(-20)]);
+    expect(Math.abs(peakL ?? NaN)).toBeLessThan(0.2);
+    expect(peakR).toBeCloseTo(-20, 1);
+  });
+
   describe('true-peak filter', () => {
     // Phases 3 and 4 are mirrored from the first 24 coefficients, as the JSFX does
     const half = [...LUFS_JSFX.matchAll(/tp_fir\[\d+\]\s*=\s*(-?[\d.]+);/g)].map((m) => Number(m[1]));
