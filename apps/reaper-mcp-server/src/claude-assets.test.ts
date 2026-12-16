@@ -86,7 +86,7 @@ describe('installing the mix skills from the npm package', () => {
     const repoKnowledge = join(tmp, 'clone', 'knowledge');
     put(join(repoKnowledge, 'genres', 'metal.md'), 'clone metal');
     mkdirSync(claude, { recursive: true });
-    symlinkSync(repoKnowledge, join(claude, 'knowledge'));
+    symlinkSync(repoKnowledge, join(claude, 'knowledge'), 'junction'); // the folder link Windows allows everyone; a plain link elsewhere
     const r = installClaudeAssets(pkg, claude);
     expect(readFileSync(join(repoKnowledge, 'genres', 'metal.md'), 'utf-8')).toBe('clone metal');
     expect(r.skipped).toEqual([{ path: join(claude, 'knowledge'), reason: 'symlink' }]);
@@ -94,7 +94,7 @@ describe('installing the mix skills from the npm package', () => {
 
   it('names a link whose clone is gone instead of silently skipping it', () => {
     mkdirSync(claude, { recursive: true });
-    symlinkSync(join(tmp, 'deleted-clone', 'knowledge'), join(claude, 'knowledge'));
+    symlinkSync(join(tmp, 'deleted-clone', 'knowledge'), join(claude, 'knowledge'), 'junction');
     const r = installClaudeAssets(pkg, claude);
     expect(r.skipped).toEqual([{ path: join(claude, 'knowledge'), reason: 'broken-symlink' }]);
   });

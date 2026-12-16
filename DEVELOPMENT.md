@@ -174,8 +174,11 @@ The bridge stress tests exercise the full round-trip through the live Lua bridge
 **Prerequisites:** REAPER must be running with `mcp_bridge.lua` active. The tests auto-skip when the bridge is not detected.
 
 ```bash
-# Run stress tests (also runs as part of pnpm test when REAPER is available)
+# Run stress tests (never part of pnpm test: they time REAPER, so nothing else should load the machine)
 pnpm test:stress
+
+# Run the live MIDI tests (they add a plugin to a track of the open project and remove it again)
+pnpm test:live-midi
 
 # Run profiling tests (phase-level latency breakdown per command)
 pnpm test:profile

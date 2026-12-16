@@ -1,0 +1,2 @@
+# LF on every system: the tests and the Lua bridge read these files as text, and Git for Windows would check them out as CRLF
+* text=auto eol=lf
