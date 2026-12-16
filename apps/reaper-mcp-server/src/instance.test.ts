@@ -109,7 +109,9 @@ describe('reaper-mcp instance create', () => {
     expect(existsSync(join(info!.resourcePath, 'Scripts', 'mcp_bridge.lua'))).toBe(true);
     expect(readFileSync(join(info!.resourcePath, 'reaper.ini'), 'utf-8')).toMatch(/^csurf_0=HTTP 0 8100 /m);
     // shared: the plugin cache and the plugin folder, and the person's own JSFX; not the settings, not the bridge's JSFX
-    expect(lstatSync(join(info!.resourcePath, 'reaper-vstplugins_arm64.ini')).isSymbolicLink()).toBe(true);
+    expect(readFileSync(join(info!.resourcePath, 'reaper-vstplugins_arm64.ini'), 'utf-8')).toBe('cache');
+    // Windows without the privilege for file links gets a copy
+    if (process.platform !== 'win32') expect(lstatSync(join(info!.resourcePath, 'reaper-vstplugins_arm64.ini')).isSymbolicLink()).toBe(true);
     expect(lstatSync(join(info!.resourcePath, 'UserPlugins')).isSymbolicLink()).toBe(true);
     expect(existsSync(join(info!.resourcePath, 'Effects', 'Mine'))).toBe(true);
     expect(existsSync(join(info!.resourcePath, 'Effects', 'reaper-mcp'))).toBe(true); // its own, put there by setup

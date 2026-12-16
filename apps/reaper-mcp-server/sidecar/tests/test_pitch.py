@@ -83,6 +83,20 @@ def test_key_is_found_from_the_notes_when_not_given():
     assert result["keyConfidence"] > 0.6
 
 
+def test_a_key_that_is_nearly_a_tie_is_called_a_guess():
+    # A trial vocal: over the whole song G major won, over these four seconds D major, which moves C4 to B3
+    notes = [(60, 0, 0), (62, 0, 0), (64, 0, 0), (62, 0, 0), (55, 0, 0), (57, 0, 0), (59, 0, 0), (57, 0, 0)]
+    result = pitch.analyze(phrase(notes), SR, key="auto", engine="yin")
+    assert result["key"] == "D" and result["notes"][0]["name"] != "C4"
+    assert "D major is a guess" in result["keyWarning"] and "G major" in result["keyWarning"]
+    assert "keyWarning" not in pitch.analyze(phrase(notes), SR, key="G", scale="major", engine="yin")
+
+
+def test_a_close_key_with_the_same_targets_is_no_reason_to_warn():
+    melody = [(60, 0, 0), (64, 0, 0), (67, 0, 0), (60, 0, 0), (64, 0, 0), (67, 0, 0), (62, 0, 0), (60, 0, 0)]
+    assert "keyWarning" not in pitch.analyze(phrase(melody), SR, key="auto", engine="yin")
+
+
 def test_silence_has_no_notes_and_a_bad_key_is_refused():
     result = pitch.analyze(np.zeros(SR * 2, dtype=np.float32), SR, key="C", engine="yin")
     assert result["notes"] == [] and result["voicedShare"] == 0

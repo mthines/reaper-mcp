@@ -1002,6 +1002,7 @@ function M.render_versions(api, p, fs, resolve)
   if type(versions) ~= "table" or #versions == 0 then return nil, "versions must be a non-empty list of { name, mute }" end
   if #versions > MAX_VERSIONS then return nil, "at most " .. MAX_VERSIONS .. " versions per call" end
   local settings = M.get_render(api)
+  local prefix = settings.filePattern ~= "" and settings.filePattern .. "-" or ""
   local plan, seen = {}, {}
   for i, v in ipairs(versions) do
     if type(v) ~= "table" or type(v.name) ~= "string" or not v.name:match("^[%w][%w _%-%.]*$") then
@@ -1014,7 +1015,7 @@ function M.render_versions(api, p, fs, resolve)
     end
     local muted, err = resolve_all(api, v.mute or {}, resolve, "versions[" .. i .. "].mute")
     if not muted then return nil, err .. " — nothing rendered" end
-    plan[i] = { name = v.name, pattern = v.filePattern or (settings.filePattern .. "-" .. v.name), muted = muted }
+    plan[i] = { name = v.name, pattern = v.filePattern or (prefix .. v.name), muted = muted }
   end
 
   local base_pattern = settings.filePattern

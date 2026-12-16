@@ -75,11 +75,11 @@ describe('forced flags are visible, not silent', () => {
 
 describe('where the shared flags.json lives', () => {
   it('follows XDG_CONFIG_HOME, as the bridge does', () => {
-    expect(defaultFlagsDir({ XDG_CONFIG_HOME: '/xdg' }, 'darwin')).toBe('/xdg/reaper-mcp');
+    expect(defaultFlagsDir({ XDG_CONFIG_HOME: '/xdg' }, 'darwin')).toBe(join('/xdg', 'reaper-mcp'));
   });
 
   it('uses APPDATA on Windows when XDG_CONFIG_HOME is not set', () => {
-    expect(defaultFlagsDir({ APPDATA: '/appdata' }, 'win32')).toBe('/appdata/reaper-mcp');
+    expect(defaultFlagsDir({ APPDATA: '/appdata' }, 'win32')).toBe(join('/appdata', 'reaper-mcp'));
   });
 
   it('falls back to ~/.config/reaper-mcp', () => {

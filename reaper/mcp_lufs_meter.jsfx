@@ -51,6 +51,13 @@ slider2:track_slot=0<0,4095,1>Track Slot
   gate_count = 540000;
   gate_power = 541000;
 
+  // The relative gate falls inside a bin, so every block is kept too, linked to the one before it in
+  // its bin. gate_last[bin] and the links are block numbers from 1, 0 = none. 3,000,000 blocks = 83 hours.
+  gate_last = 543000;
+  block_max = 3000000;
+  block_power = 544000;
+  block_prev = block_power + block_max;
+
   // True peak: 4x oversampling FIR and, per channel, its last 12 samples (stored twice, so the
   // filter always reads them in one run)
   tp_fir = 542000;
@@ -138,7 +145,7 @@ slider2:track_slot=0<0,4095,1>Track Slot
   );
 
   // Every 100ms: file the last 400ms under its loudness, then average the blocks above both gates
-  function gate_step() local(block, lufs, i, n, sum) (
+  function gate_step() local(block, lufs, gate, i, n, sum) (
     block = (step_1 + step_2 + step_3 + step_sum) / (4 * step_len);
     step_1 = step_2;
     step_2 = step_3;
@@ -155,11 +162,31 @@ slider2:track_slot=0<0,4095,1>Track Slot
       gate_power[i] += block;
       gated_count += 1;
       gated_power += block;
+      blocks < block_max ? (
+        blocks += 1;
+        block_power[blocks - 1] = block;
+        block_prev[blocks - 1] = gate_last[i];
+        gate_last[i] = blocks;
+      );
 
       // Relative gate: 10 LU below the mean of the blocks above -70 LUFS
-      lufs = -0.691 + 10 * log10(gated_power / gated_count) - 10;
-      i = max(floor((lufs + 70) * 10 + 0.5), 0);
+      gate = gated_power / gated_count * 0.1;
+      i = floor((-0.691 + 10 * log10(gate) + 70) * 10);
       n = sum = 0;
+      i < 0 ? (
+        i = 0;
+      ) : (
+        // The bin the gate falls in: only its blocks above the gate. Every later bin counts whole.
+        block = gate_last[i];
+        while(block > 0) (
+          block_power[block - 1] > gate ? (
+            n += 1;
+            sum += block_power[block - 1];
+          );
+          block = block_prev[block - 1];
+        );
+        i += 1;
+      );
       while(i < gate_bins) (
         n += gate_count[i];
         sum += gate_power[i];
@@ -178,9 +205,10 @@ slider2:track_slot=0<0,4095,1>Track Slot
     shortterm_sum_r = 0;
     step_len = floor(srate * 0.1 + 0.5);
     step_1 = step_2 = step_3 = step_sum = step_pos = steps = 0;
-    gated_count = gated_power = 0;
+    gated_count = gated_power = blocks = 0;
     memset(gate_count, 0, gate_bins);
     memset(gate_power, 0, gate_bins);
+    memset(gate_last, 0, gate_bins);
     integrated_lufs = -70;
     tpl.tp_reset();
     tpr.tp_reset();

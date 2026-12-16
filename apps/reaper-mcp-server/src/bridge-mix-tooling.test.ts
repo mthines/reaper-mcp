@@ -7,6 +7,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { LuaFactory } from 'wasmoon';
+import { silence, sine, startJsfx, type Signal } from './__fixtures__/jsfx-runner.js';
 
 const BRIDGE_SRC = readFileSync(join(__dirname, '../../../reaper/mcp_bridge.lua'), 'utf8');
 const RENDER_LIB = readFileSync(join(__dirname, '../../../reaper/mcp_render_lib.lua'), 'utf8');
@@ -319,15 +320,58 @@ describe('ensure_jsfx_on_track with the JSFX installed by ReaPack', () => {
 });
 
 describe('MCP LUFS meter', () => {
+  /** What the meter reports after the given parts, each `seconds` long */
+  function measure(...parts: [seconds: number, left: Signal, right?: Signal][]) {
+    const gmem = new Float64Array(64);
+    const meter = startJsfx(LUFS_JSFX, gmem, { track_slot: 1 });
+    for (const part of parts) meter.play(...part);
+    // It publishes every 4096 samples: play on until it has published the last 100 ms step
+    const [, left, right] = parts[parts.length - 1];
+    meter.play(4096 / 48000, left, right);
+    const [integrated, shortTerm, momentary, peakL, peakR] = gmem.subarray(8);
+    return { integrated, shortTerm, momentary, peakL, peakR };
+  }
+
   it('sums the channel mean squares (BS.1770) instead of averaging them', () => {
-    expect(LUFS_JSFX).not.toMatch(/\(\s*(buf_size|mom_samples|step_len)\s*\*\s*2\s*\)/);
-    expect(LUFS_JSFX).toMatch(/step_sum \+= sq_l \+ sq_r/);
-    expect(LUFS_JSFX).toMatch(/\/ \(4 \* step_len\)/);
+    // A 997 Hz sine reads its own level when it plays in both channels (EBU Tech 3341), 3 LU less in one
+    const both = measure([4, sine(-20)]);
+    const one = measure([4, sine(-20), () => 0]);
+    for (const window of ['integrated', 'shortTerm', 'momentary'] as const) {
+      expect(both[window]).toBeCloseTo(-20, 1);
+      expect(one[window]).toBeCloseTo(-23.01, 1);
+    }
   });
 
+  // The expected values are sidecar/analysis.py's integrated_loudness() for the same signal; the meter's high-pass reads
+  // 0.04 LU lower at every level, so 0.06 is what tells a right gate from a wrong one (0.17 LU and up here)
+  it.each([
+    ['leaves out quiet parts just below the relative gate', -30.05, -10.4, 90, 10, -10.4649],
+    ['leaves them out in a shorter song too', -30.25, -10.44, 27, 3, -10.6603],
+    ['counts quiet parts just above the relative gate', -30.203, -10.44, 27, 3, -20.2072],
+    ['counts quiet parts further above it', -30.15, -10.44, 27, 3, -20.2023],
+  ])('%s (%d LUFS)', (_what, quiet, loud, quietSeconds, loudSeconds, expected) => {
+    expect(Math.abs(measure([quietSeconds, sine(quiet)], [loudSeconds, sine(loud)]).integrated - expected)).toBeLessThan(0.06);
+  }, 60_000);
+
   // Seen live: what the running sums leave behind on a silent track read as -321 LUFS
-  it.each(['shortterm', 'momentary'])('floors the %s reading at -70, the value it gives for silence', (w) => {
-    expect(LUFS_JSFX).toContain(`${w}_lufs = max(-70, -0.691 + 10 * log10(${w}_mean));`);
+  it('reads -70 short-term and momentary on silence, also after sound, and keeps the integrated value', () => {
+    expect(measure([4, silence])).toMatchObject({ integrated: -70, shortTerm: -70, momentary: -70 });
+    const after = measure([4, sine(-20)], [4, silence]);
+    expect(after).toMatchObject({ shortTerm: -70, momentary: -70 });
+    expect(Math.abs(after.integrated + 20)).toBeLessThan(0.5); // only the fade-out blocks move it
+  });
+
+  it('floors what is under -70 LUFS and leaves what is above as it is', () => {
+    expect(measure([4, sine(-75)])).toMatchObject({ integrated: -70, shortTerm: -70, momentary: -70 });
+    const above = measure([4, sine(-69)]);
+    for (const window of ['integrated', 'shortTerm', 'momentary'] as const) expect(above[window]).toBeCloseTo(-69, 0);
+    expect(above.shortTerm).toBeGreaterThan(-69.1);
+  });
+
+  it('reads the level again when sound comes back after silence', () => {
+    const back = measure([1, sine(-20)], [4, silence], [4, sine(-30)]);
+    expect(back.shortTerm).toBeCloseTo(-30, 0);
+    expect(back.momentary).toBeCloseTo(-30, 0);
   });
 
   describe('true-peak filter', () => {

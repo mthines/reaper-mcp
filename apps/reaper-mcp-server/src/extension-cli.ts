@@ -45,7 +45,8 @@ export async function installExtension(
   await mkdir(root, { recursive: true });
   if (existing) await removeInstalled(dest);
   if (opts.mode === 'link') {
-    await symlink(from, dest, 'dir');
+    // A junction needs no Developer Mode or elevation on Windows, a directory symlink does
+    await symlink(from, dest, process.platform === 'win32' ? 'junction' : 'dir');
   } else {
     await cp(from, dest, { recursive: true, filter: (p) => !/(^|[\\/])(node_modules|\.git)([\\/]|$)/.test(p) });
   }

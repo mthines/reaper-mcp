@@ -76,7 +76,7 @@ export function registerMixingTools(server: McpServer): void {
       fxIndex,
       paramIndex: z.coerce.number().int().min(0),
       enabled: z.boolean().optional().describe('false turns off all modulation of this parameter'),
-      baseline: z.coerce.number().min(0).max(1).optional().describe('0..1, the value the modulation moves around'),
+      baseline: z.coerce.number().min(0).max(1).optional().describe('0..1 of the parameter\'s range (minValue to maxValue), the value the modulation moves around. Default: the current value when modulation is turned on'),
       lfo: z.object({
         enabled: z.boolean().optional(),
         shape: z.enum(['sine', 'square', 'saw_down', 'saw_up', 'triangle', 'random']).optional(),

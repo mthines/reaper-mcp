@@ -23,7 +23,7 @@ Every tool that takes a `trackIndex` (except media item, MIDI, item/take, track-
 | `set_fx_parameter` | Set FX parameter (normalized 0.0-1.0) |
 | `set_fx_enabled` | Enable or disable (bypass) an FX plugin |
 | `set_fx_offline` | Set FX online/offline (offline = no CPU, preserves settings) |
-| `list_available_fx` | Discover all installed plugins (VST, VST3, JS, CLAP, AU) |
+| `list_available_fx` | Discover all installed plugins (VST, VST3, JS, CLAP, AU), filtered by format or by the FX browser's category (EQ, Dynamics, Reverb…) |
 | `search_fx` | Fuzzy search installed plugins by name |
 | `get_fx_preset_list` | List available presets for an FX |
 | `set_fx_preset` | Load a preset by name |
