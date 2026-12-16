@@ -5,7 +5,8 @@ import { join } from 'node:path';
 
 // A busy disk: a file exists, empty, for a while before its content arrives. `notifyBusy` is Windows refusing to open
 // the notify file while the bridge deletes it.
-const disk = vi.hoisted(() => ({ notifyBusy: false }));
+// `answerBusy` is Windows refusing, a few times, to delete an answer the bridge is still closing.
+const disk = vi.hoisted(() => ({ notifyBusy: false, answerBusy: 0 }));
 vi.mock('node:fs/promises', async (original) => {
   const fs = await original<typeof import('node:fs/promises')>();
   return {
@@ -18,6 +19,10 @@ vi.mock('node:fs/promises', async (original) => {
     appendFile: async (path: string, data: string) => {
       if (disk.notifyBusy) throw Object.assign(new Error(`EPERM: operation not permitted, open '${path}'`), { code: 'EPERM' });
       await fs.appendFile(path, data);
+    },
+    unlink: async (path: string) => {
+      if (path.includes('response_') && disk.answerBusy-- > 0) throw Object.assign(new Error(`EBUSY: resource busy or locked, unlink '${path}'`), { code: 'EBUSY' });
+      await fs.unlink(path);
     },
   };
 });
@@ -48,6 +53,7 @@ function pollLikeTheBridge(): void {
 
 beforeEach(() => {
   disk.notifyBusy = false;
+  disk.answerBusy = 0;
   resource = mkdtempSync(join(tmpdir(), 'reaper-mcp-bridge-'));
   dir = join(resource, 'Scripts', 'mcp_bridge_data');
   mkdirSync(dir, { recursive: true });
@@ -72,7 +78,8 @@ describe('a command sent while the disk is busy', () => {
     expect(await sendCommand('get_project_info', {}, 1500)).toMatchObject({ success: true });
   });
 
-  it('leaves no files behind', async () => {
+  it('leaves no files behind, also when the answer cannot be deleted at once', async () => {
+    disk.answerBusy = 3;
     await sendCommand('get_project_info', {}, 1500);
     expect(readdirSync(dir).filter((f) => f !== 'heartbeat.json')).toEqual([]);
   });

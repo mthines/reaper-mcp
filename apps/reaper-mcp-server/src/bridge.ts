@@ -414,7 +414,7 @@ export async function sendCommand(
 
             // Cleanup files
             const tCleanup = now();
-            await Promise.allSettled([unlink(commandPath), unlink(responsePath)]);
+            await Promise.allSettled([unlink(commandPath), whileBusy(() => unlink(responsePath))]);
             if (profiling) t['cleanup'] = now() - tCleanup;
 
             // Extract bridge-side timing from response (piggybacked by Lua)
@@ -545,16 +545,21 @@ export async function sendCommand(
 async function writeCommandFile(dir: string, id: string, content: string, commandPath: string): Promise<void> {
   const draft = join(dir, `draft_${id}.json`);
   await writeFile(draft, content, 'utf-8');
+  try {
+    await whileBusy(() => rename(draft, commandPath));
+  } catch (err) {
+    await unlink(draft).catch(() => undefined);
+    throw err;
+  }
+}
+
+/** Retry for a moment: Windows refuses to rename or delete a file another program (the bridge, a virus scanner) has open. */
+async function whileBusy(action: () => Promise<void>): Promise<void> {
   for (let attempt = 1; ; attempt++) {
     try {
-      await rename(draft, commandPath);
-      return;
+      return await action();
     } catch (err) {
-      // Windows refuses to rename a file another program (a virus scanner) has open just then
-      if (attempt === 10 || !['EPERM', 'EACCES', 'EBUSY'].includes((err as NodeJS.ErrnoException).code ?? '')) {
-        await unlink(draft).catch(() => undefined);
-        throw err;
-      }
+      if (attempt === 10 || !['EPERM', 'EACCES', 'EBUSY'].includes((err as NodeJS.ErrnoException).code ?? '')) throw err;
       await sleep(POLL_INTERVAL_MS);
     }
   }
