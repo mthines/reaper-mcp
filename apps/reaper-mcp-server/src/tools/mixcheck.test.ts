@@ -210,7 +210,7 @@ describe('measure_masking', () => {
 describe('separate_stems', () => {
   it('writes stems under the project\'s Stems folder and inserts them after the track, lined up with the range', async () => {
     const r = json(await tool('separate_stems')({ trackIndex: 2, startTime: 30, endTime: 50, insertTracks: true }));
-    expect(r.outDir).toMatch(/^\/music\/Song\/Media\/Stems\/Keys-\d{8}-\d{6}$/);
+    expect(r.outDir.replaceAll('\\', '/')).toMatch(/^\/music\/Song\/Media\/Stems\/Keys-\d{8}-\d{6}$/);
     expect(r.stems.map((s: { stem: string }) => s.stem)).toEqual(['drums', 'bass', 'other', 'vocals']);
     expect(r.inserted.folderName).toBe('Keys stems');
     expect(reaper.inserted).toEqual(['Drums', 'Bass', 'Other', 'Vocals'].map((name) => ({ name, position: 30 })));

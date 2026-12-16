@@ -46,6 +46,20 @@ local items_lib_ok, items_lib = pcall(dofile, script_dir .. "mcp_items_lib.lua")
 -- One local (the main chunk is near Lua's 200-locals limit): the lib, or { load_error = why }.
 -- Lib wrappers added since the main chunk reached the 200-locals limit live here, one field each
 local ext = {}
+-- What an FX parameter reads now, and the text the plugin shows for it. TrackFX_SetParam answers true
+-- even when the plugin clamps or snaps the value (seen live: ReaEQ, JSFX sliders), so writes report this.
+-- `was` is the value before the write: one that has not moved is unconfirmed, because some plugins take it
+-- a moment later (seen live: Ozone 12).
+ext.read_fx_param = function(track, fx_idx, param_idx, was, asked)
+  local value, lo, hi = reaper.TrackFX_GetParam(track, fx_idx, param_idx)
+  local _, formatted = reaper.TrackFX_GetFormattedParamValue(track, fx_idx, param_idx, "")
+  local unmoved = false
+  if value ~= nil and value == was then
+    local want = math.max(lo or asked, math.min(hi or asked, asked)) -- at its limit already: clamped, not late
+    unmoved = math.abs(value - want) > 1e-4 * math.max(1, math.abs(want))
+  end
+  return value, formatted or "", unmoved or nil
+end
 ext.recording = (function()
   local ok, lib = pcall(dofile, script_dir .. "mcp_recording_lib.lua")
   if ok then return lib end
@@ -67,6 +81,8 @@ local edit_lib_ok, edit_lib = pcall(dofile, script_dir .. "mcp_edit_views_lib.lu
 local snaps_lib_ok, snaps_lib = pcall(dofile, script_dir .. "mcp_snapshots_ui_lib.lua")
 -- LoreKit tokens shared through ~/.config/reaper-mcp (same install rules).
 ext.prefs = (function() local ok, lib = pcall(dofile, script_dir .. "mcp_prefs_lib.lua"); return ok and lib or nil end)()
+-- The FX browser's categories for list_available_fx / search_fx (same install rules).
+ext.fxtags = (function() local ok, lib = pcall(dofile, script_dir .. "mcp_fxtags_lib.lua"); return ok and lib or nil end)()
 
 local last_poll = 0
 local last_heartbeat = 0
@@ -578,6 +594,13 @@ function handlers.get_project_info(params)
   }
 end
 
+-- A track's custom color, or 0 when none is set: REAPER then still returns a number (seen live: 16576),
+-- without the 0x1000000 bit that says the color is in use.
+ext.custom_color = function(track)
+  local color = math.floor(reaper.GetMediaTrackInfo_Value(track, "I_CUSTOMCOLOR") or 0)
+  return color & 0x1000000 ~= 0 and color or 0
+end
+
 function handlers.list_tracks(params)
   local tracks = {}
   local count = reaper.CountTracks(0)
@@ -595,7 +618,7 @@ function handlers.list_tracks(params)
     if parent then
       parent_idx = reaper.GetMediaTrackInfo_Value(parent, "IP_TRACKNUMBER") - 1
     end
-    local color = reaper.GetMediaTrackInfo_Value(track, "I_CUSTOMCOLOR")
+    local color = ext.custom_color(track)
 
     tracks[#tracks + 1] = {
       index = i,
@@ -635,7 +658,7 @@ function handlers.get_track_properties(params)
   if parent then
     parent_idx = reaper.GetMediaTrackInfo_Value(parent, "IP_TRACKNUMBER") - 1
   end
-  local color = reaper.GetMediaTrackInfo_Value(track, "I_CUSTOMCOLOR")
+  local color = ext.custom_color(track)
 
   -- Build FX list
   local fx_list = {}
@@ -849,6 +872,42 @@ function handlers.get_fx_parameters(params)
   }
 end
 
+-- ReaEQ names a parameter after its band's type ("Freq-Low Shelf", "Gain-Band 2", "BW-High Pass 5"), so the
+-- number patterns of analyze_eq_bands miss the shelves and passes. Returns nil when the parameters are not
+-- named this way, else the enabled bands and the indices of all band parameters.
+ext.reaeq_bands = function(track, fx_idx, all_params, param_count)
+  local FIELDS = { Freq = "frequency", Gain = "gain", BW = "q" }
+  local all, by_label, band_params = {}, {}, {}
+  for p = 0, param_count - 1 do
+    local kind, label = all_params[p].name:match("^(%a+)%-(.+)$")
+    local field = kind and FIELDS[kind]
+    if field then
+      local b = by_label[label]
+      if not b then
+        b = {
+          bandIndex = #all, enabled = true, shape = label:gsub("%s+%d+$", ""),
+          frequency = "?", gain = "?", q = "?", paramIndices = {},
+        }
+        by_label[label] = b
+        all[#all + 1] = b
+      end
+      b[field] = all_params[p].formattedValue .. (field == "q" and " oct (bandwidth)" or "")
+      b.paramIndices[#b.paramIndices + 1] = p
+      band_params[p] = true
+    end
+  end
+  if #all == 0 then return nil end
+  for _, b in ipairs(all) do -- ReaEQ gives every band all three
+    if #b.paramIndices ~= 3 then return nil end
+  end
+  local bands = {}
+  for _, b in ipairs(all) do
+    local ok, on = reaper.TrackFX_GetNamedConfigParm(track, fx_idx, "BANDENABLED" .. b.bandIndex)
+    if not (ok and on == "0") then bands[#bands + 1] = b end
+  end
+  return bands, band_params
+end
+
 function handlers.analyze_fx(params)
   local idx = params.trackIndex
   local fx_idx = params.fxIndex
@@ -896,12 +955,14 @@ function handlers.analyze_fx(params)
   local comp_settings = nil
 
   if plugin_type == "eq" then
-    eq_bands = analyze_eq_bands(all_params, param_count)
+    local band_params
+    eq_bands, band_params = ext.reaeq_bands(track, fx_idx, all_params, param_count)
+    if not eq_bands then eq_bands, band_params = analyze_eq_bands(all_params, param_count), {} end
     -- Notable params = non-band params that are non-default
     for p = 0, param_count - 1 do
       local par = all_params[p]
       local name_lower = par.name:lower()
-      if not name_lower:find("band") and not name_lower:match("^%d+ ")
+      if not band_params[p] and not name_lower:find("band") and not name_lower:match("^%d+ ")
          and is_param_non_default(par.value, par.minValue, par.maxValue, par.formattedValue) then
         notable[#notable + 1] = {
           index = par.index, name = par.name,
@@ -968,6 +1029,7 @@ function handlers.set_fx_parameter(params)
   if not track then return nil, "Track " .. idx .. " not found" end
 
   reaper.Undo_BeginBlock()
+  local was = reaper.TrackFX_GetParam(track, fx_idx, param_idx)
   local ok = reaper.TrackFX_SetParam(track, fx_idx, param_idx, value)
   if not ok then
     reaper.Undo_EndBlock("MCP: Set FX parameter (failed)", -1)
@@ -975,7 +1037,11 @@ function handlers.set_fx_parameter(params)
   end
 
   reaper.Undo_EndBlock("MCP: Set FX parameter", -1)
-  return { success = true, trackIndex = idx, fxIndex = fx_idx, paramIndex = param_idx, value = value }
+  local now, formatted, unconfirmed = ext.read_fx_param(track, fx_idx, param_idx, was, value)
+  return {
+    success = true, trackIndex = idx, fxIndex = fx_idx, paramIndex = param_idx,
+    value = now, formatted = formatted, unconfirmed = unconfirmed,
+  }
 end
 
 function handlers.read_track_meters(params)
@@ -1171,13 +1237,28 @@ function handlers.list_available_fx(params)
     return { fxList = {}, total = 0, source = "none",
              warning = "This REAPER cannot enumerate installed FX (EnumInstalledFX needs REAPER 6.37+)." }
   end
-  local fx_list = {}
+  local tags = ext.fxtags
+  local categories = tags and tags.load(reaper.GetResourcePath()) or {}
+  local every, fx_list = {}, {}
   for _, fx in ipairs(all) do
-    if not category_filter or fx.type:lower() == category_filter:lower() then
-      fx_list[#fx_list + 1] = { name = fx.name, type = fx.type, path = fx.ident }
+    local entry = { name = fx.name, type = fx.type, path = fx.ident,
+                    categories = tags and categories[tags.key(fx.type, fx.ident) or ""] }
+    every[#every + 1] = entry
+    -- The filter is a plugin format ("VST3") or one of the FX browser's categories ("EQ")
+    if not category_filter or fx.type:lower() == category_filter:lower()
+      or (tags and tags.matches(entry.categories, category_filter)) then
+      fx_list[#fx_list + 1] = entry
     end
   end
-  return { fxList = fx_list, total = #fx_list, source = "reaper" }
+  local result = { fxList = fx_list, total = #fx_list, source = "reaper" }
+  if #fx_list == 0 and category_filter and tags then
+    local in_use = tags.in_use(every)
+    if #in_use > 0 then
+      result.warning = "No installed FX has the category or format '" .. category_filter
+        .. "'. Categories here: " .. table.concat(in_use, ", ") .. "."
+    end
+  end
+  return result
 end
 
 function handlers.search_fx(params)
@@ -1574,8 +1655,10 @@ function handlers.snapshot_restore(params)
     return nil, "Snapshot not found: " .. name
   end
 
-  local snapshot = json_decode(content)
-  if not snapshot or not snapshot.mixerState then
+  -- The full parser: the basic one leaves a list inside a list as text, and the FX parameter
+  -- values are one, so they were skipped without a word
+  local ok, snapshot = pcall(plan_lib_ok and plan_lib.json_decode or json_decode, content)
+  if not ok or type(snapshot) ~= "table" or not snapshot.mixerState then
     return nil, "Invalid snapshot file for: " .. name
   end
 
@@ -2570,6 +2653,20 @@ function handlers.analyze_midi(params)
   }
 end
 
+-- A warning when written notes start at or after the end of the item (start_ppqs), else nil: REAPER keeps them, silent
+ext.past_end_warning = function(take, item, start_ppqs)
+  local from = reaper.GetMediaItemInfo_Value(item, "D_POSITION")
+  local till = from + reaper.GetMediaItemInfo_Value(item, "D_LENGTH")
+  local past = 0
+  for _, ppq in ipairs(start_ppqs) do
+    if reaper.MIDI_GetProjTimeFromPPQPos(take, ppq) > till - 0.0001 then past = past + 1 end
+  end
+  if past == 0 then return nil end
+  local beats = reaper.TimeMap2_timeToQN(0, till) - reaper.TimeMap2_timeToQN(0, from)
+  return string.format("%d %s past the end of the item (%.4g beats) and will not sound until the item is made longer",
+    past, past == 1 and "note starts" or "notes start", beats)
+end
+
 function handlers.insert_midi_note(params)
   local track, item, take, err = get_midi_take(params)
   if err then return nil, err end
@@ -2601,7 +2698,7 @@ function handlers.insert_midi_note(params)
   reaper.UpdateArrange()
 
   local _, note_cnt, _, _ = reaper.MIDI_CountEvts(take)
-  return { success = true, noteCount = note_cnt }
+  return { success = true, noteCount = note_cnt, warning = ext.past_end_warning(take, item, { start_ppq }) }
 end
 
 function handlers.insert_midi_notes(params)
@@ -2619,6 +2716,7 @@ function handlers.insert_midi_notes(params)
 
   reaper.Undo_BeginBlock()
   local inserted = 0
+  local starts = {}
   for _, note in ipairs(notes_list) do
     local pitch = note.pitch
     local vel = note.velocity
@@ -2636,6 +2734,7 @@ function handlers.insert_midi_notes(params)
 
       reaper.MIDI_InsertNote(take, false, false, start_ppq, end_ppq, chan, pitch, vel, true)
       inserted = inserted + 1
+      starts[inserted] = start_ppq
     end
   end
   reaper.MIDI_Sort(take)
@@ -2645,7 +2744,7 @@ function handlers.insert_midi_notes(params)
   reaper.UpdateArrange()
 
   local _, note_cnt, _, _ = reaper.MIDI_CountEvts(take)
-  return { success = true, inserted = inserted, noteCount = note_cnt }
+  return { success = true, inserted = inserted, noteCount = note_cnt, warning = ext.past_end_warning(take, item, starts) }
 end
 
 function handlers.edit_midi_note(params)
@@ -2694,7 +2793,7 @@ function handlers.edit_midi_note(params)
 
   reaper.UpdateArrange()
 
-  return { success = true, noteIndex = note_idx }
+  return { success = true, noteIndex = note_idx, warning = ext.past_end_warning(take, item, { new_start_ppq }) }
 end
 
 function handlers.edit_midi_notes(params)
@@ -2711,6 +2810,7 @@ function handlers.edit_midi_notes(params)
   local to_beats = ppq_to_beats(take, item)
   local edited = 0
   local errors = {}
+  local starts = {}
 
   reaper.Undo_BeginBlock()
 
@@ -2744,6 +2844,7 @@ function handlers.edit_midi_notes(params)
 
       reaper.MIDI_SetNote(take, note_idx, sel, muted, new_start_ppq, new_end_ppq, new_chan, new_pitch, new_vel, false)
       edited = edited + 1
+      starts[#starts + 1] = new_start_ppq
     end
   end
 
@@ -2752,7 +2853,7 @@ function handlers.edit_midi_notes(params)
   reaper.Undo_EndBlock("MCP: Batch edit " .. edited .. " MIDI notes", -1)
   reaper.UpdateArrange()
 
-  local result = { success = true, edited = edited, total = #edits }
+  local result = { success = true, edited = edited, total = #edits, warning = ext.past_end_warning(take, item, starts) }
   if #errors > 0 then result.errors = errors end
   return result
 end
@@ -3479,17 +3580,25 @@ function handlers.setup_fx_chain(params)
 
         -- Set initial parameters if provided
         local param_errors = {}
+        local param_values = {}
         -- Nested arrays arrive as JSON text from the fallback decoder
         local plugin_params = plugin.parameters and json_decode_array(plugin.parameters)
         if plugin_params then
           for _, p in ipairs(plugin_params) do
             if p.index ~= nil and p.value ~= nil then
+              local was = reaper.TrackFX_GetParam(track, fx_idx, p.index)
               local ok = reaper.TrackFX_SetParam(track, fx_idx, p.index, p.value)
               if not ok then
                 param_errors[#param_errors + 1] = "Failed to set param " .. p.index
+              else
+                param_values[#param_values + 1] = { index = p.index, was = was, asked = p.value }
               end
             end
           end
+        end
+        for _, pv in ipairs(param_values) do
+          pv.value, pv.formatted, pv.unconfirmed = ext.read_fx_param(track, fx_idx, pv.index, pv.was, pv.asked)
+          pv.was, pv.asked = nil, nil
         end
 
         local _, actual_name = reaper.TrackFX_GetFXName(track, fx_idx)
@@ -3497,6 +3606,7 @@ function handlers.setup_fx_chain(params)
           pluginIndex = i - 1,
           fxName = actual_name or fx_name,
           fxIndex = fx_idx,
+          parameters = #param_values > 0 and param_values or nil,
         }
         if #param_errors > 0 then
           for _, pe in ipairs(param_errors) do
@@ -3530,6 +3640,7 @@ function handlers.set_multiple_fx_parameters(params)
 
   local updated = 0
   local errors = {}
+  local written = {}
 
   reaper.Undo_BeginBlock()
 
@@ -3546,11 +3657,13 @@ function handlers.set_multiple_fx_parameters(params)
       if not track then
         errors[#errors + 1] = "Track " .. track_idx .. " not found"
       else
+        local was = reaper.TrackFX_GetParam(track, fx_idx, param_idx)
         local ok = reaper.TrackFX_SetParam(track, fx_idx, param_idx, value)
         if not ok then
           errors[#errors + 1] = "Failed to set track " .. track_idx .. " fx " .. fx_idx .. " param " .. param_idx
         else
           updated = updated + 1
+          written[updated] = { track = track, trackIndex = track_idx, fxIndex = fx_idx, paramIndex = param_idx, was = was, asked = value }
         end
       end
     end
@@ -3558,7 +3671,18 @@ function handlers.set_multiple_fx_parameters(params)
 
   reaper.Undo_EndBlock("MCP: Batch set " .. updated .. " FX parameters", -1)
 
+  -- Read back after all writes: one parameter can move another (a mode switch, a linked band)
+  local parameters = {}
+  for i, w in ipairs(written) do
+    local now, formatted, unconfirmed = ext.read_fx_param(w.track, w.fxIndex, w.paramIndex, w.was, w.asked)
+    parameters[i] = {
+      trackIndex = w.trackIndex, fxIndex = w.fxIndex, paramIndex = w.paramIndex,
+      value = now, formatted = formatted, unconfirmed = unconfirmed,
+    }
+  end
+
   local result = { success = true, updated = updated, total = #updates }
+  if updated > 0 then result.parameters = parameters end
   if #errors > 0 then result.errors = errors end
   return result
 end

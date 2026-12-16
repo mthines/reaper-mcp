@@ -91,6 +91,22 @@ describe('mcp_bridge.lua over file IPC', () => {
     expect(res).toMatchObject({ id: 't1', success: true });
   });
 
+  // Seen live (REAPER 7.86): I_CUSTOMCOLOR reads 16576 on a track whose color was never set; only the 0x1000000 bit says it is in use
+  it('list_tracks and get_track_properties report color 0 for a track without a custom color', async () => {
+    const bridge = await startBridge('{ tracks = { { name = "Plain" }, { name = "Red" } } }');
+    await bridge.lua(`
+      local get = reaper.GetMediaTrackInfo_Value
+      reaper.GetMediaTrackInfo_Value = function(tr, k)
+        if k ~= "I_CUSTOMCOLOR" then return get(tr, k) end
+        return tr == reaper.GetTrack(0, 0) and 16576.0 or (0x1000000 | 255) + 0.0
+      end
+    `);
+    const list = (await bridge.send('list_tracks')).data as unknown as { color: number }[];
+    expect(list.map((t) => t.color)).toEqual([0, 0x10000ff]);
+    expect((await bridge.send('get_track_properties', { trackIndex: 0 })).data).toMatchObject({ color: 0 });
+    expect((await bridge.send('get_track_properties', { trackIndex: 1 })).data).toMatchObject({ color: 0x10000ff });
+  });
+
   it('rejects an unknown command type without crashing the loop', async () => {
     const bridge = await startBridge();
     const bad = await bridge.send('no_such_command');
@@ -99,6 +115,39 @@ describe('mcp_bridge.lua over file IPC', () => {
 
     const next = await bridge.send('get_project_info');
     expect(next.success).toBe(true);
+  });
+
+  // Parameter names and display texts as REAPER 7.86 gives them for a new ReaEQ
+  it('analyze_fx lists every enabled ReaEQ band, shelves and passes included', async () => {
+    const bridge = await startBridge('{ tracks = { { name = "Vox", fx = { "VST: ReaEQ (Cockos)" } } } }');
+    await bridge.lua(`
+      local P = {
+        { "Freq-Low Shelf", "100.0" }, { "Gain-Low Shelf", "-3.0" }, { "BW-Low Shelf", "0.80" },
+        { "Freq-Band 2", "300.0" }, { "Gain-Band 2", "0.0" }, { "BW-Band 2", "2.00" },
+        { "Freq-High Shelf 3", "5000.0" }, { "Gain-High Shelf 3", "2.0" }, { "BW-High Shelf 3", "0.80" },
+        { "Freq-High Pass 4", "107.4" }, { "Gain-High Pass 4", "0.0" }, { "BW-High Pass 4", "2.00" },
+        { "Global Gain", "0.0" },
+      }
+      reaper.TrackFX_GetNumParams = function() return #P end
+      reaper.TrackFX_GetParamName = function(tr, fx, p) return true, P[p + 1][1] end
+      reaper.TrackFX_GetParam = function() return 0.25, 0, 1 end
+      reaper.TrackFX_GetFormattedParamValue = function(tr, fx, p) return true, P[p + 1][2] end
+      reaper.TrackFX_GetPreset = function() return true, "" end
+      reaper.TrackFX_GetNamedConfigParm = function(tr, fx, key) -- the second band is switched off
+        if key:find("^BANDENABLED") then return true, key == "BANDENABLED1" and "0" or "1" end
+        return false, ""
+      end
+    `);
+    const res = await bridge.send('analyze_fx', { trackIndex: 0, fxIndex: 0 });
+    expect(res.success, res.error).toBe(true);
+    const band = (bandIndex: number, shape: string, frequency: string, gain: string, bw: string) =>
+      ({ bandIndex, enabled: true, shape, frequency, gain, q: `${bw} oct (bandwidth)`, paramIndices: [0, 1, 2].map((i) => bandIndex * 3 + i) });
+    expect(res.data?.eqBands).toEqual([
+      band(0, 'Low Shelf', '100.0', '-3.0', '0.80'),
+      band(2, 'High Shelf', '5000.0', '2.0', '0.80'),
+      band(3, 'High Pass', '107.4', '0.0', '2.00'),
+    ]);
+    expect((res.data?.notableParams as Array<{ name: string }>).map((p) => p.name)).toEqual(['Global Gain']);
   });
 
   describe('time signature', () => {
@@ -119,6 +168,54 @@ describe('mcp_bridge.lua over file IPC', () => {
     it('get_tempo_map falls back to the project time signature when there are no markers', async () => {
       const { data } = await (await startBridge(SEVEN_EIGHT)).send('get_tempo_map');
       expect(data?.markers).toEqual([expect.objectContaining({ bpm: 96, timeSigNumerator: 7, timeSigDenominator: 8 })]);
+    });
+  });
+
+  // Seen live: REAPER stores a note past the item's end and reports success, but it never sounds
+  describe('MIDI notes past the end of the item', () => {
+    const boot = async () => {
+      const bridge = await startBridge('{ tracks = { { name = "Keys", items = 1 } }, midi = { { { notes = 0, events = {} } } } }');
+      // An item of 8 beats (4 s at 120 BPM) starting at 2 s
+      await bridge.lua(`
+        local count = 0
+        reaper.GetMediaItemInfo_Value = function(_, k) return k == "D_LENGTH" and 4 or k == "D_POSITION" and 2 or 0 end
+        reaper.TimeMap2_timeToQN = function(_, t) return t * 2 end
+        reaper.TimeMap2_QNToTime = function(_, q) return q / 2 end
+        reaper.MIDI_GetPPQPosFromProjTime = function(_, t) return (t - 2) * 1920 end
+        reaper.MIDI_GetProjTimeFromPPQPos = function(_, p) return p / 1920 + 2 end
+        reaper.MIDI_InsertNote = function() count = count + 1 return true end
+        reaper.MIDI_CountEvts = function() return true, count, 0, 0 end
+      `);
+      return bridge;
+    };
+    const note = (startPosition: number) => ({ pitch: 60, velocity: 90, startPosition, duration: 1 });
+
+    it('insert_midi_note warns when the note starts at or after the end, and not before it', async () => {
+      const bridge = await boot();
+      const inside = await bridge.send('insert_midi_note', { trackIndex: 0, itemIndex: 0, ...note(7.5) });
+      expect(inside.data).toEqual({ success: true, noteCount: 1 });
+      const past = await bridge.send('insert_midi_note', { trackIndex: 0, itemIndex: 0, ...note(8) });
+      expect(past.data).toMatchObject({ noteCount: 2, warning: expect.stringMatching(/^1 note starts past the end of the item \(8 beats\)/) });
+    });
+
+    it('edit_midi_note and edit_midi_notes warn when they move a note past the end', async () => {
+      const bridge = await boot();
+      await bridge.lua(`
+        reaper.MIDI_CountEvts = function() return true, 2, 0, 0 end
+        reaper.MIDI_GetNote = function() return true, false, false, 0, 960, 0, 60, 90 end
+        reaper.MIDI_SetNote = function() return true end
+      `);
+      const at = { trackIndex: 0, itemIndex: 0 };
+      expect((await bridge.send('edit_midi_note', { ...at, noteIndex: 0, startPosition: 2 })).data).not.toHaveProperty('warning');
+      expect((await bridge.send('edit_midi_note', { ...at, noteIndex: 0, startPosition: 9 })).data?.warning).toMatch(/^1 note starts past/);
+      const edits = [{ noteIndex: 0, startPosition: 9 }, { noteIndex: 1, velocity: 50 }];
+      expect((await bridge.send('edit_midi_notes', { ...at, edits })).data?.warning).toMatch(/^1 note starts past/);
+    });
+
+    it('insert_midi_notes counts the notes that will not sound', async () => {
+      const bridge = await boot();
+      const res = await bridge.send('insert_midi_notes', { trackIndex: 0, itemIndex: 0, notes: [note(0), note(9), note(12)] });
+      expect(res.data).toMatchObject({ inserted: 3, warning: expect.stringMatching(/^2 notes start past the end of the item \(8 beats\)/) });
     });
   });
 
@@ -232,6 +329,70 @@ describe('mcp_bridge.lua over file IPC', () => {
       expect(res.data).toMatchObject({ added: 2, total: 2 });
       expect(res.data?.errors).toBeUndefined();
       expect(await bridge.lua('return reaper.tracks[1].fx[1].params[1]')).toBe(0.5);
+    });
+
+    // Seen live (REAPER 7.86): SetParam answers true, yet ReaEQ clamps a frequency of 1.5 to 1 and a
+    // JSFX slider snaps 250.4 to its step. Only a read-back shows what the plugin took.
+    const CLAMPING_FX = `
+      local set = reaper.TrackFX_SetParam
+      reaper.TrackFX_SetParam = function(tr, fx, p, v) return set(tr, fx, p, math.max(0, math.min(1, v))) end
+      reaper.TrackFX_GetParam = function(tr, fx, p) return tr.fx[fx + 1].params[p] or 0, 0, 1 end
+      reaper.TrackFX_GetFormattedParamValue = function(tr, fx, p) return true, string.format("%.1f", 24000 * (tr.fx[fx + 1].params[p] or 0)) end
+    `;
+
+    it('set_fx_parameter returns what the plugin took and how it shows it, not the request', async () => {
+      const bridge = await startBridge(TWO_TRACKS);
+      await bridge.lua(CLAMPING_FX);
+      const res = await bridge.send('set_fx_parameter', { trackIndex: 0, fxIndex: 0, paramIndex: 0, value: 1.5 });
+      expect(res.data).toMatchObject({ value: 1, formatted: '24000.0' });
+    });
+
+    it('set_multiple_fx_parameters returns the read-back of every entry it set', async () => {
+      const bridge = await startBridge(TWO_TRACKS);
+      await bridge.lua(CLAMPING_FX);
+      const res = await bridge.send('set_multiple_fx_parameters', {
+        updates: [
+          { trackIndex: 0, fxIndex: 0, paramIndex: 2, value: 0.25 },
+          { trackIndex: 9, fxIndex: 0, paramIndex: 0, value: 0.5 },
+          { trackIndex: 1, fxIndex: 0, paramIndex: 0, value: -1 },
+        ],
+      });
+      expect(res.data).toMatchObject({ updated: 2, total: 3, errors: ['Track 9 not found'] });
+      expect(res.data?.parameters).toEqual([
+        { trackIndex: 0, fxIndex: 0, paramIndex: 2, value: 0.25, formatted: '6000.0' },
+        { trackIndex: 1, fxIndex: 0, paramIndex: 0, value: 0, formatted: '0.0' },
+      ]);
+    });
+
+    it('setup_fx_chain returns the read-back of the initial parameters', async () => {
+      const bridge = await startBridge('{ tracks = { { name = "Vox" } } }');
+      await bridge.lua(CLAMPING_FX);
+      const res = await bridge.send('setup_fx_chain', {
+        trackIndex: 0,
+        plugins: [{ fxName: 'ReaEQ', parameters: [{ index: 1, value: 3 }] }, { fxName: 'ReaComp' }],
+      });
+      const plugins = res.data?.plugins as Array<Record<string, unknown>>;
+      expect(plugins[0].parameters).toEqual([{ index: 1, value: 1, formatted: '24000.0' }]);
+      expect(plugins[1].parameters).toBeUndefined();
+    });
+
+    // Seen live: Ozone 12 sometimes takes a value a moment after SetParam, so the read-back still shows the old one
+    it('marks a value that has not moved as unconfirmed instead of reporting it as what the plugin took', async () => {
+      const bridge = await startBridge(TWO_TRACKS);
+      await bridge.lua(`${CLAMPING_FX}
+        local now = reaper.TrackFX_SetParam
+        reaper.TrackFX_SetParam = function(tr, fx, p, v) if p == 2 then return true end return now(tr, fx, p, v) end
+      `);
+      const late = { trackIndex: 0, fxIndex: 0, paramIndex: 2, value: 0.5 };
+      expect((await bridge.send('set_fx_parameter', late)).data).toMatchObject({ value: 0, unconfirmed: true });
+      const taken = await bridge.send('set_fx_parameter', { ...late, paramIndex: 0, value: 1.5 });
+      expect(taken.data).toMatchObject({ value: 1 });
+      expect(taken.data).not.toHaveProperty('unconfirmed');
+
+      const batch = await bridge.send('set_multiple_fx_parameters', { updates: [late, { ...late, paramIndex: 1 }] });
+      expect((batch.data?.parameters as Array<{ unconfirmed?: boolean }>).map((p) => p.unconfirmed)).toEqual([true, undefined]);
+      const chain = await bridge.send('setup_fx_chain', { trackIndex: 1, plugins: [{ fxName: 'ReaEQ', parameters: [{ index: 2, value: 0.5 }] }] });
+      expect((chain.data?.plugins as Array<{ parameters: unknown }>)[0].parameters).toEqual([{ index: 2, value: 0, formatted: '0.0', unconfirmed: true }]);
     });
 
     it('insert_envelope_points inserts every point of the JSON string', async () => {

@@ -1,11 +1,11 @@
 // Integration tests for the live-MIDI tools — run end-to-end against a real
-// REAPER bridge. Auto-skip when the bridge isn't reachable so CI stays green.
+// REAPER bridge. They edit a track of the open project, so they only run when asked for, never as part of the suite.
 //
 // To run locally:
 //   1. Open REAPER and load Scripts/mcp_bridge.lua
 //   2. Add at least one track (⌘T) — defaults to track 0, override with
 //      REAPER_TEST_TRACK_INDEX
-//   3. `pnpm nx test reaper-mcp-server`
+//   3. `pnpm test:live-midi`
 //
 // The suite inserts the MCP MIDI Emitter JSFX on the test track and removes it
 // after the run completes.
@@ -104,16 +104,16 @@ async function countMcpContainers(trackIndex: number): Promise<number> {
 
 // Top-level await to resolve track count BEFORE describe runs — lets us use
 // describe.skipIf cleanly. Vitest supports top-level await in test files.
-const liveBridge = bridgeAlive();
+const liveBridge = process.env['MODE'] === 'live' && bridgeAlive();
 const trackCount = liveBridge
   ? (await sendCommand<unknown[]>('list_tracks', {})).data?.length ?? 0
   : 0;
 
-if (!liveBridge) {
+if (process.env['MODE'] === 'live' && !liveBridge) {
   console.warn(
     `[midi.integration] Bridge not reachable at ${HEARTBEAT_PATH} — skipping live tests.`,
   );
-} else if (trackCount === 0) {
+} else if (liveBridge && trackCount === 0) {
   console.warn(
     '[midi.integration] Bridge alive but no tracks in REAPER — add a track (⌘T) and re-run to exercise the MIDI tools.',
   );
