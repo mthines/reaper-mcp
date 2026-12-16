@@ -170,6 +170,7 @@ export interface AvailableFx {
   name: string;   // full name as shown in REAPER
   type: string;   // "VST", "VST3", "JS", "CLAP", "AU"
   path?: string;  // file path if available
+  categories?: string[]; // the FX browser's categories ("EQ", "Dynamics"); absent when REAPER has none (every JSFX)
 }
 
 export interface FxPresetInfo {

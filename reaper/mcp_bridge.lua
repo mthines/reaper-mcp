@@ -67,6 +67,8 @@ local edit_lib_ok, edit_lib = pcall(dofile, script_dir .. "mcp_edit_views_lib.lu
 local snaps_lib_ok, snaps_lib = pcall(dofile, script_dir .. "mcp_snapshots_ui_lib.lua")
 -- LoreKit tokens shared through ~/.config/reaper-mcp (same install rules).
 ext.prefs = (function() local ok, lib = pcall(dofile, script_dir .. "mcp_prefs_lib.lua"); return ok and lib or nil end)()
+-- The FX browser's categories for list_available_fx / search_fx (same install rules).
+ext.fxtags = (function() local ok, lib = pcall(dofile, script_dir .. "mcp_fxtags_lib.lua"); return ok and lib or nil end)()
 
 local last_poll = 0
 local last_heartbeat = 0
@@ -1171,13 +1173,28 @@ function handlers.list_available_fx(params)
     return { fxList = {}, total = 0, source = "none",
              warning = "This REAPER cannot enumerate installed FX (EnumInstalledFX needs REAPER 6.37+)." }
   end
-  local fx_list = {}
+  local tags = ext.fxtags
+  local categories = tags and tags.load(reaper.GetResourcePath()) or {}
+  local every, fx_list = {}, {}
   for _, fx in ipairs(all) do
-    if not category_filter or fx.type:lower() == category_filter:lower() then
-      fx_list[#fx_list + 1] = { name = fx.name, type = fx.type, path = fx.ident }
+    local entry = { name = fx.name, type = fx.type, path = fx.ident,
+                    categories = tags and categories[tags.key(fx.type, fx.ident) or ""] }
+    every[#every + 1] = entry
+    -- The filter is a plugin format ("VST3") or one of the FX browser's categories ("EQ")
+    if not category_filter or fx.type:lower() == category_filter:lower()
+      or (tags and tags.matches(entry.categories, category_filter)) then
+      fx_list[#fx_list + 1] = entry
     end
   end
-  return { fxList = fx_list, total = #fx_list, source = "reaper" }
+  local result = { fxList = fx_list, total = #fx_list, source = "reaper" }
+  if #fx_list == 0 and category_filter and tags then
+    local in_use = tags.in_use(every)
+    if #in_use > 0 then
+      result.warning = "No installed FX has the category or format '" .. category_filter
+        .. "'. Categories here: " .. table.concat(in_use, ", ") .. "."
+    end
+  end
+  return result
 end
 
 function handlers.search_fx(params)
