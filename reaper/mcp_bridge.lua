@@ -48,10 +48,17 @@ local items_lib_ok, items_lib = pcall(dofile, script_dir .. "mcp_items_lib.lua")
 local ext = {}
 -- What an FX parameter reads now, and the text the plugin shows for it. TrackFX_SetParam answers true
 -- even when the plugin clamps or snaps the value (seen live: ReaEQ, JSFX sliders), so writes report this.
-ext.read_fx_param = function(track, fx_idx, param_idx)
-  local value = reaper.TrackFX_GetParam(track, fx_idx, param_idx)
+-- `was` is the value before the write: one that has not moved is unconfirmed, because some plugins take it
+-- a moment later (seen live: Ozone 12).
+ext.read_fx_param = function(track, fx_idx, param_idx, was, asked)
+  local value, lo, hi = reaper.TrackFX_GetParam(track, fx_idx, param_idx)
   local _, formatted = reaper.TrackFX_GetFormattedParamValue(track, fx_idx, param_idx, "")
-  return value, formatted or ""
+  local unmoved = false
+  if value ~= nil and value == was then
+    local want = math.max(lo or asked, math.min(hi or asked, asked)) -- at its limit already: clamped, not late
+    unmoved = math.abs(value - want) > 1e-4 * math.max(1, math.abs(want))
+  end
+  return value, formatted or "", unmoved or nil
 end
 ext.recording = (function()
   local ok, lib = pcall(dofile, script_dir .. "mcp_recording_lib.lua")
@@ -975,6 +982,7 @@ function handlers.set_fx_parameter(params)
   if not track then return nil, "Track " .. idx .. " not found" end
 
   reaper.Undo_BeginBlock()
+  local was = reaper.TrackFX_GetParam(track, fx_idx, param_idx)
   local ok = reaper.TrackFX_SetParam(track, fx_idx, param_idx, value)
   if not ok then
     reaper.Undo_EndBlock("MCP: Set FX parameter (failed)", -1)
@@ -982,8 +990,11 @@ function handlers.set_fx_parameter(params)
   end
 
   reaper.Undo_EndBlock("MCP: Set FX parameter", -1)
-  local now, formatted = ext.read_fx_param(track, fx_idx, param_idx)
-  return { success = true, trackIndex = idx, fxIndex = fx_idx, paramIndex = param_idx, value = now, formatted = formatted }
+  local now, formatted, unconfirmed = ext.read_fx_param(track, fx_idx, param_idx, was, value)
+  return {
+    success = true, trackIndex = idx, fxIndex = fx_idx, paramIndex = param_idx,
+    value = now, formatted = formatted, unconfirmed = unconfirmed,
+  }
 end
 
 function handlers.read_track_meters(params)
@@ -3474,17 +3485,19 @@ function handlers.setup_fx_chain(params)
         if plugin_params then
           for _, p in ipairs(plugin_params) do
             if p.index ~= nil and p.value ~= nil then
+              local was = reaper.TrackFX_GetParam(track, fx_idx, p.index)
               local ok = reaper.TrackFX_SetParam(track, fx_idx, p.index, p.value)
               if not ok then
                 param_errors[#param_errors + 1] = "Failed to set param " .. p.index
               else
-                param_values[#param_values + 1] = { index = p.index }
+                param_values[#param_values + 1] = { index = p.index, was = was, asked = p.value }
               end
             end
           end
         end
         for _, pv in ipairs(param_values) do
-          pv.value, pv.formatted = ext.read_fx_param(track, fx_idx, pv.index)
+          pv.value, pv.formatted, pv.unconfirmed = ext.read_fx_param(track, fx_idx, pv.index, pv.was, pv.asked)
+          pv.was, pv.asked = nil, nil
         end
 
         local _, actual_name = reaper.TrackFX_GetFXName(track, fx_idx)
@@ -3543,12 +3556,13 @@ function handlers.set_multiple_fx_parameters(params)
       if not track then
         errors[#errors + 1] = "Track " .. track_idx .. " not found"
       else
+        local was = reaper.TrackFX_GetParam(track, fx_idx, param_idx)
         local ok = reaper.TrackFX_SetParam(track, fx_idx, param_idx, value)
         if not ok then
           errors[#errors + 1] = "Failed to set track " .. track_idx .. " fx " .. fx_idx .. " param " .. param_idx
         else
           updated = updated + 1
-          written[updated] = { track = track, trackIndex = track_idx, fxIndex = fx_idx, paramIndex = param_idx }
+          written[updated] = { track = track, trackIndex = track_idx, fxIndex = fx_idx, paramIndex = param_idx, was = was, asked = value }
         end
       end
     end
@@ -3559,8 +3573,11 @@ function handlers.set_multiple_fx_parameters(params)
   -- Read back after all writes: one parameter can move another (a mode switch, a linked band)
   local parameters = {}
   for i, w in ipairs(written) do
-    local now, formatted = ext.read_fx_param(w.track, w.fxIndex, w.paramIndex)
-    parameters[i] = { trackIndex = w.trackIndex, fxIndex = w.fxIndex, paramIndex = w.paramIndex, value = now, formatted = formatted }
+    local now, formatted, unconfirmed = ext.read_fx_param(w.track, w.fxIndex, w.paramIndex, w.was, w.asked)
+    parameters[i] = {
+      trackIndex = w.trackIndex, fxIndex = w.fxIndex, paramIndex = w.paramIndex,
+      value = now, formatted = formatted, unconfirmed = unconfirmed,
+    }
   end
 
   local result = { success = true, updated = updated, total = #updates }

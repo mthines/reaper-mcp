@@ -266,6 +266,7 @@ describe('fx tools', () => {
     it.each([
       ['the display text, with float noise rounded away', { value: 0.41999998688698, formatted: '703.3' }, 0.42, 'Set FX 0 param 1 = 0.42 (shown as "703.3")'],
       ['a value the plugin changed', { value: 1, formatted: '24000.0' }, 1.5, 'Set FX 0 param 1 = 1 (shown as "24000.0"); the plugin changed the requested 1.5'],
+      ['a value that has not moved yet', { value: 0.666667, formatted: '0.00', unconfirmed: true }, 0.3, 'Set FX 0 param 1 to 0.3, but it still reads 0.666667 (shown as "0.00"): the plugin refused it or applies it a moment later. Read it again with get_fx_parameters'],
       ['a plugin without display text', { value: 0.5, formatted: '' }, 0.5, 'Set FX 0 param 1 = 0.5'],
     ])('reports %s', async (_what, data, value, text) => {
       mockedSendCommand.mockResolvedValue({ id: 'test', success: true, data, timestamp: Date.now() });

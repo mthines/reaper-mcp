@@ -279,6 +279,25 @@ describe('mcp_bridge.lua over file IPC', () => {
       expect(plugins[1].parameters).toBeUndefined();
     });
 
+    // Seen live: Ozone 12 sometimes takes a value a moment after SetParam, so the read-back still shows the old one
+    it('marks a value that has not moved as unconfirmed instead of reporting it as what the plugin took', async () => {
+      const bridge = await startBridge(TWO_TRACKS);
+      await bridge.lua(`${CLAMPING_FX}
+        local now = reaper.TrackFX_SetParam
+        reaper.TrackFX_SetParam = function(tr, fx, p, v) if p == 2 then return true end return now(tr, fx, p, v) end
+      `);
+      const late = { trackIndex: 0, fxIndex: 0, paramIndex: 2, value: 0.5 };
+      expect((await bridge.send('set_fx_parameter', late)).data).toMatchObject({ value: 0, unconfirmed: true });
+      const taken = await bridge.send('set_fx_parameter', { ...late, paramIndex: 0, value: 1.5 });
+      expect(taken.data).toMatchObject({ value: 1 });
+      expect(taken.data).not.toHaveProperty('unconfirmed');
+
+      const batch = await bridge.send('set_multiple_fx_parameters', { updates: [late, { ...late, paramIndex: 1 }] });
+      expect((batch.data?.parameters as Array<{ unconfirmed?: boolean }>).map((p) => p.unconfirmed)).toEqual([true, undefined]);
+      const chain = await bridge.send('setup_fx_chain', { trackIndex: 1, plugins: [{ fxName: 'ReaEQ', parameters: [{ index: 2, value: 0.5 }] }] });
+      expect((chain.data?.plugins as Array<{ parameters: unknown }>)[0].parameters).toEqual([{ index: 2, value: 0, formatted: '0.0', unconfirmed: true }]);
+    });
+
     it('insert_envelope_points inserts every point of the JSON string', async () => {
       const bridge = await startBridge('{ tracks = { { name = "Pad" } } }');
       await bridge.lua(`

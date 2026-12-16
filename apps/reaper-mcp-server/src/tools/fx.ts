@@ -89,11 +89,12 @@ export function registerFxTools(server: McpServer): void {
         return { content: [{ type: 'text', text: `Error: ${res.error}` }], isError: true };
       }
       // A bridge from before the read-back answers with the request only
-      const { value: read = value, formatted } = (res.data ?? {}) as { value?: number; formatted?: string };
+      const { value: read = value, formatted, unconfirmed } = (res.data ?? {}) as { value?: number; formatted?: string; unconfirmed?: boolean };
       const changed = Math.abs(read - value) > 1e-4 * Math.max(1, Math.abs(value));
-      const text = `Set FX ${fxIndex} param ${paramIndex} = ${Number(read.toPrecision(6))}`
-        + (formatted ? ` (shown as "${formatted}")` : '')
-        + (changed ? `; the plugin changed the requested ${value}` : '');
+      const now = `${Number(read.toPrecision(6))}${formatted ? ` (shown as "${formatted}")` : ''}`;
+      const text = unconfirmed
+        ? `Set FX ${fxIndex} param ${paramIndex} to ${value}, but it still reads ${now}: the plugin refused it or applies it a moment later. Read it again with get_fx_parameters`
+        : `Set FX ${fxIndex} param ${paramIndex} = ${now}${changed ? `; the plugin changed the requested ${value}` : ''}`;
       return { content: [{ type: 'text', text }] };
     }
   );
