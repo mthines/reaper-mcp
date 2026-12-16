@@ -92,7 +92,7 @@ describe('a command sent while the disk is busy', () => {
   });
 
   it.each(['EPERM', 'EACCES', 'EBUSY'])('is answered when Windows refuses the rename a few times (%s)', async (code) => {
-    Object.assign(disk, { renameBusy: 3, code });
+    Object.assign(disk, { renameBusy: 20, code });
     expect(await sendCommand('get_project_info', {}, 1500)).toMatchObject({ success: true, data: { tempo: 120 } });
     expect(leftBehind()).toEqual([]);
   });
