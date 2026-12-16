@@ -320,7 +320,28 @@ describe('ensure_jsfx_on_track with the JSFX installed by ReaPack', () => {
 
 describe('MCP LUFS meter', () => {
   it('sums the channel mean squares (BS.1770) instead of averaging them', () => {
-    expect(LUFS_JSFX).not.toMatch(/\(\s*(buf_size|mom_samples|integrated_count)\s*\*\s*2\s*\)/);
-    expect(LUFS_JSFX).toMatch(/integrated_sum \/ integrated_count/);
+    expect(LUFS_JSFX).not.toMatch(/\(\s*(buf_size|mom_samples|step_len)\s*\*\s*2\s*\)/);
+    expect(LUFS_JSFX).toMatch(/step_sum \+= sq_l \+ sq_r/);
+    expect(LUFS_JSFX).toMatch(/\/ \(4 \* step_len\)/);
+  });
+
+  describe('true-peak filter', () => {
+    // Phases 3 and 4 are mirrored from the first 24 coefficients, as the JSFX does
+    const half = [...LUFS_JSFX.matchAll(/tp_fir\[\d+\]\s*=\s*(-?[\d.]+);/g)].map((m) => Number(m[1]));
+    const fir = [...half, ...[...half].reverse()];
+    const phases = [0, 12, 24, 36].map((at) => fir.slice(at, at + 12));
+
+    it('finds the peak between samples: a quarter-rate sine sampled 45° off its peaks', () => {
+      const sine = Array.from({ length: 64 }, (_, n) => Math.sin((Math.PI / 2) * n + Math.PI / 4));
+      const peak = Math.max(...phases.flatMap((c) =>
+        sine.slice(0, -12).map((_, n) => Math.abs(c.reduce((sum, h, k) => sum + h * sine[n + k], 0)))));
+      expect(Math.max(...sine.map(Math.abs))).toBeCloseTo(Math.SQRT1_2, 5); // the sample peak, -3 dB
+      expect(Math.abs(20 * Math.log10(peak))).toBeLessThan(0.2);
+    });
+
+    it('never amplifies past the margin that lets quiet samples skip the filter', () => {
+      const margin = Number(/mag \* ([\d.]+) > peak/.exec(LUFS_JSFX)?.[1]);
+      for (const c of phases) expect(c.reduce((sum, h) => sum + Math.abs(h), 0)).toBeLessThan(margin);
+    });
   });
 });
