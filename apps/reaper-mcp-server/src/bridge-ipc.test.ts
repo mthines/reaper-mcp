@@ -117,6 +117,39 @@ describe('mcp_bridge.lua over file IPC', () => {
     expect(next.success).toBe(true);
   });
 
+  // Parameter names and display texts as REAPER 7.86 gives them for a new ReaEQ
+  it('analyze_fx lists every enabled ReaEQ band, shelves and passes included', async () => {
+    const bridge = await startBridge('{ tracks = { { name = "Vox", fx = { "VST: ReaEQ (Cockos)" } } } }');
+    await bridge.lua(`
+      local P = {
+        { "Freq-Low Shelf", "100.0" }, { "Gain-Low Shelf", "-3.0" }, { "BW-Low Shelf", "0.80" },
+        { "Freq-Band 2", "300.0" }, { "Gain-Band 2", "0.0" }, { "BW-Band 2", "2.00" },
+        { "Freq-High Shelf 3", "5000.0" }, { "Gain-High Shelf 3", "2.0" }, { "BW-High Shelf 3", "0.80" },
+        { "Freq-High Pass 4", "107.4" }, { "Gain-High Pass 4", "0.0" }, { "BW-High Pass 4", "2.00" },
+        { "Global Gain", "0.0" },
+      }
+      reaper.TrackFX_GetNumParams = function() return #P end
+      reaper.TrackFX_GetParamName = function(tr, fx, p) return true, P[p + 1][1] end
+      reaper.TrackFX_GetParam = function() return 0.25, 0, 1 end
+      reaper.TrackFX_GetFormattedParamValue = function(tr, fx, p) return true, P[p + 1][2] end
+      reaper.TrackFX_GetPreset = function() return true, "" end
+      reaper.TrackFX_GetNamedConfigParm = function(tr, fx, key) -- the second band is switched off
+        if key:find("^BANDENABLED") then return true, key == "BANDENABLED1" and "0" or "1" end
+        return false, ""
+      end
+    `);
+    const res = await bridge.send('analyze_fx', { trackIndex: 0, fxIndex: 0 });
+    expect(res.success, res.error).toBe(true);
+    const band = (bandIndex: number, shape: string, frequency: string, gain: string, bw: string) =>
+      ({ bandIndex, enabled: true, shape, frequency, gain, q: `${bw} oct (bandwidth)`, paramIndices: [0, 1, 2].map((i) => bandIndex * 3 + i) });
+    expect(res.data?.eqBands).toEqual([
+      band(0, 'Low Shelf', '100.0', '-3.0', '0.80'),
+      band(2, 'High Shelf', '5000.0', '2.0', '0.80'),
+      band(3, 'High Pass', '107.4', '0.0', '2.00'),
+    ]);
+    expect((res.data?.notableParams as Array<{ name: string }>).map((p) => p.name)).toEqual(['Global Gain']);
+  });
+
   describe('time signature', () => {
     // 7/8 at 96 BPM: numerator, denominator and tempo are all distinct, so a
     // swapped or shifted value can't pass by coincidence (4/4 at 120 would hide it).
