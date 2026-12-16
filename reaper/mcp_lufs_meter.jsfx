@@ -171,7 +171,7 @@ slider2:track_slot=0<0,4095,1>Track Slot
 
       // Relative gate: 10 LU below the mean of the blocks above -70 LUFS
       gate = gated_power / gated_count * 0.1;
-      i = floor((-0.691 + 10 * log10(gate) + 70) * 10);
+      i = min(gate_bins - 1, floor((-0.691 + 10 * log10(gate) + 70) * 10));
       n = sum = 0;
       i < 0 ? (
         i = 0;

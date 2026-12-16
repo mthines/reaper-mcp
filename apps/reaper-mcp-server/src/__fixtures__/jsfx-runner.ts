@@ -201,9 +201,9 @@ ${[...made.values()].join('\n')}
 ${bodies.join('\n')}
 return {
   start(rate, sliders) {
-    v_srate = rate; s_init();
+    v_srate = rate;
     for (const [name, value] of Object.entries(sliders)) set[name](value);
-    s_slider();
+    s_init(); s_slider();
   },
   run(count, left, right) { for (let i = 0; i < count; i++) { v_spl0 = left(i); v_spl1 = right(i); s_sample(); } },
 };`.replace('return {', `const set = { ${[...vars].map((v) => `"${v.slice(2)}": (x) => { ${v} = x; }`).join(', ')} };\nreturn {`);
