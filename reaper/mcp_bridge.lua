@@ -849,6 +849,42 @@ function handlers.get_fx_parameters(params)
   }
 end
 
+-- ReaEQ names a parameter after its band's type ("Freq-Low Shelf", "Gain-Band 2", "BW-High Pass 5"), so the
+-- number patterns of analyze_eq_bands miss the shelves and passes. Returns nil when the parameters are not
+-- named this way, else the enabled bands and the indices of all band parameters.
+ext.reaeq_bands = function(track, fx_idx, all_params, param_count)
+  local FIELDS = { Freq = "frequency", Gain = "gain", BW = "q" }
+  local all, by_label, band_params = {}, {}, {}
+  for p = 0, param_count - 1 do
+    local kind, label = all_params[p].name:match("^(%a+)%-(.+)$")
+    local field = kind and FIELDS[kind]
+    if field then
+      local b = by_label[label]
+      if not b then
+        b = {
+          bandIndex = #all, enabled = true, shape = label:gsub("%s+%d+$", ""),
+          frequency = "?", gain = "?", q = "?", paramIndices = {},
+        }
+        by_label[label] = b
+        all[#all + 1] = b
+      end
+      b[field] = all_params[p].formattedValue .. (field == "q" and " oct (bandwidth)" or "")
+      b.paramIndices[#b.paramIndices + 1] = p
+      band_params[p] = true
+    end
+  end
+  if #all == 0 then return nil end
+  for _, b in ipairs(all) do -- ReaEQ gives every band all three
+    if #b.paramIndices ~= 3 then return nil end
+  end
+  local bands = {}
+  for _, b in ipairs(all) do
+    local ok, on = reaper.TrackFX_GetNamedConfigParm(track, fx_idx, "BANDENABLED" .. b.bandIndex)
+    if not (ok and on == "0") then bands[#bands + 1] = b end
+  end
+  return bands, band_params
+end
+
 function handlers.analyze_fx(params)
   local idx = params.trackIndex
   local fx_idx = params.fxIndex
@@ -896,12 +932,14 @@ function handlers.analyze_fx(params)
   local comp_settings = nil
 
   if plugin_type == "eq" then
-    eq_bands = analyze_eq_bands(all_params, param_count)
+    local band_params
+    eq_bands, band_params = ext.reaeq_bands(track, fx_idx, all_params, param_count)
+    if not eq_bands then eq_bands, band_params = analyze_eq_bands(all_params, param_count), {} end
     -- Notable params = non-band params that are non-default
     for p = 0, param_count - 1 do
       local par = all_params[p]
       local name_lower = par.name:lower()
-      if not name_lower:find("band") and not name_lower:match("^%d+ ")
+      if not band_params[p] and not name_lower:find("band") and not name_lower:match("^%d+ ")
          and is_param_non_default(par.value, par.minValue, par.maxValue, par.formattedValue) then
         notable[#notable + 1] = {
           index = par.index, name = par.name,
