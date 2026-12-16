@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingHttpHeaders } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -25,7 +25,13 @@ describe('readInstallId', () => {
   });
 
   it('returns undefined instead of throwing when the dir is unwritable', () => {
-    expect(readInstallId('/dev/null/not-a-dir')).toBeUndefined();
+    const root = mkdtempSync(join(tmpdir(), 'reaper-mcp-'));
+    try {
+      writeFileSync(join(root, 'a-file'), '');
+      expect(readInstallId(join(root, 'a-file', 'not-a-dir'))).toBeUndefined();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
 
