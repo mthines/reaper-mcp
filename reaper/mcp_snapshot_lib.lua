@@ -117,13 +117,27 @@ local function adopt(dir, id, project)
   return M.write_file(marker, "") and M.write_file(dir .. ADOPTED, "")
 end
 
--- Every folder the open project reads, the one that wins a shared name first
+-- adopt, but after a failure not again for a while: the status page lists once a second
+local RETRY_SECONDS, retry_at = 30, {}
+local function adopted(dir, id, project)
+  local key = project .. id
+  if retry_at[key] and os.time() < retry_at[key] then return false end
+  retry_at[key] = nil
+  if adopt(dir, id, project) then return true end
+  retry_at[key] = os.time() + RETRY_SECONDS
+  return false
+end
+
+-- Every folder the open project reads, the one that wins a shared name first. Second value: why its
+-- snapshots can't be changed now, or nil.
 local function snapshot_dirs()
   local project = saved_project_dir()
   local unsaved, id = unsaved_dir(project ~= nil)
   if project then
-    if not unsaved or adopt(unsaved, id, project) then return { project } end
-    return { unsaved, project } -- the project's folder cannot be written
+    if not unsaved or adopted(unsaved, id, project) then return { project } end
+    -- A copy of this project (Save As) may still need the unsaved folder, so it is only read
+    return { project, unsaved }, "the snapshots from before the project's first save could not be copied to "
+      .. project .. " (is the folder writable, the disk full?). They can be listed and restored, not renamed or deleted."
   end
   local dirs = { unsaved }
   -- Earlier releases saved every unsaved project to one of these. Nothing says whose those snapshots
@@ -156,11 +170,12 @@ function M.save_path(name)
   return dir .. file_name(name)
 end
 
--- The file of the snapshot with this name, or nil
+-- The file of the snapshot with this name, or nil; and why it can't be changed now, or nil
 function M.find_snapshot(name)
-  for _, dir in ipairs(snapshot_dirs()) do
+  local dirs, locked = snapshot_dirs()
+  for _, dir in ipairs(dirs) do
     local path = dir .. file_name(name)
-    if file_exists(path) then return path end
+    if file_exists(path) then return path, locked end
   end
   return nil
 end

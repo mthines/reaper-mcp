@@ -1824,7 +1824,8 @@ function handlers.snapshot_delete(params)
     return nil, "name required"
   end
 
-  local path = ext.snapshots.find_snapshot(name)
+  local path, locked = ext.snapshots.find_snapshot(name)
+  if locked then return nil, "Not changed: " .. locked end
   local content = path and read_file(path)
   if not content then
     return nil, "Snapshot not found: " .. name
@@ -1853,7 +1854,8 @@ function handlers.snapshot_edit(params)
     new_name = name
   end
 
-  local path = ext.snapshots.find_snapshot(name)
+  local path, locked = ext.snapshots.find_snapshot(name)
+  if locked then return nil, "Not changed: " .. locked end
   local content = path and read_file(path)
   if not content then
     return nil, "Snapshot not found: " .. name

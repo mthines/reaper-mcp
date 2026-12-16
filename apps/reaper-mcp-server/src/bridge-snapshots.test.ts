@@ -378,6 +378,32 @@ describe('snapshots of a project that was never saved', () => {
     expect(await listed(bridge)).toEqual(['draft']);
     await call(bridge, 'snapshot_restore', { name: 'draft' });
     expect(await bridge.kickVolume()).toBe(0.25);
+
+    // The files are still the ones a Save As copy of this project would need
+    for (const [type, params] of [['snapshot_delete', {}], ['snapshot_edit', { newName: 'other' }]] as const) {
+      expect(await bridge.response(await bridge.send(type, { name: 'draft', ...params }))).toMatchObject({ success: false, error: expect.stringContaining('could not be copied') });
+    }
+    await firstSave(bridge, '/reaper/v2/song_v2.rpp');
+    expect(await listed(bridge)).toEqual(['draft']);
+  });
+
+  it('do not read every file again each second while they cannot be copied', async () => {
+    const bridge = await unsaved();
+    await call(bridge, 'snapshot_save', { name: 'draft' });
+    await firstSave(bridge);
+    await bridge.lua(`
+      local open = io.open
+      tries = 0
+      io.open = function(path, mode)
+        if mode and mode:find("w") and path:sub(1, 17) == "/reaper/projects/" then tries = tries + 1; return nil, "Permission denied" end
+        return open(path, mode)
+      end
+    `);
+    await onPage(bridge);
+    const first = await bridge.lua('return tries');
+    expect(first).toBeGreaterThan(0);
+    for (let i = 0; i < 5; i++) expect(await listed(bridge)).toEqual(['draft']);
+    expect(await bridge.lua('return tries')).toBe(first);
   });
 
   it('are replaced by a save under the same name after the first Save, also from the action scripts', async () => {
