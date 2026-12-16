@@ -76,7 +76,7 @@ export function registerFxTools(server: McpServer): void {
 
   server.tool(
     'set_fx_parameter',
-    'Set a specific FX parameter value (normalized 0.0–1.0 for most plugins; use the parameter maxValue from get_fx_parameters when it is above 1)',
+    'Set a specific FX parameter value (normalized 0.0–1.0 for most plugins; use the parameter maxValue from get_fx_parameters when it is above 1). Returns the value the plugin took, which it may have clamped or snapped, and the text it shows for it (e.g. "-7.5", "703.3"): check that text against what you meant',
     {
       trackIndex: z.coerce.number().int().min(-1).describe('Zero-based track index (-1 = master track)'),
       fxIndex: z.coerce.number().int().min(0).describe('Zero-based FX index in the chain'),
@@ -88,7 +88,13 @@ export function registerFxTools(server: McpServer): void {
       if (!res.success) {
         return { content: [{ type: 'text', text: `Error: ${res.error}` }], isError: true };
       }
-      return { content: [{ type: 'text', text: `Set FX ${fxIndex} param ${paramIndex} = ${value}` }] };
+      // A bridge from before the read-back answers with the request only
+      const { value: read = value, formatted } = (res.data ?? {}) as { value?: number; formatted?: string };
+      const changed = Math.abs(read - value) > 1e-4 * Math.max(1, Math.abs(value));
+      const text = `Set FX ${fxIndex} param ${paramIndex} = ${Number(read.toPrecision(6))}`
+        + (formatted ? ` (shown as "${formatted}")` : '')
+        + (changed ? `; the plugin changed the requested ${value}` : '');
+      return { content: [{ type: 'text', text }] };
     }
   );
 

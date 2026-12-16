@@ -263,6 +263,16 @@ describe('fx tools', () => {
       });
     });
 
+    it.each([
+      ['the display text, with float noise rounded away', { value: 0.41999998688698, formatted: '703.3' }, 0.42, 'Set FX 0 param 1 = 0.42 (shown as "703.3")'],
+      ['a value the plugin changed', { value: 1, formatted: '24000.0' }, 1.5, 'Set FX 0 param 1 = 1 (shown as "24000.0"); the plugin changed the requested 1.5'],
+      ['a plugin without display text', { value: 0.5, formatted: '' }, 0.5, 'Set FX 0 param 1 = 0.5'],
+    ])('reports %s', async (_what, data, value, text) => {
+      mockedSendCommand.mockResolvedValue({ id: 'test', success: true, data, timestamp: Date.now() });
+      const result = await tools['set_fx_parameter'].handler({ trackIndex: 0, fxIndex: 0, paramIndex: 1, value });
+      expect(result).toEqual({ content: [{ type: 'text', text }] });
+    });
+
     it('returns error on failure', async () => {
       mockedSendCommand.mockResolvedValue({
         id: 'test',

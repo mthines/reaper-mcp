@@ -466,6 +466,7 @@ export interface SetupFxChainAddedPlugin {
   pluginIndex: number;  // index in the input plugins array
   fxName: string;       // resolved FX name as shown in REAPER
   fxIndex: number;      // FX chain index where it was added
+  parameters?: { index: number; value: number; formatted: string }[]; // read back after setting
 }
 
 export interface SetupFxChainResult {
@@ -479,6 +480,8 @@ export interface SetupFxChainResult {
 export interface SetMultipleFxParametersResult {
   updated: number;
   total: number;
+  /** Read back after all writes: what the plugin took and the text it shows */
+  parameters?: { trackIndex: number; fxIndex: number; paramIndex: number; value: number; formatted: string }[];
   errors?: string[];
 }
 
