@@ -1619,8 +1619,10 @@ function handlers.snapshot_restore(params)
     return nil, "Snapshot not found: " .. name
   end
 
-  local snapshot = json_decode(content)
-  if not snapshot or not snapshot.mixerState then
+  -- The full parser: the basic one leaves a list inside a list as text, and the FX parameter
+  -- values are one, so they were skipped without a word
+  local ok, snapshot = pcall(plan_lib_ok and plan_lib.json_decode or json_decode, content)
+  if not ok or type(snapshot) ~= "table" or not snapshot.mixerState then
     return nil, "Invalid snapshot file for: " .. name
   end
 
