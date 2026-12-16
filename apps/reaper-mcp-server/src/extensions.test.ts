@@ -189,7 +189,7 @@ describe('discovering extensions', () => {
     await mkdir(join(work, 'linked'));
     await writeFile(join(work, 'linked', 'reaper-mcp-extension.json'), JSON.stringify({ name: 'linked', version: '0.1.0', apiVersion: 1, main: 'index.mjs' }));
     await writeFile(join(work, 'linked', 'index.mjs'), ECHO);
-    await symlink(join(work, 'linked'), join(root, 'linked'));
+    await symlink(join(work, 'linked'), join(root, 'linked'), process.platform === 'win32' ? 'junction' : 'dir');
     const [found] = await discoverExtensions(root);
     expect(found.manifest?.name).toBe('linked');
     const server = new McpServer({ name: 't', version: '0' });
