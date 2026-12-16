@@ -106,20 +106,42 @@ def segment_notes(times: np.ndarray, midi: np.ndarray, voiced: np.ndarray, *, sp
     return notes
 
 
-def detect_key(notes: list[dict[str, Any]], midi: np.ndarray) -> tuple[int, str, float]:
-    """Tonic pitch class, 'major' or 'minor', and the correlation of the winner."""
+def key_scores(notes: list[dict[str, Any]], midi: np.ndarray) -> list[tuple[float, int, str]]:
+    """(correlation, tonic pitch class, 'major' or 'minor') of every key, best first; empty without notes."""
     hist = np.zeros(12)
     for note in notes:
         hist[int(round(float(np.median(midi[note["frames"]])))) % 12] += len(note["frames"])
-    if hist.sum() == 0:
-        return 0, "major", 0.0
-    best = (-2.0, 0, "major")
-    for tonic in range(12):
-        for name, profile in (("major", _KK_MAJOR), ("minor", _KK_MINOR)):
-            r = float(np.corrcoef(hist, np.roll(profile, tonic))[0, 1])
-            if r > best[0]:
-                best = (r, tonic, name)
-    return best[1], best[2], best[0]
+    if hist.std() == 0:
+        return []
+    scores = [(float(np.corrcoef(hist, np.roll(profile, tonic))[0, 1]), tonic, name)
+              for tonic in range(12) for name, profile in (("major", _KK_MAJOR), ("minor", _KK_MINOR))]
+    return sorted(scores, key=lambda s: -s[0])
+
+
+def detect_key(notes: list[dict[str, Any]], midi: np.ndarray) -> tuple[int, str, float]:
+    """Tonic pitch class, 'major' or 'minor', and the correlation of the winner."""
+    scores = key_scores(notes, midi)
+    return (scores[0][1], scores[0][2], scores[0][0]) if scores else (0, "major", 0.0)
+
+
+# A key this close behind the winner (correlation) fits the notes about as well
+KEY_MARGIN = 0.1
+
+
+def key_warning(notes: list[dict[str, Any]], midi: np.ndarray) -> str | None:
+    """Why the detected key is only a guess: one that fits nearly as well sends notes elsewhere."""
+    scores = key_scores(notes, midi)
+    medians = [float(np.median(midi[n["frames"]])) for n in notes]
+    for r, tonic, scale in scores[1:]:
+        if scores[0][0] - r > KEY_MARGIN:
+            break
+        mine, other = _allowed(scores[0][1], scores[0][2]), _allowed(tonic, scale)
+        moved = sum(_nearest(m, mine) != _nearest(m, other) for m in medians)
+        if moved:
+            return (f"{NOTE_NAMES[scores[0][1]]} {scores[0][2]} is a guess from {len(notes)} notes: {NOTE_NAMES[tonic]} {scale} "
+                    f"fits nearly as well ({r:.2f} against {scores[0][0]:.2f}) and would aim {moved} of them at another note. "
+                    "Pass key and scale if you know them, or detect over more of the song")
+    return None
 
 
 def parse_key(key: str) -> tuple[int, str | None]:
@@ -164,8 +186,9 @@ def analyze(mono: np.ndarray, sr: int, *, key: str = "auto", scale: str = "major
     times, midi, voiced, conf, used = contour(mono, sr, fmin, fmax, engine)
     notes = segment_notes(times, midi, voiced, split_cents=split_cents, min_note=min_note)
     tonic, forced = parse_key(key)
-    key_confidence = None
+    key_confidence = warning = None
     if tonic < 0:
+        warning = key_warning(notes, midi)
         tonic, scale, key_confidence = detect_key(notes, midi)
         key_confidence = round(key_confidence, 3)
     allowed = _allowed(tonic, scale)
@@ -186,7 +209,7 @@ def analyze(mono: np.ndarray, sr: int, *, key: str = "auto", scale: str = "major
                     "targetMidi": target, "offsetCents": round(raw, 1), "shiftCents": round(shift, 1),
                     "confidence": round(float(np.mean(conf[frames])), 3), **({"skipped": skipped} if skipped else {})})
     offsets = [n["offsetCents"] for n in out]
-    extra: dict[str, Any] = {}
+    extra: dict[str, Any] = {"keyWarning": warning} if warning else {}
     if with_contour:
         # The voiced frames themselves (time s, fractional MIDI), thinned to one per 24 ms: what a pitch lane
         # needs to follow a slide the note grouping cannot hold as a note.

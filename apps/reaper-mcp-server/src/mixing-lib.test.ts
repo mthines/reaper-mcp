@@ -127,6 +127,48 @@ describe('mcp_mixing_lib.lua: FX parameter modulation', () => {
     `);
   });
 
+  // REAPER keeps the baseline on the parameter's own scale, at 0 until it is set: an LFO on an EQ gain at 0 dB pulled it to -inf
+  it('moves around the current value when no baseline is given, and keeps that baseline on later edits', async () => {
+    await runLua(`
+      local api = new_fake{ tracks = { { fx = { {} } } } }
+      local fx, p = api.tracks[1].fx[1], { trackIndex = 0, fxIndex = 0, paramIndex = 0 }
+      fx.params[1] = { name = "Adjustment (dB)", v = 6, min = -150, max = 150 }
+      local r, err = mix.set_modulation(api, p, { lfo = { shape = "sine", strength = 0.2 } })
+      assert(r, tostring(err))
+      assert(tonumber(fx.cfg["param.0.mod.baseline"]) == 6, "REAPER got " .. tostring(fx.cfg["param.0.mod.baseline"]))
+      assert(r.modulation.baseline == 0.52 and r.modulation.value == 0.52, "reported " .. r.modulation.baseline)
+      fx.params[1].v = 9 -- moved by the LFO: not a new baseline
+      r = mix.set_modulation(api, p, { lfo = { speed = 2 } })
+      assert(r.modulation.baseline == 0.52, "after an edit " .. r.modulation.baseline)
+    `);
+  });
+
+  it('takes a baseline as a share of the parameter range, whatever that range is', async () => {
+    await runLua(`
+      local api = new_fake{ tracks = { { fx = { {} } } } }
+      local fx = api.tracks[1].fx[1]
+      fx.params[1] = { name = "Adjustment (dB)", v = 0, min = -150, max = 150 }
+      local r = mix.set_modulation(api, { trackIndex = 0, fxIndex = 0, paramIndex = 0 }, { baseline = 0.75 })
+      assert(tonumber(fx.cfg["param.0.mod.baseline"]) == 75, "REAPER got " .. tostring(fx.cfg["param.0.mod.baseline"]))
+      assert(r.modulation.baseline == 0.75)
+    `);
+  });
+
+  it('copes with a parameter that has no usable range', async () => {
+    await runLua(`
+      local api = new_fake{ tracks = { { fx = { {} } } } }
+      local fx, p = api.tracks[1].fx[1], { trackIndex = 0, fxIndex = 0, paramIndex = 0 }
+      fx.params[1] = { name = "Endless", v = 0.5, min = -math.huge, max = math.huge }
+      local r = mix.set_modulation(api, p, { baseline = 0.25 })
+      assert(tonumber(fx.cfg["param.0.mod.baseline"]) == 0.25, "endless: " .. tostring(fx.cfg["param.0.mod.baseline"]))
+      assert(r.modulation.baseline == 0.25 and r.modulation.value == 0.5)
+      fx.params[1] = { name = "Fixed", v = 5, min = 5, max = 5 }
+      r = mix.set_modulation(api, p, { baseline = 0.5 })
+      assert(tonumber(fx.cfg["param.0.mod.baseline"]) == 5, "fixed: " .. tostring(fx.cfg["param.0.mod.baseline"]))
+      assert(r.modulation.baseline == 0 and r.modulation.value == 0)
+    `);
+  });
+
   it('turns modulation off again', async () => {
     await runLua(`
       local api = new_fake{ tracks = { { fx = { {} } } } }

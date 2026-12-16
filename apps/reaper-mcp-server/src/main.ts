@@ -23,7 +23,7 @@ import { installClaudeAssets } from './claude-assets.js';
 import { HARNESSES, connectHarness, detectHarnesses, isStale, parseHarnessFlag, realEnv, registeredServer, skillsHomes, type Harness, type HarnessId } from './harnesses.js';
 import { installExamplePlugins } from './jsfx/examples.js';
 import { loadToolkit, generatedDir, presetsDir } from './tools/jsfx.js';
-import { resolveAssetDir, copyDirSync, installFile, createMcpJson, ensureClaudeSettings, REAPER_ASSETS, RETIRED_ASSETS, MCP_TOOL_NAMES, BRIDGE_UI_FILE, DEFAULT_WEB_PORT, ensureWebInterface, ensureSnapshotActions, ensureBridgeAutostart, autostartCheck, setupFilesPlan, findCloneRoot, isDevClone, updateConfigText, npmUpdateConfigText, type CloneState } from './cli.js';
+import { cliCommand, resolveAssetDir, copyDirSync, installFile, createMcpJson, ensureClaudeSettings, REAPER_ASSETS, RETIRED_ASSETS, MCP_TOOL_NAMES, BRIDGE_UI_FILE, DEFAULT_WEB_PORT, ensureWebInterface, ensureSnapshotActions, ensureBridgeAutostart, autostartCheck, setupFilesPlan, findCloneRoot, isDevClone, updateConfigText, npmUpdateConfigText, type CloneState } from './cli.js';
 import { detectInstalled, setupSidecar, resolvePythonBin } from './setup-sidecar.js';
 import { confirmOptOutPrompt, firstRunTelemetryNotice, resolveTelemetry, saveTelemetryChoice, TELEMETRY_DOC_URL } from './telemetry-consent.js';
 import { endSession, setSessionClient, startSessionPing } from './session.js';
@@ -836,7 +836,7 @@ async function updateCommand(force: boolean, bridge: boolean): Promise<number> {
 
 // --- CLI entry point ---
 
-const command = process.argv[2];
+const command = cliCommand(process.argv.slice(2));
 
 switch (command) {
   case 'init':

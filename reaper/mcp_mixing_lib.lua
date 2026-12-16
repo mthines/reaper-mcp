@@ -180,15 +180,28 @@ local function cfg_on(api, tr, fx, key)
   return cfg_num(api, tr, fx, key) == 1
 end
 
+-- A parameter's value, minimum and span. REAPER keeps a modulation baseline on this scale (-150..150 for a JSFX
+-- slider in dB), not the one of TrackFX_GetParamNormalized; the tools take and report it as 0..1 of the span.
+local function param_scale(api, tr, fx, param)
+  local v, lo, hi = api.TrackFX_GetParam(tr, fx, param)
+  local span = hi - lo
+  if not (span >= 0 and span < math.huge) then lo, span = 0, 1 end -- no usable range: take values as they are
+  return v, lo, span
+end
+
+-- A value as its share of that span (0 when the parameter cannot move)
+local function share_of(v, lo, span) return span > 0 and round((v - lo) / span, 4) or 0 end
+
 -- One parameter's modulation, or nil when the parameter has none
 local function read_modulation(api, tr, fx, param)
   local k = "param." .. param .. "."
   if not cfg_on(api, tr, fx, k .. "mod.active") then return nil end
   local _, pname = api.TrackFX_GetParamName(tr, fx, param)
+  local v, lo, span = param_scale(api, tr, fx, param)
   local m = {
     paramIndex = param, name = pname,
-    baseline = round(cfg_num(api, tr, fx, k .. "mod.baseline") or 0, 4),
-    value = round(api.TrackFX_GetParamNormalized(tr, fx, param), 4),
+    baseline = share_of(cfg_num(api, tr, fx, k .. "mod.baseline") or 0, lo, span),
+    value = share_of(v, lo, span),
   }
   if cfg_on(api, tr, fx, k .. "lfo.active") then
     m.lfo = {
@@ -270,7 +283,12 @@ local function modulation_writes(api, tr, fx, param, spec)
   local ok, err = check_range(spec.baseline, 0, 1, "baseline")
   if not ok then return nil, err end
   add("mod.active", 1)
-  if spec.baseline ~= nil then add("mod.baseline", tonumber(spec.baseline)) end
+  local v, lo, span = param_scale(api, tr, fx, param)
+  if spec.baseline ~= nil then
+    add("mod.baseline", lo + tonumber(spec.baseline) * span)
+  elseif not cfg_on(api, tr, fx, k .. "mod.active") then
+    add("mod.baseline", v) -- as REAPER's own window does; the API would start from 0
+  end
 
   local lfo = spec.lfo
   if type(lfo) == "table" then

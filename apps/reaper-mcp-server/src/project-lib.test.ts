@@ -465,6 +465,15 @@ describe('mcp_project_lib.lua (wasmoon)', () => {
     `);
   });
 
+  it('render versions: without a file pattern the version name is the file name', async () => {
+    await runLua(`${DELIVERY}
+      api.project.strings.RENDER_PATTERN = ""
+      local out = assert(project.render_versions(api, { versions = { { name = "Instrumental" } } }, fs, resolve))
+      assert(out.versions[1].files[1] == "/tmp/out/Instrumental.wav", tostring(out.versions[1].files[1]))
+      assert(api.project.strings.RENDER_PATTERN == "", "pattern restored")
+    `);
+  });
+
   it('render versions: a version that mutes the master leaves the next version unmuted', async () => {
     await runLua(`${DELIVERY}
       assert(project.render_versions(api, { versions = { { name = "Silent", mute = { "master" } }, { name = "Full" } } }, fs, resolve))

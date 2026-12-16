@@ -12,7 +12,7 @@ const REAPER_DIR = join(__dirname, '../../../reaper');
 const FAKE_SRC = readFileSync(join(__dirname, '__fixtures__/fake_reaper.lua'), 'utf8');
 const SCRIPTS = '/reaper/Scripts/';
 const BRIDGE_DIR = `${SCRIPTS}mcp_bridge_data/`;
-const LIBS = ['mcp_plan_lib.lua', 'mcp_actions_lib.lua', 'mcp_tracks_lib.lua', 'mcp_project_lib.lua', 'mcp_items_lib.lua', 'mcp_envelopes_lib.lua', 'mcp_recording_lib.lua', 'mcp_edit_views_lib.lua', 'mcp_arrange_lib.lua', 'mcp_midi_lib.lua', 'mcp_mixing_lib.lua', 'mcp_render_lib.lua'];
+const LIBS = ['mcp_plan_lib.lua', 'mcp_actions_lib.lua', 'mcp_tracks_lib.lua', 'mcp_project_lib.lua', 'mcp_items_lib.lua', 'mcp_envelopes_lib.lua', 'mcp_recording_lib.lua', 'mcp_edit_views_lib.lua', 'mcp_arrange_lib.lua', 'mcp_midi_lib.lua', 'mcp_mixing_lib.lua', 'mcp_render_lib.lua', 'mcp_fxtags_lib.lua'];
 
 interface Entry { n: number; t: number; c: string; ok: boolean; s?: string; p?: string; e?: string; r?: Record<string, unknown> }
 type Row = [number, number, number, number, number];
@@ -1427,6 +1427,25 @@ describe('installed FX', () => {
 
     const au = (await bridge.send('list_available_fx', { category: 'au' })) as { data?: { fxList: Array<{ name: string }> } };
     expect(au.data?.fxList.map((f) => f.name)).toEqual(['AU: Helix Native (Line 6)']);
+  });
+
+  it('filters by the categories of the FX browser as well as by format', async () => {
+    const bridge = await startBridge(INSTALLED, { '/reaper/reaper-fxtags.ini': '[category]\r\nPro_Q_3.vst3=EQ|Mastering\r\n' });
+    type Listing = { data?: { fxList: Array<{ name: string; categories?: string[] }>; total: number; warning?: string } };
+    const list = async (category?: string) => ((await bridge.send('list_available_fx', { category })) as Listing).data;
+
+    expect((await list('eq'))?.fxList).toEqual([
+      { name: 'VST3: Pro-Q 3 (FabFilter)', type: 'VST3', path: 'Pro-Q 3.vst3', categories: ['EQ', 'Mastering'] },
+    ]);
+    expect((await list('VST3'))?.total).toBe(2);
+    expect((await list('js'))?.fxList[0]).not.toHaveProperty('categories');
+
+    const none = await list('compressor');
+    expect(none).toMatchObject({ total: 0 });
+    expect(none?.warning).toBe("No installed FX has the category or format 'compressor'. Categories here: EQ, Mastering.");
+
+    const found = (await bridge.send('search_fx', { query: 'pro-q' })) as { data?: { matches: Array<{ categories?: string[] }> } };
+    expect(found.data?.matches[0].categories).toEqual(['EQ', 'Mastering']);
   });
 
   it('says so when this REAPER cannot enumerate FX', async () => {
