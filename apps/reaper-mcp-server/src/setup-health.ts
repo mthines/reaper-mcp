@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { readFileSync, realpathSync } from 'node:fs';
+import { readFileSync, realpathSync, statSync } from 'node:fs';
 import { join, win32 } from 'node:path';
 import { platform } from 'node:os';
 import { AUTOSTART_MARKER } from './cli.js';
@@ -44,22 +44,24 @@ export function isReaperProcessRunning(timeoutMs = 2000): Promise<boolean | unde
 
 /**
  * Whether a REAPER command line names another resource folder with `-cfgfile <folder>/reaper.ini` (an instance, a
- * portable setup, a plug-in scan of either). False when it names none or cannot be read: it may be this one.
+ * portable setup, a plug-in scan of either). False whenever that is not certain: it may be this one.
  */
 export function usesOtherResourcePath(commandLine: string, resourcePath: string): boolean {
   const named = /"?-cfgfile"?\s+(?:"([^"]+)"|(\S+))/i.exec(commandLine);
   const ini = named?.[1] ?? named?.[2];
   // Only a full path to an .ini is sure to be another folder: no drive, or cut at a space, may still be this one
   if (!ini || !/^(?:[a-z]:[\\/]|\\\\).*\.ini$/i.test(ini)) return false;
-  // The real path, so a short name (C:\PROGRA~1) or a mapped drive compares equal
-  const folder = (path: string) => {
-    try {
-      return realpathSync.native(path).toLowerCase();
-    } catch {
-      return win32.resolve(path).toLowerCase();
-    }
-  };
-  return folder(win32.dirname(ini)) !== folder(resourcePath);
+  const running = win32.dirname(ini);
+  try {
+    // A short name (C:\PROGRA~1) or a mapped drive has the same real path
+    if (realpathSync.native(running).toLowerCase() === realpathSync.native(resourcePath).toLowerCase()) return false;
+    // A network path to this computer (\\localhost\C$) does not, but it is the same folder on the same disk
+    const [a, b] = [statSync(running, { bigint: true }), statSync(resourcePath, { bigint: true })];
+    return a.dev !== b.dev || a.ino !== b.ino;
+  } catch {
+    // Not there, or a mapped drive an elevated setup does not see: two names can still be one folder
+    return false;
+  }
 }
 
 /**

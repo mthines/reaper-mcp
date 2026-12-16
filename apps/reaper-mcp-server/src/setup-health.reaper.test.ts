@@ -2,7 +2,40 @@ import { spawn } from 'node:child_process';
 import { copyFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+// Folders as Windows sees them: the real path and the id of the folder on its disk. A null real path is one Windows
+// cannot resolve now, such as a mapped drive in an elevated setup. Other paths go to the real disk.
+const folders = vi.hoisted((): Record<string, { real: string; id: bigint } | null> => ({
+  'c:\\users\\me\\appdata\\roaming\\reaper': { real: 'C:\\Users\\me\\AppData\\Roaming\\REAPER', id: 1n },
+  'c:\\users\\me\\appdata\\roaming\\reaper2': { real: 'C:\\Users\\me\\AppData\\Roaming\\REAPER2', id: 2n },
+  'd:\\inst': { real: 'D:\\inst', id: 3n },
+  'd:\\inst\\reaper': { real: 'D:\\inst\\REAPER', id: 4n },
+  'd:\\inst 2': { real: 'D:\\inst 2', id: 5n },
+  '\\\\studio\\share\\reaper': { real: '\\\\studio\\share\\REAPER', id: 6n },
+  'z:\\reaper': null, // \\studio\share, mapped
+  '\\\\localhost\\c$\\users\\me\\appdata\\roaming\\reaper': { real: '\\\\localhost\\C$\\Users\\me\\AppData\\Roaming\\REAPER', id: 1n },
+}));
+vi.mock('node:fs', async (original) => {
+  const fs = await original<typeof import('node:fs')>();
+  const known = (path: unknown) => folders[String(path).replace(/\//g, '\\').toLowerCase()];
+  const look = (path: unknown) => {
+    const folder = known(path);
+    if (folder === null) throw Object.assign(new Error(`ENOENT: no such file or directory, '${String(path)}'`), { code: 'ENOENT' });
+    return folder;
+  };
+  return {
+    ...fs,
+    realpathSync: Object.assign((...a: Parameters<typeof fs.realpathSync>) => fs.realpathSync(...a), {
+      native: (path: string) => look(path)?.real ?? fs.realpathSync.native(path),
+    }),
+    statSync: (path: string, options?: { bigint: true }) => {
+      const folder = look(path);
+      return folder ? { dev: 1n, ino: folder.id } : fs.statSync(path, options);
+    },
+  };
+});
+
 import { isReaperUsing, listReaperCommandLines, usesOtherResourcePath } from './setup-health.js';
 
 const EXE = '"C:\\Program Files\\REAPER (x64)\\reaper.exe"';
@@ -22,6 +55,20 @@ describe('usesOtherResourcePath', () => {
     ['a command line Windows does not show', '', false],
   ])('%s', (_what, commandLine, expected) => {
     expect(usesOtherResourcePath(commandLine, MINE)).toBe(expected);
+  });
+
+  // Setup must not edit the ini files of a REAPER that may be running from this very folder
+  it.each([
+    ['a mapped drive that is gone here, setup uses its network path', 'Z:\\REAPER', '\\\\studio\\share\\REAPER'],
+    ['the network path, setup uses a mapped drive that is gone here', '\\\\studio\\share\\REAPER', 'Z:\\REAPER'],
+    ['a folder that is not there', 'D:\\deleted', MINE],
+    ['this computer by its network name, which keeps its own real path', '\\\\localhost\\C$\\Users\\me\\AppData\\Roaming\\REAPER', MINE],
+  ])('may be this folder: %s', (_what, running, resourcePath) => {
+    expect(usesOtherResourcePath(`${EXE} -cfgfile "${running}\\reaper.ini"`, resourcePath)).toBe(false);
+  });
+
+  it('is another folder when both network paths resolve and differ', () => {
+    expect(usesOtherResourcePath(`${EXE} -cfgfile "\\\\studio\\share\\REAPER\\reaper.ini"`, MINE)).toBe(true);
   });
 });
 
