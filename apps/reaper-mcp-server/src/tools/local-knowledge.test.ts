@@ -157,10 +157,73 @@ describe('plugin notes kept on this computer', () => {
     expect((await call('get_builtin_knowledge', { key: 'plugins::waves/q1' })).body.local.value).toContain('edited by hand');
   });
 
-  it('reports a file it cannot read and carries on', async () => {
+  it('is not thrown by a folder named like a note', async () => {
     mkdirSync(join(dir, 'folder.md'));
     writeFileSync(join(dir, 'a.md'), Q1);
     const { body } = await call('list_builtin_knowledge', { tags: ['category::eq'] });
     expect(keys(body.local.entries)).toEqual(['plugins::waves/q1']);
+  });
+
+  const find = async (fx: string) => ({
+    tag: keys((await call('list_builtin_knowledge', { tags: [`fx::${fx}`] })).body.local.entries),
+    query: keys((await call('list_builtin_knowledge', { query: fx })).body.local.entries),
+  });
+
+  it('finds a note that only gives the short name, from the full name REAPER shows', async () => {
+    writeFileSync(join(dir, 'a.md'), record('plugins::waves/cla-2a', ['fx::CLA-2A'], '# Waves CLA-2A') + record('plugins::fabfilter/pro-q-3', [], '# FabFilter Pro-Q 3'));
+    for (const fx of ['VST3: CLA-2A Mono (Waves)', 'VST3: CLA-2A Mono/Stereo (Waves)']) {
+      expect(await find(fx)).toEqual({ tag: ['plugins::waves/cla-2a'], query: ['plugins::waves/cla-2a'] });
+    }
+    expect(await find('VST3: Pro-Q 3 (FabFilter) (EQ)')).toEqual({ tag: ['plugins::fabfilter/pro-q-3'], query: ['plugins::fabfilter/pro-q-3'] });
+  });
+
+  it('never answers with another version of the plugin', async () => {
+    writeFileSync(join(dir, 'a.md'), record('plugins::fabfilter/pro-c', ['fx::Pro-C'], '# Pro-C'));
+    expect(await find('VST3: Pro-C 3 (FabFilter)')).toEqual({ tag: [], query: [] });
+  });
+
+  it('tells JSFX apart by the brackets in their names', async () => {
+    writeFileSync(join(dir, 'a.md'), record('plugins::cockos/delay', ['fx::JS: Delay'], '# Delay'));
+    expect((await find('JS: Delay (Floaty)')).tag).toEqual([]);
+    expect((await find('JS: Delay')).tag).toEqual(['plugins::cockos/delay']);
+  });
+
+  it('never answers with another maker’s plugin of the same name', async () => {
+    writeFileSync(join(dir, 'a.md'), record('plugins::acme/compressor', ['fx::VST3: Compressor (Acme)', 'fx::Compressor'], '# Compressor'));
+    expect(await find('VST: Compressor (x86_64) (Waves)')).toEqual({ tag: [], query: [] });
+    expect((await find('JS: Compressor')).tag).toEqual([]);
+    expect((await find('VST: Compressor (x86_64) (Acme)')).tag).toEqual(['plugins::acme/compressor']);
+  });
+
+  it('matches names with channel counts, architecture and categories in brackets', async () => {
+    writeFileSync(join(dir, 'a.md'), record('plugins::izotope/ozone-9', ['fx::VST: Ozone 9 (x86_64) (iZotope)'], '# Ozone 9')
+      + record('plugins::native-instruments/kontakt-8', ['fx::VST3i: Kontakt 8 (Native Instruments) (64 out)'], '# Kontakt 8')
+      + record('plugins::jsfx/channel-mapper', ['fx::JS: Channel mapper (18 out)'], '# Channel mapper'));
+    expect((await find('VST3: Ozone 9 (iZotope) (Mastering)')).tag).toEqual(['plugins::izotope/ozone-9']);
+    expect((await find('VSTi: Kontakt 8 (Native Instruments)')).tag).toEqual(['plugins::native-instruments/kontakt-8']);
+    expect((await find('JS: Channel mapper (18 out)')).tag).toEqual(['plugins::jsfx/channel-mapper']);
+  });
+
+  it('keeps a failed built-in lookup an error when no local note answers either', async () => {
+    writeFileSync(join(dir, 'a.md'), Q1);
+    fetchMock.mockRejectedValue(new Error('offline'));
+    expect((await call('list_builtin_knowledge', { query: 'Soothe2' })).isError).toBe(true);
+  });
+
+  it('names a note file that holds no record, and accepts a stray space after the header', async () => {
+    writeFileSync(join(dir, 'loose.md'), '# CLA-2A\n\nNice on vocals.\n');
+    writeFileSync(join(dir, 'a.md'), Q1.replace('lorekit-record\n', 'lorekit-record \n'));
+    const { body } = await call('list_builtin_knowledge', { tags: ['category::eq'] });
+    expect(keys(body.local.entries)).toEqual(['plugins::waves/q1']);
+    expect(body.local.problems).toEqual([expect.stringContaining('loose.md')]);
+  });
+
+  it('keeps the answer small when a note is a whole manual', async () => {
+    const manual = `# Big\n\n${'tape '.repeat(20_000)}`;
+    writeFileSync(join(dir, 'a.md'), Array.from({ length: 10 }, (_, i) => record(`plugins::acme/big-${i}`, ['category::saturator'], manual)).join(''));
+    const one = (await call('get_builtin_knowledge', { key: 'plugins::acme/big-1' })).body.local.value;
+    expect(one.length).toBeLessThan(21_000);
+    expect(one).toContain('cut');
+    expect((await call('list_builtin_knowledge', { query: 'tape', limit: 10 })).text.length).toBeLessThan(80_000);
   });
 });

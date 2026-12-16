@@ -201,8 +201,9 @@ get_builtin_knowledge { key: "plugins::<vendor>/<plugin>" }                     
 memory.read { scope: "project::reaper-mcp", key: "user::plugins::<vendor>/<plugin>" }   # yours (may be absent)
 ```
 
-No key at hand (you only have the FX name from a track)? Find it via the `fx::`
-tags of `list_builtin_knowledge { kind: "plugins", limit: 100 }` and
+No key at hand (you only have the FX name from a track)? Ask for it:
+`list_builtin_knowledge { tags: ["fx::<FX name>"] }` finds a `local` record by the name REAPER
+shows. For the two LoreKit layers go by the `fx::` tags of `list_builtin_knowledge { kind: "plugins", limit: 100 }` and
 `memory.list { scope: "project::reaper-mcp", tags: ["plugin-knowledge"], view: "summary", limit: 100 }`.
 No layer has it (nor a `local` record) → bootstrap it (below) before using the plugin.
 

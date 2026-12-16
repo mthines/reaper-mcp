@@ -142,7 +142,7 @@ export function registerKnowledgeTools(server: McpServer): void {
         return ok({ layer: 'built-in', scope: BUILTIN_SCOPE, count: rows.length, entries: rows, ...(local && { local }) });
       } catch (err) {
         // Offline, the user's own records still answer
-        if (local) return ok({ layer: 'built-in', scope: BUILTIN_SCOPE, count: 0, entries: [], builtInError: errorText(err), local });
+        if (local?.total) return ok({ layer: 'built-in', scope: BUILTIN_SCOPE, count: 0, entries: [], builtInError: errorText(err), local });
         return fail(err);
       }
     },

@@ -60,7 +60,7 @@ tags: ["plugin-knowledge","category::compressor","fx::VST3: CLA-2A Mono (Waves)"
 Smooth levelling for vocals. Match the output gain before comparing.
 ```
 
-The `fx::` names are the ones REAPER's FX browser shows. The `key` is the maker and the plugin in lowercase, with dashes for spaces. Files are read again on every lookup, so an edit counts right away. A record it can't read is skipped, and the assistant is told which one. These notes don't show in the status window's **Plugins** tab.
+The `fx::` names are the ones REAPER's FX browser shows. The `key` is the maker and the plugin in lowercase, with dashes for spaces. Files are read again on every lookup, so an edit counts right away. A record it can't read is skipped, and a search tells the assistant which one. These notes don't show in the status window's **Plugins** tab.
 
 ## Share it with everyone
 

@@ -12,11 +12,16 @@ import { join } from 'node:path';
 export const LOCAL_TAG = 'layer::local';
 
 const HEADER = '<!-- lorekit-record';
+const HEADER_LINE = new RegExp(`\\n${HEADER}[ \\t]*\\n`);
 const KEY = /^plugins::[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/;
 const FX_TAG = 'fx::';
 const CATEGORY_TAG = 'category::';
+const VENDOR_TAG = 'vendor::';
 const PREVIEW_CHARS = 200;
 const MAX_PROBLEMS = 10;
+/** One record's limit, as for a contribution; a search stops adding full bodies at MAX_BODY_CHARS */
+const MAX_VALUE_CHARS = 20_000;
+const MAX_BODY_CHARS = 60_000;
 
 export interface LocalRecord {
   key: string;
@@ -48,8 +53,10 @@ function parseRecord(part: string): LocalRecord | string {
     tags = undefined;
   }
   if (!Array.isArray(tags) || !tags.every((t): t is string => typeof t === 'string')) return `${key}: tags must be a JSON array of strings`;
-  return { key, tags: [...new Set([...tags.filter((t) => !t.startsWith('layer::')), LOCAL_TAG])], value: part.slice(end + 5).trim() };
+  return { key, tags: [...new Set([...tags.filter((t) => !t.startsWith('layer::')), LOCAL_TAG])], value: cut(part.slice(end + 5).trim()) };
 }
+
+const cut = (value: string) => (value.length > MAX_VALUE_CHARS ? `\n\n[cut: the record is over  characters]` : value);
 
 /** Read every record in the folder. A broken record or file is skipped and named in `problems`; nothing throws. */
 export function readLocalKnowledge(dir = localKnowledgeDir()): LocalKnowledge {
@@ -71,7 +78,8 @@ export function readLocalKnowledge(dir = localKnowledgeDir()): LocalKnowledge {
       problems.push(`${file}: ${err instanceof Error ? err.message : String(err)}`);
       continue;
     }
-    const parts = `\n${text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n')}\n`.split(`\n${HEADER}\n`).slice(1);
+    const parts = `\n${text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n')}\n`.split(HEADER_LINE).slice(1);
+    if (!parts.length && file.toLowerCase() !== 'readme.md') problems.push(`${file}: holds no record (each starts with a "${HEADER}" line)`);
     for (const part of parts) {
       const parsed = parseRecord(part);
       if (typeof parsed === 'string') problems.push(`${file}: ${parsed}`);
@@ -82,41 +90,91 @@ export function readLocalKnowledge(dir = localKnowledgeDir()): LocalKnowledge {
   return { records: [...records.values()], problems };
 }
 
-/** "VST3: CLA-2A Mono (Waves)" → "cla2amono": the name without format, vendor and spacing. */
-function shortName(name: string): string {
-  return name
-    .replace(/^(VST3i?|VSTi?|AUi?|CLAPi?|LV2i?|DXi?|JS):\s*/i, '')
-    .replace(/(\s*\([^()]*\))+\s*$/, '')
-    .toLowerCase()
-    .replace(/[\s_-]+/g, '');
+interface FxName {
+  /** "JS", "VST3"…; empty for a short name without one */
+  type: string;
+  /** The words of the title, lowercase */
+  words: string[];
+  /** The maker in lowercase letters and digits; REAPER never shows one for a JSFX */
+  vendor?: string;
 }
 
-const namesOf = (r: LocalRecord) => [
-  r.value.match(/^#\s+(.+)$/m)?.[1] ?? '',
-  ...r.tags.filter((t) => t.startsWith(FX_TAG)).map((t) => t.slice(FX_TAG.length)),
-];
+const PREFIX = /^(VST3i?|VSTi?|AUi?|CLAPi?|LV2i?|DXi?|JS):\s*/i;
+// Brackets REAPER adds that are not the maker: outputs, channels, architecture
+const IO_TAG = /^(\d+\s*(->\s*\d+\s*)?(ch|out|in)|x86_64|x64|arm64|\d+\s*bit)$/i;
 
-function hasTag(record: LocalRecord, tag: string): boolean {
-  if (tag.startsWith(FX_TAG)) {
-    const wanted = shortName(tag.slice(FX_TAG.length));
-    return wanted !== '' && namesOf(record).some((n) => shortName(n) === wanted);
+const squash = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+
+/** Split an FX name like the bridge page does: VST3 and CLAP show the maker first and then categories, VST2 and AU last. */
+function parseName(name: string): FxName {
+  const type = (name.match(PREFIX)?.[1] ?? '').toUpperCase().replace(/I$/, '');
+  let title = name.replace(PREFIX, '').trim();
+  const groups: string[] = [];
+  if (type !== 'JS') {
+    for (let m = title.match(/\s*\(([^()]*)\)$/); m?.index; m = title.match(/\s*\(([^()]*)\)$/)) {
+      groups.unshift(m[1].trim());
+      title = title.slice(0, m.index);
+    }
   }
-  return record.tags.some((t) => t.toLowerCase() === tag.toLowerCase());
+  const makers = groups.filter((g) => !IO_TAG.test(g));
+  const vendor = type === 'VST' || type === 'AU' ? makers.at(-1) : makers[0];
+  return { type, words: title.toLowerCase().split(/\s+/).filter(Boolean), vendor: vendor && squash(vendor) };
 }
 
-/** 3 = the plugin asked for, 2 = its name holds every word, 1 = the note mentions them all, 0 = no match. */
+/** The names a record goes by: its `fx::` tags and its title, the latter also without the maker in front. */
+function namesOf(record: LocalRecord): FxName[] {
+  const maker = squash(record.tags.find((t) => t.startsWith(VENDOR_TAG))?.slice(VENDOR_TAG.length) ?? record.key.split(/::|\//)[1]);
+  const title = parseName(record.value.match(/^#\s+(.+)$/m)?.[1] ?? '');
+  const names = [...record.tags.filter((t) => t.startsWith(FX_TAG)).map((t) => parseName(t.slice(FX_TAG.length))), title];
+  for (let n = 1; n < title.words.length; n++) {
+    if (squash(title.words.slice(0, n).join('')) === maker) names.push({ ...title, words: title.words.slice(n) });
+  }
+  return names.filter((n) => n.words.length).map((n) => ({ ...n, vendor: n.vendor ?? maker }));
+}
+
+const sameMaker = (a?: string, b?: string) => !a || !b || a.startsWith(b) || b.startsWith(a);
+
+/**
+ * How well a record's names fit an FX name: 2 = that plugin, 1 = the name continues after the record's
+ * ("CLA-2A" for "CLA-2A Mono"), 0 = another plugin, maker or version ("Pro-C" is not "Pro-C 3", "JS: Delay" is not "JS: Delay (Floaty)").
+ */
+function fit(names: FxName[], wanted: FxName): 0 | 1 | 2 {
+  if (!wanted.words.length) return 0;
+  const typed = names.filter((n) => n.type);
+  if (wanted.type && typed.length && !typed.some((n) => (n.type === 'JS') === (wanted.type === 'JS'))) return 0;
+  const candidates = names.filter((n) => sameMaker(n.vendor, wanted.vendor));
+  if (candidates.some((n) => squash(n.words.join('')) === squash(wanted.words.join('')))) return 2;
+  const continues = candidates.some((n) => n.words.length < wanted.words.length && n.words.every((w, i) => w === wanted.words[i]) && !/^(v?\d|\()/.test(wanted.words[n.words.length]));
+  return continues ? 1 : 0;
+}
+
+/** Records with ANY of the tags. An `fx::` tag finds the plugin itself, or else the records its name continues. */
+function withTags(records: LocalRecord[], tags: string[]): LocalRecord[] {
+  const found = new Set<LocalRecord>();
+  for (const tag of tags) {
+    if (tag.startsWith(FX_TAG)) {
+      const wanted = parseName(tag.slice(FX_TAG.length));
+      const fits = records.map((r) => ({ r, f: fit(namesOf(r), wanted) }));
+      const best = fits.some(({ f }) => f === 2) ? 2 : 1;
+      for (const { r, f } of fits) if (f === best) found.add(r);
+    } else {
+      for (const r of records) if (r.tags.some((t) => t.toLowerCase() === tag.toLowerCase())) found.add(r);
+    }
+  }
+  return records.filter((r) => found.has(r));
+}
+
+/** 4 = the plugin asked for, 3 = its name continues, 2 = its name holds every word, 1 = the note mentions them all, 0 = no match. */
 function score(record: LocalRecord, query: string): number {
-  const names = namesOf(record);
-  const wanted = shortName(query);
-  if (wanted && names.some((n) => shortName(n) === wanted)) return 3;
+  const f = fit(namesOf(record), parseName(query));
+  if (f) return f + 2;
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return 0;
-  const name = [record.key, ...names].join('\n').toLowerCase();
+  const name = [record.key, ...record.tags.filter((t) => t.startsWith(FX_TAG)), record.value.match(/^#\s+(.+)$/m)?.[1] ?? ''].join('\n').toLowerCase();
   if (words.every((w) => name.includes(w))) return 2;
   const all = `${name}\n${record.tags.join('\n')}\n${record.value}`.toLowerCase();
   return words.every((w) => all.includes(w)) ? 1 : 0;
 }
-
 const preview = (value: string) => {
   const text = value.replace(/^#\s+.*\n?/, '').replace(/^#+\s+.*$/gm, '').replace(/\s+/g, ' ').trim();
   return text.length > PREVIEW_CHARS ? `${text.slice(0, PREVIEW_CHARS)}…` : text;
@@ -145,8 +203,13 @@ export function listLocalKnowledge({ tags, query, limit }: { tags?: string[]; qu
   }
   const found = query
     ? records.map((r) => ({ r, s: score(r, query) })).filter(({ s }) => s > 0).sort((a, b) => b.s - a.s).map(({ r }) => r)
-    : records.filter((r) => tags?.some((t) => hasTag(r, t)));
-  const entries = found.slice(0, limit).map((r) => ({ key: r.key, tags: r.tags, ...(query ? { value: r.value } : { preview: preview(r.value) }) }));
+    : withTags(records, tags ?? []);
+  let room = MAX_BODY_CHARS;
+  const entries = found.slice(0, limit).map((r) => {
+    const full = query !== undefined && r.value.length <= room;
+    if (full) room -= r.value.length;
+    return { key: r.key, tags: r.tags, ...(full ? { value: r.value } : { preview: preview(r.value) }) };
+  });
   return withProblems({ total: found.length, count: entries.length, entries }, problems);
 }
 
