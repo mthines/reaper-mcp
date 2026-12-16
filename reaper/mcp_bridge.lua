@@ -578,6 +578,13 @@ function handlers.get_project_info(params)
   }
 end
 
+-- A track's custom color, or 0 when none is set: REAPER then still returns a number (seen live: 16576),
+-- without the 0x1000000 bit that says the color is in use.
+ext.custom_color = function(track)
+  local color = math.floor(reaper.GetMediaTrackInfo_Value(track, "I_CUSTOMCOLOR") or 0)
+  return color & 0x1000000 ~= 0 and color or 0
+end
+
 function handlers.list_tracks(params)
   local tracks = {}
   local count = reaper.CountTracks(0)
@@ -595,7 +602,7 @@ function handlers.list_tracks(params)
     if parent then
       parent_idx = reaper.GetMediaTrackInfo_Value(parent, "IP_TRACKNUMBER") - 1
     end
-    local color = reaper.GetMediaTrackInfo_Value(track, "I_CUSTOMCOLOR")
+    local color = ext.custom_color(track)
 
     tracks[#tracks + 1] = {
       index = i,
@@ -635,7 +642,7 @@ function handlers.get_track_properties(params)
   if parent then
     parent_idx = reaper.GetMediaTrackInfo_Value(parent, "IP_TRACKNUMBER") - 1
   end
-  local color = reaper.GetMediaTrackInfo_Value(track, "I_CUSTOMCOLOR")
+  local color = ext.custom_color(track)
 
   -- Build FX list
   local fx_list = {}

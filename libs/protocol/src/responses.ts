@@ -45,7 +45,7 @@ export interface TrackInfo {
   sendCount: number;
   depth: number;        // folder depth (0 = top level)
   parentIndex: number;  // -1 if no parent
-  color: number;        // REAPER native color int
+  color: number;        // REAPER native color int (0 = none set)
 }
 
 export interface TrackProperties extends TrackInfo {

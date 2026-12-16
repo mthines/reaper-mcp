@@ -91,6 +91,22 @@ describe('mcp_bridge.lua over file IPC', () => {
     expect(res).toMatchObject({ id: 't1', success: true });
   });
 
+  // Seen live (REAPER 7.86): I_CUSTOMCOLOR reads 16576 on a track whose color was never set; only the 0x1000000 bit says it is in use
+  it('list_tracks and get_track_properties report color 0 for a track without a custom color', async () => {
+    const bridge = await startBridge('{ tracks = { { name = "Plain" }, { name = "Red" } } }');
+    await bridge.lua(`
+      local get = reaper.GetMediaTrackInfo_Value
+      reaper.GetMediaTrackInfo_Value = function(tr, k)
+        if k ~= "I_CUSTOMCOLOR" then return get(tr, k) end
+        return tr == reaper.GetTrack(0, 0) and 16576.0 or (0x1000000 | 255) + 0.0
+      end
+    `);
+    const list = (await bridge.send('list_tracks')).data as unknown as { color: number }[];
+    expect(list.map((t) => t.color)).toEqual([0, 0x10000ff]);
+    expect((await bridge.send('get_track_properties', { trackIndex: 0 })).data).toMatchObject({ color: 0 });
+    expect((await bridge.send('get_track_properties', { trackIndex: 1 })).data).toMatchObject({ color: 0x10000ff });
+  });
+
   it('rejects an unknown command type without crashing the loop', async () => {
     const bridge = await startBridge();
     const bad = await bridge.send('no_such_command');
