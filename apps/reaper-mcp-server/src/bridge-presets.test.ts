@@ -19,7 +19,7 @@ afterEach(() => {
   engine = undefined;
 });
 
-interface PresetList { total: number; truncated?: boolean; presets: { index: number; name: string }[] }
+interface PresetList { total: number; truncated?: boolean; currentPreset?: string; currentPresetModified?: boolean; presets: { index: number; name: string }[] }
 interface FxState { preset: number; params: number[]; chunk: string; loads: number }
 
 // One FX with `count` presets; preset i sets every param to i / count and the chunk to "preset-i"
@@ -97,6 +97,14 @@ describe('get_fx_preset_list', () => {
     const state = await bridge.state();
     expect(state.params).toEqual([0.9, 0.1]);
     expect(state.chunk).toBe('tweaked');
+  });
+
+  it('says that the current preset was changed when the list is too long to read', async () => {
+    const bridge = await startBridge(2048, { preset: 2, params: [0.7], chunk: 'x' });
+    expect(await bridge.list()).toMatchObject({ truncated: true, currentPreset: 'Preset 2' });
+    expect(await bridge.list()).not.toHaveProperty('currentPresetModified');
+    await engine?.doString('reaper.TrackFX_GetPreset = function() return false, "Preset 2" end');
+    expect(await bridge.list()).toMatchObject({ currentPreset: 'Preset 2', currentPresetModified: true });
   });
 
   it('keeps tweaks made after loading a preset', async () => {
