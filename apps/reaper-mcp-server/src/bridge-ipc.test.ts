@@ -122,6 +122,54 @@ describe('mcp_bridge.lua over file IPC', () => {
     });
   });
 
+  // Seen live: REAPER stores a note past the item's end and reports success, but it never sounds
+  describe('MIDI notes past the end of the item', () => {
+    const boot = async () => {
+      const bridge = await startBridge('{ tracks = { { name = "Keys", items = 1 } }, midi = { { { notes = 0, events = {} } } } }');
+      // An item of 8 beats (4 s at 120 BPM) starting at 2 s
+      await bridge.lua(`
+        local count = 0
+        reaper.GetMediaItemInfo_Value = function(_, k) return k == "D_LENGTH" and 4 or k == "D_POSITION" and 2 or 0 end
+        reaper.TimeMap2_timeToQN = function(_, t) return t * 2 end
+        reaper.TimeMap2_QNToTime = function(_, q) return q / 2 end
+        reaper.MIDI_GetPPQPosFromProjTime = function(_, t) return (t - 2) * 1920 end
+        reaper.MIDI_GetProjTimeFromPPQPos = function(_, p) return p / 1920 + 2 end
+        reaper.MIDI_InsertNote = function() count = count + 1 return true end
+        reaper.MIDI_CountEvts = function() return true, count, 0, 0 end
+      `);
+      return bridge;
+    };
+    const note = (startPosition: number) => ({ pitch: 60, velocity: 90, startPosition, duration: 1 });
+
+    it('insert_midi_note warns when the note starts at or after the end, and not before it', async () => {
+      const bridge = await boot();
+      const inside = await bridge.send('insert_midi_note', { trackIndex: 0, itemIndex: 0, ...note(7.5) });
+      expect(inside.data).toEqual({ success: true, noteCount: 1 });
+      const past = await bridge.send('insert_midi_note', { trackIndex: 0, itemIndex: 0, ...note(8) });
+      expect(past.data).toMatchObject({ noteCount: 2, warning: expect.stringMatching(/^1 note starts past the end of the item \(8 beats\)/) });
+    });
+
+    it('edit_midi_note and edit_midi_notes warn when they move a note past the end', async () => {
+      const bridge = await boot();
+      await bridge.lua(`
+        reaper.MIDI_CountEvts = function() return true, 2, 0, 0 end
+        reaper.MIDI_GetNote = function() return true, false, false, 0, 960, 0, 60, 90 end
+        reaper.MIDI_SetNote = function() return true end
+      `);
+      const at = { trackIndex: 0, itemIndex: 0 };
+      expect((await bridge.send('edit_midi_note', { ...at, noteIndex: 0, startPosition: 2 })).data).not.toHaveProperty('warning');
+      expect((await bridge.send('edit_midi_note', { ...at, noteIndex: 0, startPosition: 9 })).data?.warning).toMatch(/^1 note starts past/);
+      const edits = [{ noteIndex: 0, startPosition: 9 }, { noteIndex: 1, velocity: 50 }];
+      expect((await bridge.send('edit_midi_notes', { ...at, edits })).data?.warning).toMatch(/^1 note starts past/);
+    });
+
+    it('insert_midi_notes counts the notes that will not sound', async () => {
+      const bridge = await boot();
+      const res = await bridge.send('insert_midi_notes', { trackIndex: 0, itemIndex: 0, notes: [note(0), note(9), note(12)] });
+      expect(res.data).toMatchObject({ inserted: 3, warning: expect.stringMatching(/^2 notes start past the end of the item \(8 beats\)/) });
+    });
+  });
+
   describe('MIDI channel-event counts (issue #22)', () => {
     // MIDI_CountEvts' "cc" count is every channel event MIDI_GetCC reads, so
     // ccCount must count only real CCs (0xB0) and report the rest separately.

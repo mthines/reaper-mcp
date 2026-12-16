@@ -2551,6 +2551,20 @@ function handlers.analyze_midi(params)
   }
 end
 
+-- A warning when written notes start at or after the end of the item (start_ppqs), else nil: REAPER keeps them, silent
+ext.past_end_warning = function(take, item, start_ppqs)
+  local from = reaper.GetMediaItemInfo_Value(item, "D_POSITION")
+  local till = from + reaper.GetMediaItemInfo_Value(item, "D_LENGTH")
+  local past = 0
+  for _, ppq in ipairs(start_ppqs) do
+    if reaper.MIDI_GetProjTimeFromPPQPos(take, ppq) > till - 0.0001 then past = past + 1 end
+  end
+  if past == 0 then return nil end
+  local beats = reaper.TimeMap2_timeToQN(0, till) - reaper.TimeMap2_timeToQN(0, from)
+  return string.format("%d %s past the end of the item (%.4g beats) and will not sound until the item is made longer",
+    past, past == 1 and "note starts" or "notes start", beats)
+end
+
 function handlers.insert_midi_note(params)
   local track, item, take, err = get_midi_take(params)
   if err then return nil, err end
@@ -2582,7 +2596,7 @@ function handlers.insert_midi_note(params)
   reaper.UpdateArrange()
 
   local _, note_cnt, _, _ = reaper.MIDI_CountEvts(take)
-  return { success = true, noteCount = note_cnt }
+  return { success = true, noteCount = note_cnt, warning = ext.past_end_warning(take, item, { start_ppq }) }
 end
 
 function handlers.insert_midi_notes(params)
@@ -2600,6 +2614,7 @@ function handlers.insert_midi_notes(params)
 
   reaper.Undo_BeginBlock()
   local inserted = 0
+  local starts = {}
   for _, note in ipairs(notes_list) do
     local pitch = note.pitch
     local vel = note.velocity
@@ -2617,6 +2632,7 @@ function handlers.insert_midi_notes(params)
 
       reaper.MIDI_InsertNote(take, false, false, start_ppq, end_ppq, chan, pitch, vel, true)
       inserted = inserted + 1
+      starts[inserted] = start_ppq
     end
   end
   reaper.MIDI_Sort(take)
@@ -2626,7 +2642,7 @@ function handlers.insert_midi_notes(params)
   reaper.UpdateArrange()
 
   local _, note_cnt, _, _ = reaper.MIDI_CountEvts(take)
-  return { success = true, inserted = inserted, noteCount = note_cnt }
+  return { success = true, inserted = inserted, noteCount = note_cnt, warning = ext.past_end_warning(take, item, starts) }
 end
 
 function handlers.edit_midi_note(params)
@@ -2675,7 +2691,7 @@ function handlers.edit_midi_note(params)
 
   reaper.UpdateArrange()
 
-  return { success = true, noteIndex = note_idx }
+  return { success = true, noteIndex = note_idx, warning = ext.past_end_warning(take, item, { new_start_ppq }) }
 end
 
 function handlers.edit_midi_notes(params)
@@ -2692,6 +2708,7 @@ function handlers.edit_midi_notes(params)
   local to_beats = ppq_to_beats(take, item)
   local edited = 0
   local errors = {}
+  local starts = {}
 
   reaper.Undo_BeginBlock()
 
@@ -2725,6 +2742,7 @@ function handlers.edit_midi_notes(params)
 
       reaper.MIDI_SetNote(take, note_idx, sel, muted, new_start_ppq, new_end_ppq, new_chan, new_pitch, new_vel, false)
       edited = edited + 1
+      starts[#starts + 1] = new_start_ppq
     end
   end
 
@@ -2733,7 +2751,7 @@ function handlers.edit_midi_notes(params)
   reaper.Undo_EndBlock("MCP: Batch edit " .. edited .. " MIDI notes", -1)
   reaper.UpdateArrange()
 
-  local result = { success = true, edited = edited, total = #edits }
+  local result = { success = true, edited = edited, total = #edits, warning = ext.past_end_warning(take, item, starts) }
   if #errors > 0 then result.errors = errors end
   return result
 end
