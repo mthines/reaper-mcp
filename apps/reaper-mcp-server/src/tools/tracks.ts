@@ -119,6 +119,9 @@ export function registerTrackTools(server: McpServer): void {
       if (property === 'playOffsetMs' && Math.abs(value) > 500) {
         return { content: [{ type: 'text', text: 'Error: playOffsetMs must be between -500 and 500' }], isError: true };
       }
+      if (property === 'pan' && Math.abs(value) > 1) {
+        return { content: [{ type: 'text', text: 'Error: pan must be between -1 and 1' }], isError: true };
+      }
       const res = await sendCommand('set_track_property', { trackIndex, property, value });
       if (!res.success) {
         return { content: [{ type: 'text', text: `Error: ${res.error}` }], isError: true };
