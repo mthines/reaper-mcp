@@ -26,6 +26,7 @@ vi.mock('node:fs', () => ({
 // ---------------------------------------------------------------------------
 
 import { exec as execCb } from 'node:child_process';
+import { join } from 'node:path';
 import { existsSync, copyFileSync } from 'node:fs';
 import {
   parsePythonVersion,
@@ -271,17 +272,17 @@ describe('copySidecarScript', () => {
     vi.mocked(existsSync).mockReturnValue(true);
     copySidecarScript('/fake/dist');
     const dests = vi.mocked(copyFileSync).mock.calls.map((c) => String(c[1]));
-    expect(dests).toContain(`${SIDECAR_DIR}/server.py`);
-    expect(dests).toContain(`${SIDECAR_DIR}/analysis.py`);
+    expect(dests).toContain(join(SIDECAR_DIR, 'server.py'));
+    expect(dests).toContain(join(SIDECAR_DIR, 'analysis.py'));
   });
 
   it('installs the mix-check and separation modules too', () => {
     vi.mocked(existsSync).mockReturnValue(true);
     copySidecarScript('/fake/dist');
     const dests = vi.mocked(copyFileSync).mock.calls.map((c) => String(c[1]));
-    expect(dests).toContain(`${SIDECAR_DIR}/mixcheck.py`);
-    expect(dests).toContain(`${SIDECAR_DIR}/separation.py`);
-    expect(dests).toContain(`${SIDECAR_DIR}/chords.py`);
+    expect(dests).toContain(join(SIDECAR_DIR, 'mixcheck.py'));
+    expect(dests).toContain(join(SIDECAR_DIR, 'separation.py'));
+    expect(dests).toContain(join(SIDECAR_DIR, 'chords.py'));
   });
 });
 

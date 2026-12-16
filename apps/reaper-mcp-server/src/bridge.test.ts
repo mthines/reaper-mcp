@@ -21,6 +21,7 @@ vi.mock('node:crypto', () => ({
 
 import { appendFile, readFile, rename, writeFile, readdir, unlink, mkdir, stat } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
+import { join } from 'node:path';
 
 const mockedAppendFile = vi.mocked(appendFile);
 const mockedReadFile = vi.mocked(readFile);
@@ -39,11 +40,13 @@ type Stat = Awaited<ReturnType<typeof stat>>;
 function resourceFolder(files: Record<string, number>): void {
   mockedStat.mockImplementation(async (path) => {
     for (const [name, ageMs] of Object.entries(files)) {
-      if (String(path).endsWith(name)) return { mtimeMs: Date.now() - ageMs } as Stat;
+      if (String(path).replaceAll('\\', '/').endsWith(name)) return { mtimeMs: Date.now() - ageMs } as Stat;
     }
     throw Object.assign(new Error(`ENOENT: ${String(path)}`), { code: 'ENOENT' });
   });
 }
+
+const BRIDGE_DIR = join('/tmp/test-reaper', 'Scripts', 'mcp_bridge_data');
 
 const INSTALLED = { 'mcp_bridge.lua': 0, 'reaper.ini': 0 };
 
@@ -81,8 +84,8 @@ describe('bridge', () => {
   describe('ensureBridgeDir', () => {
     it('creates bridge directory and returns path', async () => {
       const dir = await ensureBridgeDir();
-      expect(dir).toBe('/tmp/test-reaper/Scripts/mcp_bridge_data');
-      expect(mockedMkdir).toHaveBeenCalledWith('/tmp/test-reaper/Scripts/mcp_bridge_data', { recursive: true });
+      expect(dir).toBe(BRIDGE_DIR);
+      expect(mockedMkdir).toHaveBeenCalledWith(BRIDGE_DIR, { recursive: true });
     });
   });
 
@@ -392,7 +395,7 @@ describe('bridge', () => {
       await readBridgeEvents();
 
       expect(mockedWriteFile).toHaveBeenCalledWith(
-        '/tmp/test-reaper/Scripts/mcp_bridge_data/bridge_events.jsonl', '', 'utf-8',
+        join(BRIDGE_DIR, 'bridge_events.jsonl'), '', 'utf-8',
       );
       expect(emit).toHaveBeenCalledTimes(2);
       expect(emit.mock.calls[0][0]).toMatchObject({

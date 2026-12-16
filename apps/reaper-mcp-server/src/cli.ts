@@ -124,6 +124,7 @@ export const REAPER_ASSETS = [
   'mcp_edit_views_lib.lua',
   'mcp_snapshots_ui_lib.lua',
   'mcp_prefs_lib.lua',
+  'mcp_fxtags_lib.lua',
   'mcp_snapshot_next.lua',
   'mcp_snapshot_prev.lua',
   'mcp_snapshot_quick_save.lua',
@@ -615,4 +616,12 @@ export interface CloneState {
  */
 export function isDevClone({ dirty, branch, ahead }: CloneState): boolean {
   return dirty || branch !== 'main' || ahead === null || ahead > 0;
+}
+
+/** The command to run for these arguments: `setup --help` must show the usage, not install into REAPER. */
+export function cliCommand(args: string[]): string | undefined {
+  const [command, ...rest] = args;
+  if (command === 'instance' && rest[0] === '--help') return command; // prints its own, more detailed usage
+  if (command !== undefined && rest.some((a) => a === '--help' || a === '-h')) return 'help';
+  return command;
 }
