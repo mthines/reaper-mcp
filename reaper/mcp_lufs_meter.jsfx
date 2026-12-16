@@ -298,13 +298,13 @@ slider2:track_slot=0<0,4095,1>Track Slot
 
     // LUFS = -0.691 + 10 * log10(mean_square)
     shortterm_mean > 0 ? (
-      shortterm_lufs = -0.691 + 10 * log10(shortterm_mean);
+      shortterm_lufs = max(-70, -0.691 + 10 * log10(shortterm_mean));
     ) : (
       shortterm_lufs = -70;
     );
 
     momentary_mean > 0 ? (
-      momentary_lufs = -0.691 + 10 * log10(momentary_mean);
+      momentary_lufs = max(-70, -0.691 + 10 * log10(momentary_mean));
     ) : (
       momentary_lufs = -70;
     );

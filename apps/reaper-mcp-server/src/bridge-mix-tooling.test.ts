@@ -325,6 +325,11 @@ describe('MCP LUFS meter', () => {
     expect(LUFS_JSFX).toMatch(/\/ \(4 \* step_len\)/);
   });
 
+  // Seen live: what the running sums leave behind on a silent track read as -321 LUFS
+  it.each(['shortterm', 'momentary'])('floors the %s reading at -70, the value it gives for silence', (w) => {
+    expect(LUFS_JSFX).toContain(`${w}_lufs = max(-70, -0.691 + 10 * log10(${w}_mean));`);
+  });
+
   describe('true-peak filter', () => {
     // Phases 3 and 4 are mirrored from the first 24 coefficients, as the JSFX does
     const half = [...LUFS_JSFX.matchAll(/tp_fir\[\d+\]\s*=\s*(-?[\d.]+);/g)].map((m) => Number(m[1]));
