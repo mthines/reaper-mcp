@@ -317,7 +317,7 @@ export interface SetCursorPositionParams {
 // --- Phase 1: Mix agent tool param types ---
 
 export interface ListAvailableFxParams {
-  category?: string; // optional filter: "eq", "compressor", etc.
+  category?: string; // optional filter: an FX browser category ("EQ", "Dynamics") or a format ("VST3", "JS")
 }
 
 export interface SearchFxParams {

@@ -219,6 +219,7 @@ describe('cli helpers', () => {
       expect(REAPER_ASSETS).toContain('mcp_edit_views_lib.lua');
       expect(REAPER_ASSETS).toContain('mcp_snapshots_ui_lib.lua');
       expect(REAPER_ASSETS).toContain('mcp_prefs_lib.lua');
+      expect(REAPER_ASSETS).toContain('mcp_fxtags_lib.lua');
       expect(REAPER_ASSETS).toContain('mcp_gain_trace.jsfx');
       expect(REAPER_ASSETS).toContain('mcp_recording_lib.lua');
       expect(REAPER_ASSETS).toContain('mcp_midi_lib.lua');
@@ -226,7 +227,7 @@ describe('cli helpers', () => {
       expect(REAPER_ASSETS).toContain('mcp_fxstate_lib.lua');
       expect(REAPER_ASSETS).toContain('mcp_extensions_lib.lua');
       expect(REAPER_ASSETS).toContain('mcp_ui.jsfx-inc');
-      expect(REAPER_ASSETS.length).toBe(28);
+      expect(REAPER_ASSETS.length).toBe(29);
     });
 
     it('retires the gfx snapshot manager (replaced by the status page Snapshots tab)', () => {

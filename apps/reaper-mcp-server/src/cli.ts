@@ -124,6 +124,7 @@ export const REAPER_ASSETS = [
   'mcp_edit_views_lib.lua',
   'mcp_snapshots_ui_lib.lua',
   'mcp_prefs_lib.lua',
+  'mcp_fxtags_lib.lua',
   'mcp_snapshot_next.lua',
   'mcp_snapshot_prev.lua',
   'mcp_snapshot_quick_save.lua',

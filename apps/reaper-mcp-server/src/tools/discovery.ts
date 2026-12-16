@@ -5,9 +5,9 @@ import { sendCommand } from '../bridge.js';
 export function registerDiscoveryTools(server: McpServer): void {
   server.tool(
     'list_available_fx',
-    'Enumerate all installed FX plugins in REAPER (VST, VST3, JS, CLAP, AU) with an optional category filter',
+    'Enumerate all installed FX plugins in REAPER (VST, VST3, JS, CLAP, AU), with the categories REAPER\'s FX browser files them under (EQ, Dynamics, Reverb, …). Filter by category to find e.g. every installed EQ, whatever its name. JSFX have no category, so a category filter leaves them out.',
     {
-      category: z.string().optional().describe('Optional filter: e.g. "VST", "VST3", "JS", "AU", "CLAP"'),
+      category: z.string().optional().describe('Optional filter: an FX browser category, e.g. "EQ", "Dynamics" (compressors, limiters, gates), "Reverb", "Delay", "Distortion", or a format: "VST", "VST3", "JS", "AU", "CLAP"'),
     },
     async ({ category }) => {
       const res = await sendCommand('list_available_fx', { category });
