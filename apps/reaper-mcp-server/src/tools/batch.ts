@@ -33,7 +33,7 @@ export function registerBatchTools(server: McpServer): void {
 
   server.tool(
     'setup_fx_chain',
-    'Add multiple FX plugins to a track with optional initial parameter values in a single call. Returns the FX chain indices of added plugins. More efficient than calling add_fx and set_fx_parameter repeatedly.',
+    'Add multiple FX plugins to a track with optional initial parameter values in a single call. Returns the FX chain indices of added plugins and, for each parameter set, the value the plugin took and the text it shows for it (unconfirmed: true means it has not moved, so read it again). More efficient than calling add_fx and set_fx_parameter repeatedly.',
     {
       trackIndex: z.coerce.number().int().min(-1).describe('0-based track index (-1 = master track)'),
       plugins: z.array(z.object({
@@ -56,7 +56,7 @@ export function registerBatchTools(server: McpServer): void {
 
   server.tool(
     'set_multiple_fx_parameters',
-    'Batch set parameters across multiple FX plugins, potentially on different tracks, in a single call. Much faster than repeated set_fx_parameter calls. Pass an array of update objects with trackIndex, fxIndex, paramIndex, and value.',
+    'Batch set parameters across multiple FX plugins, potentially on different tracks, in a single call. Much faster than repeated set_fx_parameter calls. Pass an array of update objects with trackIndex, fxIndex, paramIndex, and value. Returns, per parameter, the value the plugin took (it may clamp or snap the request) and the text it shows for it; unconfirmed: true means the value has not moved, so read it again.',
     {
       updates: z.array(z.object({
         trackIndex: z.coerce.number().int().min(-1).describe('0-based track index (-1 = master track)'),

@@ -415,6 +415,43 @@ describe('snapshot actions to bind to keys', () => {
   });
 });
 
+describe('FX settings kept by an agent snapshot', () => {
+  // Without fullChunk a snapshot holds each FX's parameter values, a list inside the list of FX
+  const COMP = `
+    local tr = api.GetTrack(0, 0)
+    tr.fx = { { name = "ReaComp", enabled = true, params = { [0] = 0.2, [1] = 0.03 } } }
+    api.TrackFX_GetNumParams = function() return 2 end
+    api.TrackFX_GetParam = function(t, fx, p) return t.fx[fx + 1].params[p], 0, 1 end
+    api.TrackFX_SetParam = function(t, fx, p, v) t.fx[fx + 1].params[p] = v; return true end
+    api.TrackFX_GetEnabled = function(t, fx) return t.fx[fx + 1].enabled end
+    api.TrackFX_GetOffline = function() return false end
+    api.TrackFX_SetOffline = function() end
+    api.TrackFX_GetPreset = function() return true, "" end
+    api.GetTrackNumSends = function() return 0 end
+  `;
+  const params = async () => (await engine?.doString('local p = reaper.GetTrack(0, 0).fx[1].params; return p[0] .. " " .. p[1]')) as string;
+
+  it('puts changed parameters back when the snapshot is restored', async () => {
+    const bridge = await startBridge({}, COMP);
+    await bridge.send('snapshot_save', { name: 'before' });
+    await engine?.doString('local p = reaper.GetTrack(0, 0).fx[1].params; p[0] = 0.9; p[1] = 0.5');
+
+    const restored = await bridge.response(await bridge.send('snapshot_restore', { name: 'before' }));
+    expect(restored?.data).toMatchObject({ success: true, tracksRestored: 1 });
+    expect(await params()).toBe('0.2 0.03');
+  });
+
+  it('leaves them alone when another plugin sits in that slot, and says so', async () => {
+    const bridge = await startBridge({}, COMP);
+    await bridge.send('snapshot_save', { name: 'before' });
+    await engine?.doString('local fx = reaper.GetTrack(0, 0).fx[1]; fx.name = "ReaEQ"; fx.params[0] = 0.9');
+
+    const restored = await bridge.response(await bridge.send('snapshot_restore', { name: 'before' }));
+    expect((restored?.data?.warnings as string[]).join(' ')).toMatch(/name mismatch/);
+    expect(await params()).toBe('0.9 0.03');
+  });
+});
+
 describe('stretch markers kept by an agent snapshot', () => {
   const ALIGNED = `
     local tr = api.GetTrack(0, 0)

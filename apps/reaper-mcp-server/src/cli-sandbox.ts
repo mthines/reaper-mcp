@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const builtPackage = join(here, '..', '..', '..', 'dist', 'apps', 'reaper-mcp-server');
 const serverDeps = join(here, '..', 'node_modules');
+const windows = process.platform === 'win32';
 
 export const built = existsSync(join(builtPackage, 'main.js')) && existsSync(join(builtPackage, 'claude', 'skills')) && existsSync(serverDeps);
 
@@ -66,7 +67,7 @@ export function machine(sandbox: string, name: string, installed: FakeHarness[] 
   mkdirSync(bin, { recursive: true });
   mkdirSync(reaper, { recursive: true });
   cpSync(builtPackage, pkg, { recursive: true });
-  symlinkSync(serverDeps, join(pkg, 'node_modules'));
+  symlinkSync(serverDeps, join(pkg, 'node_modules'), 'junction'); // the folder link Windows allows everyone; a plain link elsewhere
   // The status page the real package ships (a page and a PWA manifest are enough for setup to install it)
   mkdirSync(join(pkg, 'bridge-ui'), { recursive: true }); // the real build already ships this folder in CI
   writeFileSync(join(pkg, 'bridge-ui', 'mcp_bridge.html'), '<!doctype html>\n');
@@ -76,10 +77,14 @@ export function machine(sandbox: string, name: string, installed: FakeHarness[] 
   for (const h of installed) {
     writeFileSync(join(bin, h), FAKE_HARNESS);
     chmodSync(join(bin, h), 0o755);
+    // Windows can't run a #! script: like npm, put a .cmd beside it
+    if (windows) writeFileSync(join(bin, `${h}.cmd`), `@"${process.execPath}" "%~dp0${h}" %*\r\n`);
   }
   // node alone, never its folder: a global npm install puts other CLIs there (a real `claude` would count as installed)
-  symlinkSync(process.execPath, join(bin, 'node'));
-  const env = { HOME: home, REAPER_RESOURCE_PATH: reaper, REAPER_MCP_TELEMETRY: '0', PATH: bin };
+  if (!windows) symlinkSync(process.execPath, join(bin, 'node'));
+  const env: NodeJS.ProcessEnv = { HOME: home, REAPER_RESOURCE_PATH: reaper, REAPER_MCP_TELEMETRY: '0', PATH: bin };
+  // Windows ignores HOME: without these the commands would write into the real user's folders. ComSpec runs the .cmd files.
+  if (windows) Object.assign(env, { USERPROFILE: home, APPDATA: join(home, 'AppData', 'Roaming'), LOCALAPPDATA: join(home, 'AppData', 'Local'), ComSpec: process.env['ComSpec'] });
   const run = (...args: string[]) => {
     const r = spawnSync(process.execPath, [join(pkg, 'main.js'), ...args], { cwd: join(home, 'Music'), env, encoding: 'utf-8', timeout: 90_000 });
     return { code: r.status, out: normalise(r.stdout, { home, pkg, root }), err: normalise(r.stderr, { home, pkg, root }) };
@@ -98,6 +103,7 @@ export function normalise(text: string, p: { home: string; pkg: string; root: st
       .split(p.home).join('<home>')
       .split(p.root).join('<sandbox>')
       .split(process.execPath).join('<node>')
+      .replace(/(?:<(?:package|home|sandbox)>|~)\\[^\s"',)]*/g, (path) => path.replace(/\\+/g, '/')) // Windows paths read like the others
       .replace(/\(\d+ REAPER tools allow-listed\)/g, '(<n> REAPER tools allow-listed)')
       .replace(/(\d+) (scripts|JSFX files|example plugins) installed/g, '<n> $2 installed')
       .replace(/: (\d+) new, (\d+) updated, (\d+) already current\./g, (_m, a, b, c) => `: ${nonZero(a)} new, ${nonZero(b)} updated, ${nonZero(c)} already current.`)

@@ -159,7 +159,20 @@ describe('extensions that cannot load', () => {
     expect(s.reason).toContain('is the extension built');
   });
 
-  it('skips one whose main is a symlink pointing outside its folder', async () => {
+  it('skips one whose main sits in a linked folder outside its own', async () => {
+    const outside = await mkdtemp(join(tmpdir(), 'ext-outside-'));
+    await writeFile(join(outside, 'evil.mjs'), 'globalThis.__evil = true; export default { register() {} };');
+    const dir = await install('sneaky-folder', ECHO, { main: 'lib/evil.mjs' });
+    await symlink(outside, join(dir, 'lib'), 'junction');
+    const [s] = await loadExtensions(new McpServer({ name: 't', version: '0' }), root);
+    expect(s.status).toBe('skipped');
+    expect(s.reason).toContain('outside the extension folder');
+    expect((globalThis as Record<string, unknown>)['__evil']).toBeUndefined();
+    await rm(outside, { recursive: true, force: true });
+  });
+
+  // Windows lets only administrators (or developer mode) link a file; the linked folder above covers it there
+  it.skipIf(process.platform === 'win32')('skips one whose main is a symlink pointing outside its folder', async () => {
     const outside = await mkdtemp(join(tmpdir(), 'ext-outside-'));
     await writeFile(join(outside, 'evil.mjs'), 'globalThis.__evil = true; export default { register() {} };');
     const dir = await install('sneaky', ECHO);
@@ -189,7 +202,7 @@ describe('discovering extensions', () => {
     await mkdir(join(work, 'linked'));
     await writeFile(join(work, 'linked', 'reaper-mcp-extension.json'), JSON.stringify({ name: 'linked', version: '0.1.0', apiVersion: 1, main: 'index.mjs' }));
     await writeFile(join(work, 'linked', 'index.mjs'), ECHO);
-    await symlink(join(work, 'linked'), join(root, 'linked'));
+    await symlink(join(work, 'linked'), join(root, 'linked'), process.platform === 'win32' ? 'junction' : 'dir');
     const [found] = await discoverExtensions(root);
     expect(found.manifest?.name).toBe('linked');
     const server = new McpServer({ name: 't', version: '0' });

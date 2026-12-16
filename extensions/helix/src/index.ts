@@ -1,6 +1,6 @@
 import { copyFile, mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { basename, dirname, join, resolve } from 'node:path';
+import { delimiter, basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ExtensionApi, ExtensionModule, ToolResult } from '@reaper-mcp/extension-api';
 import { buildCatalog, scanLibrary, type Catalog } from './catalog.js';
@@ -11,7 +11,7 @@ import { backupLibrary, commandDriver, defaultLibraryDir, setPreset, type Import
 const home = (...p: string[]) => join(homedir(), '.reaper-mcp', ...p);
 const outputDir = () => process.env['HELIX_PRESET_OUT'] ?? home('helix', 'presets');
 const searchDirs = (extra?: string[]) =>
-  extra?.length ? extra : (process.env['HELIX_PRESET_DIRS']?.split(':').filter(Boolean) ?? [join(homedir(), 'Documents', 'Line 6', 'Tones'), outputDir()]);
+  extra?.length ? extra : (process.env['HELIX_PRESET_DIRS']?.split(delimiter).filter(Boolean) ?? [join(homedir(), 'Documents', 'Line 6', 'Tones'), outputDir()]);
 const knowledgeDir = () => join(dirname(fileURLToPath(import.meta.url)), '..', 'knowledge');
 
 async function readPreset(path: string): Promise<{ ok: true; preset: Preset } | { ok: false; error: string }> {
