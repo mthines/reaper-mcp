@@ -15,6 +15,7 @@ const SNAP_DIR = '/reaper/projects/.reaper-mcp/snapshots/';
 const LIBS = [
   'mcp_plan_lib.lua', 'mcp_actions_lib.lua', 'mcp_tracks_lib.lua', 'mcp_project_lib.lua',
   'mcp_items_lib.lua', 'mcp_mixing_lib.lua', 'mcp_envelopes_lib.lua', 'mcp_edit_views_lib.lua', 'mcp_snapshots_ui_lib.lua',
+  'mcp_snapshot_lib.lua',
 ];
 
 interface Listed { name: string; description: string; timestamp: number; trackCount?: number; scoped: boolean; fullChunk: boolean }
@@ -63,7 +64,7 @@ async function startBridge(files: Record<string, string> = {}, before = '') {
   await lua.doString(FAKE_SRC);
   lua.global.set('SEEDED', Object.keys(files).map((n) => SNAP_DIR + n));
   await lua.doString(`
-    local api = new_fake({ tracks = { { name = "Kick" } } })
+    local api = new_fake({ project_path = "/reaper/projects/song.rpp", tracks = { { name = "Kick" } } })
     ext, clock = {}, 100
     -- Files the snapshot folder holds: seeded ones plus any the bridge writes (wasmoon has no directory listing)
     known = {}
@@ -173,6 +174,7 @@ async function startBridge(files: Record<string, string> = {}, before = '') {
     async kickVolume(): Promise<number> {
       return (await lua.doString('return reaper.GetMediaTrackInfo_Value(reaper.GetTrack(0, 0), "D_VOL")')) as number;
     },
+    lua: (code: string): Promise<unknown> => lua.doString(code),
     async undo(): Promise<string[]> {
       return (await lua.doString('return table.concat(reaper.undo, "|")')).split('|').filter(Boolean);
     },
@@ -181,6 +183,22 @@ async function startBridge(files: Record<string, string> = {}, before = '') {
     },
   };
 }
+
+describe('snapshots of a project that was never saved', () => {
+  // Seen live: GetProjectPath then returns REAPER's default media folder, not an empty path
+  it('go to the bridge folder, as the tools say, not into the default media folder', async () => {
+    const bridge = await startBridge({}, 'api.EnumProjects = function() return "proj", "" end; api.RecursiveCreateDirectory = function(d) made = d end');
+    await bridge.tick();
+    const global = `${SCRIPTS}mcp_bridge_data/snapshots/`;
+    await bridge.send('snapshot_save', { name: 'draft' });
+    const list = await bridge.response(await bridge.send('snapshot_list', {}));
+    expect(list?.data).toMatchObject({ storageLocation: 'global' });
+    expect(await bridge.lua('return made')).toBe(global);
+    expect(await bridge.file('draft.json')).toBeNull();
+    // The snapshot scripts bound to keys use the same folder
+    expect(await bridge.lua(`return dofile("${SCRIPTS}mcp_snapshot_lib.lua").get_snapshot_dir()`)).toBe(global);
+  });
+});
 
 describe('snapshot list for the status page', () => {
   it('lists each snapshot once the page asks, reading description and track count after mixerState too', async () => {

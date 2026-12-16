@@ -1295,21 +1295,23 @@ end
 -- Snapshot handlers
 -- =============================================================================
 
+-- The project's folder, or nil for a project that was never saved: GetProjectPath then returns REAPER's
+-- default media folder, shared by every such project.
+ext.saved_project_dir = function()
+  local _, file = reaper.EnumProjects(-1, "")
+  if not file or file == "" then return nil end
+  local dir = reaper.GetProjectPath()
+  return dir ~= "" and dir or nil
+end
+
 local function get_snapshot_dir()
-  local proj_path = reaper.GetProjectPath()
-  if proj_path and proj_path ~= "" then
-    return proj_path .. "/.reaper-mcp/snapshots/"
-  end
-  -- Fallback for unsaved projects
+  local dir = ext.saved_project_dir()
+  if dir then return dir .. "/.reaper-mcp/snapshots/" end
   return bridge_dir .. "snapshots/"
 end
 
 local function get_snapshot_storage_location()
-  local proj_path = reaper.GetProjectPath()
-  if proj_path and proj_path ~= "" then
-    return "project"
-  end
-  return "global"
+  return ext.saved_project_dir() and "project" or "global"
 end
 
 local function ensure_snapshot_dir()

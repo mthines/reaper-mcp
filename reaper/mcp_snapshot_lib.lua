@@ -23,7 +23,9 @@ M.EXT_KEY_NAME = "current_name"
 -- =============================================================================
 
 function M.get_snapshot_dir()
-  local proj_path = reaper.GetProjectPath()
+  -- A project that was never saved has no file; GetProjectPath then returns REAPER's default media folder
+  local _, file = reaper.EnumProjects(-1, "")
+  local proj_path = file and file ~= "" and reaper.GetProjectPath()
   if proj_path and proj_path ~= "" then
     return proj_path .. "/.reaper-mcp/snapshots/"
   end
