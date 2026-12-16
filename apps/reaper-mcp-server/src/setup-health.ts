@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync, realpathSync } from 'node:fs';
+import { join, win32 } from 'node:path';
 import { platform } from 'node:os';
 import { AUTOSTART_MARKER } from './cli.js';
 import type { BridgeStatus } from './bridge.js';
@@ -38,6 +38,51 @@ export function isReaperProcessRunning(timeoutMs = 2000): Promise<boolean | unde
       if (!err) return resolve(true);
       // pgrep exits 1 when nothing matches; anything else (missing, killed by the timeout) is unknown
       resolve(Number((err as { code?: unknown }).code) === 1 ? false : undefined);
+    });
+  });
+}
+
+/**
+ * Whether a REAPER command line names another resource folder with `-cfgfile <folder>/reaper.ini` (an instance, a
+ * portable setup, a plug-in scan of either). False when it names none or cannot be read: it may be this one.
+ */
+export function usesOtherResourcePath(commandLine: string, resourcePath: string): boolean {
+  const named = /"?-cfgfile"?\s+(?:"([^"]+)"|(\S+))/i.exec(commandLine);
+  const ini = named?.[1] ?? named?.[2];
+  // Only a full path to an .ini is sure to be another folder: no drive, or cut at a space, may still be this one
+  if (!ini || !/^(?:[a-z]:[\\/]|\\\\).*\.ini$/i.test(ini)) return false;
+  // The real path, so a short name (C:\PROGRA~1) or a mapped drive compares equal
+  const folder = (path: string) => {
+    try {
+      return realpathSync.native(path).toLowerCase();
+    } catch {
+      return win32.resolve(path).toLowerCase();
+    }
+  };
+  return folder(win32.dirname(ini)) !== folder(resourcePath);
+}
+
+/**
+ * Whether a REAPER that uses this resource folder is running, so that its ini files must not be edited. On Windows
+ * the command lines tell REAPERs apart; elsewhere, or when they cannot be listed, any running REAPER counts.
+ */
+export async function isReaperUsing(
+  resourcePath: string, timeoutMs = 2000, list = listReaperCommandLines,
+): Promise<boolean | undefined> {
+  if (platform() !== 'win32') return isReaperProcessRunning(timeoutMs);
+  const lines = await list(timeoutMs);
+  if (!lines) return isReaperProcessRunning(timeoutMs);
+  return lines.some((line) => !usesOtherResourcePath(line, resourcePath));
+}
+
+/** The command line of every reaper.exe ('' when Windows hides it), or undefined when they cannot be listed. */
+export function listReaperCommandLines(timeoutMs: number): Promise<string[] | undefined> {
+  // "> " marks each process, so one whose command line is hidden (another user, elevated) still counts
+  // UTF-8, else a folder such as C:\Users\Jüri arrives garbled and looks like another one
+  const script = "$ErrorActionPreference='Stop'; [Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32_Process -Filter \"Name='reaper.exe'\" | ForEach-Object { '> ' + $_.CommandLine }";
+  return new Promise((resolve) => {
+    execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { timeout: timeoutMs, windowsHide: true }, (err, stdout) => {
+      resolve(err ? undefined : String(stdout).split(/\r?\n/).filter((l) => l.startsWith('>')).map((l) => l.slice(1).trim()));
     });
   });
 }
