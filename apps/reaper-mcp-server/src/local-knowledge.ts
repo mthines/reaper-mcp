@@ -56,7 +56,7 @@ function parseRecord(part: string): LocalRecord | string {
   return { key, tags: [...new Set([...tags.filter((t) => !t.startsWith('layer::')), LOCAL_TAG])], value: cut(part.slice(end + 5).trim()) };
 }
 
-const cut = (value: string) => (value.length > MAX_VALUE_CHARS ? `\n\n[cut: the record is over  characters]` : value);
+const cut = (value: string) => (value.length > MAX_VALUE_CHARS ? `${value.slice(0, MAX_VALUE_CHARS)}\n\n[cut: the record is over ${MAX_VALUE_CHARS} characters]` : value);
 
 /** Read every record in the folder. A broken record or file is skipped and named in `problems`; nothing throws. */
 export function readLocalKnowledge(dir = localKnowledgeDir()): LocalKnowledge {

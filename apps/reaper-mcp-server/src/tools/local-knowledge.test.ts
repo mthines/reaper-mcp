@@ -222,8 +222,10 @@ describe('plugin notes kept on this computer', () => {
     const manual = `# Big\n\n${'tape '.repeat(20_000)}`;
     writeFileSync(join(dir, 'a.md'), Array.from({ length: 10 }, (_, i) => record(`plugins::acme/big-${i}`, ['category::saturator'], manual)).join(''));
     const one = (await call('get_builtin_knowledge', { key: 'plugins::acme/big-1' })).body.local.value;
+    expect(one.startsWith('# Big\n\ntape tape')).toBe(true);
+    expect(one.length).toBeGreaterThan(20_000);
     expect(one.length).toBeLessThan(21_000);
-    expect(one).toContain('cut');
+    expect(one).toContain('cut: the record is over 20000 characters');
     expect((await call('list_builtin_knowledge', { query: 'tape', limit: 10 })).text.length).toBeLessThan(80_000);
   });
 });
