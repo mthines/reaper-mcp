@@ -1,7 +1,5 @@
 .shell {
-  max-width: 1100px;
   height: 100%;
-  margin: 0;
   padding: 20px 20px 12px;
   display: flex;
   flex-direction: column;
