@@ -3,8 +3,7 @@
  *
  * These tests require a running REAPER instance with the mcp_bridge.lua script active.
  * They time your live REAPER, which means little while the rest of the suite loads the machine, so they only
- * run when asked for (and do nothing when the bridge is not detected):
- *   cd apps/reaper-mcp-server && REAPER_MCP_STRESS=1 pnpm vitest run src/bridge.stress.test.ts
+ * run when asked for, with `pnpm test:stress` (and do nothing when the bridge is not detected).
  */
 import { describe, it, expect, beforeAll } from 'vitest';
 import { sendCommand, isBridgeRunning } from './bridge.js';
@@ -60,7 +59,7 @@ async function measureCommand(
 /*  Tests                                                              */
 /* ------------------------------------------------------------------ */
 
-describe.skipIf(!process.env['REAPER_MCP_STRESS'])('bridge stress tests (requires REAPER)', () => {
+describe.skipIf(process.env['MODE'] !== 'live')('bridge stress tests (requires REAPER)', () => {
   let bridgeAvailable = false;
 
   beforeAll(async () => {
