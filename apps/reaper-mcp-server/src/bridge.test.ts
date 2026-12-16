@@ -6,6 +6,7 @@ import { sendCommand, isBridgeRunning, cleanupStaleFiles, ensureBridgeDir, readB
 vi.mock('node:fs/promises', () => ({
   appendFile: vi.fn(),
   readFile: vi.fn(),
+  rename: vi.fn(),
   writeFile: vi.fn(),
   readdir: vi.fn(),
   unlink: vi.fn(),
@@ -18,7 +19,7 @@ vi.mock('node:crypto', () => ({
   randomUUID: vi.fn(() => 'test-uuid-1234'),
 }));
 
-import { appendFile, readFile, writeFile, readdir, unlink, mkdir, stat } from 'node:fs/promises';
+import { appendFile, readFile, rename, writeFile, readdir, unlink, mkdir, stat } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 
 const mockedAppendFile = vi.mocked(appendFile);
@@ -100,11 +101,9 @@ describe('bridge', () => {
 
       const result = await sendCommand('get_project_info');
 
-      expect(mockedWriteFile).toHaveBeenCalledWith(
-        expect.stringContaining('command_test-uuid-1234.json'),
-        expect.stringContaining('"type": "get_project_info"'),
-        'utf-8',
-      );
+      const [draft, content] = mockedWriteFile.mock.calls[0];
+      expect(content).toContain('"type": "get_project_info"');
+      expect(vi.mocked(rename)).toHaveBeenCalledWith(draft, expect.stringContaining('command_test-uuid-1234.json'));
       expect(result.success).toBe(true);
       expect(result.data).toEqual({ name: 'Test Project' });
     });
