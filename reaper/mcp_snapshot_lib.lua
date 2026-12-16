@@ -22,23 +22,119 @@ M.EXT_KEY_NAME = "current_name"
 -- Path helpers
 -- =============================================================================
 
-function M.get_snapshot_dir()
-  -- A project that was never saved has no file; GetProjectPath then returns REAPER's default media folder
+-- Where snapshots live:
+--   a saved project:   <project>/.reaper-mcp/snapshots/
+--   one never saved:   Scripts/mcp_bridge_data/snapshots/unsaved-<id>/, a folder of its own
+-- The id is kept in the project (SetProjExtState), so REAPER writes it to the .rpp on the first Save and
+-- the project still finds the snapshots it made before. Nothing is moved.
+
+local PROJECT_SECTION, PROJECT_KEY = "reaper-mcp", "snapshots"
+
+-- The project's folder, or nil for a project that was never saved: GetProjectPath then returns REAPER's
+-- default media folder, shared by every such project.
+local function saved_project_dir()
   local _, file = reaper.EnumProjects(-1, "")
-  local proj_path = file and file ~= "" and reaper.GetProjectPath()
-  if proj_path and proj_path ~= "" then
-    return proj_path .. "/.reaper-mcp/snapshots/"
-  end
+  if not file or file == "" then return nil end
+  local dir = reaper.GetProjectPath()
+  return dir and dir ~= "" and dir .. "/.reaper-mcp/snapshots/" or nil
+end
+
+local function global_dir()
   return reaper.GetResourcePath() .. "/Scripts/mcp_bridge_data/snapshots/"
 end
 
-function M.ensure_snapshot_dir()
-  reaper.RecursiveCreateDirectory(M.get_snapshot_dir(), 0)
+-- The folder this project saved to before its first Save, or nil when it has none. create: give it one.
+local function unsaved_dir(create)
+  local _, id = reaper.GetProjExtState(0, PROJECT_SECTION, PROJECT_KEY)
+  -- The id comes out of a project file: only what we write there may become part of a path
+  if not id or not id:match("^%x[%x%-]+$") then
+    if not create then return nil end
+    id = reaper.genGuid(""):gsub("[{}]", "")
+    reaper.SetProjExtState(0, PROJECT_SECTION, PROJECT_KEY, id)
+  end
+  return global_dir() .. "unsaved-" .. id .. "/"
 end
 
-function M.snapshot_path(name)
+-- Every folder the open project reads, the one that wins a shared name first
+local function snapshot_dirs()
+  local dirs = { unsaved_dir() }
+  local project = saved_project_dir()
+  if project then
+    dirs[#dirs + 1] = project
+  else
+    -- Earlier releases saved every unsaved project to one of these. Nothing says whose those snapshots
+    -- are, so they are offered to unsaved projects only, as before.
+    local media = reaper.GetProjectPath()
+    if media and media ~= "" then dirs[#dirs + 1] = media .. "/.reaper-mcp/snapshots/" end
+    dirs[#dirs + 1] = global_dir()
+  end
+  return dirs
+end
+
+local function file_name(name)
   local safe = name:gsub("[^%w%-_%.%s]", "_"):gsub("%s+", "_")
-  return M.get_snapshot_dir() .. safe .. ".json"
+  return safe .. ".json"
+end
+
+local function file_exists(path)
+  local f = io.open(path, "rb")
+  if f then f:close() end
+  return f ~= nil
+end
+
+-- "project" for a saved project, else "global"
+function M.storage_location()
+  return saved_project_dir() and "project" or "global"
+end
+
+-- The file a save under this name writes; makes its folder
+function M.save_path(name)
+  local dir = saved_project_dir() or unsaved_dir(true)
+  reaper.RecursiveCreateDirectory(dir, 0)
+  return dir .. file_name(name)
+end
+
+-- Call after writing save_path(name): the project's older snapshot of that name, made before the first
+-- Save, would otherwise still win
+function M.saved(name, path)
+  local dir = unsaved_dir()
+  local older = dir and dir .. file_name(name)
+  if older and older ~= path then os.remove(older) end
+end
+
+-- The file of the snapshot with this name, or nil
+function M.find_snapshot(name)
+  for _, dir in ipairs(snapshot_dirs()) do
+    local path = dir .. file_name(name)
+    if file_exists(path) then return path end
+  end
+  return nil
+end
+
+-- The file a snapshot gets under a new name: in the folder it is in
+function M.renamed_path(path, new_name)
+  return path:match("^(.*/)") .. file_name(new_name)
+end
+
+-- The files of every snapshot the project can use, one per name
+function M.snapshot_files()
+  local files, dirs = {}, snapshot_dirs()
+  for d, dir in ipairs(dirs) do
+    reaper.EnumerateFiles(dir, -1) -- REAPER caches directory listings; -1 re-reads this one
+    local i = 0
+    while true do
+      local fn = reaper.EnumerateFiles(dir, i)
+      if not fn then break end
+      if fn:match("%.json$") then
+        -- Asking the disk, not comparing names: Windows and macOS ignore case, Linux does not
+        local hidden = false
+        for e = 1, d - 1 do hidden = hidden or file_exists(dirs[e] .. fn) end
+        if not hidden then files[#files + 1] = dir .. fn end
+      end
+      i = i + 1
+    end
+  end
+  return files
 end
 
 -- =============================================================================
@@ -441,30 +537,19 @@ end
 -- =============================================================================
 
 function M.load_snapshots()
-  M.ensure_snapshot_dir()
-  local snap_dir = M.get_snapshot_dir()
   local result = {}
-  local i = 0
-  while true do
-    local fn = reaper.EnumerateFiles(snap_dir, i)
-    if not fn then break end
-    if fn:match("%.json$") then
-      local path = snap_dir .. fn
-      local content = M.read_file(path)
-      if content then
-        local meta = read_snapshot_meta(content)
-        if meta and meta.name then
-          result[#result + 1] = {
-            name = meta.name,
-            description = meta.description or "",
-            timestamp = meta.timestamp or 0,
-            trackCount = meta.trackCount,
-            path = path,
-          }
-        end
-      end
+  for _, path in ipairs(M.snapshot_files()) do
+    local content = M.read_file(path)
+    local meta = content and read_snapshot_meta(content)
+    if meta and meta.name then
+      result[#result + 1] = {
+        name = meta.name,
+        description = meta.description or "",
+        timestamp = meta.timestamp or 0,
+        trackCount = meta.trackCount,
+        path = path,
+      }
     end
-    i = i + 1
   end
   -- Newest first, with a stable tiebreak (timestamps are 1-second granular, so
   -- before/after pairs saved in the same second must not reorder randomly).
@@ -574,9 +659,7 @@ end
 -- =============================================================================
 
 function M.snapshot_exists(name)
-  local f = io.open(M.snapshot_path(name), "rb")
-  if f then f:close(); return true end
-  return false
+  return M.find_snapshot(name) ~= nil
 end
 
 -- The name a save without one gets: the local date and time (the status page's timeSnapshotName()
@@ -596,7 +679,6 @@ end
 -- Returns: ok, err, trackCount, path
 function M.save_snapshot(name, description)
   if not name or name == "" then return false, "name required" end
-  M.ensure_snapshot_dir()
   local state = M.capture_mixer_state()
   local ts = os.time() * 1000
   local content = "{"
@@ -606,10 +688,11 @@ function M.save_snapshot(name, description)
     .. '"trackCount":' .. tostring(#state.tracks) .. ","
     .. '"mixerState":' .. M.json_encode(state)
     .. "}"
-  local path = M.snapshot_path(name)
+  local path = M.save_path(name)
   if not M.write_file_atomic(path, content) then
     return false, "Failed to write: " .. path
   end
+  M.saved(name, path)
   return true, nil, #state.tracks, path
 end
 
