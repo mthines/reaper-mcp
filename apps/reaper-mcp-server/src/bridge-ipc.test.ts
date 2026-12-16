@@ -331,6 +331,70 @@ describe('mcp_bridge.lua over file IPC', () => {
       expect(await bridge.lua('return reaper.tracks[1].fx[1].params[1]')).toBe(0.5);
     });
 
+    // Seen live (REAPER 7.86): SetParam answers true, yet ReaEQ clamps a frequency of 1.5 to 1 and a
+    // JSFX slider snaps 250.4 to its step. Only a read-back shows what the plugin took.
+    const CLAMPING_FX = `
+      local set = reaper.TrackFX_SetParam
+      reaper.TrackFX_SetParam = function(tr, fx, p, v) return set(tr, fx, p, math.max(0, math.min(1, v))) end
+      reaper.TrackFX_GetParam = function(tr, fx, p) return tr.fx[fx + 1].params[p] or 0, 0, 1 end
+      reaper.TrackFX_GetFormattedParamValue = function(tr, fx, p) return true, string.format("%.1f", 24000 * (tr.fx[fx + 1].params[p] or 0)) end
+    `;
+
+    it('set_fx_parameter returns what the plugin took and how it shows it, not the request', async () => {
+      const bridge = await startBridge(TWO_TRACKS);
+      await bridge.lua(CLAMPING_FX);
+      const res = await bridge.send('set_fx_parameter', { trackIndex: 0, fxIndex: 0, paramIndex: 0, value: 1.5 });
+      expect(res.data).toMatchObject({ value: 1, formatted: '24000.0' });
+    });
+
+    it('set_multiple_fx_parameters returns the read-back of every entry it set', async () => {
+      const bridge = await startBridge(TWO_TRACKS);
+      await bridge.lua(CLAMPING_FX);
+      const res = await bridge.send('set_multiple_fx_parameters', {
+        updates: [
+          { trackIndex: 0, fxIndex: 0, paramIndex: 2, value: 0.25 },
+          { trackIndex: 9, fxIndex: 0, paramIndex: 0, value: 0.5 },
+          { trackIndex: 1, fxIndex: 0, paramIndex: 0, value: -1 },
+        ],
+      });
+      expect(res.data).toMatchObject({ updated: 2, total: 3, errors: ['Track 9 not found'] });
+      expect(res.data?.parameters).toEqual([
+        { trackIndex: 0, fxIndex: 0, paramIndex: 2, value: 0.25, formatted: '6000.0' },
+        { trackIndex: 1, fxIndex: 0, paramIndex: 0, value: 0, formatted: '0.0' },
+      ]);
+    });
+
+    it('setup_fx_chain returns the read-back of the initial parameters', async () => {
+      const bridge = await startBridge('{ tracks = { { name = "Vox" } } }');
+      await bridge.lua(CLAMPING_FX);
+      const res = await bridge.send('setup_fx_chain', {
+        trackIndex: 0,
+        plugins: [{ fxName: 'ReaEQ', parameters: [{ index: 1, value: 3 }] }, { fxName: 'ReaComp' }],
+      });
+      const plugins = res.data?.plugins as Array<Record<string, unknown>>;
+      expect(plugins[0].parameters).toEqual([{ index: 1, value: 1, formatted: '24000.0' }]);
+      expect(plugins[1].parameters).toBeUndefined();
+    });
+
+    // Seen live: Ozone 12 sometimes takes a value a moment after SetParam, so the read-back still shows the old one
+    it('marks a value that has not moved as unconfirmed instead of reporting it as what the plugin took', async () => {
+      const bridge = await startBridge(TWO_TRACKS);
+      await bridge.lua(`${CLAMPING_FX}
+        local now = reaper.TrackFX_SetParam
+        reaper.TrackFX_SetParam = function(tr, fx, p, v) if p == 2 then return true end return now(tr, fx, p, v) end
+      `);
+      const late = { trackIndex: 0, fxIndex: 0, paramIndex: 2, value: 0.5 };
+      expect((await bridge.send('set_fx_parameter', late)).data).toMatchObject({ value: 0, unconfirmed: true });
+      const taken = await bridge.send('set_fx_parameter', { ...late, paramIndex: 0, value: 1.5 });
+      expect(taken.data).toMatchObject({ value: 1 });
+      expect(taken.data).not.toHaveProperty('unconfirmed');
+
+      const batch = await bridge.send('set_multiple_fx_parameters', { updates: [late, { ...late, paramIndex: 1 }] });
+      expect((batch.data?.parameters as Array<{ unconfirmed?: boolean }>).map((p) => p.unconfirmed)).toEqual([true, undefined]);
+      const chain = await bridge.send('setup_fx_chain', { trackIndex: 1, plugins: [{ fxName: 'ReaEQ', parameters: [{ index: 2, value: 0.5 }] }] });
+      expect((chain.data?.plugins as Array<{ parameters: unknown }>)[0].parameters).toEqual([{ index: 2, value: 0, formatted: '0.0', unconfirmed: true }]);
+    });
+
     it('insert_envelope_points inserts every point of the JSON string', async () => {
       const bridge = await startBridge('{ tracks = { { name = "Pad" } } }');
       await bridge.lua(`
