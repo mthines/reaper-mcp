@@ -11,6 +11,8 @@ import { LuaFactory } from 'wasmoon';
 const BRIDGE_SRC = readFileSync(join(__dirname, '../../../reaper/mcp_bridge.lua'), 'utf8');
 const RENDER_LIB = readFileSync(join(__dirname, '../../../reaper/mcp_render_lib.lua'), 'utf8');
 const LUFS_JSFX = readFileSync(join(__dirname, '../../../reaper/mcp_lufs_meter.jsfx'), 'utf8');
+const CREST_JSFX = readFileSync(join(__dirname, '../../../reaper/mcp_crest_factor.jsfx'), 'utf8');
+const CORRELATION_JSFX = readFileSync(join(__dirname, '../../../reaper/mcp_correlation_meter.jsfx'), 'utf8');
 
 function handler(name: string): string {
   const start = BRIDGE_SRC.indexOf(`function handlers.${name}(`);
@@ -322,5 +324,32 @@ describe('MCP LUFS meter', () => {
   it('sums the channel mean squares (BS.1770) instead of averaging them', () => {
     expect(LUFS_JSFX).not.toMatch(/\(\s*(buf_size|mom_samples|integrated_count)\s*\*\s*2\s*\)/);
     expect(LUFS_JSFX).toMatch(/integrated_sum \/ integrated_count/);
+  });
+});
+
+describe('MCP crest factor meter', () => {
+  it('lets the held peak go instead of shrinking it by 0.01 % once per hold time', () => {
+    expect(CREST_JSFX).not.toMatch(/peak_val \*= 0\.9999/);
+  });
+
+  it('reads the channels, not their mono sum, which is silent for an out-of-phase track', () => {
+    expect(CREST_JSFX).not.toMatch(/\(spl0 \+ spl1\)/);
+  });
+});
+
+describe('MCP correlation meter', () => {
+  it('does not assign the width inside a ternary, which read 2 (very wide) on silence in REAPER 7.86', () => {
+    expect(CORRELATION_JSFX).not.toMatch(/\? width = [\d.]+ : width =/);
+  });
+});
+
+describe('meters that share one gmem name', () => {
+  it.each([['crest', CREST_JSFX], ['correlation', CORRELATION_JSFX]])('%s writes only inside its own slot', (_name, src) => {
+    const code = src.replace(/\/\/.*$/gm, '');
+    // Not 0: that is the master's slot, and a meter the bridge has not read yet must stay out of it
+    expect(code).toMatch(/^slider\d:gmem_slot=4095</m);
+    const writes = code.match(/gmem\[[^\]]*\]/g) ?? [];
+    expect(writes.length).toBeGreaterThan(0);
+    for (const w of writes) expect(w).toMatch(/^gmem\[base/);
   });
 });
