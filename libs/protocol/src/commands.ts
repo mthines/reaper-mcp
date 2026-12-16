@@ -317,7 +317,7 @@ export interface SetCursorPositionParams {
 // --- Phase 1: Mix agent tool param types ---
 
 export interface ListAvailableFxParams {
-  category?: string; // optional filter: "eq", "compressor", etc.
+  category?: string; // optional filter: an FX browser category ("EQ", "Dynamics") or a format ("VST3", "JS")
 }
 
 export interface SearchFxParams {
@@ -1405,7 +1405,7 @@ export interface SetFxParamModulationParams extends FxParamRef {
   paramIndex: number;
   /** false turns all modulation of the parameter off */
   enabled?: boolean;
-  /** 0..1, the value the modulation moves around */
+  /** 0..1 of the parameter's range, the value the modulation moves around; the current value when modulation is turned on without one */
   baseline?: number;
   /** JSON: { enabled?, shape?, speed?, strength?, phase?, tempoSync?, direction? } */
   lfo?: string;

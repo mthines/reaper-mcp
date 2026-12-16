@@ -144,6 +144,13 @@ describe('track tools', () => {
   });
 
   describe('set_track_property', () => {
+    it.each([3, -1.01])('refuses a pan of %s, which REAPER would store as it is', async (value) => {
+      mockedSendCommand.mockClear();
+      const result = await tools['set_track_property'].handler({ trackIndex: 0, property: 'pan', value });
+      expect(result).toEqual({ content: [{ type: 'text', text: 'Error: pan must be between -1 and 1' }], isError: true });
+      expect(mockedSendCommand).not.toHaveBeenCalled();
+    });
+
     it('sends correct params for volume', async () => {
       mockedSendCommand.mockResolvedValue({
         id: 'test',

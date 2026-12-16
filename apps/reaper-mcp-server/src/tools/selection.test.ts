@@ -111,10 +111,17 @@ describe('selection tools', () => {
       });
     });
 
-    it('returns error on failure', async () => {
-      mockedSendCommand.mockResolvedValue(errorResponse('end must be greater than start'));
+    it('refuses an end before the start', async () => {
+      mockedSendCommand.mockClear();
       const result = await tools['set_time_selection'].handler({ start: 15, end: 5 });
-      expectError(result, 'end must be greater than start');
+      expectError(result, 'end must not be before start (got 15s - 5s)');
+      expect(mockedSendCommand).not.toHaveBeenCalled();
+    });
+
+    it('returns error on failure', async () => {
+      mockedSendCommand.mockResolvedValue(errorResponse('Bridge not running'));
+      const result = await tools['set_time_selection'].handler({ start: 5, end: 15 });
+      expectError(result, 'Bridge not running');
     });
   });
 });

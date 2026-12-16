@@ -99,6 +99,7 @@ function new_fake(spec)
   function api.TrackFX_GetFXName(tr, i) local fx = fx_of(tr, i); return fx ~= nil, fx and fx.name or "" end
   function api.TrackFX_GetNumParams(tr, i) local fx = fx_of(tr, i); return fx and #fx.params or 0 end
   function api.TrackFX_GetParamName(tr, i, p) local fx = fx_of(tr, i); return true, fx.params[p + 1].name end
+  function api.TrackFX_GetParam(tr, i, p) local q = fx_of(tr, i).params[p + 1]; return q.v, q.min or 0, q.max or 1 end
   function api.TrackFX_GetParamNormalized(tr, i, p) return fx_of(tr, i).params[p + 1].v end
   function api.TrackFX_SetParamNormalized(tr, i, p, v) w(); fx_of(tr, i).params[p + 1].v = v; return true end
   function api.TrackFX_GetFormattedParamValue(tr, i, p) return true, string.format("%.2f", fx_of(tr, i).params[p + 1].v) end

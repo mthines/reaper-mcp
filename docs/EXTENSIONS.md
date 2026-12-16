@@ -336,7 +336,7 @@ cannot be edited through `api.fxState`. Blocks are cloned from real presets, so 
 `{"command": ["osascript", "/path/import.scpt", "{file}"]}` (`{file}` becomes the `.hlx` path; override with `HELIX_IMPORT_CONFIG`). The
 extension owns the safety, not the clicking: the instance must be online (3 parameters = offline, refused), the library is backed up, and after
 the driver returns exactly the slot you named (`setlist`/`preset`) must have changed, or the library is restored. Choose a scratch slot.
-Env: `HELIX_PRESET_DIRS` (colon-separated folders scanned for templates), `HELIX_PRESET_OUT`, `HELIX_NATIVE_LIBRARY`.
+Env: `HELIX_PRESET_DIRS` (folders scanned for templates, separated by `:`, or `;` on Windows), `HELIX_PRESET_OUT`, `HELIX_NATIVE_LIBRARY`.
 
 Not yet: the import driver itself (needs calibrating against the live plugin window), adding or removing blocks in `edit_preset`
 (use `create_preset`), `.hls` setlists, footswitch assignments (created presets carry none), IR slots.
