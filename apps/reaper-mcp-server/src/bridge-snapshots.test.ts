@@ -94,7 +94,8 @@ async function startBridge(files: Record<string, string> = {}, before = '', libs
       return f, err
     end
     local real_rename = os.rename
-    os.rename = function(from, to) known[to] = true; return real_rename(from, to) end
+    -- The virtual disk keeps a file that is renamed over, and shows it again once the new one is deleted
+    os.rename = function(from, to) known[to] = true; os.remove(to); return real_rename(from, to) end
     api.EnumerateFiles = function(dir, i)
       if i < 0 then return nil end
       local names = {}
@@ -300,18 +301,83 @@ describe('snapshots of a project that was never saved', () => {
     expect(await bridge.lua(`local f = io.open("${dir}old.json"); if f then f:close() end; return f ~= nil`)).toBe(true);
   });
 
-  it('win over a snapshot with the same name that another project left in the folder of the first Save', async () => {
+  it('keep their own name apart from one another project left in the folder of the first Save', async () => {
     const bridge = await unsaved({ 'draft.json': snapshot('draft', 0.75) });
     await setKick(bridge, 0.25);
     await call(bridge, 'snapshot_save', { name: 'draft' });
     await firstSave(bridge);
+    expect(await listed(bridge)).toEqual(['draft', 'draft (2)']);
+    expect(await inActions(bridge)).toEqual(['draft', 'draft (2)']);
+    await call(bridge, 'snapshot_restore', { name: 'draft (2)' });
+    expect(await bridge.kickVolume()).toBe(0.25);
+    await call(bridge, 'snapshot_restore', { name: 'draft' });
+    expect(await bridge.kickVolume()).toBe(0.75);
+  });
+
+  // REAPER keeps what a project stores when it is saved under another name, so both files have the same id
+  it('are not touched by what a copy made with Save As does with the same name', async () => {
+    const bridge = await unsaved();
+    await setKick(bridge, 0.25);
+    for (const name of ['a', 'b', 'c']) await call(bridge, 'snapshot_save', { name });
+    await firstSave(bridge);
+    await firstSave(bridge, '/reaper/v2/song_v2.rpp');
+    await setKick(bridge, 0.75);
+    await call(bridge, 'snapshot_save', { name: 'a' });
+    await call(bridge, 'snapshot_edit', { name: 'b', newName: 'b2' });
+    await call(bridge, 'snapshot_delete', { name: 'c' });
+    expect(await listed(bridge)).toEqual(['a', 'b2']);
+
+    await firstSave(bridge);
+    expect(await listed(bridge)).toEqual(['a', 'b', 'c']);
+    for (const name of ['a', 'b', 'c']) {
+      await setKick(bridge, 1);
+      await call(bridge, 'snapshot_restore', { name });
+      expect(await bridge.kickVolume(), name).toBe(0.25);
+    }
+  });
+
+  it('are not shared with a project made from a template of the saved project', async () => {
+    const bridge = await unsaved();
+    await setKick(bridge, 0.25);
+    await call(bridge, 'snapshot_save', { name: 'draft' });
+    await firstSave(bridge);
+    expect(await listed(bridge)).toEqual(['draft']);
+
+    await bridge.lua('song = project; project = { file = "", ext = {} }; for k, v in pairs(song.ext) do project.ext[k] = v end');
+    expect(await listed(bridge)).toEqual([]);
+    await setKick(bridge, 0.75);
+    await call(bridge, 'snapshot_save', { name: 'draft' });
+    expect(await listed(bridge)).toEqual(['draft']);
+    await firstSave(bridge, '/reaper/other/b.rpp');
+    await call(bridge, 'snapshot_restore', { name: 'draft' });
+    expect(await bridge.kickVolume()).toBe(0.75);
+  });
+
+  it('do not come back once deleted from the saved project', async () => {
+    const bridge = await unsaved();
+    for (const name of ['a', 'b']) await call(bridge, 'snapshot_save', { name });
+    await firstSave(bridge);
+    for (const name of ['a', 'b']) await call(bridge, 'snapshot_delete', { name });
+    expect(await listed(bridge)).toEqual([]);
+    expect(await onPage(bridge)).toEqual([]);
+  });
+
+  it('can still be listed and restored when the project folder cannot be written', async () => {
+    const bridge = await unsaved();
+    await setKick(bridge, 0.25);
+    await call(bridge, 'snapshot_save', { name: 'draft' });
+    await firstSave(bridge);
+    await setKick(bridge, 1);
+    await bridge.lua(`
+      local open = io.open
+      io.open = function(path, mode)
+        if mode and mode:find("w") and path:sub(1, 17) == "/reaper/projects/" then return nil, "Permission denied" end
+        return open(path, mode)
+      end
+    `);
     expect(await listed(bridge)).toEqual(['draft']);
     await call(bridge, 'snapshot_restore', { name: 'draft' });
     expect(await bridge.kickVolume()).toBe(0.25);
-
-    // Deleting it leaves the other project's file alone
-    await call(bridge, 'snapshot_delete', { name: 'draft' });
-    expect(JSON.parse((await bridge.file('draft.json')) ?? '{}')).toMatchObject({ mixerState: { tracks: [{ volume: 0.75 }] } });
   });
 
   it('are replaced by a save under the same name after the first Save, also from the action scripts', async () => {

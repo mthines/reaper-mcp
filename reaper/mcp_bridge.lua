@@ -1608,7 +1608,6 @@ function handlers.snapshot_save(params)
   if not ok then
     return nil, "Failed to write snapshot file: " .. path
   end
-  ext.snapshots.saved(name, path)
 
   return {
     success = true,

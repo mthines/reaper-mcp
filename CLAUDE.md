@@ -173,7 +173,7 @@ reaper-mcp/
   reaper/                     # Files installed INTO REAPER (copied by setup command)
     mcp_tracks_lib.lua        # Pure track-structure + routing logic (wasmoon-tested), loaded by the bridge
     mcp_bridge.lua            # Persistent Lua bridge (defer loop, JSON IPC, 131 handlers)
-    mcp_snapshot_lib.lua      # Shared library for snapshot action scripts
+    mcp_snapshot_lib.lua      # Shared library for snapshot action scripts; also decides where snapshots live, for the bridge too
     mcp_plan_lib.lua          # run_plan executor (pure Lua, takes the API as an argument; unit-tested via wasmoon)
     mcp_actions_lib.lua       # Action proxy + selection setters (pure Lua, unit-tested via wasmoon)
     mcp_project_lib.lua       # Project ops, tempo map + marker editing (pure Lua, unit-tested via wasmoon)
@@ -401,7 +401,7 @@ Every point tool takes an optional `automationItemIndex` to work on one automati
 |------|------|-------------|
 | `snapshot_save` | `tools/snapshots.ts` | Save mixer state to `.reaper-mcp/snapshots/` (v2: volumes, pans, FX params, sends); `trackIndices` scopes it, `fullChunk` stores exact track chunks, `stretchMarkers` keeps the stretch markers of the audio items on the captured tracks (flat strings, logic in `mcp_mixing_lib.lua`: `capture_stretch_markers` / `restore_stretch_markers`; REAPER refused `SetTrackStateChunk` on tracks whose items carry Melodyne take FX, so markers do not ride on the chunk) |
 | `snapshot_restore` | `tools/snapshots.ts` | Restore a saved snapshot (FX params only if plugin name matches); saved stretch markers are put back after the tracks, items found by GUID, else by track, position and length |
-| `snapshot_list` | `tools/snapshots.ts` | List project-scoped snapshots (falls back to global for unsaved projects) |
+| `snapshot_list` | `tools/snapshots.ts` | List the project's snapshots (one never saved has its own folder in the bridge folder; they are copied next to the project after its first Save; `mcp_snapshot_lib.lua`) |
 | `snapshot_delete` | `tools/snapshots.ts` | Delete a saved snapshot by name |
 | `snapshot_edit` | `tools/snapshots.ts` | Rename a snapshot and/or change its description; the mixer state is copied unchanged, a name another snapshot's file uses is refused |
 
