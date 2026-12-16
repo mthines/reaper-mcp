@@ -1405,7 +1405,7 @@ export interface SetFxParamModulationParams extends FxParamRef {
   paramIndex: number;
   /** false turns all modulation of the parameter off */
   enabled?: boolean;
-  /** 0..1, the value the modulation moves around */
+  /** 0..1 of the parameter's range, the value the modulation moves around; the current value when modulation is turned on without one */
   baseline?: number;
   /** JSON: { enabled?, shape?, speed?, strength?, phase?, tempoSync?, direction? } */
   lfo?: string;
