@@ -544,8 +544,8 @@ export async function sendCommand(
  */
 async function writeCommandFile(dir: string, id: string, content: string, commandPath: string): Promise<void> {
   const draft = join(dir, `draft_${id}.json`);
-  await writeFile(draft, content, 'utf-8');
   try {
+    await writeFile(draft, content, 'utf-8');
     await whileBusy(() => rename(draft, commandPath));
   } catch (err) {
     await unlink(draft).catch(() => undefined);

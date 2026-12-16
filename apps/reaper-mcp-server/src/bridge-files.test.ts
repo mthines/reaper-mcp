@@ -3,18 +3,24 @@ import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-// A busy disk: a file exists, empty, for a while before its content arrives. `notifyBusy` is Windows refusing to open
-// the notify file while the bridge deletes it.
-// `answerBusy` is Windows refusing, a few times, to delete an answer the bridge is still closing.
-const disk = vi.hoisted(() => ({ notifyBusy: false, answerBusy: 0 }));
+// A busy disk: a file exists, empty, for a while before its content arrives through the same open file, so what is
+// written after the bridge deleted it is lost. `notifyBusy` is Windows refusing to open the notify file while the
+// bridge deletes it. `answerBusy` and `renameBusy` are how many times Windows refuses to delete an answer or to rename
+// a file that another program has open, with `code`.
+const disk = vi.hoisted(() => ({ notifyBusy: false, answerBusy: 0, renameBusy: 0, code: 'EBUSY' }));
 vi.mock('node:fs/promises', async (original) => {
   const fs = await original<typeof import('node:fs/promises')>();
   return {
     ...fs,
     writeFile: async (path: string, data: string) => {
-      await fs.writeFile(path, '');
+      const file = await fs.open(path, 'w');
       await new Promise((r) => setTimeout(r, 60));
-      await fs.writeFile(path, data);
+      await file.writeFile(data);
+      await file.close();
+    },
+    rename: async (from: string, to: string) => {
+      if (disk.renameBusy-- > 0) throw Object.assign(new Error(`${disk.code}: cannot rename '${from}'`), { code: disk.code });
+      await fs.rename(from, to);
     },
     appendFile: async (path: string, data: string) => {
       if (disk.notifyBusy) throw Object.assign(new Error(`EPERM: operation not permitted, open '${path}'`), { code: 'EPERM' });
@@ -51,9 +57,10 @@ function pollLikeTheBridge(): void {
   }
 }
 
+const leftBehind = () => readdirSync(dir).filter((f) => f !== 'heartbeat.json');
+
 beforeEach(() => {
-  disk.notifyBusy = false;
-  disk.answerBusy = 0;
+  Object.assign(disk, { notifyBusy: false, answerBusy: 0, renameBusy: 0, code: 'EBUSY' });
   resource = mkdtempSync(join(tmpdir(), 'reaper-mcp-bridge-'));
   dir = join(resource, 'Scripts', 'mcp_bridge_data');
   mkdirSync(dir, { recursive: true });
@@ -81,6 +88,21 @@ describe('a command sent while the disk is busy', () => {
   it('leaves no files behind, also when the answer cannot be deleted at once', async () => {
     disk.answerBusy = 3;
     await sendCommand('get_project_info', {}, 1500);
-    expect(readdirSync(dir).filter((f) => f !== 'heartbeat.json')).toEqual([]);
+    expect(leftBehind()).toEqual([]);
+  });
+
+  it.each(['EPERM', 'EACCES', 'EBUSY'])('is answered when Windows refuses the rename a few times (%s)', async (code) => {
+    Object.assign(disk, { renameBusy: 3, code });
+    expect(await sendCommand('get_project_info', {}, 1500)).toMatchObject({ success: true, data: { tempo: 120 } });
+    expect(leftBehind()).toEqual([]);
+  });
+
+  it.each([
+    ['for good', 'EPERM'],
+    ['for a reason that waiting does not fix', 'ENOSPC'],
+  ])('fails with the reason and leaves no draft when the rename is refused %s', async (_what, code) => {
+    Object.assign(disk, { renameBusy: Infinity, code });
+    await expect(sendCommand('get_project_info', {}, 60_000)).rejects.toThrow(code);
+    expect(leftBehind()).toEqual([]);
   });
 });
