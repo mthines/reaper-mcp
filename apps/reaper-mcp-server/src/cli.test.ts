@@ -5,13 +5,30 @@ import { mkdirSync, writeFileSync, rmSync, readFileSync, existsSync } from 'node
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
-import { resolveAssetDir, copyDirSync, installFile, createMcpJson, hasUserMcpServer, userMcpServerIsStale, ensureWebInterface, ensureSnapshotActions, ensureBridgeAutostart, setupFilesPlan, autostartCheck, readExtState, findCloneRoot, isDevClone, updateConfigText, REAPER_ASSETS, RETIRED_ASSETS, KNOWLEDGE_DIRS } from './cli.js';
+import { cliCommand, resolveAssetDir, copyDirSync, installFile, createMcpJson, hasUserMcpServer, userMcpServerIsStale, ensureWebInterface, ensureSnapshotActions, ensureBridgeAutostart, setupFilesPlan, autostartCheck, readExtState, findCloneRoot, isDevClone, updateConfigText, REAPER_ASSETS, RETIRED_ASSETS, KNOWLEDGE_DIRS } from './cli.js';
 
 function makeTmpDir(): string {
   const dir = join(tmpdir(), `reaper-mcp-test-${randomUUID()}`);
   mkdirSync(dir, { recursive: true });
   return dir;
 }
+
+describe('cliCommand', () => {
+  it.each(['setup', 'setup-sidecar', 'init', 'install-skills', 'update', 'serve'])('%s --help shows the usage instead of running', (name) => {
+    expect(cliCommand([name, '--help'])).toBe('help');
+    expect(cliCommand([name, '--verbose', '-h'])).toBe('help');
+    expect(cliCommand([name, '--yes'])).toBe(name);
+  });
+
+  it.each([['instance', 'remove', 'foo'], ['extension', 'remove', 'foo'], ['telemetry', 'on'], ['flags', 'reset']])('%s %s … --help shows the usage too', (...args) => {
+    expect(cliCommand([...args, '--help'])).toBe('help');
+  });
+
+  it('leaves a bare --help to the command that has its own, and no command to the server', () => {
+    expect(cliCommand(['instance', '--help'])).toBe('instance');
+    expect(cliCommand([])).toBeUndefined();
+  });
+});
 
 describe('cli helpers', () => {
   let tmp: string;
