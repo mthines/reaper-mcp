@@ -1,5 +1,6 @@
 import { z } from 'zod/v4';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { getLocalKnowledge, listLocalKnowledge } from '../local-knowledge.js';
 
 /**
  * Read-only access to the built-in mix knowledge (plugin records + mixing lessons)
@@ -14,7 +15,8 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
  * prefix is refused, so a misconfigured token can neither leak nor write.
  *
  * The user's own layer (`user::` keys) is read and written through their own LoreKit
- * connection (`memory.*` tools), not through this module.
+ * connection (`memory.*` tools), not through this module. Records kept in files on this computer
+ * (local-knowledge.ts) come back beside the built-in ones, under `local`.
  */
 
 export const LOREKIT_DEFAULT_URL = 'https://pqokxlhvnosogizsjztg.supabase.co/functions/v1/mcp';
@@ -102,14 +104,18 @@ function ok(data: unknown) {
   return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
 }
 
+function errorText(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
 function fail(err: unknown) {
-  return { content: [{ type: 'text' as const, text: `Error: ${err instanceof Error ? err.message : String(err)}` }], isError: true };
+  return { content: [{ type: 'text' as const, text: `Error: ${errorText(err)}` }], isError: true };
 }
 
 export function registerKnowledgeTools(server: McpServer): void {
   server.tool(
     'list_builtin_knowledge',
-    'List the built-in (read-only, curated) mix knowledge: plugin records and mixing lessons. Without query: summaries (key, tags, preview) — filter plugins by tags such as "category::eq" or "fx::Pro-Q 3". With query: full-text search returning full bodies. Combine with the user\'s own LoreKit layer (user:: keys), which overrides these.',
+    'List the built-in (read-only, curated) mix knowledge: plugin records and mixing lessons. Without query: summaries (key, tags, preview) — filter plugins by tags such as "category::eq" or "fx::Pro-Q 3". With query: full-text search returning full bodies. Plugin records the user keeps on this computer come back under `local` (a list without tags or query only counts them). Combine with the user\'s own LoreKit layer (user:: keys), which overrides these.',
     {
       kind: z.enum(['plugins', 'lessons', 'all']).optional().describe('Which bucket (default all)'),
       tags: z.array(z.string()).optional().describe('List mode: return rows having ANY of these tags (e.g. ["category::compressor"])'),
@@ -117,6 +123,7 @@ export function registerKnowledgeTools(server: McpServer): void {
       limit: z.coerce.number().int().min(1).max(100).optional().describe('Max results (default 50 for list, 5 for search)'),
     },
     async ({ kind = 'all', tags, query, limit }) => {
+      const local = kind === 'lessons' ? undefined : listLocalKnowledge({ tags, query, limit: limit ?? (query ? 5 : 50) });
       try {
         const wantKey = (key: string) => kind === 'all' ? isBuiltInKey(key) : key.startsWith(KEY_PREFIXES[kind]);
         let entries: LoreKitEntry[];
@@ -132,8 +139,10 @@ export function registerKnowledgeTools(server: McpServer): void {
         const rows = entries
           .filter(e => isBuiltIn(e) && wantKey(e.key))
           .map(({ key, tags: t, value, preview, updated_at }) => ({ key, tags: t, ...(value !== undefined ? { value } : { preview }), updated_at }));
-        return ok({ layer: 'built-in', scope: BUILTIN_SCOPE, count: rows.length, entries: rows });
+        return ok({ layer: 'built-in', scope: BUILTIN_SCOPE, count: rows.length, entries: rows, ...(local && { local }) });
       } catch (err) {
+        // Offline, the user's own records still answer
+        if (local) return ok({ layer: 'built-in', scope: BUILTIN_SCOPE, count: 0, entries: [], builtInError: errorText(err), local });
         return fail(err);
       }
     },
@@ -141,7 +150,7 @@ export function registerKnowledgeTools(server: McpServer): void {
 
   server.tool(
     'get_builtin_knowledge',
-    'Read one built-in (read-only) record by key: "plugins::<vendor>/<plugin>" (e.g. "plugins::fabfilter/pro-q-3") or "mixing-lessons::<slug>". Returns null when the built-in layer has no such record. The user\'s own "user::" record of the same name, if any, overrides it.',
+    'Read one built-in (read-only) record by key: "plugins::<vendor>/<plugin>" (e.g. "plugins::fabfilter/pro-q-3") or "mixing-lessons::<slug>". Returns null when the built-in layer has no such record. A record the user keeps on this computer under the same key comes back as `local`. The user\'s own "user::" record of the same name, if any, overrides both.',
     {
       key: z.string().describe('Built-in key, e.g. "plugins::fabfilter/pro-q-3"'),
     },
@@ -149,10 +158,12 @@ export function registerKnowledgeTools(server: McpServer): void {
       if (!isBuiltInKey(key)) {
         return fail(new Error('Key must start with "plugins::" or "mixing-lessons::" (user:: keys live in your own LoreKit memory).'));
       }
+      const local = getLocalKnowledge(key);
       try {
         const data = await callLoreKit('memory.read', { scope: BUILTIN_SCOPE, key }) as { value?: string; updated_at?: string } | null;
-        return ok({ layer: 'built-in', key, record: data?.value !== undefined ? { value: data.value, updated_at: data.updated_at } : null });
+        return ok({ layer: 'built-in', key, record: data?.value !== undefined ? { value: data.value, updated_at: data.updated_at } : null, ...(local && { local }) });
       } catch (err) {
+        if (local) return ok({ layer: 'built-in', key, record: null, builtInError: errorText(err), local });
         return fail(err);
       }
     },

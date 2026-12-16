@@ -23,6 +23,17 @@ MCP server ships a public read-only LoreKit token and exposes the layer as two t
 | `list_builtin_knowledge { kind?, tags?, query?, limit? }` | `kind`: `plugins` / `lessons` / `all`. Without `query`: summaries (key, tags, preview), `tags` OR-filtered (e.g. `["category::eq"]`). With `query`: full-text search with full bodies |
 | `get_builtin_knowledge { key }` | One record by its built-in key (`plugins::…` / `mixing-lessons::…`), or `record: null` |
 
+**Plugin records on the user's computer (optional).** Markdown files in
+`~/.reaper-mcp/knowledge/` (`REAPER_MCP_KNOWLEDGE_DIR` overrides), in the format of
+`knowledge/contributions/`, with the same `plugins::…` keys. The two built-in tools return
+them under `local`, tag `layer::local`, next to the built-in record; a list without `tags` or
+`query` only counts them per category, so look a plugin up with `query: "<plugin name>"` or
+`tags: ["fx::<FX name>"]`. They work offline and without LoreKit. **Read-only for the
+skills:** never edit these files; what you learn goes to the `user::` key as always.
+Precedence: `user::` record, then `local`, then built-in. A local record may be short
+(no `preference::` means no opinion, not a low one): use it together with the built-in
+record, and don't bootstrap a plugin just because its local record is thin.
+
 **Reading and writing the user layer** goes through the user's own LoreKit
 connection (`memory.*`). Org members also get the built-in rows back from `memory.*`
 (org and personal rows come back together); the `layer::` tag tells them apart
@@ -193,7 +204,7 @@ memory.read { scope: "project::reaper-mcp", key: "user::plugins::<vendor>/<plugi
 No key at hand (you only have the FX name from a track)? Find it via the `fx::`
 tags of `list_builtin_knowledge { kind: "plugins", limit: 100 }` and
 `memory.list { scope: "project::reaper-mcp", tags: ["plugin-knowledge"], view: "summary", limit: 100 }`.
-Neither layer has it → bootstrap it (below) before using the plugin.
+No layer has it (nor a `local` record) → bootstrap it (below) before using the plugin.
 
 **Combining the two:** the user record is an overlay. A section it contains
 replaces the built-in section of the same heading; `## Learned notes` from both

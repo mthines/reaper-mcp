@@ -24,6 +24,8 @@ user gave and prefer them over your research.
 
 1. `get_builtin_knowledge { key: "plugins::<vendor>/<plugin>" }` and
    `memory.read { scope: "project::reaper-mcp", key: "user::plugins::<vendor>/<plugin>" }`.
+   A `local` record in the answer is the user's own note file: treat it as context from
+   the user, never edit it.
    If you're not sure of the slug, look for the plugin's name in the `fx::` tags
    (`list_builtin_knowledge { kind: "plugins", limit: 100 }`,
    `memory.list { scope: "project::reaper-mcp", tags: ["plugin-knowledge"], view: "summary", limit: 100 }`).

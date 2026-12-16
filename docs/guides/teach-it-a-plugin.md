@@ -46,6 +46,22 @@ Changed your mind? Run it again, or just tell it: "I prefer Pro-C 2 over ReaComp
 
 To see what it knows, say `/mix-memory status`. What it saves never includes song or client names.
 
+## Keep notes in files instead
+
+Already have notes on your plugins, or don't want an account? Put them in Markdown files in the `.reaper-mcp/knowledge` folder in your home folder (create it if it isn't there). The assistant reads them next to the built-in records, also offline. It never changes these files. One file can hold many plugins, each starting like this:
+
+```markdown
+<!-- lorekit-record
+key: plugins::waves/cla-2a
+tags: ["plugin-knowledge","category::compressor","fx::VST3: CLA-2A Mono (Waves)","fx::CLA-2A"]
+-->
+# CLA-2A
+
+Smooth levelling for vocals. Match the output gain before comparing.
+```
+
+The `fx::` names are the ones REAPER's FX browser shows. The `key` is the maker and the plugin in lowercase, with dashes for spaces. Files are read again on every lookup, so an edit counts right away. A record it can't read is skipped, and the assistant is told which one. These notes don't show in the status window's **Plugins** tab.
+
 ## Share it with everyone
 
 Proud of a record? Once you've [added a read-only key](connect-lorekit.md#optional-see-your-records-in-the-status-window), the status window's **Plugins** tab shows a **Contribute** button. It opens a page on GitHub with your record filled in. With a free GitHub account you press the green button to send it, and once the maintainer approves it, every reaper-mcp user gets that plugin built in.

@@ -358,6 +358,7 @@ See [DEVELOPMENT.md](../DEVELOPMENT.md) for the full dev workflow.
 | ---------------------- | ---------------------------------- | -------------------- |
 | `REAPER_RESOURCE_PATH` | Override REAPER resource directory | Auto-detected per OS |
 | `REAPER_WEB_PORT`      | Port `setup` gives REAPER's web interface (status window) | `8099` |
+| `REAPER_MCP_KNOWLEDGE_DIR` | Folder with your own plugin records as Markdown files, read beside the built-in ones ([how](guides/teach-it-a-plugin.md#keep-notes-in-files-instead)) | `~/.reaper-mcp/knowledge` |
 | `REAPER_MCP_UPDATE_CHECK` | `0` stops an npm install asking npm (at most once a day) whether a newer release is out; `NO_UPDATE_NOTIFIER=1` does too | on (off in CI and git clones) |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | OTLP endpoint for traces, metrics and logs | unset (no export) |
 | `OTEL_TRACES_EXPORTER` / `OTEL_METRICS_EXPORTER` / `OTEL_LOGS_EXPORTER` | Set to `otlp` to export that signal | `none` |

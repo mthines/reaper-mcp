@@ -50,6 +50,7 @@ reaper-mcp/
       claude-assets.ts        # install-skills: copies the skills, agents and knowledge shipped in the npm package into ~/.claude (hash manifest, never overwrites edits)
       server.ts               # McpServer creation, tool registration
       tool-annotations.ts     # title + readOnlyHint/destructiveHint/openWorldHint for every core tool, set by name after registration (the directory requires them); a tool whose name breaks the pattern is added to the sets there
+      local-knowledge.ts      # Plugin records the user keeps in Markdown files (`~/.reaper-mcp/knowledge/`, `REAPER_MCP_KNOWLEDGE_DIR`; the knowledge/contributions format): the built-in knowledge tools return them under `local` (tag `layer::local`), also offline; read-only, broken records skipped and named
       flags.ts                # Feature flags on the server: the install id as targeting key, overrides from ~/.config/reaper-mcp/flags.json + REAPER_MCP_FLAGS, `createServerFlags()`, `evaluateServerFlag()`, and the `reaper-mcp flags list|set|reset` command (docs/FEATURE-FLAGS.md)
       bridge.ts               # File-based IPC: sendCommand(), isBridgeRunning(), etc.
       bridge-repair.ts        # serve: bring REAPER's files (bridge, JSFX, page, autostart block) up to this release once per release (npm installs)

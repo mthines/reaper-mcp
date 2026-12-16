@@ -30,6 +30,7 @@ describe('knowledge tools', () => {
     fetchMock.mockReset();
     vi.stubGlobal('fetch', fetchMock);
     vi.stubEnv('REAPER_MCP_LOREKIT_TOKEN', 'lk_ro_test');
+    vi.stubEnv('REAPER_MCP_KNOWLEDGE_DIR', '/no-local-notes');
     tools = captureTools();
   });
 
