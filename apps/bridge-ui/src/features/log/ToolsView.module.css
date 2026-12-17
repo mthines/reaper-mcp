@@ -40,6 +40,11 @@
 .num { text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .errLink { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
 
+/* Wide: the numbers stay near the tool they belong to */
+@media (min-width: 1200px) {
+  .toolHead, .toolRow { grid-template-columns: minmax(0, 680px) 64px 92px 76px 72px; }
+}
+
 @media (max-width: 720px) {
   .toolHead, .toolRow { grid-template-columns: minmax(0, 1fr) 48px 64px 64px; }
   .toolHead > :last-child, .toolRow > :last-child { display: none; }

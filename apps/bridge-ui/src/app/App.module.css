@@ -1,4 +1,6 @@
 .shell {
+  /* Fills a maximised full-HD window; on a wider one the details drawer opens in the space left over */
+  max-width: 1920px;
   height: 100%;
   padding: 20px 20px 12px;
   display: flex;

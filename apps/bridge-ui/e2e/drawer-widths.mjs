@@ -1,5 +1,6 @@
 // Opens every command in a status feed recorded from the real bridge in the built page, in a real browser, at the
 // narrowest, default and widest drawer, and fails when a view draws outside its drawer or the page logs an error.
+// Then opens the Calls list in wide windows: a call's duration has to stay near its command and clear of the drawer.
 //   node apps/bridge-ui/e2e/drawer-widths.mjs [dist dir] [status.json]
 // Needs `pnpm nx build bridge-ui` first and a Chromium (`pnpm --filter @mthines/reaper-bridge-ui exec playwright install chromium`).
 import http from 'node:http';
@@ -80,6 +81,39 @@ try {
       if (outside.length) failures.push(`${label} (${width}px): ${e.c}: drawn outside the drawer: ${outside.join(', ')}`);
       else console.log(`ok  ${label.padEnd(9)} ${String(width).padStart(4)}px  ${e.c}`);
     }
+    await ctx.close();
+  }
+
+  for (const window of [1600, 1920, 2560]) {
+    const ctx = await browser.newContext({ viewport: { width: window, height: 1000 } });
+    await ctx.route((url) => url.origin !== origin, (route) => route.fulfill({ status: 204 }));
+    const page = await ctx.newPage();
+    await page.goto(`${origin}/mcp_bridge.html?view=calls&range=7d&entry=${status.recent[0].n}`);
+    const drawer = page.locator('aside[aria-label^="Details for"]');
+    await drawer.waitFor({ timeout: 10_000 });
+    const drawerLeft = (await drawer.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)).then(() => el.getBoundingClientRect().left)));
+    const rows = await page.locator('[role="log"] button[aria-pressed]').evaluateAll((buttons) =>
+      buttons.map((b) => {
+        // Where each piece of text in the row is drawn
+        const walk = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+        const texts = [];
+        while (walk.nextNode()) {
+          const range = document.createRange();
+          range.selectNodeContents(walk.currentNode);
+          const { left, right } = range.getBoundingClientRect();
+          texts.push({ text: walk.currentNode.data, left, right });
+        }
+        return { command: texts.find((x) => /^[a-z]+_[a-z_]+$|^(play|stop|record)$/.test(x.text)), duration: texts.find((x) => /^[\d.,]+\s?(ms|s)$/.test(x.text)) };
+      }),
+    );
+    const read = rows.filter((r) => r.command && r.duration);
+    if (read.length === 0) failures.push(`${window}px window: no call with a command and a duration was found`);
+    for (const { command, duration } of read) {
+      const gap = Math.round(duration.left - command.left);
+      if (gap > 500) failures.push(`${window}px window: ${command.text}: its duration is drawn ${gap}px away`);
+      if (duration.right > drawerLeft) failures.push(`${window}px window: ${command.text}: the drawer covers its duration`);
+    }
+    console.log(`    ${window}px window: ${read.length} calls checked`);
     await ctx.close();
   }
 } finally {
