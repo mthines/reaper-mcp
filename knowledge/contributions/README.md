@@ -19,12 +19,18 @@ What happens next:
 If the records don't fit in GitHub's URL, the file opens with a paste prompt instead: your
 records are on the clipboard, so paste over the prompt (⌘A, ⌘V) and propose the file.
 
-**Maintainers** with write access can also commit a file straight to `main` here. Publish it
-by running the workflow by hand: Actions → **Plugin contributions** → **Run workflow**
-(`gh workflow run plugin-contributions.yml`). It publishes every file in this folder, then
-deletes them in one commit, so git history keeps the originals. Tick `dry_run` to see what it
-would publish without writing anything. One invalid file stops the run before any write; a
-failed write keeps the files, so you can just run it again.
+**Maintainers** can validate a PR manually from Actions → **Plugin contributions** →
+**Run workflow** by entering its number in `pr_number`
+(`gh workflow run plugin-contributions.yml -f pr_number=252`). This always validates without
+publishing, even if `dry_run` is unchecked. The validator runs from `main` and downloads only
+the PR's contribution data at its current head commit. The result names that commit in the
+run summary and PR comment. It does not close the PR or add `publish-to-lorekit`.
+
+To process files committed straight to `main`, leave `pr_number` blank. Manual runs default
+to `dry_run`, which checks every contribution file without writing to LoreKit. Explicitly
+uncheck `dry_run` to publish them and delete the files in one commit, so git history keeps
+the originals. One invalid file stops the run before any write; a failed write keeps the
+files, so you can run it again.
 
 A contribution PR may only add files here. The format (one or more records, each after a
 `<!-- lorekit-record … -->` header with its `key` and `tags`) is defined and checked by
