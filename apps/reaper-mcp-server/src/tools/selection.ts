@@ -37,6 +37,9 @@ export function registerSelectionTools(server: McpServer): void {
       end: z.coerce.number().min(0).describe('End position in seconds'),
     },
     async ({ start, end }) => {
+      if (end < start) {
+        return { content: [{ type: 'text', text: `Error: end must not be before start (got ${start}s - ${end}s)` }], isError: true };
+      }
       const res = await sendCommand('set_time_selection', { start, end });
       if (!res.success) {
         return { content: [{ type: 'text', text: `Error: ${res.error}` }], isError: true };

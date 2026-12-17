@@ -148,7 +148,7 @@ const detectSchema = {
   endTime: z.coerce.number().min(0).optional()
     .describe(`End of the range in project seconds (default start + ${DEFAULT_TRACK_SECONDS} s)`),
   key: z.string().min(1).optional().default('auto')
-    .describe('Tonic of the key: C, F#, Bb … or auto (found from the notes; check keyConfidence before trusting it)'),
+    .describe('Tonic of the key: C, F#, Bb … or auto (found from the notes in range; a keyWarning in the reply means another key fits nearly as well)'),
   scale: z.enum(SCALES).optional().default('major').describe('Scale (ignored when key is auto: major or minor is found)'),
   strength: z.coerce.number().min(0).max(1).optional().default(1)
     .describe('How far onto the note each shift goes: 1 = all the way, 0.5 = half way (default 1)'),
@@ -378,6 +378,7 @@ export function registerPitchTools(server: McpServer): void {
           const targets = ((read.data as { notes?: TargetNote[] }).notes ?? []);
           if (targets.length === 0) return fail(`No target notes on track ${args.fromTargets} between ${d.start} and ${d.end} s`);
           d.notes = applyTargets(d.notes, targets, args.strength ?? 1);
+          delete d.summary['keyWarning']; // the drawn notes are the targets, not the key
         }
         const todo = d.notes.filter((n) => n.shiftCents !== 0);
         const plan = { ...d.summary, total: d.notes.length, toCorrect: todo.length };

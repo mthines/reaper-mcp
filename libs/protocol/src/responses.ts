@@ -45,7 +45,7 @@ export interface TrackInfo {
   sendCount: number;
   depth: number;        // folder depth (0 = top level)
   parentIndex: number;  // -1 if no parent
-  color: number;        // REAPER native color int
+  color: number;        // REAPER native color int (0 = none set)
 }
 
 export interface TrackProperties extends TrackInfo {
@@ -170,6 +170,7 @@ export interface AvailableFx {
   name: string;   // full name as shown in REAPER
   type: string;   // "VST", "VST3", "JS", "CLAP", "AU"
   path?: string;  // file path if available
+  categories?: string[]; // the FX browser's categories ("EQ", "Dynamics"); absent when REAPER has none (every JSFX)
 }
 
 export interface FxPresetInfo {
@@ -466,6 +467,8 @@ export interface SetupFxChainAddedPlugin {
   pluginIndex: number;  // index in the input plugins array
   fxName: string;       // resolved FX name as shown in REAPER
   fxIndex: number;      // FX chain index where it was added
+  /** Read back after setting; unconfirmed: it has not moved, the plugin refused it or applies it later */
+  parameters?: { index: number; value: number; formatted: string; unconfirmed?: boolean }[];
 }
 
 export interface SetupFxChainResult {
@@ -479,6 +482,8 @@ export interface SetupFxChainResult {
 export interface SetMultipleFxParametersResult {
   updated: number;
   total: number;
+  /** Read back after all writes: what the plugin took and the text it shows; unconfirmed as in SetupFxChainAddedPlugin */
+  parameters?: { trackIndex: number; fxIndex: number; paramIndex: number; value: number; formatted: string; unconfirmed?: boolean }[];
   errors?: string[];
 }
 

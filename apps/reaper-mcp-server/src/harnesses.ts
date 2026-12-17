@@ -176,8 +176,16 @@ export function quoteForCmd(arg: string): string {
 const realRunner: Runner = (bin, args) => {
   // npm installs Codex and Gemini as .cmd shims on Windows, which only a shell can run; a shell joins the arguments
   // with spaces, so each one is quoted first
-  if (platform() === 'win32') execFileSync(quoteForCmd(bin), args.map(quoteForCmd), { stdio: 'pipe', shell: true });
-  else execFileSync(bin, args, { stdio: 'pipe' });
+  if (platform() !== 'win32') {
+    execFileSync(bin, args, { stdio: 'pipe' });
+    return;
+  }
+  try {
+    execFileSync(quoteForCmd(bin), args.map(quoteForCmd), { stdio: 'pipe', shell: true });
+  } catch (err) {
+    // The shell starts fine and only then fails to find the command: report that as ENOENT, as without a shell
+    throw onPath(bin) ? err : Object.assign(new Error(`spawn ${bin} ENOENT`), { code: 'ENOENT' });
+  }
 };
 
 /** Writes the `reaper` entry into a harness's JSON config, keeping everything else in the file */
