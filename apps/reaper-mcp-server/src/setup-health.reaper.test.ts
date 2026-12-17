@@ -94,6 +94,7 @@ describe.runIf(process.platform === 'win32')('isReaperUsing on Windows', () => {
       const lines = await listReaperCommandLines(20_000);
       expect(lines?.some((l) => l.includes(join(dir, 'reaper.ini')))).toBe(true);
       expect(await isReaperUsing(dir, 20_000)).toBe(true);
+      expect(await isReaperUsing(dir, 20_000, async () => undefined)).toBe(true);
     } finally {
       const gone = new Promise((resolve) => child.once('exit', resolve));
       child.kill();
