@@ -3,7 +3,7 @@ stages:
   ready:
     ci:
       scoped_checks:
-        - name: "^Vercel"
+        - name: "^Vercel$"
           # Hosted assets, imported libraries, and constants read by bridge-ui's Vite build.
           paths:
             - "apps/bridge-ui/**"
