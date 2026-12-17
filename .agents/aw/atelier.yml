@@ -19,6 +19,7 @@ stages:
             - "pnpm-workspace.yaml"
             - "nx.json"
             - ".nxignore"
+            - ".gitignore"
             # Nx loads workspace project metadata and inferred targets before the hosted build.
             - "project.json"
             - "vite.config.*"
