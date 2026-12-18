@@ -250,3 +250,28 @@ export const BurgerDrawerSaysItIsLoading: Story = {
     await userEvent.keyboard('{Escape}');
   },
 };
+
+/** The burger is in the header of every page the site draws, a page that isn't there included */
+export const BurgerIsOnThePageThatIsNotThere: Story = {
+  beforeEach: modalDialog,
+  args: { slug: 'nope', guide: { status: 'missing' } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('heading', { level: 1, name: 'That page isn’t here' })).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('button', { name: 'Open the docs menu' }));
+    await expect(within(canvas.getByRole('dialog', { name: 'Docs menu' })).getAllByRole('link').length).toBe(EXAMPLE_GUIDES.length);
+    await userEvent.keyboard('{Escape}');
+  },
+};
+
+/** When the index can't be loaded the drawer says so instead of showing an empty panel */
+export const BurgerDrawerSaysWhenTheDocsCouldNotLoad: Story = {
+  beforeEach: modalDialog,
+  args: { index: { status: 'error' } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: 'Open the docs menu' }));
+    await expect(within(canvas.getByRole('dialog', { name: 'Docs menu' })).getByText('Couldn’t load the docs.')).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+  },
+};
