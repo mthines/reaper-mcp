@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
-import { Markdown, type MarkdownDoc } from '../../components/index.js';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent } from 'react';
+import { Icon, Markdown, type MarkdownDoc } from '../../components/index.js';
 import { Gallery } from './Gallery.js';
 import { CommandPaletteButton, useCommand } from '../command/index.js';
 import { GuideCommands } from './GuideCommands.js';
@@ -47,7 +47,6 @@ export function DocsPage({
   useCommand({ id: 'go-bridge', label: 'Back to the bridge', group: 'Go to', contextual: true, description: 'status window reaper return', onSelect: () => { if (bridgeUrl) window.location.href = bridgeUrl; } }, Boolean(bridgeUrl));
   useCommand({ id: 'go-all-guides', label: 'All docs', group: 'Go to', contextual: true, description: 'docs home start', onSelect: () => onNavigate(undefined) }, slug !== undefined);
   const mainRef = useRef<HTMLElement>(null);
-  const navRef = useRef<HTMLElement>(null);
   const moved = useRef(false);
   const guides = index.status === 'ready' ? index.guides : [];
   const current = guides.find((g) => g.slug === slug);
@@ -66,31 +65,6 @@ export function DocsPage({
   useEffect(() => {
     document.title = title ? `${title} · reaper-mcp docs` : 'reaper-mcp docs';
   }, [title]);
-  // The accent line beside the nav slides to the open guide: its place is measured from the link and handed to CSS as variables
-  useEffect(() => {
-    const nav = navRef.current;
-    if (!nav) return;
-    const place = () => {
-      const a = nav.querySelector<HTMLElement>('a[aria-current="page"]');
-      if (!a) {
-        nav.dataset.rail = 'off';
-        return;
-      }
-      nav.style.setProperty('--rail-y', `${a.offsetTop}px`);
-      nav.style.setProperty('--rail-h', `${a.offsetHeight}`);
-      nav.dataset.rail = nav.dataset.rail === 'on' || nav.dataset.rail === 'set' ? 'on' : 'set';
-    };
-    place();
-    // The first placement jumps there; only later moves slide
-    const frame = requestAnimationFrame(() => {
-      if (nav.dataset.rail === 'set') nav.dataset.rail = 'on';
-    });
-    window.addEventListener('resize', place);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('resize', place);
-    };
-  }, [slug, index.status, navOpen]);
   // A link with an anchor (a guide's own `install.md#somethings-off`, or a shared URL) scrolls to its heading once the text is there
   const ready = guide.status === 'ready';
   useEffect(() => {
@@ -126,9 +100,15 @@ export function DocsPage({
       <GuideCommands guides={index.status === 'ready' ? index.guides : undefined} onOpen={onNavigate} fallback={() => onNavigate(undefined)} contextual />
       <a className={styles.skip} href="#guide-main">Skip to the page</a>
       <header className={styles.head} data-testid="site-header">
-        <a className={styles.brand} href={DOCS_HOME}>
-          <Logo size={26} /> <span className={styles.brandSub}>docs</span>
-        </a>
+        <div className={styles.headStart}>
+          {/* Phones only (the sidebar is on the page above that): the guide list opens in a drawer */}
+          <button type="button" className={styles.burger} aria-label="Open the docs menu" aria-haspopup="dialog" aria-expanded={navOpen} onClick={() => setNavOpen(true)}>
+            <Icon.Menu />
+          </button>
+          <a className={styles.brand} href={DOCS_HOME}>
+            <Logo size={26} /> <span className={styles.brandSub}>docs</span>
+          </a>
+        </div>
         <nav className={styles.headLinks} aria-label="Site">
           <a className={styles.headLink} href="/changelog">What’s new</a>
           <a className={styles.headLink} href={REPO_URL} target="_blank" rel="noreferrer">GitHub</a>
@@ -140,29 +120,8 @@ export function DocsPage({
           )}
         </nav>
       </header>
-      <div className={styles.body} data-landing={slug === undefined}>
-        <button className={`btn ${styles.navToggle}`} aria-expanded={navOpen} onClick={() => setNavOpen(!navOpen)}>
-          {navOpen ? 'Hide docs' : current ? `Docs: ${current.title}` : 'All docs'}
-        </button>
-        <nav className={styles.nav} data-testid="docs-nav" data-open={navOpen} aria-label="Docs" ref={navRef}>
-          <span className={styles.rail} aria-hidden="true" />
-          {index.status === 'loading' && <p className={styles.hint}>Loading…</p>}
-          {index.status === 'error' && <p className={styles.hint}>Couldn’t load the docs.</p>}
-          {groupGuides(guides).map((section) => (
-            <section key={section.key}>
-              <p className={styles.navSection}>{section.title}</p>
-              <ul className={styles.navList}>
-                {section.guides.map((g) => (
-                  <li key={g.slug}>
-                    <a href={`${DOCS_BASE}/${g.slug}`} aria-current={g.slug === slug ? 'page' : undefined} title={g.summary}>
-                      {g.nav ?? g.title}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </nav>
+      <div className={styles.body}>
+        <GuideNav index={index} slug={slug} className={styles.nav} testId="docs-nav" label="Docs" />
         <main className={styles.main} data-testid="guide" id="guide-main" ref={mainRef} tabIndex={-1}>
           {slug !== undefined && index.status === 'loading' && <p className={styles.hint}>Loading…</p>}
           {index.status === 'error' && slug !== undefined && <p className={styles.hint}>Couldn’t load this page. <a href={`${REPO_URL}/tree/main/docs/guides`} target="_blank" rel="noreferrer">Read the docs on GitHub</a>.</p>}
@@ -171,6 +130,7 @@ export function DocsPage({
           {current && <Article meta={current} guide={guide} guides={guides} />}
         </main>
       </div>
+      {navOpen && <Drawer index={index} slug={slug} onClose={() => setNavOpen(false)} />}
       <footer className={styles.siteFoot} data-testid="site-footer">
         <span>Stuck, or something here is wrong?</span>
         <a href={DISCORD_URL} target="_blank" rel="noreferrer">Ask on Discord</a>
@@ -178,6 +138,120 @@ export function DocsPage({
         <a href={REPO_URL} target="_blank" rel="noreferrer">GitHub</a>
       </footer>
     </div>
+  );
+}
+
+/** The guides grouped by what you want to do, with an accent line that slides to the open one: the sidebar and the phone's drawer both draw it */
+function GuideNav({ index, slug, className, testId, label }: { index: IndexState; slug: string | undefined; className: string; testId: string; label: string }) {
+  const navRef = useRef<HTMLElement>(null);
+  const guides = index.status === 'ready' ? index.guides : [];
+  // The line's place is measured from the open guide's link and handed to CSS as variables
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const place = () => {
+      const a = nav.querySelector<HTMLElement>('a[aria-current="page"]');
+      if (!a) {
+        nav.dataset.rail = 'off';
+        return;
+      }
+      nav.style.setProperty('--rail-y', `${a.offsetTop}px`);
+      nav.style.setProperty('--rail-h', `${a.offsetHeight}`);
+      nav.dataset.rail = nav.dataset.rail === 'on' || nav.dataset.rail === 'set' ? 'on' : 'set';
+    };
+    place();
+    // The first placement jumps there; only later moves slide
+    const frame = requestAnimationFrame(() => {
+      if (nav.dataset.rail === 'set') nav.dataset.rail = 'on';
+    });
+    window.addEventListener('resize', place);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', place);
+    };
+  }, [slug, index.status]);
+  return (
+    <nav className={className} data-testid={testId} aria-label={label} ref={navRef}>
+      <span className={styles.rail} aria-hidden="true" />
+      {index.status === 'loading' && <p className={styles.hint}>Loading…</p>}
+      {index.status === 'error' && <p className={styles.hint}>Couldn’t load the docs.</p>}
+      {groupGuides(guides).map((section) => (
+        <section key={section.key}>
+          <p className={styles.navSection}>{section.title}</p>
+          <ul className={styles.navList}>
+            {section.guides.map((g) => (
+              <li key={g.slug}>
+                <a href={`${DOCS_BASE}/${g.slug}`} aria-current={g.slug === slug ? 'page' : undefined} title={g.summary}>
+                  {g.nav ?? g.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </nav>
+  );
+}
+
+/** The window width where the sidebar takes over from the drawer (the exact complement of the phone rules in DocsPage.module.css) */
+const SIDEBAR_QUERY = '(width > 720px)';
+
+/** The guide list on a phone: a modal dialog sliding in from the left (focus kept inside, Esc closes, the page behind inert) */
+function Drawer({ index, slug, onClose }: { index: IndexState; slug: string | undefined; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const close = useEffectEvent(onClose);
+  // Open before the list's own effects run, so its accent line is measured on a laid out page
+  useLayoutEffect(() => {
+    const d = dialog.current;
+    if (!d) return;
+    d.showModal();
+    const was = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    // Widened past the phone layout the sidebar is on the page, and a modal left open would keep it out of reach
+    const wide = matchMedia(SIDEBAR_QUERY);
+    const widened = () => {
+      if (wide.matches) close();
+    };
+    wide.addEventListener('change', widened);
+    return () => {
+      wide.removeEventListener('change', widened);
+      document.body.style.overflow = was;
+      // Closed before React removes it, so the browser hands focus back to the burger
+      if (d.open) d.close();
+    };
+  }, []);
+  const onKeyDown = (e: ReactKeyboardEvent) => {
+    if (e.key !== 'Escape') return;
+    e.preventDefault();
+    onClose();
+  };
+  return (
+    <dialog
+      ref={dialog}
+      className={styles.drawer}
+      data-testid="docs-drawer"
+      aria-label="Docs menu"
+      onKeyDown={onKeyDown}
+      // Esc is taken in onKeyDown; this catches the other ways a browser cancels a dialog (Android's back gesture)
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      // The panel fills the dialog, so a click on the dialog itself is a click on the dim area beside it
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className={styles.drawerBody}>
+        <header className={styles.drawerHead}>
+          <span className={styles.drawerTitle}>Docs</span>
+          <button type="button" className={styles.drawerClose} onClick={onClose} aria-label="Close the docs menu" autoFocus>
+            <Icon.Close />
+          </button>
+        </header>
+        <GuideNav index={index} slug={slug} className={styles.drawerNav} testId="docs-drawer-nav" label="Guides" />
+      </div>
+    </dialog>
   );
 }
 
