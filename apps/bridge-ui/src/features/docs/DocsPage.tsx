@@ -193,8 +193,8 @@ function GuideNav({ index, slug, className, testId, label }: { index: IndexState
   );
 }
 
-/** The window width where the sidebar takes over from the drawer (the breakpoint in DocsPage.module.css) */
-const SIDEBAR_QUERY = '(min-width: 721px)';
+/** The window width where the sidebar takes over from the drawer (the exact complement of the phone rules in DocsPage.module.css) */
+const SIDEBAR_QUERY = '(width > 720px)';
 
 /** The guide list on a phone: a modal dialog sliding in from the left (focus kept inside, Esc closes, the page behind inert) */
 function Drawer({ index, slug, onClose }: { index: IndexState; slug: string | undefined; onClose: () => void }) {

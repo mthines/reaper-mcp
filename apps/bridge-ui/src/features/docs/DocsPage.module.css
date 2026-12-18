@@ -9,7 +9,7 @@
 .burger { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line-2); border-radius: 10px; background: transparent; color: var(--text); cursor: pointer; }
 .burger:hover { border-color: var(--accent); }
 /* The sidebar is on the page from here up, so the burger and its drawer are for phones only */
-@media (min-width: 721px) { .burger { display: none; } }
+@media (width > 720px) { .burger { display: none; } }
 .brand { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; color: var(--text); text-decoration: none; }
 .brandSub { color: var(--muted); font-weight: 400; }
 .headLinks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
