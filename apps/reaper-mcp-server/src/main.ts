@@ -35,7 +35,7 @@ import { repairBridgeInstall, repairNotices, writeBridgeVersion, type BridgeRepa
 import { addNotice } from './notices.js';
 import { checkForUpdate, updateCheckDisabled } from './update-check.js';
 import { offerSidecarSetup } from './sidecar-offer.js';
-import { autostartInstalled, isReaperProcessRunning, setupHealthAttributes } from './setup-health.js';
+import { autostartInstalled, isReaperProcessRunning, isReaperUsing, setupHealthAttributes } from './setup-health.js';
 import { installAttributes, readInstallInfo } from './install-info.js';
 
 const execAsync = promisifyUtil(execCb);
@@ -242,9 +242,9 @@ async function cloneState(repo: string): Promise<CloneState> {
   }
 }
 
-/** REAPER rewrites reaper.ini from memory on exit, so only edit it while REAPER is closed. */
+/** REAPER rewrites reaper.ini from memory on exit, so only edit it while the REAPER that uses it is closed. */
 async function isReaperRunning(): Promise<boolean> {
-  return (await isReaperProcessRunning(10_000)) ?? false;
+  return (await isReaperUsing(getReaperResourcePath(), 10_000)) ?? false;
 }
 
 /** Turn on REAPER's web browser interface so the bridge can open its status window. Returns the port, or null. */

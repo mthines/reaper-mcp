@@ -2278,6 +2278,19 @@ function handlers.read_track_lufs(params)
   }
 end
 
+-- Give a crest or correlation meter its own gmem slot (master -1 -> 0), as read_track_lufs does,
+-- and return the slot to read. Only written when it differs: writing a slider restarts the meter.
+-- A meter from before the slot slider has REAPER's own Bypass at that index, so check the name;
+-- such a meter always writes slot 0.
+ext.claim_meter_slot = function(track, fx_idx, param_idx, slot)
+  local _, name = reaper.TrackFX_GetParamName(track, fx_idx, param_idx, "")
+  if name ~= "gmem Slot" then return 0 end
+  if math.abs(reaper.TrackFX_GetParam(track, fx_idx, param_idx) - slot) > 0.5 then
+    reaper.TrackFX_SetParam(track, fx_idx, param_idx, slot)
+  end
+  return slot
+end
+
 function handlers.read_track_correlation(params)
   local idx = params.trackIndex
   if idx == nil then return nil, "trackIndex required" end
@@ -2288,13 +2301,16 @@ function handlers.read_track_correlation(params)
   local fx_idx, err = ensure_jsfx_on_track(track, MCP_CORRELATION_METER_FX_NAME)
   if not fx_idx then return nil, err end
 
+  local slot = ext.claim_meter_slot(track, fx_idx, 1, idx + 1)
+
   -- Read from gmem (JSFX writes here from @sample)
   reaper.gmem_attach("MCPCorrelationMeter")
 
-  local correlation  = reaper.gmem_read(0)
-  local stereo_width = reaper.gmem_read(1)
-  local mid_level    = reaper.gmem_read(2)
-  local side_level   = reaper.gmem_read(3)
+  local base = slot * 8
+  local correlation  = reaper.gmem_read(base + 0)
+  local stereo_width = reaper.gmem_read(base + 1)
+  local mid_level    = reaper.gmem_read(base + 2)
+  local side_level   = reaper.gmem_read(base + 3)
 
   return {
     trackIndex   = idx,
@@ -2315,12 +2331,15 @@ function handlers.read_track_crest(params)
   local fx_idx, err = ensure_jsfx_on_track(track, MCP_CREST_FACTOR_FX_NAME)
   if not fx_idx then return nil, err end
 
+  local slot = ext.claim_meter_slot(track, fx_idx, 2, idx + 1)
+
   -- Read from gmem (JSFX writes here from @sample)
   reaper.gmem_attach("MCPCrestFactor")
 
-  local crest_factor = reaper.gmem_read(0)
-  local peak_level   = reaper.gmem_read(1)
-  local rms_level    = reaper.gmem_read(2)
+  local base = slot * 8
+  local crest_factor = reaper.gmem_read(base + 0)
+  local peak_level   = reaper.gmem_read(base + 1)
+  local rms_level    = reaper.gmem_read(base + 2)
 
   return {
     trackIndex   = idx,

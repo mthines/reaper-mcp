@@ -4,31 +4,48 @@ desc:MCP Crest Factor Meter
 // Higher crest factor = more dynamic (less compressed).
 // Writes results to shared memory (gmem) so the Lua bridge can read them.
 //
-// gmem layout:
-//   gmem[0] = crest factor (dB) = peak level - RMS level
-//   gmem[1] = peak level (dB)
-//   gmem[2] = RMS level (dB)
+// Same definition as analyze_track_offline: the peak of the louder channel over
+// the RMS of both channels.
+//
+// gmem layout, one block of 8 values per instance (base = slot * 8, slot set by the
+// bridge to trackIndex + 1, master = 0), so meters on different tracks never
+// overwrite each other. The default, 4095, is the block of a meter nobody has read yet:
+//   gmem[base + 0] = crest factor (dB) = peak level - RMS level
+//   gmem[base + 1] = peak level (dB)
+//   gmem[base + 2] = RMS level (dB)
 
 options:gmem=MCPCrestFactor
 
 slider1:window_ms=1000<100,5000,100>Window (ms)
 slider2:peak_hold_ms=1000<100,10000,100>Peak Hold (ms)
+slider3:gmem_slot=4095<0,4095,1>gmem Slot
 
 @init
   // Ring buffer for squared samples (RMS window)
-  buf_sq   = 0;      // squared mono samples
+  buf_sq   = 0;      // mean square of the two channels, per sample
   buf_size = 0;      // set from sample rate at runtime
   buf_pos  = 0;
   sum_sq   = 0;
 
-  // Peak hold
-  peak_val     = 0;
+  // Peak hold: the highest sample of this hold period and of the one before it
+  peak_now     = 0;
+  peak_prev    = 0;
   peak_hold_samples = 0;
   peak_hold_pos     = 0;
+
+  base = -1; // no slot yet, so @slider always claims (and empties) its own
 
   needs_init = 1;
 
 @slider
+  // A new slot starts empty, so a meter that gets no audio reads as "no data"
+  // instead of whatever a previous instance left there.
+  new_base = floor(gmem_slot + 0.5) * 8;
+  new_base != base ? (
+    base = new_base;
+    i = 0;
+    loop(3, gmem[base + i] = 0; i += 1;);
+  );
   needs_init = 1;
 
 @sample
@@ -39,19 +56,19 @@ slider2:peak_hold_ms=1000<100,10000,100>Peak Hold (ms)
     memset(buf_sq, 0, buf_size);
     sum_sq = 0;
     buf_pos = 0;
-    peak_val = 0;
+    peak_now = 0;
+    peak_prev = 0;
     peak_hold_samples = ceil(srate * peak_hold_ms / 1000);
     peak_hold_pos = 0;
     needs_init = 0;
-    gmem[0] = 0;
-    gmem[1] = -150;
-    gmem[2] = -150;
+    gmem[base + 0] = 0;
+    gmem[base + 1] = -150;
+    gmem[base + 2] = -150;
   );
 
-  // Mono mix for metering
-  mono = (spl0 + spl1) * 0.5;
-  sq   = mono * mono;
-  peak_abs = abs(mono);
+  // Per channel, not their sum: a mono sum cancels out-of-phase material
+  sq   = (spl0 * spl0 + spl1 * spl1) * 0.5;
+  peak_abs = max(abs(spl0), abs(spl1));
 
   // --- RMS ring buffer ---
   sum_sq -= buf_sq[buf_pos];
@@ -61,21 +78,20 @@ slider2:peak_hold_ms=1000<100,10000,100>Peak Hold (ms)
   buf_pos >= buf_size ? buf_pos = 0;
 
   // --- Peak hold ---
-  peak_abs > peak_val ? (
-    peak_val = peak_abs;
+  // Keeping the previous period too holds every peak for at least the hold time
+  // (and at most twice it) without dipping when a period ends.
+  peak_abs > peak_now ? peak_now = peak_abs;
+  peak_hold_pos += 1;
+  peak_hold_pos >= peak_hold_samples ? (
+    peak_prev = peak_now;
+    peak_now = 0;
     peak_hold_pos = 0;
-  ) : (
-    peak_hold_pos += 1;
-    peak_hold_pos >= peak_hold_samples ? (
-      // Peak hold expired, decay toward current level
-      peak_val *= 0.9999;
-      peak_hold_pos = 0;
-    );
   );
 
   // Update gmem every 512 samples
   (buf_pos % 512) == 0 ? (
     rms_val = sqrt(sum_sq / buf_size);
+    peak_val = max(peak_now, peak_prev);
 
     rms_val > 0.000001 ? (
       rms_db = 20 * log10(rms_val);
@@ -97,9 +113,9 @@ slider2:peak_hold_ms=1000<100,10000,100>Peak Hold (ms)
       crest_db = 0;
     );
 
-    gmem[0] = crest_db;
-    gmem[1] = peak_db;
-    gmem[2] = rms_db;
+    gmem[base + 0] = crest_db;
+    gmem[base + 1] = peak_db;
+    gmem[base + 2] = rms_db;
   );
 
   // Pass audio through unmodified
