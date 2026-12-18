@@ -16,7 +16,36 @@ Models Abbey Road echo chambers and the STEED tape-delay feedback setup, with se
 
 - Start with a modest wet blend; shorten or filter the tail if it obscures vocal diction.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+165 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Reverb Type: Chamber 2 to Stone Room (default Chamber 2)
+- Speaker: Altec to BW (default BW)
+- Speaker Facing: Facing Room to Facing Wall (default Facing Wall)
+- Mic: KM53s to MK2Hs (default KM53s)
+- Mic Position: Wall to Room (default Classic)
+- Mic Position Mirror: Near Mirror to Far Mirror (default Near Mirror)
+- Mic Position Stone: Near Stone to Far Stone (default Near Stone)
+- Drive On/Off: Off to On (default Off)
+- Delay Mod: 0 to 100 (default 0)
+- Drive: 0.0 % to 100.0 % (default 0.0 %)
+- Delay Link: Off to On (default On)
+- Delay Sync On/Off: Off to Sync (default Off)
+- Delay Time: Off ms to 500.0 ms (default 111.0 ms)
+- Delay Time R: Off ms to 500.0 ms (default 111.0 ms)
+- Delay Division: Off to 1/4 (default Off)
+- Delay Division R: Off to 1/4 (default Off)
+- Bass Cut FB: Flat to 6400 Hz (default Flat)
+- RS106 Bass Cut: Flat to 6400 Hz (default Flat)
+- RS106 Top Cut: 3.46 kHz to Flat (default Flat)
+- Mid FB: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Top Cut FB: 3.46 kHz to Flat (default Flat)
+- RS127 Freq: 2.7 kHz to 10.0 kHz (default 3.5 kHz)
+- RS127 Gain: -10.0 dB to 10.0 dB (default 0.0 dB)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Abbey Road Chambers Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/abbey-road-emi-tg12345-ch
@@ -34,7 +63,36 @@ Models the EMI TG12345 transistor console channel, combining console coloration,
 
 - Set input level first, then adjust EQ and dynamics while comparing at matched loudness.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+169 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Input L: -24.0 dB to 24.0 dB (default 0.0 dB)
+- Input R: -24.0 dB to 24.0 dB (default 0.0 dB)
+- Dynamic Mode L: Limiter to Out (default Out)
+- Dynamic Mode R: Limiter to Out (default Out)
+- Hold L: 0.0 to 100.0 (default 0.0)
+- Hold R: 0.0 to 100.0 (default 0.0)
+- Recovery L: 1 to 6 (default 1)
+- Recovery R: 1 to 6 (default 1)
+- Mix L: 0.0 % to 100.0 % (default 100.0 %)
+- Mix R: 0.0 % to 100.0 % (default 100.0 %)
+- SC HP L: Off to On (default Off)
+- SC HP R: Off to On (default Off)
+- Routing: EQ>Presence>Dyn to EQ->Dyn->Presence (default EQ>Presence>Dyn)
+- Treble L: -10.0 dB to 10.0 dB (default 0.0 dB)
+- Treble R: -10.0 dB to 10.0 dB (default 0.0 dB)
+- Presence Khz L: 0.50 kHz to 10.00 kHz (default 1.80 kHz)
+- Presence Khz R: 0.50 kHz to 10.00 kHz (default 1.80 kHz)
+- Presence dB L: -10.0 dB to 10.0 dB (default 0.0 dB)
+- Presence dB R: -10.0 dB to 10.0 dB (default 0.0 dB)
+- Bass L: -10.0 dB to 10.0 dB (default 0.0 dB)
+- Bass R: -10.0 dB to 10.0 dB (default 0.0 dB)
+- EQ Bypass L: Off to On (default Off)
+- EQ Bypass R: Off to On (default Off)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Abbey Road EMI TG12345 Ch Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/abbey-road-j37-tape
@@ -52,7 +110,36 @@ Models Abbey Road's Studer J37 tape recorder with tape formulations, speed, bias
 
 - Increase saturation gradually and match output level before judging the tonal change.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+161 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Delay Mode: Insert to Send/Return (default Insert)
+- Noise Level: Off to 24.0 (default Off)
+- Speed: 7.5 to 15 (default 15)
+- Formula: 888 to 815 (default 815)
+- Modeled Tracks: 2 to 3 (default 2+3)
+- Bias: Nom to + 5 (default Nom)
+- WOW Rate: -50.0 to 50.0 (default 0.0)
+- WOW Depth: Off to 50.0dB (default 0.0dB)
+- Flutter Rate: -50.0 to 50.0 (default 0.0)
+- Flutter Depth: Off to 50.0dB (default 0.0dB)
+- Input Level: -18.0dB to 18.0dB (default -9.0dB)
+- Level Link: Off to On (default On)
+- Output Level: -18.0dB to 18.0dB (default 9.0dB)
+- Delay HP: Off to 21357.0Hz (default Off)
+- Delay LP: 16.0Hz to Off (default Off)
+- Delay Type: Slap to Ping Pong (default Slap)
+- Saturation: 0.0 to 30.0 (default 0.0)
+- Delay Feedback Level L: Off to 100% (default Off)
+- Delay Slap Level L: Off to 0.0dB (default Off)
+- Delay Slap Level R: Off to 0.0dB (default Off)
+- Delay Feedback Level R: Off to 100% (default Off)
+- Delay Sync: Off to Sync (default Off)
+- Delay Time L: 1 ms to 2000 ms (default 184 ms)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Abbey Road J37 Tape Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/abbey-road-plates
@@ -70,7 +157,28 @@ Models the four EMT 140 plate reverbs at Abbey Road with their differing plate a
 
 - Choose a plate first, then adjust damping and wet level to fit the source's sustain.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+149 automatable parameters; 16 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Plate Selector: Plate A to Plate D (default Plate A)
+- Damper: 0 to 10 (default 2)
+- BassCut: BassCut 0 to BassCut 3 (default BassCut 0)
+- Drive: 0.0 to 100.0 (default 0.0)
+- Predelay: 0 ms to 500 ms (default 0 ms)
+- Crosstalk: 0 % to 100 % (default 0 %)
+- Treble: -20.0 dB to 20.0 dB (default 0.0 dB)
+- Analog: Off to 100.0 (default Off)
+- Input Level Left: -Inf dB to 18.0 dB (default 0.0 dB)
+- Input Level Right: -Inf dB to 18.0 dB (default 0.0 dB)
+- Dry/Wet: 0 % to 100 % (default 100 %)
+- Output Level Left: -Inf dB to 18.0 dB (default 0.0 dB)
+- Output Level Right: -Inf dB to 18.0 dB (default 0.0 dB)
+- Output Link: Off to On (default On)
+- Input Link: Off to On (default On)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Abbey Road Plates Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/abbey-road-redd.17
@@ -88,7 +196,29 @@ Models the valve REDD.17 console channel used at Abbey Road, including preamp co
 
 - Compare drive changes at equal loudness and preserve headroom before the next processor.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+150 automatable parameters; 17 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Input Gain Left: -24.0 dB to 12.0 dB (default 0.0 dB)
+- Input Gain Right: -24.0 dB to 12.0 dB (default 0.0 dB)
+- Bass Lift Left: Pad to Lift (default Off)
+- Bass Lift Right: Pad to Lift (default Off)
+- Tone Low Left: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Tone Low Right: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Tone High Left: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Tone High Right: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Output Left: -24.0 to 12.0 (default 0.0)
+- Output Right: -24.0 to 12.0 (default 0.0)
+- Drive: -24.0 to 24.0 (default -6.0)
+- Analog: Off to 24.0 (default Off)
+- Monitor: Left to Right (default Stereo)
+- Spread: Stereo to MS (default Stereo)
+- Channel 1: I to II (default I)
+- Channel 2: I to II (default I)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Abbey Road REDD.17 Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/abbey-road-redd.37.51
@@ -106,7 +236,33 @@ Models Abbey Road REDD.37 and REDD.51 valve console channels, with selectable co
 
 - Select the console character before adding drive; verify that low-end boosts do not overload later inserts.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+154 automatable parameters; 21 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Input Gain Left: -24.0 to 12.0 (default 0.0)
+- Input Gain Right: -24.0 to 12.0 (default 0.0)
+- Bass Lift Left: Lift to Pad (default Off)
+- Bass Lift Right: Lift to Pad (default Off)
+- Tone Low Left: -10.0 to 10.0 (default 0.0)
+- Tone Low Right: -10.0 to 10.0 (default 0.0)
+- Tone High Left: -10.0 to 10.0 (default 0.0)
+- Tone High Right: -10.0 to 10.0 (default 0.0)
+- Output Left: -24.0 to 12.0 (default 0.0)
+- Output Right: -24.0 to 12.0 (default 0.0)
+- Drive: -24.0 to 24.0 (default -6.0)
+- Analog: Off to 24.0 (default Off)
+- Monitor: Left to Right (default Stereo)
+- Spread: Stereo to MS (default Stereo)
+- Amp Type Left: REDD 37 to REDD 51 (default REDD 37)
+- Amp Type Right: REDD 37 to REDD 51 (default REDD 37)
+- Channel 1: I to II (default I)
+- Channel 2: I to II (default I)
+- EQ Type Left: Pop to Classic (default Pop)
+- EQ Type Right: Pop to Classic (default Pop)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Abbey Road REDD.37.51 Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/abbey-road-reel-adt
@@ -124,7 +280,34 @@ Recreates Abbey Road's artificial double tracking using two modeled tape paths a
 
 - Keep the doubled path below the original initially and check the blend in mono for cancellation.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+155 automatable parameters; 22 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- VariSpeed: -20.00 to 20.00 (default -5.04)
+- ADT Position: -20.00 to 20.00 (default -12.16)
+- VariSpeed Mode: Latch to Touch (default Latch)
+- VariSpeed Range: 1 to 20 (default 20)
+- LFO On/Off: Off to On (default On)
+- LFO Range: 1 to 20 (default 3)
+- LFO Rate: 0.005 to 3.000 (default 0.080)
+- LFO Sync: Off to On (default Off)
+- LFO Rate Sync: 1/4 to 16 (default 6)
+- LFO Shape: Sine Up to Random (default Random)
+- Source Pan: -100.0 to 100.0 (default -50.0)
+- Source Drive: 0.0 to 30.0 (default 0.0)
+- Source Mute: Disable to Enable (default Disable)
+- Source Phase: Off to On (default Off)
+- Source Level: -144.0 dB to 12.0 dB (default 0.0 dB)
+- ADT Pan: -100.0 to 100.0 (default 50.0)
+- ADT Drive: 0.0 to 30.0 (default 3.0)
+- ADT Mute: Disable to Enable (default Disable)
+- ADT Phase: Off to On (default Off)
+- ADT Level: -144.0 dB to 12.0 dB (default 0.0 dB)
+- In Source: 0 to 2 (default 1)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Abbey Road Reel ADT Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/abbey-road-reel-adt-live
@@ -142,7 +325,34 @@ Recreates Abbey Road's artificial double tracking using two modeled tape paths a
 
 - Keep the doubled path below the original initially and check the blend in mono for cancellation.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+155 automatable parameters; 22 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- VariSpeed: -20.00 to 20.00 (default -5.04)
+- ADT Position: -20.00 to 20.00 (default 12.20)
+- VariSpeed Mode: Latch to Touch (default Latch)
+- VariSpeed Range: 1 to 20 (default 20)
+- LFO On/Off: Off to On (default On)
+- LFO Range: 1 to 20 (default 3)
+- LFO Rate: 0.005 to 3.000 (default 0.080)
+- LFO Sync: Off to On (default Off)
+- LFO Rate Sync: 1/4 to 16 (default 6)
+- LFO Shape: Sine Up to Random (default Random)
+- Source Pan: -100.0 to 100.0 (default -50.0)
+- Source Drive: 0.0 to 30.0 (default 0.0)
+- Source Mute: Disable to Enable (default Disable)
+- Source Phase: Off to On (default Off)
+- Source Level: -144.0 dB to 12.0 dB (default 0.0 dB)
+- ADT Pan: -100.0 to 100.0 (default 50.0)
+- ADT Drive: 0.0 to 30.0 (default 3.0)
+- ADT Mute: Disable to Enable (default Disable)
+- ADT Phase: Off to On (default Off)
+- ADT Level: -144.0 dB to 12.0 dB (default 0.0 dB)
+- In Source: 0 to 2 (default 1)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Abbey Road Reel ADT Live Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/abbey-road-reel-adt2v
@@ -160,7 +370,36 @@ Recreates Abbey Road's artificial double tracking using two modeled tape paths a
 
 - Keep the doubled path below the original initially and check the blend in mono for cancellation.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+170 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- VariSpeed1: -10.00 to 10.00 (default -5.00)
+- ADT1 Position: -20.00 to 20.00 (default -17.00)
+- VariSpeed1 Mode: Latch to Touch (default Latch)
+- VariSpeed1 Range: 1 to 20 (default 10)
+- LFO1 On/Off: Off to On (default On)
+- LFO1 Range: 1 to 20 (default 2)
+- LFO1 Rate: 0.005 to 3.000 (default 0.080)
+- LFO1 Sync: Off to On (default Off)
+- LFO1 Rate Sync: 1/4 to 16 (default 6)
+- LFO1 Shape: Sine Up to Random (default Random)
+- ADT1 Pan: -100.0 to 100.0 (default -70.0)
+- ADT1 Drive: 0.0 to 30.0 (default 1.0)
+- ADT1 Mute: Disable to Enable (default Disable)
+- ADT1 Phase: Off to On (default Off)
+- ADT1 Level: -144.0 dB to 12.0 dB (default -2.0 dB)
+- Source Pan: -100.0 to 100.0 (default 0.0)
+- Source Drive: 0.0 to 30.0 (default 0.0)
+- Source Mute: Disable to Enable (default Disable)
+- Source Phase: Off to On (default Off)
+- Source Level: -144.0 dB to 12.0 dB (default 1.0 dB)
+- VariSpeed2: -10.00 to 10.00 (default 5.00)
+- ADT2 Position: -20.00 to 20.00 (default 17.00)
+- VariSpeed2 Mode: Latch to Touch (default Latch)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Abbey Road Reel ADT2V Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/abbey-road-reel-adt2v-live
@@ -178,7 +417,36 @@ Recreates Abbey Road's artificial double tracking using two modeled tape paths a
 
 - Keep the doubled path below the original initially and check the blend in mono for cancellation.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+170 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- VariSpeed1: -10.00 to 10.00 (default -5.00)
+- ADT1 Position: -20.00 to 20.00 (default 17.00)
+- VariSpeed1 Mode: Latch to Touch (default Latch)
+- VariSpeed1 Range: 1 to 20 (default 10)
+- LFO1 On/Off: Off to On (default On)
+- LFO1 Range: 1 to 20 (default 2)
+- LFO1 Rate: 0.005 to 3.000 (default 0.080)
+- LFO1 Sync: Off to On (default Off)
+- LFO1 Rate Sync: 1/4 to 16 (default 6)
+- LFO1 Shape: Sine Up to Random (default Random)
+- ADT1 Pan: -100.0 to 100.0 (default -70.0)
+- ADT1 Drive: 0.0 to 30.0 (default 1.0)
+- ADT1 Mute: Disable to Enable (default Disable)
+- ADT1 Phase: Off to On (default Off)
+- ADT1 Level: -144.0 dB to 12.0 dB (default -2.0 dB)
+- Source Pan: -100.0 to 100.0 (default 0.0)
+- Source Drive: 0.0 to 30.0 (default 0.0)
+- Source Mute: Disable to Enable (default Disable)
+- Source Phase: Off to On (default Off)
+- Source Level: -144.0 dB to 12.0 dB (default 1.0 dB)
+- VariSpeed2: -10.00 to 10.00 (default 5.00)
+- ADT2 Position: -20.00 to 20.00 (default 17.00)
+- VariSpeed2 Mode: Latch to Touch (default Latch)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Abbey Road Reel ADT2V Live Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/abbey-road-rs124
@@ -196,7 +464,36 @@ Recreates the EMI RS124 tube compressor and its characteristic gain reduction an
 
 - Use input drive to control compression and listen to recovery between phrases before increasing reduction.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+159 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Input Control: 0.0 to 10.0 (default 5.0)
+- Recovery: 1 to 6 (default 1)
+- Super Fuse: Off to On (default Off)
+- Unit Type: Studio to Cutter (default Studio)
+- SC HP: 20 Hz to 200 Hz (default 20 Hz)
+- Mix: 0.0 % to 100.0 % (default 100.0 %)
+- Output Attenuator: -24.0 dB to 24.0 dB (default 0.0 dB)
+- Meter Selector: Input to Output (default Gain Reduction)
+- Input Control R: 0.0 to 10.0 (default 5.0)
+- Unit Type R: Studio to Cutter (default Studio)
+- Recovery R: 1 to 6 (default 1)
+- Super Fuse R: Off to On (default Off)
+- Mix R: 0.0 % to 100.0 % (default 100.0 %)
+- SC HP R: 20 Hz to 200 Hz (default 20 Hz)
+- Output Attenuator R: -24.0 dB to 24.0 dB (default 0.0 dB)
+- Meter Selector R: Input to Output (default Gain Reduction)
+- Compressor Type: Stereo to MS (default Stereo)
+- Monitor: Left to Side (default Stereo)
+- Link: Off to On (default On)
+- Auto Hold: Off to On (default Off)
+- Auto Hold R: Off to On (default Off)
+- HF Roll-Off: Off to On (default Off)
+- HF Roll-Off R: Off to On (default Off)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Abbey Road RS124 Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/abbey-road-rs56-passive-eq
@@ -214,7 +511,36 @@ Models the RS56 passive equalizer associated with Abbey Road, with three broad, 
 
 - Use broad tonal moves and compare with bypass at matched output level.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+161 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Top On/Off: Off to On (default On)
+- Treble On/Off: Off to On (default On)
+- Bass On/Off: Off to On (default On)
+- Bass Frequency Left: 32 Hz to 256 Hz (default 64 Hz)
+- Bass Frequency Right: 32 Hz to 256 Hz (default 64 Hz)
+- Bass Width Left: Low End to High End (default Low End)
+- Bass Width Right: Low End to High End (default Low End)
+- Bass Decibels Left: -20.0 dB to 20.0 dB (default 0.0 dB)
+- Bass Decibels Right: -20.0 dB to 20.0 dB (default 0.0 dB)
+- Treble Frequency Left: 512 Hz to 4096 Hz (default 2048 Hz)
+- Treble Frequency Right: 512 Hz to 4096 Hz (default 2048 Hz)
+- Treble Width Left: Low End to High End (default Med Blunt)
+- Treble Width Right: Low End to High End (default Med Blunt)
+- Treble Decibels Left: -20.0 dB to 20.0 dB (default 0.0 dB)
+- Treble Decibels Right: -20.0 dB to 20.0 dB (default 0.0 dB)
+- Top Frequency Left: 5800 Hz to 16400 Hz (default 5800 Hz)
+- Top Frequency Right: 5800 Hz to 16400 Hz (default 5800 Hz)
+- Top Width Left: Low End to High End (default High End)
+- Top Width Right: Low End to High End (default High End)
+- Top Decibels Left: -20.0 dB to 20.0 dB (default 0.0 dB)
+- Top Decibels Right: -20.0 dB to 20.0 dB (default 0.0 dB)
+- Gain Left: -24.0 to 12.0 (default 0.0)
+- Gain Right: -24.0 to 12.0 (default 0.0)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Abbey Road RS56 Passive EQ Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/abbey-road-saturator
@@ -232,7 +558,36 @@ Combines an EMI-derived compander with REDD/TG console saturation and pre/post
 
 - Set the input and saturation character before adding intensity; use filtering to avoid distorted low-end buildup.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+160 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- ST Mode: Stereo to Sides (default Stereo)
+- Pre MS In Gain: -24.0 dB to 24.0 dB (default 0.0 dB)
+- Saturator Type: TG to OFF (default TG)
+- Mix: 0.0 to 100.0 (default 100.0)
+- Blend: 0.0 to 100.0 (default 100.0)
+- Gain: 0.0 to 100.0 (default 50.0)
+- Ratio Compander: 1.0 to 4.0 (default 2.0)
+- LP Cutoff: LP 80Hz to Off (default LP 80Hz)
+- HP Cutoff: HP 3000Hz to Off (default HP 3000Hz)
+- VU Cal L: 8 dB to 24 dB (default 18 dB)
+- Meter Select: Input to Output (default Output)
+- Input Gain: -24.0 dB to 24.0 dB (default 0.0 dB)
+- Output: -24.0 dB to 24.0 dB (default 0.0 dB)
+- Compander PhaseFlip: Off to On (default Off)
+- PreDist State: Off to On (default On)
+- PostDist State: Off to On (default On)
+- PreDistLoShelvGain: -36.00 dB to 36.00 dB (default 0.00 dB)
+- PreDistHiShelvGain: -36.00 dB to 36.00 dB (default 0.00 dB)
+- PreDistBellGain: -18.00 dB to 18.00 dB (default 0.00 dB)
+- PreDistBellFreq: 40.0 Hz to 10000.0 Hz (default 740.0 Hz)
+- PreDistBellQ: 0.50 to 100.00 (default 4.05)
+- PostDistLoShelvGain: -36.00 dB to 36.00 dB (default 0.00 dB)
+- PostDistHiShelvGain: -36.00 dB to 36.00 dB (default 0.00 dB)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Abbey Road Saturator Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/abbey-road-studio-3
@@ -250,7 +605,28 @@ Uses Waves Nx binaural modeling to monitor headphones in the modeled Abbey Road 
 
 - Place on the headphone monitoring path and bypass it for the deliverable render; calibrate head measurements and headphone EQ.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+149 automatable parameters; 16 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Rotate: -180 deg to 180 deg (default 0 deg)
+- L - Mute: Off to On (default Off)
+- C - Mute: Off to On (default Off)
+- R - Mute: Off to On (default Off)
+- Ls - Mute: Off to On (default Off)
+- Rs - Mute: Off to On (default Off)
+- LFE - Mute: Off to On (default Off)
+- L - Solo: Off to On (default Off)
+- C - Solo: Off to On (default Off)
+- R - Solo: Off to On (default Off)
+- Ls - Solo: Off to On (default Off)
+- Rs - Solo: Off to On (default Off)
+- LFE - Solo: Off to On (default Off)
+- Level: -24.0 dB to 6.0 dB (default 0.0 dB)
+- Headphone EQ On/Off: Off to On (default Off)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Abbey Road Studio 3 5.1/Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/abbey-road-tg-mastering
@@ -268,7 +644,36 @@ Models the EMI TG12410 transfer console as a modular mastering chain with input,
 
 - Enable modules one at a time and match bypass loudness so coloration is not confused with gain.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+238 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Output Gain: -24.0 dB to 12.0 dB (default 0.0 dB)
+- Output Gain R: -24.0 dB to 12.0 dB (default 0.0 dB)
+- Monitor: Left to Sides (default Stereo)
+- Link Output: Off to On (default On)
+- Spreader: -5.0 to 5.0 (default 0.0)
+- Inp:On/Off: Off to On (default Off)
+- Inp:Input: -24.0 dB to 24.0 dB (default 0.0 dB)
+- Inp:Tape Equalizer: NAB7.5 to IEC7.5 (default Flat)
+- Inp:Pole: + to - (default +)
+- Inp:Transpose: Off to On (default Off)
+- Inp:Balance: -5.00 to 5.00 (default 0.00)
+- Inp:Phase 90: L+90 to R+90 (default Stereo)
+- Inp:ST Mode: Stereo to MS (default Stereo)
+- Inp:Link: Off to On (default On)
+- Inp:Input R: -24.0 dB to 24.0 dB (default 0.0 dB)
+- Inp:Tape Equalizer R: NAB7.5 to IEC7.5 (default Flat)
+- Inp:Pole R: + to - (default +)
+- Tone:On/Off: Off to On (default Off)
+- Tone:Band 1 Frequency: 32 Hz to 128 Hz (default 64 Hz)
+- Tone:Band 1 Gain: -10.00 dB to 10.00 dB (default 0.00 dB)
+- Tone:Band 1 Shape: LOW to HIGH (default LOW)
+- Tone:Band 1 On: Off to On (default On)
+- Tone:Listen 1: Off to On (default Off)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Abbey Road TG Mastering Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/abbey-road-tg-mastering-live
@@ -286,7 +691,36 @@ Models the EMI TG12410 transfer console as a modular mastering chain with input,
 
 - Enable modules one at a time and match bypass loudness so coloration is not confused with gain.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+238 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Output Gain: -24.0 dB to 12.0 dB (default 0.0 dB)
+- Output Gain R: -24.0 dB to 12.0 dB (default 0.0 dB)
+- Monitor: Left to Sides (default Stereo)
+- Link Output: Off to On (default On)
+- Spreader: -5.0 to 5.0 (default 0.0)
+- Inp:On/Off: Off to On (default Off)
+- Inp:Input: -24.0 dB to 24.0 dB (default 0.0 dB)
+- Inp:Tape Equalizer: NAB7.5 to IEC7.5 (default Flat)
+- Inp:Pole: + to - (default +)
+- Inp:Transpose: Off to On (default Off)
+- Inp:Balance: -5.00 to 5.00 (default 0.00)
+- Inp:Phase 90: L+90 to R+90 (default Stereo)
+- Inp:ST Mode: Stereo to MS (default Stereo)
+- Inp:Link: Off to On (default On)
+- Inp:Input R: -24.0 dB to 24.0 dB (default 0.0 dB)
+- Inp:Tape Equalizer R: NAB7.5 to IEC7.5 (default Flat)
+- Inp:Pole R: + to - (default +)
+- Tone:On/Off: Off to On (default Off)
+- Tone:Band 1 Frequency: 32 Hz to 128 Hz (default 64 Hz)
+- Tone:Band 1 Gain: -10.00 dB to 10.00 dB (default 0.00 dB)
+- Tone:Band 1 Shape: LOW to HIGH (default LOW)
+- Tone:Band 1 On: Off to On (default On)
+- Tone:Listen 1: Off to On (default Off)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Abbey Road TG Mastering Live Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/abbey-road-tg-meter-bridge
@@ -304,7 +738,15 @@ Provides the companion metering view for Abbey Road TG Mastering Chain, monitori
 
 - Use it to inspect levels and gain staging alongside TG Mastering instances; it is a meter rather than a tonal processor.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+136 automatable parameters; 3 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- PPM Peak Select: Hold to Normal (default Hold)
+- VU Select: In to Out (default In)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Abbey Road TG Meter Bridge Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/abbey-road-the-king-s-microphones
@@ -322,7 +764,15 @@ Recreates the tonal signatures of three historic royal-address microphones held 
 
 - Audition microphone and proximity choices on speech or vocals and retain enough clarity for the arrangement.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+136 automatable parameters; 3 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Gain: -48.0 dB to 12.0 dB (default 0.0 dB)
+- Mic and Position: King George V - Position 1 Close to Queen Elizabeth - Position 3 Natural (default King George V - Position 1 Close)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Abbey Road The King's Microphones Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/abbey-road-vinyl
@@ -340,7 +790,36 @@ Models vinyl cutting and playback coloration with turntable/cartridge choices, s
 
 - Add wear and noise sparingly, checking quiet passages and the transition back to clean audio.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+162 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Input: -18.0dB to 18.0dB (default 0.0dB)
+- TG Desk: Off to On (default On)
+- Generation: Lacquer to Print (default Lacquer)
+- Turntable: Abbey Road to DJ (default Abbey Road)
+- Cartridge: MM to DJ (default MM)
+- Noise Level: -INF to 48.0dB (default 0.0dB)
+- Crackle Level: -INF to 48.0dB (default 0.0dB)
+- Clicks Gain: Off to 100.0 (default Off)
+- Clicks Density: Off to 100.0 (default 20.0)
+- Wow Rate: Off to 100.0 (default 50.0)
+- Wow Depth: Off to 50.0 (default 0.0)
+- Flutter Rate: Off to 100.0 (default 50.0)
+- Flutter Depth: Off to 50.0 (default 0.0)
+- Tone Arm Position: 0.0 to 100.0 (default 0.0)
+- Phase Distortion On/Off: Off to On (default On)
+- Phase Distortion Level: -48.0dB to 48.0dB (default 0.0dB)
+- Phase Distortion LP: 100.0 to Off (default 50.0)
+- Phase Distortion HP: Off to 100.0 (default Off)
+- Length: 0.001 to 30.000 (default 12.000)
+- Time Format: Time to Bars (default Time)
+- Stop/Play: Play to Stop (default Play)
+- Auto Resume: Off to On (default Off)
+- Input Drive: 0.0 to 100.0 (default 0.0)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Abbey Road Vinyl Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/abbey-road-vinyl-light
@@ -358,7 +837,27 @@ Reduced-CPU Abbey Road Vinyl component providing surface noise, crackles and slo
 
 - Use for noise/crackle and slowdown effects; choose the full component when vinyl coloration or wow/flutter modeling is required.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+148 automatable parameters; 15 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Generation: Lacquer to Print (default Lacquer)
+- Turntable: Abbey Road to DJ (default Abbey Road)
+- Cartridge: MM to DJ (default MM)
+- Noise Level: -INF to 48.0dB (default 0.0dB)
+- Crackle Level: -INF to 48.0dB (default 0.0dB)
+- Clicks Gain: Off to 100.0 (default Off)
+- Clicks Density: Off to 100.0 (default 20.0)
+- Length: 0.001 to 30.000 (default 12.000)
+- Time Format: Time to Bars (default Time)
+- Stop/Play: Play to Stop (default Play)
+- Auto Resume: Off to On (default Off)
+- Output: -18.0dB to 18.0dB (default 0.0dB)
+- VU Cal L: 8 dB to 24 dB (default 18 dB)
+- VU Cal R: 8 dB to 24 dB (default 18 dB)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Abbey Road Vinyl Light Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/aphex-vintage-exciter
@@ -376,7 +875,20 @@ Models the tube-based Aphex Aural Exciter, adding harmonic presence and brightne
 
 - Blend excitation conservatively and compare sibilants and cymbals at matched loudness.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+141 automatable parameters; 8 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Mains: Off to 60Hz (default Off)
+- Output: -18.0 dB to 18.0 dB (default -2.5 dB)
+- Input: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Noise: Off to Orig. (default Off)
+- AX Mix: 0.00 to 10.00 (default 7.87)
+- Mode: BP to AX (default Mix1)
+- Meter: In to AX (default Out)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Aphex Vintage Exciter Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/api-2500
@@ -394,7 +906,29 @@ Models the API 2500 bus compressor with feed-forward/feed-back operation, knee, 
 
 - Set detector and linking behavior before pushing the threshold; preserve transient punch with moderate reduction.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+150 automatable parameters; 17 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Thresh: 10.00 dB to -20.00 dB (default 10.00 dB)
+- Attack: 0.03 ms to 30 ms (default 1 ms)
+- Ratio: 1.5:1 to Inf (default 4:1)
+- Release: 0.05 s to Var s (default Var s)
+- Knee: Hard to Soft (default Hard)
+- Thrust: Loud to Norm (default Norm)
+- Type: New to Old (default New)
+- Link Shape: Off to BP (default Off)
+- Analog: Off to On (default Off)
+- Output: -24.0 dB to 24.0 dB (default 0.0 dB)
+- In: Out to In (default In)
+- Release Variable: 0.05 to 3.00 (default 0.50)
+- L/R Link: IND to 100% (default 100%)
+- Makeup: Auto to Manual (default Auto)
+- Mix: 0.0 % to 100.0 % (default 100.0 %)
+- Trim: -18.0 dB to 18.0 dB (default 0.0 dB)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: API-2500 Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/api-550a
@@ -412,7 +946,26 @@ Models the three-band API 550A equalizer with stepped frequencies, proportional-
 
 - Choose a nearby stepped frequency and use restrained boosts before compensating output gain.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+147 automatable parameters; 14 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- High Gain: -12 dB to +12 dB (default 0 dB)
+- High Freq: 5.0kHz to 15.0kHz (default 5.0kHz)
+- Mid Gain: -12 dB to +12 dB (default 0 dB)
+- Mid Freq: 0.4kHz to 5.0kHz (default 0.4kHz)
+- Low Gain: -12 dB to +12 dB (default 0 dB)
+- Low Freq: 50.0Hz to 400.0Hz (default 50.0Hz)
+- Filter: Off to On (default Off)
+- LF-Type: Shelf to Bell (default Shelf)
+- In: Out to In (default In)
+- HF-Type: Shelf to Bell (default Shelf)
+- Polarity: Out to In (default Out)
+- Analog: Off to On (default Off)
+- Output: -18.0 dB to 18.0 dB (default 0.0 dB)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: API-550A Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/api-550b
@@ -430,7 +983,27 @@ Models the four-band API 550B equalizer with overlapping stepped frequency choic
 
 - Use the extra middle band for separation rather than stacking large boosts on adjacent ranges.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+148 automatable parameters; 15 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- High Gain: -12 dB to +12 dB (default 0 dB)
+- High Freq: 2.5kHz to 20.0kHz (default 2.5kHz)
+- HF-TYPE: Shelf to Bell (default Shelf)
+- High Mid Gain: -12 dB to +12 dB (default 0 dB)
+- High Mid Freq: 0.8kHz to 12.5kHz (default 1.5kHz)
+- Low Mid Gain: -12 dB dB to +12 dB dB (default 0 dB dB)
+- Low Mid Freq: 75.0Hz to 1000.0Hz (default 75.0Hz)
+- LF-TYPE: Shelf to Bell (default Shelf)
+- Low Gain: -12 dB to +12 dB (default 0 dB)
+- Low Freq: 30.0Hz to 400.0Hz (default 30.0Hz)
+- In: Out to In (default In)
+- Polarity: Out to In (default Out)
+- Analog: Off to On (default Off)
+- Output: -18.0 dB to 18.0 dB (default 0.0 dB)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: API-550B Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/api-560
@@ -448,7 +1021,27 @@ Models the ten-band API 560 graphic equalizer with octave-spaced bands and propo
 
 - Shape the overall balance with small slider moves and compare the result at equal loudness.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+148 automatable parameters; 15 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Output: -18.0 dB to 18.0 dB (default 0.0 dB)
+- In: Out to In (default In)
+- Band 16kHz: -12.0 dB to 12.0 dB (default 0.0 dB)
+- Band 8kHz: -12.0 dB to 12.0 dB (default 0.0 dB)
+- Band 4kHz: -12.0 dB to 12.0 dB (default 0.0 dB)
+- Band 2kHz: -12.0 dB to 12.0 dB (default 0.0 dB)
+- Band 1kHz: -12.0 dB to 12.0 dB (default 0.0 dB)
+- Band 500Hz: -12.0 dB to 12.0 dB (default 0.0 dB)
+- Band 250Hz: -12.0 dB to 12.0 dB (default 0.0 dB)
+- Band 125Hz: -12.0 dB to 12.0 dB (default 0.0 dB)
+- Band 63Hz: -12.0 dB to 12.0 dB (default 0.0 dB)
+- Band 31Hz: -12.0 dB to 12.0 dB (default 0.0 dB)
+- Polarity: Out to In (default Out)
+- Analog: Off to On (default Off)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: API-560 Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/atlas-reverb
@@ -466,7 +1059,33 @@ Algorithmic reverb with program-dependent spaces spanning rooms, halls, plates, 
 
 - Pick a program in the mix, then set decay and wet balance so it supports rather than masks the dry source.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+154 automatable parameters; 21 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Pre Delay: 0.0 ms to 500.0 ms (default 10.0 ms)
+- Decay: 0.10 Sec to 40.0 Sec (default 2.50 Sec)
+- Reverb Mix: 0.0 % to 100 % (default 100 %)
+- Output: -24.0 dB to 24.0 dB (default 0.0 dB)
+- Damping Low Ratio: 0.10 to 2.00 (default 1.00)
+- Damping Low Freq: 16 Hz to 1600 Hz (default 492 Hz)
+- Damping High Ratio: 0.10 to 2.00 (default 1.33)
+- Damping High Freq: 1000 Hz to 21000 Hz (default 2782 Hz)
+- EQ Low-F Freq: 16 Hz to 1600 Hz (default 156 Hz)
+- EQ Low-F Gain: -24.0 dB to 12.0 dB (default 0.0 dB)
+- EQ Hi-F Freq: 1000 Hz to 21000 Hz (default 4244 Hz)
+- EQ Hi-F Gain: -24.0 dB to 12.0 dB (default 0.0 dB)
+- Size: 1.0 to 100.0 (default 50.0)
+- Density: 0.00 to 0.71 (default 0.51)
+- Depth: 0.00 to 1.00 (default 0.15)
+- Ducker Threshold: -60.0 dB to 0.0 dB (default -20.0 dB)
+- Ducker Range: -100.0 dB to 0.0 dB (default -20.0 dB)
+- Ducker Release: 1.0 ms to 1000.0 ms (default 150.0 ms)
+- Ducker On: Off to On (default Off)
+- Ducker On 2: Off to On (default Off)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Atlas Reverb Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/audiotrack
@@ -484,7 +1103,36 @@ Combines four-band EQ, a gate and compression in a compact channel-strip process
 
 - Set the gate to preserve soft notes, then add compression and EQ while monitoring output peaks.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+166 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Band 1 - On/Off: Out to In (default Out)
+- Band 1 - Filter: Bell to Hi-Pass (default Bell)
+- Band 1 - Gain: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Band 1 - Freq: 16 Hz to 21357 Hz (default 63 Hz)
+- Band 1 - Q: 0.5 to 30.0 (default 6.0)
+- Band 2 - On/Off: Out to In (default Out)
+- Band 2 - Filter: Bell to Hi-Shelf (default Bell)
+- Band 2 - Gain: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Band 2 - Freq: 16 Hz to 21357 Hz (default 250 Hz)
+- Band 2 - Q: 0.5 to 30.0 (default 6.0)
+- Band 3 - On/Off: Out to In (default Out)
+- Band 3 - Filter: Bell to Hi-Shelf (default Bell)
+- Band 3 - Gain: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Band 3 - Freq: 16 Hz to 21357 Hz (default 993 Hz)
+- Band 3 - Q: 0.5 to 30.0 (default 6.0)
+- Band 4 - On/Off: Out to In (default Out)
+- Band 4 - Filter: Bell to Low-Pass (default Bell)
+- Band 4 - Gain: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Band 4 - Freq: 16 Hz to 21357 Hz (default 4000 Hz)
+- Band 4 - Q: 0.5 to 30.0 (default 6.0)
+- Gate Thresh: -Inf dB to 0.0 dB (default -Inf dB)
+- Gate Floor: -Inf dB to 0.0 dB (default -Inf dB)
+- Gate Attack: 0.10 ms to 1000 ms (default 2.00 ms)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: AudioTrack Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/b360
@@ -502,7 +1150,17 @@ Encodes and manipulates first-order Ambisonic B-format audio, including position
 
 - Confirm channel order and AmbiX/FuMa convention before routing to an Ambisonic decoder.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+138 automatable parameters; 5 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Input Gain: -24.0 to 12.0 (default 0.0)
+- L/R Width: 0 to 180 (default 60)
+- Rotation: -179.9 to 180.0 (default 0.0)
+- Elevation: -90.0 to 90.0 (default 0.0)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: B360 Stereo/Quad (Waves) (2->4ch)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/b360-ambix-fuma
@@ -520,7 +1178,13 @@ Converts first-order four-channel Ambisonic audio from AmbiX to FuMa ordering/no
 
 - Confirm channel order and AmbiX/FuMa convention before routing to an Ambisonic decoder.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+134 automatable parameters; 1 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: B360 AmbiX-FuMa Quad (Waves) (4ch)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/b360-fuma-ambix
@@ -538,7 +1202,13 @@ Converts first-order four-channel Ambisonic audio from FuMa to AmbiX ordering/no
 
 - Confirm channel order and AmbiX/FuMa convention before routing to an Ambisonic decoder.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+134 automatable parameters; 1 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: B360 FuMa-AmbiX Quad (Waves) (4ch)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/bass-fingers
@@ -556,7 +1226,36 @@ Sample-based fingerstyle electric bass instrument with articulation and fretboar
 
 - Choose articulations and playing positions before adding processing; keep note lengths consistent with the musical phrase.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+192 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Vintage/Modern: 0.0 to 10.0 (default 5.0)
+- Low Boost: 0.0 to 10.0 (default 4.0)
+- Sub Octave: 0.0 to 10.0 (default 0.0)
+- Release/Decay Level: -10.0 to 10.0 (default -3.8)
+- Mechanical: 0.0 to 10.0 (default 3.7)
+- Amp Type: Amp 810c to Amp 410d (default Amp 810c)
+- EQ Bass: -20.0 to 20.0 (default 5.0)
+- EQ Lo Mid: -20.0 to 20.0 (default 2.5)
+- EQ Hi Mid: -20.0 to 20.0 (default 3.0)
+- EQ Treble: -20.0 to 20.0 (default -4.5)
+- Direct: 0.0 to 10.0 (default 9.0)
+- Amp: 0.0 to 10.0 (default 7.0)
+- Limiter: 0.0 to 10.0 (default 3.0)
+- Output: 0.0 to 10.0 (default 6.5)
+- Comp Amount: 0.0 to 10.0 (default 5.0)
+- Comp Ratio: 0.0 to 10.0 (default 2.0)
+- Comp On/Off: Off to On (default On)
+- Drive Mix: 0.0 to 10.0 (default 1.0)
+- Drive Type: LoGn to FUZZ (default LoGn)
+- Drive Gain: 0.0 to 10.0 (default 2.0)
+- Drive On/Off: Off to On (default Off)
+- Wah Freq: 0.0 to 10.0 (default 0.8)
+- Wah Sens: 0.0 to 10.0 (default 2.3)
+- Wah Res: 0.0 to 10.0 (default 8.4)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3i: Bass Fingers Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/bass-rider
@@ -574,7 +1273,22 @@ Automatically rides bass level note by note while preserving the internal attack
 
 - Limit the riding range and audition an entire phrase to avoid emphasizing string noise or quiet bleed.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+143 automatable parameters; 10 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Spill: -50.0 dB to -3.0 dB (default -40.0 dB)
+- Range Max: -11.0 dB to 12.0 dB (default 12.0 dB)
+- Range Min: -12.0 dB to 11.0 dB (default -12.0 dB)
+- Output: -12.0 dB to 12.0 dB (default 0.0 dB)
+- Sensitivity: 0.0 to 100.0 (default 50.0)
+- Target: -42.0 dB to 0.0 dB (default -14.0 dB)
+- Idle: -11.5 to 11.5 (default 0.0)
+- Response: Slow to Fast (default Slow)
+- Artifacts: 0.0 to 100.0 (default 50.0)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Bass Rider Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/bass-rider-live
@@ -592,7 +1306,22 @@ Automatically rides bass level note by note while preserving the internal attack
 
 - Limit the riding range and audition an entire phrase to avoid emphasizing string noise or quiet bleed.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+143 automatable parameters; 10 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Spill: -50.0 dB to -3.0 dB (default -40.0 dB)
+- Range Max: -11.0 dB to 12.0 dB (default 12.0 dB)
+- Range Min: -12.0 dB to 11.0 dB (default -12.0 dB)
+- Output: -12.0 dB to 12.0 dB (default 0.0 dB)
+- Sensitivity: 0.0 to 100.0 (default 50.0)
+- Target: -42.0 dB to 0.0 dB (default -14.0 dB)
+- Idle: -11.5 to 11.5 (default 0.0)
+- Response: Slow to Fast (default Slow)
+- Artifacts: 0.0 to 100.0 (default 50.0)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Bass Rider Live Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/bass-slapper
@@ -610,7 +1339,36 @@ Sample-based slap bass instrument with performance articulations and automatic f
 
 - Balance slap and pop articulations in the MIDI part before adding compression or distortion.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+187 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Slap/Pull: All Pull to All Slap (default A)
+- Vintage/Modern: 0.0 to 10.0 (default 5.0)
+- Low Boost: 0.0 to 10.0 (default 0.0)
+- Sub Octave: 0.0 to 10.0 (default 0.0)
+- Release Level: 0.0 to 10.0 (default 5.0)
+- EQ Bass: -20.0 to 20.0 (default 0.0)
+- EQ Lo Mid: -20.0 to 20.0 (default 0.0)
+- EQ Hi Mid: -20.0 to 20.0 (default 0.0)
+- EQ Treble: -20.0 to 20.0 (default 0.0)
+- Direct: 0.0 to 10.0 (default 7.0)
+- Amp: 0.0 to 10.0 (default 8.0)
+- Limiter: 0.0 to 10.0 (default 2.0)
+- Output: 0.0 to 10.0 (default 6.5)
+- Comp Amount: 0.0 to 10.0 (default 3.2)
+- Comp Ratio: 0.0 to 10.0 (default 3.0)
+- Comp On/Off: Off to On (default On)
+- Drive Mix: 0.0 to 10.0 (default 5.1)
+- Drive HiGain: LoGn to HiGn (default LoGn)
+- Drive Gain: 0.0 to 10.0 (default 5.0)
+- Drive On/Off: Off to On (default Off)
+- Wah Freq: 0.0 to 10.0 (default 0.5)
+- Wah Sens: 0.0 to 10.0 (default 8.1)
+- Wah Res: 0.0 to 10.0 (default 6.7)
+- Wah Speed: 0.0 to 10.0 (default 5.6)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3i: Bass Slapper Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/berzerk-distortion
@@ -628,7 +1386,36 @@ Creative distortion processor with multiple distortion characters, feedback and 
 
 - Start with reduced wet level and monitor output peaks when increasing feedback or drive.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+177 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- M/S Input: -24.0 dB to 24.0 dB (default 0.0 dB)
+- Input: -24.0 dB to 24.0 dB (default 0.0 dB)
+- Output: -24.0 dB to 24.0 dB (default 0.0 dB)
+- Mix: 0.0 to 100.0 (default 100.0)
+- Stereo Mode: Stereo to Sides (default Stereo)
+- Blend: 0.0 to 100.0 (default 0.0)
+- HD: Off to On (default Off)
+- Up/Down: Down to Up (default Down)
+- FDBK Sync Mode: Stereo to Left (default Stereo)
+- FDBK Level: 0.0 to 100.0 (default 100.0)
+- FDBK Low Freq: 20 Hz to 20000 Hz (default 65 Hz)
+- FDBK High Freq: 20 Hz to 20000 Hz (default 262 Hz)
+- FDBK Low Note: C to B (default C)
+- FDBK High Note: C to B (default C)
+- FDBK Blend: 0.0 to 100.0 (default 0.0)
+- FDBK Speed: 0.1 to 100.0 (default 50.0)
+- SideChain: In to Ext (default In)
+- FDBK SC Listen: Off to On (default Off)
+- FDBK Low/High Link: Off to On (default Off)
+- Feedback Type: Sin to In (default Sin)
+- Low OCT Down: 0 to 8 (default 2)
+- Low OCT Up: 0 to 8 (default 2)
+- High OCT Down: 0 to 8 (default 4)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Berzerk Distortion Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/brauer-motion
@@ -646,7 +1433,36 @@ Creates moving stereo images using interacting panners, modulators, triggers and
 
 - Audition on stereo loudspeakers, as the manual specifies, and check that movement leaves the lead intelligible.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+222 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Panner: Panner 1 to Panner 2 (default Panner 1)
+- Link: Off to On (default Off)
+- Panner 1 Mode: Sync to Manual (default Sync)
+- Panner 2 Mode: Sync to Manual (default Sync)
+- Path 1: Classic to X Lights (default Classic)
+- Path 2: Classic to X Lights (default Circle)
+- Bars 1: None to 32 (default 1)
+- Bars 2: None to 32 (default 1)
+- Dotted 1: Off to On (default Off)
+- Dotted 2: Off to On (default Off)
+- Beats 1: None to 1 / 64 (default None)
+- Beats 2: None to 1 / 64 (default None)
+- Triplet 1: Off to On (default Off)
+- Triplet 2: Off to On (default Off)
+- Speed 1: 125.00 to 0.05 (default 2.00)
+- Speed 2: 125.00 to 0.05 (default 2.00)
+- Modulator 1: Sine to Square (default Triangle)
+- Modulator 2: Sine to Square (default Saw)
+- Input Sensitivity 1: 0.0 to 100.0 (default 30.0)
+- Input Sensitivity 2: 0.0 to 100.0 (default 30.0)
+- Reverse 1: Off to On (default Off)
+- Reverse 2: Off to On (default On)
+- Offset 1: 0.0 to 100.0 (default 0.0)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Brauer Motion Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/butch-vig-vocals
@@ -664,7 +1480,29 @@ Butch Vig's vocal processor combines filtering, compression/de-essing, tube and 
 
 - Set sensitivity from the loudest phrase, then increase saturation only enough to add the intended edge.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+150 automatable parameters; 17 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Input: -24.0 dB to 24.0 dB (default 0.0 dB)
+- Lows: -10.0 to 10.0 (default 0.0)
+- Presence: -10.0 to 10.0 (default 0.0)
+- Air: -10.0 to 10.0 (default 0.0)
+- Lo Cut: Off to 1000.0 Hz (default Off)
+- Mid Dip: Off to 1000.0 Hz (default Off)
+- Hi Cut: 1200.0 Hz to Off (default Off)
+- Compress: 0.0 % to 100.0 % (default 0.0 %)
+- DeEsser: Off to 100.0 % (default Off)
+- Focus: Off to 2 KHz (default Off)
+- SolidState: Off to 100.0 % (default Off)
+- Tube: Off to 100.0 % (default Off)
+- Lo Cut Saturation: Off to 1000.0 Hz (default Off)
+- Hi Cut Saturation: 1200.0 Hz to Off (default Off)
+- Output: -24.0 dB to 24.0 dB (default 0.0 dB)
+- MeterSelector: In to Out (default In)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Butch Vig Vocals Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/c1-comp
@@ -682,7 +1520,21 @@ The standalone C1 compressor component provides conventional compression without
 
 - Adjust threshold and recovery to control peaks while retaining the desired attack.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+142 automatable parameters; 9 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Low/Peak Ref: Low Ref to Peak Ref (default Low Ref)
+- Attack: 0.01 ms to 1000.00 ms (default 2.00 ms)
+- Release: 1 ms to 10000 ms (default 50 ms)
+- PDR Tc: 0 ms to 1000 ms (default 0 ms)
+- Ratio: 0.50:1 to -5.00:1 (default 1.00:1)
+- Makeup: -40.0 dB to 40.0 dB (default 0.0 dB)
+- Output Gain: -40.0 dB to 18.0 dB (default 0.0 dB)
+- Threshold: -100.0 dB to 0.0 dB (default 0.0 dB)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: C1 comp Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/c1-comp-gate
@@ -700,7 +1552,36 @@ The combined C1 compressor/gate component provides compression and expansion/gat
 
 - Set gating gently to retain phrase tails, then tune compressor recovery in the context of the performance.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+164 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Low/Peak ref: Low Ref to Peak Ref (default Low Ref)
+- Gate Hold: 0.01 ms to 5000.00 ms (default 0.01 ms)
+- LookAhead: Off to On (default Off)
+- Gate Attack: 0.01 ms to 1000.00 ms (default 2.00 ms)
+- Gate Release: 1 ms to 10000 ms (default 30 ms)
+- Floor: -10.0 N dB to 12.0 dB (default -Inf dB)
+- Gate open: -Inf dB to 0.0 dB (default -Inf dB)
+- Gate close: -Inf dB to 0.0 dB (default -Inf dB)
+- Expander/Gate: Gate to Expander (default Gate)
+- Exp Bypass: Off to On (default Off)
+- Comp Attack: 0.01 ms to 1000.00 ms (default 2.00 ms)
+- Comp Release: 1 ms to 10000 ms (default 50 ms)
+- PDR Tc: 0 ms to 1000 ms (default 0 ms)
+- Ratio: 0.50:1 to -5.00:1 (default 1.00:1)
+- Makeup Gain: -40.0 dB to 40.0 dB (default 0.0 dB)
+- Output Gain: -40.0 dB to 18.0 dB (default 0.0 dB)
+- Threshold: -100.0 dB to 0.0 dB (default 0.0 dB)
+- Comp Bypass: Off to On (default Off)
+- In Left Gain: -24.0 dB to 0.0 dB (default 0.0 dB)
+- In Right Gain: -24.0 dB to 0.0 dB (default 0.0 dB)
+- Filter Type: Low-Pass to Band-Reject (default Low-Pass)
+- Filter Freq: 16 Hz to 21357 Hz (default 7179 Hz)
+- Filter Q: 0.100 to 0.600 (default 0.600)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: C1 comp-gate Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/c1-comp-sc
@@ -718,7 +1599,30 @@ The C1 compressor component with sidechain filtering supports frequency-selectiv
 
 - Listen to the detector/filter path before lowering threshold so the intended frequency region drives compression.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+151 automatable parameters; 18 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Low/Peak Ref: Low Ref to Peak Ref (default Low Ref)
+- LookAhead: Off to On (default Off)
+- Comp Attack: 0.01 ms to 1000.00 ms (default 2.00 ms)
+- Comp Release: 1 ms to 10000 ms (default 50 ms)
+- Comp PDR Tc: 0 ms to 1000 ms (default 0 ms)
+- Comp Ratio: 0.50:1 to -5.00:1 (default 1.00:1)
+- Comp Makeup: -40.0 dB to 40.0 dB (default 0.0 dB)
+- Output Gain: -40.0 dB to 18.0 dB (default 0.0 dB)
+- Threshold: -100.0 dB to 0.0 dB (default 0.0 dB)
+- In Left Gain: -24.0 dB to 0.0 dB (default 0.0 dB)
+- In Right Gain: -24.0 dB to 0.0 dB (default 0.0 dB)
+- Filter Type: Low-Pass to Band-Reject (default Low-Pass)
+- Filter Freq: 16 Hz to 21357 Hz (default 7179 Hz)
+- Filter Q: 0.100 to 0.600 (default 0.600)
+- Monitor: Audio to Passive (default Audio)
+- EQ Mode: Wideband to Split (default Wideband)
+- Key Mode: Stereo to R -> L (default Stereo)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: C1 comp-sc Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/c1-gate
@@ -736,7 +1640,21 @@ The standalone C1 gate/expander component reduces low-level material using its d
 
 - Use expansion or limited attenuation when a hard gate would truncate decay or quiet notes.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+142 automatable parameters; 9 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Gate/Expander: Gate to Expander (default Gate)
+- Hold: 0.01 ms to 5000.00 ms (default 0.01 ms)
+- Attack: 0.01 ms to 1000.00 ms (default 2.00 ms)
+- Release: 1 ms to 10000 ms (default 30 ms)
+- Floor: -10.0 N dB to 12.0 dB (default -Inf dB)
+- Gate Open: -Inf dB to 0.0 dB (default -Inf dB)
+- Gate Close: -Inf dB to 0.0 dB (default -Inf dB)
+- Output Gain: -40.0 dB to 18.0 dB (default 0.0 dB)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: C1 gate Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/c360
@@ -754,7 +1672,25 @@ Surround soft-knee compressor with flexible channel linking, lookahead and autom
 
 - Choose linked channel groups to preserve the intended surround image, then monitor gain reduction across the loudest passage.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+146 automatable parameters; 13 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Thresh L: -48.0 dB to 0.0 dB (default 0.0 dB)
+- Thresh R: -48.0 dB to 0.0 dB (default 0.0 dB)
+- Thresh C: -48.0 dB to 0.0 dB (default 0.0 dB)
+- Thresh LS: -48.0 dB to 0.0 dB (default 0.0 dB)
+- Thresh RS: -48.0 dB to 0.0 dB (default 0.0 dB)
+- Ceiling L: -48.0 dB to 0.0 dB (default 0.0 dB)
+- Ceiling R: -48.0 dB to 0.0 dB (default 0.0 dB)
+- Ceiling C: -48.0 dB to 0.0 dB (default 0.0 dB)
+- Ceiling LS: -48.0 dB to 0.0 dB (default 0.0 dB)
+- Ceiling RS: -48.0 dB to 0.0 dB (default 0.0 dB)
+- Link Mode: All Linked to Center/Front/Rear (default All Linked)
+- Dither: Off to On (default On)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: C360 5.0 (Waves) (5ch)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/c4
@@ -772,7 +1708,36 @@ Four-band dynamics processor combining crossover-based compression/expansion, fi
 
 - Identify the problem band and keep its range modest before applying processing across all four bands.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+170 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Release: ARC to Manual (default ARC)
+- Behavior: Electro to Opto (default Electro)
+- Knee: Soft to Hard (default 0.50)
+- Output Gain: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Low Crossover: 16 Hz to 21357 Hz (default 92 Hz)
+- Mid Crossover: 16 Hz to 21357 Hz (default 4000 Hz)
+- High Crossover: 16 Hz to 21357 Hz (default 11071 Hz)
+- Crossover Q: 0.10 to 0.75 (default 0.60)
+- Band 1 Gain: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Band 1 Range: -24.0 dB to 18.0 dB (default -8.0 dB)
+- Band 1 Attack: 0.50 ms to 500.00 ms (default 34.99 ms)
+- Band 1 Release: 5.00 ms to 5000.00 ms (default 40.27 ms)
+- Band 1 Solo: Off to Solo (default Off)
+- Band 1 Bypass: Off to Bypass (default Off)
+- Band 1 Thresh: -80.0 dB to 0.0 dB (default -27.0 dB)
+- Band 2 Gain: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Band 2 Range: -24.0 dB to 18.0 dB (default -8.0 dB)
+- Band 2 Attack: 0.50 ms to 500.00 ms (default 16.03 ms)
+- Band 2 Release: 5.00 ms to 5000.00 ms (default 25.00 ms)
+- Band 2 Solo: Off to Solo (default Off)
+- Band 2 Bypass: Off to Bypass (default Off)
+- Band 2 Thresh: -80.0 dB to 0.0 dB (default -19.2 dB)
+- Band 3 Gain: -18.0 dB to 18.0 dB (default 0.0 dB)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: C4 Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/c6
@@ -790,7 +1755,36 @@ Six-band dynamics processor combining four crossover bands with two freely tunab
 
 - Use floating bands for localized resonances and keep crossover-band processing gentle to preserve balance.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+188 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Output Gain: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Release: ARC to Manual (default Manual)
+- Behavior: Electro to Opto (default Opto)
+- Knee: Soft to Hard (default 0.50)
+- Low Crossover: 16 Hz to 21357 Hz (default 92 Hz)
+- Mid Crossover: 16 Hz to 21357 Hz (default 4000 Hz)
+- High Crossover: 16 Hz to 21357 Hz (default 11071 Hz)
+- Crossover Q: 0.10 to 0.75 (default 0.60)
+- Band 1 Solo: Off to Solo (default Off)
+- Band 1 Bypass: Off to Bypass (default Off)
+- Band 1 Threshold: -80.0 dB to 0.0 dB (default 0.0 dB)
+- Band 1 Gain: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Band 1 Range: -24.0 dB to 18.0 dB (default 0.0 dB)
+- Band 1 Attack: 0.50 ms to 500.00 ms (default 16.03 ms)
+- Band 1 Release: 5.00 ms to 5000.00 ms (default 160.31 ms)
+- Band 1 Q: 0.35 to 60.00 (default 1.65)
+- Band 1 Frequency: 16 Hz to 21357 Hz (default 1000 Hz)
+- Band 2 Solo: Off to Solo (default Off)
+- Band 2 Bypass: Off to Bypass (default Off)
+- Band 2 Threshold: -80.0 dB to 0.0 dB (default 0.0 dB)
+- Band 2 Gain: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Band 2 Range: -24.0 dB to 18.0 dB (default -8.0 dB)
+- Band 2 Attack: 0.50 ms to 500.00 ms (default 34.99 ms)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: C6 Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/c6-sidechain
@@ -808,7 +1802,36 @@ Six-band dynamics processor combining four crossover bands with two freely tunab
 
 - Use floating bands for localized resonances and keep crossover-band processing gentle to preserve balance.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+195 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Output Gain: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Release: ARC to Manual (default Manual)
+- Behavior: Electro to Opto (default Opto)
+- Knee: Soft to Hard (default 0.50)
+- Low Crossover: 16 Hz to 21357 Hz (default 92 Hz)
+- Mid Crossover: 16 Hz to 21357 Hz (default 4000 Hz)
+- High Crossover: 16 Hz to 21357 Hz (default 11071 Hz)
+- Crossover Q: 0.10 to 0.75 (default 0.60)
+- Band 1 Solo: Off to Solo (default Off)
+- Band 1 Bypass: Off to Bypass (default Off)
+- Band 1 Threshold: -80.0 dB to 0.0 dB (default 0.0 dB)
+- Band 1 Gain: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Band 1 Range: -24.0 dB to 18.0 dB (default 0.0 dB)
+- Band 1 Attack: 0.50 ms to 500.00 ms (default 16.03 ms)
+- Band 1 Release: 5.00 ms to 5000.00 ms (default 160.31 ms)
+- Band 1 SC: Internal to External (default Internal)
+- Band 1 Q: 0.35 to 60.00 (default 1.65)
+- Band 1 Frequency: 16 Hz to 21357 Hz (default 1000 Hz)
+- Band 2 Solo: Off to Solo (default Off)
+- Band 2 Bypass: Off to Bypass (default Off)
+- Band 2 Threshold: -80.0 dB to 0.0 dB (default 0.0 dB)
+- Band 2 Gain: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Band 2 Range: -24.0 dB to 18.0 dB (default -8.0 dB)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: C6-SideChain Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/center
@@ -826,7 +1849,19 @@ Separates a stereo signal's perceived center and side content for independent le
 
 - Use small center/side changes and confirm mono compatibility and lead-vocal balance.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+140 automatable parameters; 7 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Center: Off to 6.0 dB (default 0.0 dB)
+- Sides: Off to 6.0 dB (default 0.0 dB)
+- Low: 0.0 to 100.0 (default 50.0)
+- High: 0.0 to 100.0 (default 50.0)
+- Punch: 0.0 to 100.0 (default 50.0)
+- Master Gain: -24.0 dB to 6.0 dB (default 0.0 dB)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Center Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/cla-2a
@@ -844,7 +1879,22 @@ Models the tube Teletronix-style optical leveling amplifier, with program-depend
 
 - Set peak reduction for smooth phrase leveling, then match gain and listen for pumping on sustained notes.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+143 automatable parameters; 10 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Gain: 0.00 to 100.00 (default 40.00)
+- Peak Reduction: 0.00 to 100.00 (default 46.00)
+- Comp/Limiter: Comp to Limit (default Comp)
+- Hi Freq: 0.0 to 100.0 (default 50.0)
+- Analog: 50Hz to Off (default Off)
+- VU Display: In to Out (default GR)
+- Mix: 0.0 % to 100.0 % (default 100.0 %)
+- Trim: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Auto Makeup: Off to On (default Off)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: CLA-2A Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/cla-3a
@@ -862,7 +1912,22 @@ Models the solid-state LA-3A-style optical compressor and its program-dependent 
 
 - Adjust peak reduction gradually and judge sustained notes as well as attacks before matching output gain.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+143 automatable parameters; 10 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Gain: 0.00 to 10.00 (default 5.50)
+- Peak Reduction: 0.00 to 10.00 (default 4.00)
+- VU Display: In to Out (default GR)
+- Comp/Limiter: Comp to Limit (default Comp)
+- Analog: 50Hz to Off (default Off)
+- Hi Freq: 0.0 to 100.0 (default 50.0)
+- Mix: 0.0 % to 100.0 % (default 100.0 %)
+- Trim: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Auto Makeup: Off to On (default Off)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: CLA-3A Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/cla-76
@@ -880,7 +1945,25 @@ Models two revisions of the classic FET limiting amplifier, including Bluey and 
 
 - Remember the time knobs follow the modeled hardware convention; audition attack preservation and recovery before adding more input drive.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+146 automatable parameters; 13 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Input: -Inf dB to 0.0 dB (default -30.0 dB)
+- Output: -Inf dB to 0.0 dB (default -18.0 dB)
+- Attack: 1.00 to 7.00 (default 3.00)
+- Release: 1.00 to 7.00 (default 4.00)
+- Ratio: 20 to All (default 4)
+- Analog: 50Hz to Off (default Off)
+- Revision: Bluey to Blacky (default Blacky)
+- Meter: GR to Out (default GR)
+- Comp Off: Cmp On to Cmp Off (default Cmp On)
+- Mix: 0.0 % to 100.0 % (default 100.0 %)
+- Trim: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Auto Makeup: Off to On (default Off)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: CLA-76 Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/cla-bass
@@ -898,4 +1981,24 @@ Chris Lord-Alge bass processor with tone, compression, distortion and spatial-ef
 
 - Set input sensitivity from the loudest passage; add effects individually while preserving the fundamental.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+149 automatable parameters; 15 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Bass Color: Bypass to Upper (default Sub)
+- Treble Color: Bypass to Cut (default Honk)
+- Compress Color: Bypass to Wall (default Push)
+- Distortion Color: Mute to Rip (default Growl)
+- Sub Color: Mute to ON (default ON)
+- Pitch Color: Mute to Spreader (default Chorus)
+- Sensitivity: -10.0 dB to 10.0 dB (default 0.0 dB)
+- Bass: -10.0 to 10.0 (default 0.0)
+- Treble: -10.0 to 10.0 (default 0.0)
+- Compress: -10.0 to 10.0 (default 0.0)
+- Sub: -10.0 to 10.0 (default 0.0)
+- Distortion: -10.0 to 10.0 (default 0.0)
+- Pitch: -10.0 to 10.0 (default 0.0)
+- Output: -10.0 dB to 10.0 dB (default 0.0 dB)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: CLA Bass Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.

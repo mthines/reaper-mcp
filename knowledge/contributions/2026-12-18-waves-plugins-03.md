@@ -16,7 +16,18 @@ Measures the microphone/monitor response during setup and builds an EQ curve int
 
 - Run setup with the actual stage mic and monitor placement; remeasure when their relationship changes.
 
-**Source:** the official manual (https://assets.wavescdn.com/pdf/plugins/feedback-hunter.pdf). Not tested in REAPER.
+## Controls read in REAPER
+
+140 automatable parameters; 6 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Rng Frq-Low: 50 Hz to 250 Hz (default 60 Hz)
+- Rng Frq-Hi: 2000 Hz to 20000 Hz (default 14000 Hz)
+- Depth: 0 % to 100 % (default 100 %)
+- Headroom: -12.0 dB to 0.0 dB (default -4.0 dB)
+- Noise: -30.0 dB to 0.0 dB (default -20.0 dB)
+
+**Source:** the official manual (https://assets.wavescdn.com/pdf/plugins/feedback-hunter.pdf) for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Feedback Hunter Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/flow-motion
@@ -34,7 +45,36 @@ FM synthesizer with a visual oscillator/modulation network, effects and sequenci
 
 - Begin with a simple carrier/modulator pair and raise modulation gradually to retain pitch definition.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+453 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Mod D LFO Fade: 0 to 100 (default 0)
+- Mod C LFO Fade: 0 to 100 (default 0)
+- Mod B LFO Fade: 0 to 100 (default 0)
+- Mod A LFO Fade: 0 to 100 (default 0)
+- Mod C LFO Retrigger: Mono to Off (default Off)
+- Mod C LFO Rate Sync: 8 Bars to 1/64 (default 1/8)
+- Mod C LFO Rate Free: 0 to 100 (default 50)
+- Mod C LFO Smoothing: -100 to 100 (default 0)
+- Mod D LFO Oneshot: Off to On (default Off)
+- Mod D LFO Rate Sync: 8 Bars to 1/64 (default 1/8)
+- Mod D LFO Rate Free: 0 to 100 (default 50)
+- Mod D LFO Retrigger: Mono to Off (default Off)
+- Mod D LFO Sync: Off to On (default Off)
+- Mod D LFO Shape: Sine to SH (default Sine)
+- Mod D LFO Smoothing: -100 to 100 (default 0)
+- Mod A LFO Oneshot: Off to On (default Off)
+- Mod A LFO Rate Sync: 8 Bars to 1/64 (default 1/8)
+- Mod A LFO Rate Free: 0 to 100 (default 50)
+- Mod A LFO Retrigger: Mono to Off (default Mono)
+- Mod A LFO Sync: Off to On (default Off)
+- Mod A LFO Shape: Sine to SH (default Sine)
+- Mod A LFO Smoothing: -100 to 100 (default 0)
+- Mod D Type: Env to LFO (default LFO)
+- Mod C Type: Env to LFO (default LFO)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3i: Flow Motion Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/geq-classic
@@ -52,7 +92,36 @@ Thirty-band graphic equalizer using Classic proportional-Q filters, with high/lo
 
 - Use modest cuts for broad corrective work and verify tonal balance independently of the analyzer.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+214 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Scale: 6.0 to 18.0 (default 6.0)
+- Left 25Hz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 31Hz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 40Hz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 50Hz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 63Hz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 80Hz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 100Hz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 125Hz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 160Hz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 200Hz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 250Hz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 315Hz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 400Hz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 500Hz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 630Hz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 800Hz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 1Khz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 1.25Khz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 1.6Khz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 2Khz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 2.5Khz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 3.15Khz: -6.0 dB to 6.0 dB (default 0.0 dB)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: GEQ Classic Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/geq-modern
@@ -70,7 +139,36 @@ Thirty-band graphic equalizer using Modern flat-top filters to control band inte
 
 - Use small adjacent-band changes and compare the resulting spectral balance in the actual listening context.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+213 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Scale: 6.0 to 18.0 (default 6.0)
+- Left 25Hz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 31Hz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 40Hz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 50Hz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 63Hz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 80Hz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 100Hz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 125Hz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 160Hz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 200Hz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 250Hz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 315Hz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 400Hz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 500Hz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 630Hz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 800Hz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 1Khz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 1.25Khz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 1.6Khz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 2Khz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 2.5Khz: -6.0 dB to 6.0 dB (default 0.0 dB)
+- Left 3.15Khz: -6.0 dB to 6.0 dB (default 0.0 dB)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: GEQ Modern Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/grand-rhapsody-piano
@@ -88,7 +186,36 @@ Sample-based acoustic grand piano with microphone choices and mixing controls fo
 
 - Verify the sample library is available, then balance microphone perspectives before adding external EQ.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+172 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Mic3 Solo: Off to On (default Off)
+- Mic1 Solo: Off to On (default Off)
+- Mic2 Solo: Off to On (default Off)
+- Vel Curve: -50.0 to 50.0 (default 0.0)
+- Mic3 Mute: Off to On (default Off)
+- Mic2 Mute: Off to On (default Off)
+- Mic1 Mute: Off to On (default Off)
+- Reverb Damp: 0.10 sec to 2.00 sec (default 0.68 sec)
+- Reverb His-gain: -80.0 dB to 12.0 dB (default -19.7 dB)
+- Reverb Er/tail: 0.0 % to 100.0 % (default 31.5 %)
+- Reverb Time: 0.10 sec to 4.00 sec (default 1.84 sec)
+- Reverb Pre-del: 0 ms to 500 ms (default 48 ms)
+- Reverb Mix: 0.0 % to 100.0 % (default 28.9 %)
+- Eq Lowg: -15.0 dB to 15.0 dB (default 0.0 dB)
+- Eq Lowf: 35 Hz to 220 Hz (default 110 Hz)
+- Eq Midg: -15.0 dB to 15.0 dB (default 0.0 dB)
+- Eq Midf: 0.36 kHz to 10 kHz (default 1.6 kHz)
+- Eq Highg: -15.0 dB to 15.0 dB (default 0.0 dB)
+- Mic3 Delay: 0.0 ms to 100.0 ms (default 0.0 ms)
+- Mic3 Inv: Off to On (default Off)
+- Mic3 Mix: 0.0 % to 100.0 % (default 75.0 %)
+- Mic2 Delay: 0.0 ms to 100.0 ms (default 0.0 ms)
+- Mic2 Inv: Off to On (default Off)
+- Mic2 Mix: 0.0 % to 100.0 % (default 75.0 %)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3i: Grand Rhapsody Piano Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/gtr-amp
@@ -106,7 +233,34 @@ GTR guitar amplifier processor with selectable amp models, tone controls, cabine
 
 - Use a clean input signal and choose amp/cab character before adjusting drive and final level.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+155 automatable parameters; 22 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Amp Bypass: On to Bypass (default On)
+- Cabinet Bypass: On to Bypass (default On)
+- Amp Type: Direct to Activator (default Clean)
+- Drive: 0.0 to 10.0 (default 5.0)
+- Bass: -5.0 to 5.0 (default 0.0)
+- Mid: -5.0 to 5.0 (default 0.0)
+- Treble: -5.0 to 5.0 (default 0.0)
+- Presence: 0.0 to 10.0 (default 5.0)
+- Cabinet 1: 12inchOpenBack to Neil Citron (default 2_12InchClosedBack)
+- Microphone 1: Dyn409_OffAxis to CondVM1_OnAxis (default Dyn409_OnAxis)
+- Delay 1: 0.0 to 100.0 (default 0.0)
+- Vol 1: 0.0 to 10.0 (default 5.0)
+- Phase 1: Out to In (default Out)
+- Pan 1: -100 to 100 (default -100)
+- Level: Off to 10.0 (default 5.0)
+- Cabinet 2: 12inchOpenBack to Neil Citron (default 2_12InchClosedBack)
+- Microphone 2: Dyn409_OffAxis to CondVM1_OnAxis (default Dyn421_OffAxis)
+- Delay 2: 0.0 to 100.0 (default 0.0)
+- Vol 2: 0.0 to 10.0 (default 5.0)
+- Phase 2: Out to In (default Out)
+- Pan 2: -100 to 100 (default 100)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: GTR Amp Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/gtr-amp-2cab
@@ -124,7 +278,32 @@ GTR guitar amplifier processor with selectable amp models, tone controls, cabine
 
 - Use a clean input signal and choose amp/cab character before adjusting drive and final level.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+153 automatable parameters; 20 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Amp Bypass: On to Bypass (default On)
+- Cabinet Bypass: On to Bypass (default On)
+- Amp Type: Direct to Activator (default Clean)
+- Drive: 0.0 to 10.0 (default 5.0)
+- Bass: -5.0 to 5.0 (default 0.0)
+- Mid: -5.0 to 5.0 (default 0.0)
+- Treble: -5.0 to 5.0 (default 0.0)
+- Presence: 0.0 to 10.0 (default 5.0)
+- Cabinet 1: 12inchOpenBack to Neil Citron (default 2_12InchClosedBack)
+- Microphone 1: Dyn409_OffAxis to CondVM1_OnAxis (default Dyn409_OnAxis)
+- Delay 1: 0.0 to 100.0 (default 0.0)
+- Vol 1: 0.0 to 10.0 (default 5.0)
+- Phase 1: Out to In (default Out)
+- Level: Off to 10.0 (default 5.0)
+- Cabinet 2: 12inchOpenBack to Neil Citron (default 2_12InchClosedBack)
+- Microphone 2: Dyn409_OffAxis to CondVM1_OnAxis (default Dyn421_OffAxis)
+- Phase 2: Out to In (default Out)
+- Delay 2: 0.0 to 100.0 (default 0.0)
+- Vol 2: 0.0 to 10.0 (default 5.0)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: GTR Amp 2Cab Mono (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/gtr-solo-tool-rack
@@ -142,7 +321,33 @@ GTR Solo guitar processing rack combines its amplifier/cabinet section, stomp ef
 
 - Begin with a simple amp/cab setup and add stomp effects in the intended order.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+195 automatable parameters; 21 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Global A/B Switch: Setup A to Setup B (default Setup A)
+- Sync: Off to On (default Off)
+- Mute: Off to On (default Off)
+- Bypass: Off to On (default Off)
+- Bypass Amps: Off to On (default Off)
+- Bypass Stomps: Off to On (default Off)
+- InputGain: -18.0 dB to 18.0 dB (default 0.0 dB)
+- OutputGain: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Amp - Amp Bypass: On to Bypass (default On)
+- Amp - Cabinet Bypass: On to Bypass (default On)
+- Amp - Amp Type: Direct to Activator (default Clean)
+- Amp - Drive: 0.0 to 10.0 (default 5.0)
+- Amp - Bass: -5.0 to 5.0 (default 0.0)
+- Amp - Mid: -5.0 to 5.0 (default 0.0)
+- Amp - Treble: -5.0 to 5.0 (default 0.0)
+- Amp - Presence: 0.0 to 10.0 (default 5.0)
+- Amp - Cabinet 1: 12inchOpenBack to Neil Citron (default 2_12InchClosedBack)
+- Amp - Level: Off to 10.0 (default 5.0)
+- Amp - Microphone 1: Dyn409_OffAxis to CondVM1_OnAxis (default Dyn409_OnAxis)
+- Amp Air - Air 1: Off dB to 0.0 dB (default Off dB)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: GTR Solo Tool Rack Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/gtr-stomp-2
@@ -160,7 +365,15 @@ Virtual GTR pedalboard hosting reorderable stomp effects in a fixed-slot rack.
 
 - Load only the needed effects and check gain after changing their order.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+156 automatable parameters; 3 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Global A/B Switch: Setup A to Setup B (default Setup A)
+- Gain: -18.0 to 18.0 (default 0.0)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: GTR Stomp 2 Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/gtr-stomp-4
@@ -178,7 +391,15 @@ Virtual GTR pedalboard hosting reorderable stomp effects in a fixed-slot rack.
 
 - Load only the needed effects and check gain after changing their order.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+176 automatable parameters; 3 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Global A/B Switch: Setup A to Setup B (default Setup A)
+- Gain: -18.0 to 18.0 (default 0.0)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: GTR Stomp 4 Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/gtr-stomp-6
@@ -196,7 +417,15 @@ Virtual GTR pedalboard hosting reorderable stomp effects in a fixed-slot rack.
 
 - Load only the needed effects and check gain after changing their order.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+196 automatable parameters; 3 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Global A/B Switch: Setup A to Setup B (default Setup A)
+- Gain: -18.0 to 18.0 (default 0.0)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: GTR Stomp 6 Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/gtr-tool-rack
@@ -214,7 +443,36 @@ Full GTR rack combines six stomp effects, two amplifier paths, cabinets/micropho
 
 - Build the amplifier tone first, then order stomp effects and balance the two amp paths.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+236 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Link: Off to On (default Off)
+- Global A/B Switch: Setup A to Setup B (default Setup A)
+- Sync: Off to On (default Off)
+- Mute: Off to On (default Off)
+- Bypass: Off to On (default Off)
+- Bypass Amps: Off to On (default Off)
+- Bypass Stomps: Off to On (default Off)
+- InputGain: -18.0 dB to 18.0 dB (default 0.0 dB)
+- OutputGain: -18.0 dB to 18.0 dB (default 0.0 dB)
+- PreAmp: Cascade to Split (default Cascade)
+- PostAmp: Cascade to Split (default Cascade)
+- Amp 1 - Amp Bypass: On to Bypass (default On)
+- Amp 1 - Amp Type: Direct to Activator (default Clean)
+- Amp 1 - Drive: 0.0 to 10.0 (default 5.0)
+- Amp 1 - Bass: -5.0 to 5.0 (default 0.0)
+- Amp 1 - Mid: -5.0 to 5.0 (default 0.0)
+- Amp 1 - Treble: -5.0 to 5.0 (default 0.0)
+- Amp 1 - Presence: 0.0 to 10.0 (default 5.0)
+- Amp 1 - Cabinet Bypass: On to Bypass (default On)
+- Amp 1 - Cabinet: 12inchOpenBack to Neil Citron (default 2_12InchClosedBack)
+- Amp 1 - Level: Off to 10.0 (default 5.0)
+- Amp 1 - Microphone: Dyn409_OffAxis to CondVM1_OnAxis (default Dyn409_OnAxis)
+- Amp 1 - Phase: Out to In (default Out)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: GTR Tool Rack Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/gtr-tuner
@@ -232,7 +490,13 @@ Chromatic instrument tuner with reference-pitch adjustment and standard, alterna
 
 - Tune from the sustained portion of a clearly plucked note rather than its initially sharp attack.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+134 automatable parameters; 1 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: GTR Tuner Mono (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/gw-mixcentric
@@ -250,7 +514,16 @@ Greg Wells mix-bus processor combining EQ, compression and harmonic distortion u
 
 - Increase intensity conservatively, match loudness and use a separate final limiter when required.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+137 automatable parameters; 4 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Input: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Intensity: 0.0 to 100.0 (default 0.0)
+- Output: -18.0 dB to 18.0 dB (default 0.0 dB)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: GW MixCentric Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/gw-pianocentric
@@ -268,7 +541,20 @@ Greg Wells processor for piano/keyboard recordings with tonal shaping spanning f
 
 - Choose the tonal direction in the mix and keep the effect strength low enough to preserve the performance's dynamics.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+141 automatable parameters; 8 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Input: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Piano: -50.0 to 50.0 (default 0.0)
+- Delay: -24.0 dB to 0.0 dB (default -13.6 dB)
+- Delay On/Off: Off to On (default On)
+- Doubler: -24.0 dB to 0.0 dB (default -8.7 dB)
+- Doubler On/Off: Off to On (default On)
+- Output: -18.0 dB to 18.0 dB (default 0.0 dB)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: GW PianoCentric Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/gw-tonecentric
@@ -286,7 +572,17 @@ Greg Wells harmonic-color processor for individual tracks, instruments, vocals o
 
 - Compare at matched loudness and listen for subtle depth changes before applying more harmonic coloration.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+138 automatable parameters; 5 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Input: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Tone: 0.0 to 100.0 (default 0.0)
+- Output: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Link IO: Off to On (default Off)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: GW ToneCentric Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/gw-voicecentric
@@ -304,7 +600,22 @@ Greg Wells vocal processor with a central processing control and independently b
 
 - Set the central vocal treatment first and add spatial effects only until the vocal sits comfortably.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+143 automatable parameters; 10 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Input: -24.0 dB to 24.0 dB (default 0.0 dB)
+- Intensity: 0.0 to 100.0 (default 50.0)
+- Delay: -30.0 dB to 0.0 dB (default -30.0 dB)
+- Delay On/Off: Off to On (default Off)
+- Doubler: -30.0 dB to 0.0 dB (default -11.3 dB)
+- Doubler On/Off: Off to On (default On)
+- Reverb: -30.0 dB to 0.0 dB (default -11.3 dB)
+- Reverb On/Off: Off to On (default On)
+- Output: -24.0 dB to 24.0 dB (default 0.0 dB)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: GW VoiceCentric Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/h-comp
@@ -322,7 +633,25 @@ Hybrid compressor combining modeled analog behavior with punch, wet/dry mix and 
 
 - Use Punch and mix to retain attacks, and audition release against the groove.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+146 automatable parameters; 13 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Threshold: 0.0 dB to -48.0 dB (default -18.0 dB)
+- Ratio: 1.00 to 50.00 (default 3.00)
+- Mix: 0.0 to 100.0 (default 100.0)
+- Attack: 0.50 ms to 100 ms (default 7.00 ms)
+- Punch: 0.0 to 30.0 (default 1.0)
+- Release: 3.00 ms to 3000 ms (default 100 ms)
+- Sync: BPM to ms (default ms)
+- Analog: Off to Mod4 (default Mod2)
+- Output: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Limiter: Off to On (default Off)
+- Meter Select: In to Out (default GR)
+- ReleaseBPM: 1/64T to 2B (default 1/32D)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: H-Comp Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/h-delay
@@ -340,7 +669,32 @@ Hybrid delay covering slap, tempo-synced echoes, ping-pong and modulated filtere
 
 - Start with low feedback and filter the repeats so they leave room for the dry source.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+153 automatable parameters; 20 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Delay Sec: 1 ms to 3500 ms (default 375 ms)
+- Delay BPM: 1/64T to 2B (default 1/8D)
+- Feedback: 0 to 200 (default 60)
+- PingPong: Stereo to PingPong (default Stereo)
+- Sync: BPM to ms (default Host)
+- Mix: 0 to 100 (default 100)
+- Output: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Analog: Off to Mod4 (default Mod2)
+- LoFi: HiFi to LoFi (default HiFi)
+- Rate: 0.10 Hz to 6.00k Hz (default 0.10 Hz)
+- Depth: 0 % to 100 % (default 0 %)
+- HiPass: Off to 20.1kHz (default Off)
+- LoPass: 19Hz to Off (default Off)
+- Phase L: + to - (default +)
+- Phase R: + to - (default +)
+- BPM: 30 BPM to 300 BPM (default 120 BPM)
+- Ping Pong Start Direction: Left to Right (default Left)
+- Delay Sec R: 1 ms to 3500 ms (default 375 ms)
+- Delay BPM R: 1/64T to 2B (default 1/8D)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: H-Delay Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/h-eq
@@ -358,7 +712,36 @@ Hybrid EQ with British/American vintage and modern filter curves, five parametri
 
 - Choose filter character before boosting and compare mid/side adjustments for mono compatibility.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+192 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Input Left/M: -30.0 dB to 12.0 dB (default 0.0 dB)
+- Input Right/S: -30.0 dB to 12.0 dB (default 0.0 dB)
+- HP On/Off: Off to On (default Off)
+- HP Type: US Vint to Digital 2 (default US Vint)
+- HP Freq: 16 Hz to 21096 Hz (default 30 Hz)
+- HP Q: 1.0 to 100.0 (default 50.0)
+- LF On/Off: Off to On (default On)
+- LF Shape: Shelf to Peak (default Shelf)
+- LF Type: US Vint to Digital 2 (default US Vint)
+- LF Freq: 22 Hz to 21096 Hz (default 87 Hz)
+- LF Q: 1.0 to 100.0 (default 50.0)
+- LF Gain: -18.00 dB to 18.00 dB (default 0.00 dB)
+- LMF On/Off: Off to On (default On)
+- LMF Type: US Vint to Digital 2 (default US Vint)
+- LMF Freq: 22 Hz to 21096 Hz (default 494 Hz)
+- LMF Q: 1.0 to 100.0 (default 50.0)
+- LMF Gain: -18.00 dB to 18.00 dB (default 0.00 dB)
+- MF On/Off: Off to On (default On)
+- MF Type: US Vint to Digital 2 (default US Vint)
+- MF Freq: 22 Hz to 21096 Hz (default 988 Hz)
+- MF Q: 1.0 to 100.0 (default 50.0)
+- MF Gain: -18.00 dB to 18.00 dB (default 0.00 dB)
+- HMF On/Off: Off to On (default On)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: H-EQ Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/h-eq-light
@@ -376,7 +759,36 @@ Hybrid EQ with British/American vintage and modern filter curves, five parametri
 
 - Choose filter character before boosting and compare mid/side adjustments for mono compatibility.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+182 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Input Left/M: -30.0 dB to 12.0 dB (default 0.0 dB)
+- Input Right/S: -30.0 dB to 12.0 dB (default 0.0 dB)
+- HP On/Off: Off to On (default Off)
+- HP Type: US Vint to Digital 2 (default US Vint)
+- HP Freq: 16 Hz to 21096 Hz (default 30 Hz)
+- HP Q: 1.0 to 100.0 (default 50.0)
+- LF On/Off: Off to On (default On)
+- LF Shape: Shelf to Peak (default Shelf)
+- LF Type: US Vint to Digital 2 (default US Vint)
+- LF Freq: 22 Hz to 21096 Hz (default 87 Hz)
+- LF Q: 1.0 to 100.0 (default 50.0)
+- LF Gain: -18.00 dB to 18.00 dB (default 0.00 dB)
+- LMF On/Off: Off to On (default On)
+- LMF Type: US Vint to Digital 2 (default US Vint)
+- LMF Freq: 22 Hz to 21096 Hz (default 494 Hz)
+- LMF Q: 1.0 to 100.0 (default 50.0)
+- LMF Gain: -18.00 dB to 18.00 dB (default 0.00 dB)
+- MF On/Off: Off to On (default On)
+- MF Type: US Vint to Digital 2 (default US Vint)
+- MF Freq: 22 Hz to 21096 Hz (default 988 Hz)
+- MF Q: 1.0 to 100.0 (default 50.0)
+- MF Gain: -18.00 dB to 18.00 dB (default 0.00 dB)
+- HMF On/Off: Off to On (default On)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: H-EQ-Light Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/h-reverb
@@ -394,7 +806,36 @@ FIR-based reverb with detailed envelope shaping, input/output echoes and interna
 
 - Set core decay and wet balance first; use ducking when the tail masks the direct source.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+201 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Predelay Free: 0 ms to 500 ms (default 24 ms)
+- Predelay Sync: 1/128 to 1/2 (default 3/256)
+- PreDelay Mode: Free to Sync (default Free)
+- Buildup Time: 0.000 Seconds to 2.000 Seconds (default 0.025 Seconds)
+- Reverb Size: 0.50 to 2.00 (default 1.00)
+- ReverbTime: 0.10 Sec to 6.00 Sec (default 4.21 Sec)
+- ER Model: 1 to 10 (default 5)
+- ER/Tail Balance: 0.0 % to 100.0 % (default 73.2 %)
+- Dry/Wet: 0.0 % to 100.0 % (default 100.0 %)
+- Output: -24.0 dB to 24.0 dB (default 0.0 dB)
+- XTime: 0.0 % to 100.0 % (default 55.0 %)
+- XGain: -120.0 dB to 12.0 dB (default -64.0 dB)
+- Density: 0.0 % to 100.0 % (default 100.0 %)
+- In Echoes ByPass: Off to On (default On)
+- In Echoes Type: 6Tap 8th FB to 2Tap St 8th (default 6Tap 8th FB)
+- In Echoes Discrete: Off dB to 0.0 dB (default -18.4 dB)
+- In Echoes Diffused: Off dB to 0.0 dB (default -29.0 dB)
+- Out Echoes ByPass: Off to On (default On)
+- Out Echoes Amount: 0.00 to 10.00 (default 5.81)
+- Out Echoes Size: 0.0 % to 100.0 % (default 65.0 %)
+- Out Echoes Tone: 0.0 to 10.0 (default 7.2)
+- Dynamics On/Off: Off to On (default Off)
+- Dynamics Mode: Duck to DeEss (default Duck)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: H-Reverb Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/h-reverb-long
@@ -412,7 +853,36 @@ FIR-based reverb with detailed envelope shaping, input/output echoes and interna
 
 - Set core decay and wet balance first; use ducking when the tail masks the direct source.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+201 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Predelay Free: 0 ms to 500 ms (default 24 ms)
+- Predelay Sync: 1/128 to 1/2 (default 3/256)
+- PreDelay Mode: Free to Sync (default Free)
+- Buildup Time: 0.000 Seconds to 2.000 Seconds (default 0.025 Seconds)
+- Reverb Size: 0.50 to 2.00 (default 1.00)
+- ReverbTime: 0.10 Sec to 12.00 Sec (default 4.21 Sec)
+- ER Model: 1 to 10 (default 5)
+- ER/Tail Balance: 0.0 % to 100.0 % (default 73.2 %)
+- Dry/Wet: 0.0 % to 100.0 % (default 100.0 %)
+- Output: -24.0 dB to 24.0 dB (default 0.0 dB)
+- XTime: 0.0 % to 100.0 % (default 55.0 %)
+- XGain: -120.0 dB to 12.0 dB (default -64.0 dB)
+- Density: 0.0 % to 100.0 % (default 100.0 %)
+- In Echoes ByPass: Off to On (default On)
+- In Echoes Type: 6Tap 8th FB to 2Tap St 8th (default 6Tap 8th FB)
+- In Echoes Discrete: Off dB to 0.0 dB (default -18.4 dB)
+- In Echoes Diffused: Off dB to 0.0 dB (default -29.0 dB)
+- Out Echoes ByPass: Off to On (default On)
+- Out Echoes Amount: 0.00 to 10.00 (default 5.81)
+- Out Echoes Size: 0.0 % to 100.0 % (default 65.0 %)
+- Out Echoes Tone: 0.0 to 10.0 (default 7.2)
+- Dynamics On/Off: Off to On (default Off)
+- Dynamics Mode: Duck to DeEss (default Duck)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: H-Reverb long Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/idr360
@@ -430,7 +900,16 @@ Multichannel bit-depth requantization using Waves IDR dithering and noise shapin
 
 - Use as the final relevant stage when reducing bit depth and avoid adding a second dither elsewhere in the export chain.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+137 automatable parameters; 4 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Quantize: 24 Bits bits to 16 Bits bits (default 24 Bits bits)
+- Dither: Off to On (default On)
+- Noise Shaping: None to Ultra (default Normal)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: IDR360 5.0 (Waves) (5ch)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/idx-intelligent-dynamics
@@ -448,7 +927,25 @@ Frequency-dependent compressor that prioritizes useful musical energy with thres
 
 - Adjust priority to the source and compare with gain matching rather than assuming greater loudness means better impact.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+146 automatable parameters; 13 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Threshold: 0.0 dB to -48.0 dB (default 0.0 dB)
+- Auto Gain: Manual to Auto (default Auto)
+- Output: -30.0 dB to 24.0 dB (default 0.0 dB)
+- Speed: 1 ms to 400 ms (default 10 ms)
+- Knee: Hard to Soft (default Soft)
+- Priority: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Tilt: -12.0 dB to 12.0 dB (default 0.0 dB)
+- Mix: 0 % to 100 % (default 100 %)
+- Bypass: Active to Bypass (default Active)
+- Priority Freq: 20 Hz to 20000 Hz (default 1000 Hz)
+- Priority Type: Bell to Hi-Shelf (default Bell)
+- Priority On/Off: Off to On (default On)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: IDX Intelligent Dynamics Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/idx-live-intelligent-dynamics
@@ -466,7 +963,25 @@ Zero-latency live IDX component with frequency-dependent dynamics; its low-frequ
 
 - Use gain matching and audition the low-frequency response on the actual source before replacing the normal IDX component.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+146 automatable parameters; 13 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Threshold: 0.0 dB to -48.0 dB (default 0.0 dB)
+- Auto Gain: Manual to Auto (default Auto)
+- Output: -30.0 dB to 24.0 dB (default 0.0 dB)
+- Speed: 1 ms to 400 ms (default 10 ms)
+- Knee: Hard to Soft (default Soft)
+- Priority: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Tilt: -12.0 dB to 12.0 dB (default 0.0 dB)
+- Mix: 0 % to 100 % (default 100 %)
+- Bypass: Active to Bypass (default Active)
+- Priority Freq: 20 Hz to 20000 Hz (default 1000 Hz)
+- Priority Type: Bell to Hi-Shelf (default Bell)
+- Priority On/Off: Off to On (default On)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: IDX LIVE Intelligent Dynamics Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/immersive-wrapper
@@ -484,7 +999,13 @@ Hosts Waves mono-to-mono processors across immersive channel layouts with flexib
 
 - Verify the layout/channel order and choose link groups deliberately before applying shared dynamics.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+1834 automatable parameters; 1 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Immersive Wrapper Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/impusher
@@ -502,7 +1023,29 @@ Infected Mushroom Pusher combines frequency-focused enhancement, body/air shapin
 
 - Add low-end enhancement and push gradually, checking kick/bass balance and output distortion.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+150 automatable parameters; 17 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Input: -24.0 dB to 24.0 dB (default 0.0 dB)
+- In/Out Low: In to Out (default In)
+- Low: 0.0 to 20.0 (default 0.0)
+- Low Note: D1 to D#2 (default D1)
+- Body: 0.0 to 20.0 (default 0.0)
+- In/Out Body: In to Out (default In)
+- In/Out Magic: In to Out (default In)
+- Magic: 0.0 to 100.0 (default 0.0)
+- Focus: 0.0 to 100.0 (default 0.0)
+- Dyn Punch: 0.0 to 10.0 (default 0.0)
+- High: 0.0 to 10.0 (default 0.0)
+- In/Out High: In to Out (default In)
+- ST Image: 0.0 to 20.0 (default 0.0)
+- Mode: Clip to Limit (default Clip)
+- Push: 0.0 dB to 24.0 dB (default 0.0 dB)
+- Output: -24.0 dB to 0.0 dB (default 0.0 dB)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: IMPusher Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/inphase
@@ -520,7 +1063,34 @@ Corrects phase relationships using dual waveform displays, delay alignment, allp
 
 - Compare sources together in mono; align the desired relationship rather than blindly maximizing the correlation meter.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+155 automatable parameters; 22 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Alpha Process: CH1 to CH1/2 (default CH1)
+- Alpha Phase Flip: Off to On (default Off)
+- Alpha Gain: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Alpha Type 1: Off to Bell (default Off)
+- Alpha Freq 1: 20 Hz to 20000 Hz (default 200 Hz)
+- Alpha Q 1: 0.30 to 10.00 (default 1.00)
+- Alpha Type 2: Off to Bell (default Off)
+- Alpha Freq 2: 20 Hz to 20000 Hz (default 2000 Hz)
+- Alpha Q 2: 0.30 to 10.00 (default 1.00)
+- Alpha Delay: -20.00 ms to 20.00 ms (default 0.00 ms)
+- Beta Phase Flip: Off to On (default Off)
+- Beta Gain: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Beta Type 1: Off to Bell (default Off)
+- Beta Freq 1: 20 Hz to 20000 Hz (default 200 Hz)
+- Beta Q 1: 0.30 to 10.00 (default 1.00)
+- Beta Type 2: Off to Bell (default Off)
+- Beta Freq 2: 20 Hz to 20000 Hz (default 2000 Hz)
+- Beta Q 2: 0.30 to 10.00 (default 1.00)
+- Beta Delay: -20.00 ms to 20.00 ms (default 0.00 ms)
+- Monitor: Stereo mix to Src B (default Stereo mix)
+- Capture: Trigger to Capturing (default Trigger)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: InPhase Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/inphase-live
@@ -538,7 +1108,34 @@ Corrects phase relationships using dual waveform displays, delay alignment, allp
 
 - Compare sources together in mono; align the desired relationship rather than blindly maximizing the correlation meter.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+155 automatable parameters; 22 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Alpha Process: CH1 to CH1/2 (default CH1)
+- Alpha Phase Flip: Off to On (default Off)
+- Alpha Gain: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Alpha Type 1: Off to Bell (default Off)
+- Alpha Freq 1: 20 Hz to 20000 Hz (default 200 Hz)
+- Alpha Q 1: 0.30 to 10.00 (default 1.00)
+- Alpha Type 2: Off to Bell (default Off)
+- Alpha Freq 2: 20 Hz to 20000 Hz (default 2000 Hz)
+- Alpha Q 2: 0.30 to 10.00 (default 1.00)
+- Alpha Delay: 0.00 ms to 20.00 ms (default 0.00 ms)
+- Beta Phase Flip: Off to On (default Off)
+- Beta Gain: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Beta Type 1: Off to Bell (default Off)
+- Beta Freq 1: 20 Hz to 20000 Hz (default 200 Hz)
+- Beta Q 1: 0.30 to 10.00 (default 1.00)
+- Beta Type 2: Off to Bell (default Off)
+- Beta Freq 2: 20 Hz to 20000 Hz (default 2000 Hz)
+- Beta Q 2: 0.30 to 10.00 (default 1.00)
+- Beta Delay: 0.00 ms to 20.00 ms (default 0.00 ms)
+- Monitor: Stereo mix to Src B (default Stereo mix)
+- Capture: Trigger to Capturing (default Trigger)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: InPhase Live Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/inphase-lt
@@ -556,7 +1153,19 @@ Simplified InPhase component for phase manipulation and alignment using adjustab
 
 - Compare summed sources in mono and change phase settings only when they improve the intended combined tone.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+140 automatable parameters; 7 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Alpha Phase Flip: Off to On (default Off)
+- Alpha Gain: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Alpha Type 1: Off to Bell (default Off)
+- Alpha Freq 1: 20 Hz to 20000 Hz (default 1000 Hz)
+- Alpha Q 1: 0.30 to 10.00 (default 1.00)
+- Alpha Delay: -20.00 ms to 20.00 ms (default 0.00 ms)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: InPhase LT Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/inphase-lt-live
@@ -574,7 +1183,19 @@ Simplified InPhase component for phase manipulation and alignment using adjustab
 
 - Compare summed sources in mono and change phase settings only when they improve the intended combined tone.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+140 automatable parameters; 7 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Alpha Phase Flip: Off to On (default Off)
+- Alpha Gain: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Alpha Type 1: Off to Bell (default Off)
+- Alpha Freq 1: 20 Hz to 20000 Hz (default 1000 Hz)
+- Alpha Q 1: 0.30 to 10.00 (default 1.00)
+- Alpha Delay: 0.00 ms to 20.00 ms (default 0.00 ms)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: InPhase LT Live Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/intrigger
@@ -592,7 +1213,36 @@ Drum replacement processor that learns and categorizes hits to trigger samples w
 
 - Learn from a representative drum passage, then audition ghost notes and bleed before committing the triggered layer.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+519 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Master Fader: -144.0 dB to 10.0 dB (default 0.0 dB)
+- Source/Trigger: 0 to 100 (default 50)
+- Threshold: -100.0 dB to 0.0 dB (default -32.0 dB)
+- Onset Gate: Off to On (default On)
+- ReTrigger: 0.0 ms to 1000.0 ms (default 20.0 ms)
+- Sensitivity: 1 to 10 (default 5)
+- Gate Attack: 0.01 ms to 1000.00 ms (default 0.50 ms)
+- Gate Hold: 1 ms to 2000 ms (default 40 ms)
+- Gate Release: 1 ms to 1000 ms (default 50 ms)
+- Target Scope: 0 % to 100 % (default 80 %)
+- ADSR1 Attack: 0.1 ms to 10000.0 ms (default 0.1 ms)
+- ADSR1 Attack Curve: 0.1 to 10.0 (default 0.5)
+- ADSR1 Decay: 0.1 ms to 10000.0 ms (default 50.1 ms)
+- ADSR1 Decay Curve: 0.1 to 10.0 (default 0.5)
+- ADSR1 Sustain: 0.000 to 1.000 (default 1.000)
+- ADSR1 Release: 0.1 ms to 10000.0 ms (default 10.0 ms)
+- ADSR1 Release Curve: 0.1 to 10.0 (default 0.5)
+- ADSR1 Legato: On to Off (default Off)
+- ADSR1 Velocity: -100 % to 100 % (default 100 %)
+- ADSR2 Attack: 0.1 ms to 10000.0 ms (default 0.1 ms)
+- ADSR2 Attack Curve: 0.1 to 10.0 (default 0.5)
+- ADSR2 Decay: 0.1 ms to 10000.0 ms (default 50.1 ms)
+- ADSR2 Decay Curve: 0.1 to 10.0 (default 0.5)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: InTrigger Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/intrigger-live
@@ -610,7 +1260,36 @@ Zero-latency InTrigger drum-replacement component with a streamlined live interf
 
 - Adjust live triggering on actual drum hits and bleed; do not expect the studio Learn workflow in this component.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+521 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Master Fader: -144.0 dB to 10.0 dB (default 0.0 dB)
+- Source/Trigger: 0 to 100 (default 50)
+- Threshold: -100.0 dB to 0.0 dB (default -22.1 dB)
+- Onset Gate: Off to On (default On)
+- ReTrigger: 0.0 ms to 1000.0 ms (default 40.0 ms)
+- Sensitivity: 1 to 10 (default 3)
+- LowPass filter: 1000 Hz to 20000 Hz (default 4000 Hz)
+- HighPass filter: 20 Hz to 500 Hz (default 50 Hz)
+- Gate Attack: 0.01 ms to 1000.00 ms (default 0.01 ms)
+- Gate Hold: 1 ms to 2000 ms (default 1 ms)
+- Gate Release: 1 ms to 1000 ms (default 30 ms)
+- Target Scope: 0 % to 100 % (default 80 %)
+- ADSR1 Attack: 0.1 ms to 10000.0 ms (default 1.5 ms)
+- ADSR1 Attack Curve: 0.1 to 10.0 (default 0.5)
+- ADSR1 Decay: 0.1 ms to 10000.0 ms (default 50.1 ms)
+- ADSR1 Decay Curve: 0.1 to 10.0 (default 0.5)
+- ADSR1 Sustain: 0.000 to 1.000 (default 1.000)
+- ADSR1 Release: 0.1 ms to 10000.0 ms (default 5.0 ms)
+- ADSR1 Release Curve: 0.1 to 10.0 (default 0.5)
+- ADSR1 Legato: On to Off (default Off)
+- ADSR1 Velocity: -100 % to 100 % (default 100 %)
+- ADSR2 Attack: 0.1 ms to 10000.0 ms (default 1.5 ms)
+- ADSR2 Attack Curve: 0.1 to 10.0 (default 0.5)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: InTrigger Live Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/ir-l
@@ -628,7 +1307,15 @@ Streamlined Waves convolution reverb using sampled impulse responses with essent
 
 - Choose the impulse response first, then balance predelay and wet level without obscuring the source.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+136 automatable parameters; 3 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Wet-Dry: 0.000 % to 100 % (default 100 %)
+- Gain: -50.0 dB to 0.0 dB (default 0.0 dB)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: IR-L Mono/Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/ir-l-efficient
@@ -646,7 +1333,16 @@ Streamlined Waves convolution reverb using sampled impulse responses with essent
 
 - Choose the impulse response first, then balance predelay and wet level without obscuring the source.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+137 automatable parameters; 4 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Wet-Dry: 0.000 % to 100 % (default 100 %)
+- Gain: -50.0 dB to 0.0 dB (default 0.0 dB)
+- XTalk: 0.0 % to 100.0 % (default 0.0 %)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: IR-L efficient Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/ir-l-full
@@ -664,7 +1360,15 @@ Streamlined Waves convolution reverb using sampled impulse responses with essent
 
 - Choose the impulse response first, then balance predelay and wet level without obscuring the source.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+136 automatable parameters; 3 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Wet-Dry: 0.000 % to 100 % (default 100 %)
+- Gain: -50.0 dB to 0.0 dB (default 0.0 dB)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: IR-L full Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/ir1
@@ -682,7 +1386,17 @@ Parametric convolution reverb that reproduces recorded spaces and synthetic reve
 
 - Choose a suitable IR and preserve the dry attack with restrained wet level and appropriate predelay.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+138 automatable parameters; 5 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Wet-Dry: 0.000 % to 100 % (default 100 %)
+- Gain: -50.0 dB to 0.0 dB (default 0.0 dB)
+- Dry Gain: -inf dB to 0.0 dB (default -inf dB)
+- Dry Gain Mode: out to in (default out)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: IR1 Mono/Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/ir1-efficient
@@ -700,7 +1414,19 @@ Parametric convolution reverb that reproduces recorded spaces and synthetic reve
 
 - Choose a suitable IR and preserve the dry attack with restrained wet level and appropriate predelay.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+140 automatable parameters; 7 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Wet-Dry: 0.000 % to 100 % (default 100 %)
+- Gain: -50.0 dB to 0.0 dB (default 0.0 dB)
+- XTalk: 0.0 % to 100.0 % (default 0.0 %)
+- Dry Gain: -inf dB to 0.0 dB (default -inf dB)
+- Dry Gain Mode: out to in (default out)
+- Mute: Mute off to Mute on (default Mute off)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: IR1 efficient Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/ir1-full
@@ -718,7 +1444,17 @@ Parametric convolution reverb that reproduces recorded spaces and synthetic reve
 
 - Choose a suitable IR and preserve the dry attack with restrained wet level and appropriate predelay.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+138 automatable parameters; 5 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Wet-Dry: 0.000 % to 100 % (default 100 %)
+- Gain: -50.0 dB to 0.0 dB (default 0.0 dB)
+- Dry Gain: -inf dB to 0.0 dB (default -inf dB)
+- Dry Gain Mode: out to in (default out)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: IR1 full Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/ir360-discrete
@@ -736,7 +1472,19 @@ Surround convolution reverb from the Waves IR family with discrete and sound-fie
 
 - Use an IR and component matching the surround routing, and check channel assignments before blending the return.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+140 automatable parameters; 7 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Wet-Dry: 0.000 % to 100 % (default 100 %)
+- Gain: -50.0 dB to 0.0 dB (default 0.0 dB)
+- Front Back: Rear to Front (default 50.0)
+- Dry Gain: -inf dB to 0.0 dB (default -inf dB)
+- Dry Gain Mode: out to in (default out)
+- Pdly Ofs: 0.0 ms to 80.0 ms (default 0.0 ms)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: IR360 discrete Mono/5.0 (Waves) (1->5ch)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/ir360-eff-discrete
@@ -754,7 +1502,20 @@ Surround convolution reverb from the Waves IR family with discrete and sound-fie
 
 - Use an IR and component matching the surround routing, and check channel assignments before blending the return.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+141 automatable parameters; 8 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Wet-Dry: 0.000 % to 100 % (default 100 %)
+- Gain: -50.0 dB to 0.0 dB (default 0.0 dB)
+- XTalk: 0.0 % to 100.0 % (default 0.0 %)
+- Front Back: Rear to Front (default 50.0)
+- Dry Gain: -inf dB to 0.0 dB (default -inf dB)
+- Dry Gain Mode: out to in (default out)
+- Pdly Ofs: 0.0 ms to 80.0 ms (default 0.0 ms)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: IR360 eff discrete Stereo/5.0 (Waves) (2->5ch)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/ir360-eff-s.field
@@ -772,7 +1533,20 @@ Surround convolution reverb from the Waves IR family with discrete and sound-fie
 
 - Use an IR and component matching the surround routing, and check channel assignments before blending the return.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+141 automatable parameters; 8 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Wet-Dry: 0.000 % to 100 % (default 100 %)
+- Gain: -50.0 dB to 0.0 dB (default 0.0 dB)
+- XTalk: 0.0 % to 100.0 % (default 0.0 %)
+- Front Back: Rear to Front (default 50.0)
+- Dry Gain: -inf dB to 0.0 dB (default -inf dB)
+- Dry Gain Mode: out to in (default out)
+- Pdly Ofs: 0.0 ms to 80.0 ms (default 0.0 ms)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: IR360 eff s.field Stereo/5.0 (Waves) (2->5ch)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/ir360-sound-field
@@ -790,7 +1564,19 @@ Surround convolution reverb from the Waves IR family with discrete and sound-fie
 
 - Use an IR and component matching the surround routing, and check channel assignments before blending the return.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+140 automatable parameters; 7 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Wet-Dry: 0.000 % to 100 % (default 100 %)
+- Gain: -50.0 dB to 0.0 dB (default 0.0 dB)
+- Front Back: Rear to Front (default 50.0)
+- Dry Gain: -inf dB to 0.0 dB (default -inf dB)
+- Dry Gain Mode: out to in (default out)
+- Pdly Ofs: 0.0 ms to 80.0 ms (default 0.0 ms)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: IR360 sound field Stereo/5.0 (Waves) (2->5ch)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/irlive
@@ -808,7 +1594,15 @@ Live-oriented convolution reverb with a streamlined set of controls and Live-ori
 
 - Set predelay, decay and damping before performance, as recalculation introduces a transition fade; retain custom IR files when moving systems.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+136 automatable parameters; 3 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Wet-Dry: 0.00 % to 100.00 % (default 100.00 %)
+- Gain: -50.0 dB to 0.0 dB (default 0.0 dB)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: IRLive Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/jjp-bass
@@ -826,7 +1620,36 @@ Jack Joseph Puig bass processor combining bass-focused tone, dynamics and parall
 
 - Set sensitivity and main balance first, then blend character layers while listening with the kick.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+157 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Type: DI to Synth (default DI)
+- Sensitivity: -50.0 to 50.0 (default -6.7)
+- Input: -50.0 to 50.0 (default 0.0)
+- Compress: Min to Max (default 29.3)
+- Lows: -50.0 to 50.0 (default 5.8)
+- Highs: -50.0 to 50.0 (default 29.6)
+- Phase: + to - (default +)
+- Main: -50.0 to 12.0 (default -9.3)
+- Main Mute: Unmute to Mute (default Unmute)
+- Edge: -50.0 to 12.0 (default -13.9)
+- Edge Mute: Unmute to Mute (default Unmute)
+- Attack: -50.0 to 12.0 (default -17.1)
+- Attack Mute: Unmute to Mute (default Unmute)
+- Width: -50.0 to 12.0 (default -12.9)
+- Width Mute: Unmute to Mute (default Unmute)
+- Sub: -50.0 to 12.0 (default -12.2)
+- Sub Mute: Unmute to Mute (default Unmute)
+- Presence: -50.0 to 12.0 (default -7.4)
+- Presence Mute: Unmute to Mute (default Unmute)
+- Length: -50.0 to 12.0 (default -12.0)
+- Length Mute: Unmute to Mute (default Unmute)
+- Master: -50.0 to 12.0 (default -6.0)
+- Meter Switch: Out to In (default Out)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: JJP-Bass Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/jjp-cymb-perc
@@ -844,7 +1667,31 @@ Jack Joseph Puig processor specifically for cymbals, percussion, overheads, room
 
 - Choose the matching source mode and preserve cymbal decay while adding parallel layers.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+152 automatable parameters; 19 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Type: HH to Loops (default HH)
+- Sensitivity: -19.0 to 0.0 (default -17.0)
+- Sensitivity 2: -13.0 to 0.0 (default -10.0)
+- Lows: -50.0 to 50.0 (default -11.4)
+- Highs: Min to Max (default 80.0)
+- Compress: Min to Max (default 3.0)
+- Main: -50.0 to 12.0 (default 0.0)
+- Main Mute: Unmute to Mute (default Unmute)
+- Amb: -50.0 to 12.0 (default -18.5)
+- Amb Mute: Unmute to Mute (default Unmute)
+- Attitude: -50.0 to 12.0 (default -14.8)
+- Attitude Mute: Unmute to Mute (default Unmute)
+- Punch: -50.0 to 12.0 (default -15.1)
+- Punch Mute: Unmute to Mute (default Unmute)
+- Tone: -50.0 to 12.0 (default -16.8)
+- Tone Mute: Unmute to Mute (default Unmute)
+- Master: -50.0 to 12.0 (default 0.0)
+- Meter Switch: Out to In (default Out)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: JJP-Cymb-Perc Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/jjp-drums
@@ -862,7 +1709,36 @@ Jack Joseph Puig drum processor designed for kicks, snares and toms, combining m
 
 - Select the drum type first, set sensitivity, and blend layers without burying transient definition.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+167 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Type: Kick In to Toms (default Kick In)
+- Sensitivity: -50.0 to 50.0 (default -23.8)
+- Gate: Min to Max (default Min)
+- Lows 1: Min to Max (default 34)
+- Lows 2: -50.0 to 50.0 (default 38.0)
+- Highs 1: -50.0 to 50.0 (default 14.2)
+- Highs 2: Min to Max (default 49)
+- Compress: Min to Max (default 52.0)
+- Phase: + to - (default +)
+- Main: -50.0 to 12.0 (default 6.8)
+- Main Mute: Unmute to Mute (default Unmute)
+- Attack: -50.0 to 12.0 (default -26.3)
+- Attack Mute: Unmute to Mute (default Unmute)
+- Sustain: -50.0 to 12.0 (default -20.5)
+- Sustain Mute: Unmute to Mute (default Unmute)
+- Length: -50.0 to 12.0 (default -10.0)
+- Length Mute: Unmute to Mute (default Unmute)
+- Attitude: -50.0 to 12.0 (default -17.1)
+- Attitude Mute: Unmute to Mute (default Unmute)
+- Punch: -50.0 to 12.0 (default -12.0)
+- Punch Mute: Unmute to Mute (default Unmute)
+- Tone: -50.0 to 12.0 (default -10.0)
+- Tone Mute: Unmute to Mute (default Unmute)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: JJP-Drums Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/jjp-guitars
@@ -880,7 +1756,36 @@ Jack Joseph Puig guitar processor combining tonal shaping, dynamics and parallel
 
 - Set the main guitar tone in context and add layers individually so the part retains rhythmic definition.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+158 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Type: Clean to Chug (default Clean)
+- Sensitivity: -50.0 to 50.0 (default 0.0)
+- Lows: -50.0 to 50.0 (default 22.3)
+- Highs: -50.0 to 50.0 (default 8.3)
+- Compress: Min to Max (default 50.7)
+- Phase: + to - (default +)
+- Main: -50.0 to 12.0 (default -5.0)
+- Main Mute: Unmute to Mute (default Unmute)
+- Edge: -50.0 to 12.0 (default -17.5)
+- Edge Mute: Unmute to Mute (default Unmute)
+- Warm: -50.0 to 12.0 (default -19.5)
+- Warm Mute: Unmute to Mute (default Unmute)
+- Sustain: -50.0 to 12.0 (default -18.2)
+- Sustain Mute: Unmute to Mute (default Unmute)
+- Doubler: -50.0 to 12.0 (default -8.3)
+- Doubler Mute: Unmute to Mute (default Mute)
+- Verb: -50.0 to 12.0 (default -12.3)
+- Verb Mute: Unmute to Mute (default Mute)
+- Attack: -50.0 to 12.0 (default -16.5)
+- Attack Mute: Unmute to Mute (default Unmute)
+- Presence: -50.0 to 12.0 (default -22.2)
+- Presence Mute: Unmute to Mute (default Unmute)
+- Master: -50.0 to 12.0 (default 0.0)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: JJP-Guitars Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/jjp-strings-keys
@@ -898,4 +1803,28 @@ Jack Joseph Puig processor for string and keyboard tracks with layered tonal and
 
 - Preserve the original articulation and gradually blend enhancement while listening to the arrangement.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+152 automatable parameters; 19 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Type: Synth to Piano (default Synth)
+- Sensitivity 1: -50.0 to 50.0 (default 0.0)
+- Sensitivity 2: -18.0 to 0.0 (default 0.0)
+- Lows: Min to Max (default 28.4)
+- Highs: Min to Max (default Min)
+- Compress: Min to Max (default 20.5)
+- Main: -50.0 to 12.0 (default -6.0)
+- Main Mute: Unmute to Mute (default Unmute)
+- Space: -50.0 to 12.0 (default -19.9)
+- Space Mute: Unmute to Mute (default Unmute)
+- Doubler: -50.0 to 12.0 (default -12.6)
+- Doubler Mute: Unmute to Mute (default Unmute)
+- Presence: -50.0 to 12.0 (default -6.0)
+- Presence Mute: Unmute to Mute (default Unmute)
+- Girth: -50.0 to 12.0 (default -15.1)
+- Girth Mute: Unmute to Mute (default Unmute)
+- Master: -50.0 to 12.0 (default 0.0)
+- Meter Switch: Out to In (default Out)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: JJP-Strings-Keys Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.

@@ -16,7 +16,36 @@ Six-voice UltraPitch harmony component for layering pitch/formant-shifted voices
 
 - Feed an isolated voice or instrument and keep harmony levels restrained; check tracking and note transitions in context.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+180 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Output Gain: -24.0 dB to 0.0 dB (default 0.0 dB)
+- Direct Check: Off to On (default On)
+- Direct Level: -24.0 dB to 0.0 dB (default 0.0 dB)
+- Direct Pan: -45 deg to 45 deg (default 0 deg)
+- Direct Delay: 0ms to 100ms (default 0ms)
+- Link: Free to Inverted (default Free)
+- Mode: Default to Bass (default Default)
+- Animation: 0ms to 100ms (default 0ms)
+- Min Pitch: 30 Hz to 1200 Hz (default 60 Hz)
+- Max Pitch: 30 Hz to 1200 Hz (default 512 Hz)
+- Voice 1 Check: Off to On (default Off)
+- Voice 1 Level: -24.0 dB to 0.0 dB (default -1.5 dB)
+- Voice 1 Pan: -45 deg to 45 deg (default -15 deg)
+- Voice 1 Delay: 0ms to 100ms (default 0ms)
+- Voice 1 Pitch: -Octave to Octave (default Unison)
+- Voice 1 Formant: -12.00 to 12.00 (default 0.00)
+- Voice 2 Check: Off to On (default Off)
+- Voice 2 Level: -24.0 dB to 0.0 dB (default -1.5 dB)
+- Voice 2 Pan: -45 deg to 45 deg (default 15 deg)
+- Voice 2 Delay: 0ms to 100ms (default 0ms)
+- Voice 2 Pitch: -Octave to Octave (default -2nd M)
+- Voice 2 Formant: -12.00 to 12.00 (default -2.02)
+- Voice 3 Check: Off to On (default Off)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: UltraPitch 6 Voices Mono/Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/ultrapitch-shift
@@ -34,7 +63,20 @@ Single shifted-voice UltraPitch component for monophonic pitch and formant manip
 
 - Use a clean isolated single-note source and check tracking at note changes before increasing the shift.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+141 automatable parameters; 8 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Pitch: -Octave to Octave (default Unison)
+- Link: Free to Inverted (default Free)
+- Formant: -12.00 to 12.00 (default 0.00)
+- Mode: Default to Bass (default Default)
+- Output Gain: -24.0 dB to 0.0 dB (default 0.0 dB)
+- Min Pitch: 30 Hz to 1200 Hz (default 60 Hz)
+- Max Pitch: 30 Hz to 1200 Hz (default 512 Hz)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: UltraPitch Shift Mono/Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/um225
@@ -52,7 +94,31 @@ Stereo-to-5.0 upmix processor for creating a surround image from two-channel pro
 
 - Confirm output channel mapping and compare the surround result and stereo fold-down before printing.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+152 automatable parameters; 19 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Profile Mode: Surround 4 All to Music Loops (default Surround 4 All)
+- LF Profile: 0.0 to 100.0 (default 50.0)
+- HF Profile: 0.0 to 100.0 (default 50.0)
+- Punch: 100.00 to 0.01 (default 1.00)
+- Front L/R Width: 1.0 to 2.0 (default 1.0)
+- L/R Output Trim: -12.0 to 12.0 (default 0.0)
+- Center Output Trim: -12.0 to 12.0 (default 0.0)
+- Ls/Rs Output Trim: -12.0 to 12.0 (default 0.0)
+- Master Output Trim: -24.0 to 0.0 (default 0.0)
+- UpMix: 0 to 100 (default 100)
+- Left on/off: Off to On (default On)
+- Center on/off: Off to On (default On)
+- Right on/off: Off to On (default On)
+- Ls on/off: Off to On (default On)
+- Rs on/off: Off to On (default On)
+- Rear LPF: 1000 Hz to 20000 Hz (default 7009 Hz)
+- Rear Ambience: 0 to 100 (default 35)
+- Rear Delay: 3 ms to 75 ms (default 28 ms)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: UM225 Stereo/5.0 (Waves) (2->5ch)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/um226
@@ -70,7 +136,35 @@ Stereo-to-5.1 upmix processor with LFE handling for two-channel program material
 
 - Confirm the LFE and surround mapping and check bass contribution separately; compare the stereo fold-down.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+156 automatable parameters; 23 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Profile Mode: Surround 4 All to Music Loops (default Surround 4 All)
+- LF Profile: 0.0 to 100.0 (default 50.0)
+- HF Profile: 0.0 to 100.0 (default 50.0)
+- Punch: 100.00 to 0.01 (default 1.00)
+- Front L/R Width: 1.0 to 2.0 (default 1.0)
+- L/R Output Trim: -12.0 to 12.0 (default 0.0)
+- Center Output Trim: -12.0 to 12.0 (default 0.0)
+- Ls/Rs Output Trim: -12.0 to 12.0 (default 0.0)
+- LFE Output Trim: -12.0 to 12.0 (default 0.0)
+- Master Output Trim: -24.0 to 0.0 (default 0.0)
+- UpMix: 0 to 100 (default 100)
+- Left on/off: Off to On (default On)
+- Center on/off: Off to On (default On)
+- Right on/off: Off to On (default On)
+- Ls on/off: Off to On (default On)
+- Rs on/off: Off to On (default On)
+- LFE on/off: Off to On (default On)
+- LFE LPF: 40 Hz to 120 Hz (default 60 Hz)
+- LoAir: Off to On (default Off)
+- Rear LPF: 1000 Hz to 20000 Hz (default 7009 Hz)
+- Rear Ambience: 0 to 100 (default 35)
+- Rear Delay: 3 ms to 75 ms (default 28 ms)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: UM226 Stereo/5.1 (Waves) (2->6ch)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/vcomp
@@ -88,7 +182,28 @@ Modeled vintage V-Series master-bus compression with analog character.
 
 - Use restrained reduction on a bus, preserve groove with attack/release choices, and compare at matched output level.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+149 automatable parameters; 16 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Input: -24.0 dB to 18.0 dB (default -6.0 dB)
+- Output: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Meter: In to Out (default GR)
+- Analog: OFF to 100% (default OFF)
+- Limit: Off to On (default Off)
+- Limit Level: 4.0 dB to 12.0 dB (default 12.0 dB)
+- Attack: Fast to Slow (default Fast)
+- Release Limiter: 100ms to AUTO (default AUTO)
+- Compress: Off to On (default On)
+- Ratio: 1.5:1 to 6:1 (default 4:1)
+- Release Compressor: 400ms to AUTO (default AUTO)
+- DeEsser: Off to On (default Off)
+- Auto Makeup: Off to On (default Off)
+- Mix: 0.0 % to 100.0 % (default 100.0 %)
+- Trim: -18.0 dB to 18.0 dB (default 0.0 dB)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: VComp Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/veq3
@@ -106,7 +221,24 @@ V-Series modeled three-band equalizer with selected frequency points and highpas
 
 - Use small broad tonal moves and audition the highpass before adding boost; check output headroom.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+145 automatable parameters; 12 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Phase: Off to On (default Off)
+- EQIN: Off to On (default On)
+- Analog: Off to On (default Off)
+- HPF: OFF to 360Hz (default OFF)
+- LFF: OFF to 220Hz (default OFF)
+- LFG: -18.0 dB to 18.0 dB (default 0.0 dB)
+- MFF: OFF to 7.2 kHz (default OFF)
+- MFG: -18.0 dB to 18.0 dB (default 0.0 dB)
+- HFF: OFF to 12 kHz (default OFF)
+- HFG: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Output: -18.0 dB to 18.0 dB (default 0.0 dB)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: VEQ3 Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/veq4
@@ -124,7 +256,31 @@ V-Series modeled four-band equalizer with highpass and lowpass filters.
 
 - Make tonal changes in context and avoid unnecessary filtering; compare the output at matched level.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+152 automatable parameters; 19 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Phase: Out to In (default Out)
+- EQ: Out to In (default In)
+- LF Bell: Out to In (default Out)
+- HF Bell: Out to In (default Out)
+- HMHQ: Out to In (default Out)
+- LMHQ: Out to In (default Out)
+- Analog: Out to In (default Out)
+- HPF: OFF to 270Hz (default OFF)
+- LPF: 3.9 kHz to OFF (default OFF)
+- LFF: OFF to 330Hz (default OFF)
+- LFG: -18.0 dB to 18.0 dB (default 0.0 dB)
+- LMFF: OFF to 1200 Hz (default OFF)
+- LMFG: -18.0 dB to 18.0 dB (default 0.0 dB)
+- HMFF: OFF to 8.2 kHz (default OFF)
+- HMFG: -18.0 dB to 18.0 dB (default 0.0 dB)
+- HFF: OFF to 15.0kHz (default OFF)
+- HFG: -18.0 dB to 18.0 dB (default 0.0 dB)
+- Output: -18.0 dB to 18.0 dB (default 0.0 dB)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: VEQ4 Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/vitamin
@@ -146,7 +302,36 @@ Five-band parallel harmonic enhancer and tone shaper with crossover and per-band
 
 **Documented controls (names from the manual, not parameter indices):** Band gain, Crossovers, Band Solo, Input, Output
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+162 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Band A Solo: Off to On (default Off)
+- Band B Solo: Off to On (default Off)
+- Band C Solo: Off to On (default Off)
+- Band D Solo: Off to On (default Off)
+- Band E Solo: Off to On (default Off)
+- Band A Bypass: Off to On (default Off)
+- Band B Bypass: Off to On (default Off)
+- Band C Bypass: Off to On (default Off)
+- Band D Bypass: Off to On (default Off)
+- Band E Bypass: Off to On (default Off)
+- Low Crossover: 16 Hz to 21357 Hz (default 90 Hz)
+- LoMid Crossover: 16 Hz to 21357 Hz (default 500 Hz)
+- HiMid Crossover: 16 Hz to 21357 Hz (default 2594 Hz)
+- High Crossover: 16 Hz to 21357 Hz (default 9310 Hz)
+- Band A Gain: Off to 48.0 (default Off)
+- Band B Gain: Off to 48.0 (default Off)
+- Band C Gain: Off to 48.0 (default Off)
+- Band D Gain: Off to 48.0 (default Off)
+- Band E Gain: Off to 48.0 (default Off)
+- Direct Gain: Off to 0.0 (default 0.0)
+- Band A Width: 0.00 to 3.00 (default 1.00)
+- Band B Width: 0.00 to 3.00 (default 1.00)
+- Band C Width: 0.00 to 3.00 (default 1.00)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Vitamin Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/vocal-bender
@@ -168,7 +353,36 @@ Zero-latency monophonic vocal pitch/formant effect with modulation and pitch fla
 
 **Documented controls (names from the manual, not parameter indices):** Pitch, Formant, Link, Flatten, Mix, Modulators
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+163 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Mod1 Warp: 0.01 to 100.00 (default 1.00)
+- Mod1 Level: 0.00 to 1.00 (default 1.00)
+- Mod1 Rate Synced: 32B to 1/64T (default 1B)
+- Mod1 Rate: 0.060 Hz to 30.000 Hz (default 0.500 Hz)
+- Mod1 Sync On/Off: Note to ms (default Note)
+- Mod1 Phase: 0.000 to 1.000 (default 0.000)
+- Mod1 Type: LFO to Seq (default LFO)
+- Mod1 Smooth: 1.0 to 1000.0 (default 1.5)
+- Mod1 Steps: 2 to 16 (default 16)
+- Mod2 Warp: 0.01 to 100.00 (default 1.00)
+- Mod2 Level: 0.00 to 1.00 (default 1.00)
+- Mod2 Rate Synced: 32B to 1/64T (default 1B)
+- Mod2 Rate: 0.060 Hz to 30.000 Hz (default 0.500 Hz)
+- Mod2 Sync On/Off: Note to ms (default Note)
+- Mod2 Phase: 0.000 to 1.000 (default 0.000)
+- Mod2 Type: LFO to Seq (default LFO)
+- Mod2 Smooth: 1.0 to 1000.0 (default 1.5)
+- Mod2 Steps: 2 to 16 (default 16)
+- AM Attack: 0.1 ms to 1000.0 ms (default 10.0 ms)
+- AM Release: 0.1 ms to 1000.0 ms (default 100.0 ms)
+- AM Level: 0.00 to 2.00 (default 1.00)
+- PT Smooth: 1.0 to 1000.0 (default 10.0)
+- PT Offset: -1.00 to 1.00 (default 0.00)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Vocal Bender Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/vocal-rider
@@ -186,7 +400,22 @@ Automatic vocal gain riding toward a target, with music-sidechain sensitivity an
 
 - Set a sensible target and restricted ride range, then review rides through quiet phrases and transitions before keeping automation.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+143 automatable parameters; 10 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Target: -42.0 dB to 0.0 dB (default -21.0 dB)
+- Vocal Sensitivity: -12.0 dB to 12.0 dB (default 0.0 dB)
+- Music Sensitivity: Off dB to 12.0 dB (default 0.0 dB)
+- Range Max: -11.0 dB to 12.0 dB (default 6.0 dB)
+- Idle: -11.5 to 11.5 (default 0.0)
+- Range Min: -12.0 dB to 11.0 dB (default -6.0 dB)
+- Rider Fader: -12.0 dB to 12.0 dB (default 0.0 dB)
+- Output: -12.0 dB to 12.0 dB (default 0.0 dB)
+- Attack: Slow to Fast (default Slow)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Vocal Rider Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/vocal-rider-live
@@ -204,7 +433,23 @@ Live component of Vocal Rider for realtime gain riding of vocal levels toward a 
 
 - Limit the ride range and verify background spill is not pulled forward between phrases in the live path.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+144 automatable parameters; 11 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Target: -42.0 dB to 0.0 dB (default -21.0 dB)
+- Vocal Sensitivity: -12.0 dB to 12.0 dB (default 0.0 dB)
+- Music Sensitivity: Off dB to 12.0 dB (default 0.0 dB)
+- Range Max: -11.0 dB to 12.0 dB (default 6.0 dB)
+- Idle: -11.5 to 11.5 (default 0.0)
+- Range Min: -12.0 dB to 11.0 dB (default -6.0 dB)
+- Rider Fader: -12.0 dB to 12.0 dB (default 0.0 dB)
+- Output: -12.0 dB to 12.0 dB (default 0.0 dB)
+- Attack: Slow to Fast (default Slow)
+- Spill: -48.0 dB to -12.0 dB (default -48.0 dB)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Vocal Rider Live Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/voltage-amps-bass
@@ -226,7 +471,28 @@ Vintage and Modern bass amplifier voices with DI blending, drive, amp voicing, E
 
 **Documented controls (names from the manual, not parameter indices):** Amp selector, Direct, Drive, Amp Voice, Cab Tone, Room, Output
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+149 automatable parameters; 16 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Input: -12.0 dB to 12.0 dB (default 0.0 dB)
+- Output: -24.0 dB to 24.0 dB (default 0.0 dB)
+- Gain: 0.0 to 10.0 (default 5.0)
+- Mid: 0.0 to 10.0 (default 5.0)
+- Bass: 0.0 to 10.0 (default 5.0)
+- High: 0.0 to 10.0 (default 5.0)
+- HMid: 0.0 to 10.0 (default 5.0)
+- DriveMix: 0.0 to 10.0 (default 0.0)
+- DriveGain: 0.0 to 10.0 (default 5.0)
+- DriveTone: 0.0 to 10.0 (default 5.0)
+- DITone: Off to 10.0 (default Off)
+- Amp-DI: 0.0 to 10.0 (default 0.0)
+- DILevel: 0.0 to 10.0 (default 5.0)
+- Cab Tone: 0.0 to 10.0 (default 5.0)
+- Room: 0.0 to 10.0 (default 0.0)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Voltage Amps Bass Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/voltage-amps-guitar
@@ -248,7 +514,28 @@ Guitar amplifier collection with shared clean/drive/lead controls, Focus, gate, 
 
 **Documented controls (names from the manual, not parameter indices):** Amp selector, Channel, Focus, Gate, Bass, Middle, Treble, Cab Tone, Room
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+149 automatable parameters; 16 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- In: -12.0 dB to 12.0 dB (default 0.0 dB)
+- Out: -24.0 dB to 24.0 dB (default 0.0 dB)
+- Threshold: Off to 0.0 dB (default Off)
+- Speed: 0.0 to 10.0 (default 0.0)
+- DriveVol: 0.0 to 10.0 (default 5.0)
+- LeadVol: 0.0 to 10.0 (default 5.0)
+- ClnVol: 0.0 to 10.0 (default 5.0)
+- DriveGain: 0.0 to 10.0 (default 5.0)
+- LeadGain: 0.0 to 10.0 (default 5.0)
+- ClnGain: 0.0 to 10.0 (default 5.0)
+- Presence: 0.0 to 10.0 (default 5.0)
+- Depth: 0.0 to 10.0 (default 5.0)
+- Cab Tone: 0.0 to 10.0 (default 5.0)
+- Room: 0.0 to 10.0 (default 0.0)
+- CabSelect: 1 to 6 (default 1)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Voltage Amps Guitar Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/w43
@@ -266,7 +553,19 @@ CAT43-inspired four-band noise reduction for hiss, hum, traffic, wind, and simil
 
 - Reduce only the affected bands and check consonants and quiet dialogue for loss of detail.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+140 automatable parameters; 7 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Threshold: -3.0 to 3.0 (default 0.0)
+- Engage: Disable to Enable (default Enable)
+- Low: -4.00 to 2.00 (default 0.00)
+- LowMid: -4.00 to 2.00 (default 0.00)
+- HiMid: -4.00 to 2.00 (default 0.00)
+- High: -4.00 to 2.00 (default 0.00)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: W43 Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/waves-gemstones
@@ -288,7 +587,22 @@ Container for a collection of distinct creative effects selected inside the Cont
 
 **Gotchas:** Installed Waves Gemstones.pdf contains the StudioRack guide. Individual downloaded effects, controls, and current license entitlement were not verified.
 
-**Source:** the maker's website (https://www.waves.com/introducing-waves-gemstones). Not tested in REAPER.
+## Controls read in REAPER
+
+143 automatable parameters; 10 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Output Gain: -Inf to 10.0 (default 0.0)
+- Control1: 0 % to 100 % (default 0 %)
+- Control2: 0 % to 100 % (default 0 %)
+- Control3: 0 % to 100 % (default 0 %)
+- Control4: 0 % to 100 % (default 0 %)
+- Control5: 0 % to 100 % (default 0 %)
+- Control6: 0 % to 100 % (default 0 %)
+- Control7: 0 % to 100 % (default 0 %)
+- Control8: 0 % to 100 % (default 0 %)
+
+**Source:** the maker's website (https://www.waves.com/introducing-waves-gemstones) for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Waves Gemstones Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/waves-harmony
@@ -306,7 +620,36 @@ Eight-voice vocal harmony generator using automatic note/chord generation, MIDI 
 
 - Set key and scale correctly, begin with a few voices, and listen for unintended harmonies at note changes.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+370 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Generate Notes On/Off: Off to On (default Off)
+- Min Note: C0 to C2 (default G0)
+- Tolerance Cents: 50 Cents to Off Cents (default 50 Cents)
+- Tolerance Bar: 1/64T to 4B (default 1/2)
+- Tolerance Time: 1 ms to 1000 ms (default 500 ms)
+- Tolerance Time Sync On/Off: Off to On (default On)
+- Note Mapper On/Off: Off to On (default On)
+- Key: F#/Gb to F (default C)
+- Chord Map On/Off: Off to On (default Off)
+- Source Level: -Inf to 6.0 dB (default -Inf)
+- Source Correction: Off to Notes (default Natural)
+- Harmony Level: -Inf to 6.0 dB (default 0.0 dB)
+- Output Level: -Inf to 6.0 dB (default 0.0 dB)
+- Global Pitch: -12 semitones to 12 semitones (default 0 semitones)
+- Global Formant: -12 semitones to 12 semitones (default 0 semitones)
+- Global Spread: 0% to 200% (default 100%)
+- Formant Correction: 0% to 100% (default 100%)
+- Glide Sync On/Off: Off to On (default Off)
+- Glide: OFF MS to 1000 MS (default 24 MS)
+- Glide Synced: OFF to 1B (default 1/8)
+- Harmony1 On/Off: Off to On (default On)
+- Harmony1 Solo On/Off: Off to On (default Off)
+- Harmony1 Correction: Off to On (default On)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Waves Harmony Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/waves-stream-receive
@@ -324,7 +667,13 @@ Receives a Waves Stream session into a DAW using the sender's stream link.
 
 - Paste the intended stream link and check receive level and latency before routing it to monitors or recording.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+134 automatable parameters; 1 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Waves Stream Receive Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/waves-stream-send
@@ -346,7 +695,13 @@ Creates a realtime audio stream from a DAW channel for listening with Waves
 
 **Documented controls (names from the manual, not parameter indices):** Power, Codec, Latency
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+134 automatable parameters; 1 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Waves Stream Send Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/waves-tune
@@ -364,7 +719,13 @@ Scan-based vocal pitch correction with graphical note editing and correction cur
 
 - Insert before other effects, scan the required material, then correct only unwanted pitch deviations while retaining expression.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+134 automatable parameters; 1 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Waves Tune Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/waves-tune-lt
@@ -386,7 +747,13 @@ Reduced-feature Waves Tune component for scan-based monophonic vocal pitch corre
 
 **Gotchas:** Shared installed Waves Tune manual verifies the tuning family, but exact LT editing restrictions were not exhaustively verified.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+134 automatable parameters; 1 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Waves Tune LT Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/wlm-meter
@@ -404,7 +771,34 @@ Program loudness metering with momentary, short-term, long-term, loudness-range,
 
 - Measure the complete program with the preset or settings appropriate to its delivery specification; reset measurements between comparisons.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+155 automatable parameters; 22 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Method: LM1 to EBU (default EBU)
+- Weighting: None to Leq (M) (default ITU 1770 R2LB)
+- Short Max: -36.0 dB to Off dB (default -16.0 dB)
+- Short Min: Off dB to -12.0 dB (default -32.0 dB)
+- Short Max Leq(m): 70.0 dB to Off dB (default 90.0 dB)
+- Short Min Leq(m): Off dB to 83.0 dB (default 74.0 dB)
+- Target: Off dB to -9.0 dB (default -24.0 dB)
+- Target Leq(m): Off dB to 94.0 dB (default 83.0 dB)
+- Momentary Scale: LKFS to LUFS 9dB (default LUFS 18dB)
+- Channels: Left to Stereo (default Stereo)
+- Short Time: 400ms to 2min (default 10s)
+- HiPass On/Off: Off to On (default Off)
+- HiPass Freq: 20 Hz to 2000 Hz (default 150 Hz)
+- HiPass Slop: 0 to 1 (default 0)
+- LoPass On/Off: Off to On (default Off)
+- LoPass Freq: 2000 Hz to 18000 Hz (default 15000 Hz)
+- LoPass Slop: 0 to 1 (default 0)
+- Follow Transport: 0.0 to 1.0 (default 1.0)
+- Integration Play/Pause: 0 to 1 (default 0)
+- TruePeak Max: -25.0 dB to 0.0 dB (default -2.0 dB)
+- Automation Warning: Unders to Overs (default Normal)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: WLM Meter Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/wlm-plus
@@ -422,7 +816,36 @@ WLM loudness measurement plus gain/trim and true-peak limiting for program norma
 
 - Measure the full program before changing gain, then verify both integrated loudness and true peak after limiting.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+157 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Method: LM1 to EBU (default EBU)
+- Weighting: None to Leq (M) (default ITU 1770 R2LB)
+- Short Max: -36.0 dB to Off dB (default -16.0 dB)
+- Short Min: Off dB to -12.0 dB (default -32.0 dB)
+- Short Max Leq(m): 70.0 dB to Off dB (default 90.0 dB)
+- Short Min Leq(m): Off dB to 83.0 dB (default 74.0 dB)
+- Target: Off dB to -9.0 dB (default -24.0 dB)
+- Target Leq(m): Off dB to 94.0 dB (default 83.0 dB)
+- Momentary Scale: LKFS to LUFS 9dB (default LUFS 18dB)
+- Channels: Left to Stereo (default Stereo)
+- Short Time: 400ms to 2min (default 10s)
+- HiPass On/Off: Off to On (default Off)
+- HiPass Freq: 20 Hz to 2000 Hz (default 150 Hz)
+- HiPass Slop: 0 to 1 (default 0)
+- LoPass On/Off: Off to On (default Off)
+- LoPass Freq: 2000 Hz to 18000 Hz (default 15000 Hz)
+- LoPass Slop: 0 to 1 (default 0)
+- Follow Transport: 0.0 to 1.0 (default 1.0)
+- Integration Play/Pause: 0 to 1 (default 0)
+- TruePeak Max: -25.0 dB to 0.0 dB (default -2.0 dB)
+- Automation Warning: Unders to Overs (default Normal)
+- Truepeak Limiter OnOff: 0.0 to 1.0 (default 0.0)
+- Input Gain: -18.0 dB to 18.0 dB (default 0.0 dB)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: WLM Plus Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/wns
@@ -440,7 +863,25 @@ Broadband dialogue noise suppressor for stationary or changing environmental noi
 
 - Use the smallest suppression that makes dialogue usable and check quiet speech; use other tools for isolated short clicks.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+146 automatable parameters; 13 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Smoothing: 1 to 100 (default 50)
+- HP: Off to On (default Off)
+- Low Frequency: 20 Hz to 4000 Hz (default 30 Hz)
+- High Frequency: 400 Hz to 20000 Hz (default 12027 Hz)
+- LP: Off to On (default Off)
+- Threshold: -80.0 dB to 0.0 dB (default -20.0 dB)
+- Band 1 Gain: -32.0 dB to 6.0 dB (default 0.0 dB)
+- Band 2 Gain: -32.0 dB to 6.0 dB (default 0.0 dB)
+- Band 3 Gain: -32.0 dB to 6.0 dB (default 0.0 dB)
+- Band 4 Gain: -32.0 dB to 6.0 dB (default 0.0 dB)
+- Band 5 Gain: -32.0 dB to 6.0 dB (default 0.0 dB)
+- Band 6 Gain: -32.0 dB to 6.0 dB (default 0.0 dB)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: WNS Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/x-click
@@ -462,7 +903,16 @@ Click removal targeting rapid waveform disturbances such as vinyl damage, switch
 
 **Documented controls (names from the manual, not parameter indices):** Threshold, Shape
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+137 automatable parameters; 4 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Thresh: 0.0 % to 100.0 % (default 0.0 %)
+- Shape: 0 % to 100 % (default 50 %)
+- Monitor: Audio to Difference (default Audio)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: X-Click Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/x-crackle
@@ -484,7 +934,16 @@ Removes low-level crackle and small pops, particularly on old record transfers.
 
 **Documented controls (names from the manual, not parameter indices):** Threshold, Reduction
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+137 automatable parameters; 4 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Thresh: 0.0 % to 100.0 % (default 0.0 %)
+- Reduction: 0.0 % to 100.0 % (default 0.0 %)
+- Monitor: Audio to Difference (default Audio)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: X-Crackle Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/x-fdbk
@@ -502,7 +961,15 @@ Detects feedback-prone frequencies and applies narrow cuts to help ring out stag
 
 - Use a controlled soundcheck at conservative level, then inspect the resulting cuts and confirm stability with the actual microphone positions.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+136 automatable parameters; 3 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Gain Out: -24.0 dB to 24.0 dB (default 0.0 dB)
+- Setup: Out to In (default Out)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: X-FDBK Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/x-hum
@@ -524,7 +991,29 @@ Highpass filtering plus eight harmonically linked narrow notches for hum, rumble
 
 **Documented controls (names from the manual, not parameter indices):** High-pass frequency, Slope, Notch frequency
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+150 automatable parameters; 17 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Frequency: 20.0 Hz to 400.0 Hz (default 60.0 Hz)
+- Q: 3.0 to 60.0 (default 30.0)
+- Link: Unlinked to Linked (default Unlinked)
+- Hi-Pass Freq: 4 Hz Hz to 100 Hz Hz (default 20 Hz Hz)
+- Hi-Pass Slope: 12 dB/Oct to 30 dB/Oct (default 12 dB/Oct)
+- Hi-Pass OnOff: Off to On (default Off)
+- Notch 1 Gain: -60.0 dB to 0.0 dB (default 0.0 dB)
+- Notch 2 Gain: -60.0 dB to 0.0 dB (default 0.0 dB)
+- Notch 3 Gain: -60.0 dB to 0.0 dB (default 0.0 dB)
+- Notch 4 Gain: -60.0 dB to 0.0 dB (default 0.0 dB)
+- Notch 5 Gain: -60.0 dB to 0.0 dB (default 0.0 dB)
+- Notch 6 Gain: -60.0 dB to 0.0 dB (default 0.0 dB)
+- Notch 7 Gain: -60.0 dB to 0.0 dB (default 0.0 dB)
+- Notch 8 Gain: -60.0 dB to 0.0 dB (default 0.0 dB)
+- Monitor: Audio to Inverse (default Audio)
+- Input Gain: -50.0 dB to 0.0 dB (default 0.0 dB)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: X-Hum Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/x-noise
@@ -542,7 +1031,22 @@ Broadband noise reduction learning a profile from a noise-only passage, for hiss
 
 - Learn from a representative noise-only segment and use moderate reduction; treat clicks separately and check musical detail.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+143 automatable parameters; 10 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Thresh: -20.0 dB to 50.0 dB (default 0.0 dB)
+- Reduction: 0 % to 100 % (default 0 %)
+- Attack: 0 ms to 1000 ms (default 30 ms)
+- Release: 0 ms to 5000 ms (default 400 ms)
+- HS-Freq: 400 Hz to 20000 Hz (default 4006 Hz)
+- HS-Gain: -30.0 dB to 30.0 dB (default 0.0 dB)
+- Resolution: Low to High (default Med)
+- Learn: Processing to Learning (default Processing)
+- Monitor: Audio to Difference (default Audio)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: X-Noise Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
 
 <!-- lorekit-record
 key: plugins::waves/z-noise
@@ -560,4 +1064,33 @@ Broadband denoiser with learned, extracted, or adaptive noise profiles, profile 
 
 - Use a clean noise profile where available, otherwise compare Extract or Adaptive carefully; listen for transient smearing and watery artifacts.
 
-**Source:** the official manual. Not tested in REAPER.
+## Controls read in REAPER
+
+170 automatable parameters; 24 listed here. Each line gives the readout at the bottom and top of the control's travel, then its default.
+
+- Bypass: Off to On (default Off)
+- Thresh: -60.0 dB to 60.0 dB (default 0.0 dB)
+- Reduction: 0.0 dB to max dB (default 0.0 dB)
+- Attack: 0.01 ms to 1000.00 ms (default 0.01 ms)
+- Release: 0.01 ms to 5000.00 ms (default 39.97 ms)
+- Transients: Off to 30.0 (default 0.1)
+- Knee: 0.0 % to 100.0 % (default 25.0 %)
+- Optimize: Punch to Smooth (default Norm)
+- Learn: off to on (default off)
+- Extract: off to on (default off)
+- Monitor: Audio to Difference (default Audio)
+- Adaptive: off to on (default off)
+- Shape1: Low-shelf to notch (default Low-shelf)
+- band1OnOff: off to on (default off)
+- Gain1: -30.0 dB to 30.0 dB (default 0.0 dB)
+- Freq1: 30 Hz to 22016 Hz (default 60 Hz)
+- Q1: 0.26 to 6.50 (default 1.00)
+- Shape2: Low-shelf to notch (default Bell)
+- band2OnOff: off to on (default off)
+- Gain2: -30.0 dB to 30.0 dB (default 0.0 dB)
+- Freq2: 30 Hz to 22016 Hz (default 181 Hz)
+- Q2: 0.26 to 6.50 (default 1.00)
+- Shape3: Low-shelf to notch (default Bell)
+- band3OnOff: off to on (default off)
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Z-Noise Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
