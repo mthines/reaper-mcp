@@ -3,7 +3,7 @@ title: Teach it a plugin you own
 nav: Teach it your plugins
 summary: Have it research a plugin, test it live in REAPER, and remember how it behaves for next time.
 section: yours
-order: 2
+order: 3
 poster: media/video-teach-it-a-plugin.webp
 youtube: wJHx1RdxrVk
 start: 2:59
@@ -15,7 +15,7 @@ The assistant can use any plugin REAPER can load, but it uses the ones it knows 
 
 ## You'll need
 
-- **[LoreKit connected](connect-lorekit.md)**, with an account or [on your own computer](connect-lorekit.md#no-account-keep-it-on-your-own-computer). That's where the result is saved. Without either, the assistant offers to walk you through it, and stops if you'd rather not.
+- **[LoreKit connected](connect-lorekit.md)**, with an account or [on your own computer](local-lorekit.md). That's where the result is saved. Without either, the assistant offers to walk you through it, and stops if you'd rather not.
 - **REAPER open with a project**, and a green light in the status window. Any project will do.
 - **The plugin installed**, so it shows up in REAPER's FX browser.
 
@@ -48,7 +48,7 @@ To see what it knows, say `/mix-memory status`. What it saves never includes son
 
 ## Bring notes you already have
 
-Kept plugin notes as Markdown files? `reaper-mcp knowledge import <folder>` lists what it would add, and `--yes` adds them as your own records, without overwriting any you already have. [The format and the options](connect-lorekit.md#no-account-keep-it-on-your-own-computer).
+Kept plugin notes as Markdown files? `reaper-mcp knowledge import <folder>` lists what it would add, and `--yes` adds them as your own records, without overwriting any you already have. [The format and the options](local-lorekit.md#bring-notes-you-already-have).
 
 ## Share it with everyone
 

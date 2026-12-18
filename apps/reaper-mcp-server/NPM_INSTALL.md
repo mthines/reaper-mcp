@@ -56,7 +56,7 @@ and click **Run**. Running it again stops the bridge.
 ### Then: give it a memory *(optional, about five minutes)*
 
 Out of the box it starts every conversation from scratch. Connect [LoreKit](https://lorekit.io) and it keeps
-what it learns about your plugins and your corrections, in every project:
+what it learns about your plugins and your corrections, in every project. With a free account:
 
 1. Sign in at [lorekit.io](https://lorekit.io), then **Settings → API keys → Generate new token** (read + write, starts with `lk_rw_`).
 2. Paste this in a terminal with your key, then restart Claude Code:
@@ -69,6 +69,14 @@ claude mcp add --transport http --scope user lorekit https://pqokxlhvnosogizsjzt
 
 `--scope user` makes it work in every folder (LoreKit's own page shows a per-folder file). Step by step, with fixes:
 **[Connect LoreKit](https://reaper-mcp.vercel.app/docs/connect-lorekit)** · **[Teach it your plugins](https://reaper-mcp.vercel.app/docs/teach-it-a-plugin)**
+
+**No account?** Keep the notes on your own computer instead, as plain files in `~/.lorekit`. One command, then restart your AI app:
+
+```bash
+reaper-mcp init --lorekit local
+```
+
+It adds a `lorekit` server to every app `init` finds, and leaves any `lorekit` server an app already has alone. Check, inspect and switch: **[Keep LoreKit on your computer](https://reaper-mcp.vercel.app/docs/local-lorekit)**
 
 <details>
 <summary><b>Something not working?</b></summary>

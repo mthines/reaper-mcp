@@ -13,7 +13,18 @@ duration: 1 min
 
 Out of the box, the assistant starts every conversation from scratch. [LoreKit](https://lorekit.io) is a free memory it reads before it works and writes to when it learns something. It's optional, but [`/learn-plugin`](teach-it-a-plugin.md) needs it, and it's how your corrections and favourite plugins carry over to the next song. [More on what it stores](it-remembers.md).
 
-About five minutes. No account? [Keep it on your own computer](#no-account-keep-it-on-your-own-computer) instead, in one command.
+## Pick your route
+
+- **No account, notes on your computer.** One command and a restart, about two minutes:
+
+  ```bash
+  reaper-mcp init --lorekit local
+  ```
+
+  The whole walk-through, with checks and fixes, is [Keep LoreKit on your computer](local-lorekit.md).
+- **A free LoreKit account.** The steps below, about five minutes. The notes live in your account, and the status window's Plugins tab can list them.
+
+Not sure? Start local. You can [switch later](#switch-between-an-account-and-local).
 
 ## 1. Make an account
 
@@ -76,37 +87,9 @@ Pick one that isn't on the [built-in list](https://github.com/mthines/reaper-mcp
 
 > your-call: Only what you ask it to remember is saved, and you can see or clear it any time. [How it remembers](it-remembers.md).
 
-## No account? Keep it on your own computer
+## Switch between an account and local
 
-LoreKit also runs locally. The assistant then saves its notes as plain Markdown files in a `.lorekit` folder in your home folder. Nothing is sent anywhere, and it works offline.
-
-In a terminal, with the [LoreKit command](https://www.npmjs.com/package/@lorekit/cli) available (`npm install -g @lorekit/cli`, or let `npx` fetch it on first use):
-
-```bash
-reaper-mcp init --lorekit local
-```
-
-That adds a `lorekit` server next to `reaper` in each app it finds (Claude Code, Codex CLI, Gemini CLI, Cursor). If an app already has a `lorekit` server, say the hosted one from the steps above, it leaves it alone. Restart the app, and `/mcp` lists `lorekit`.
-
-Everything else on this page works the same. The assistant reads and writes the same kinds of notes, and the built-in plugin knowledge still comes along when you're online.
-
-**See what it saved.** Each note is a file under `~/.lorekit`, and these commands show them:
-
-```bash
-lorekit list --scope project::reaper-mcp
-lorekit show project::reaper-mcp::user::plugins::fabfilter/pro-q-3
-```
-
-**Bring notes you already have.** Plugin notes written as Markdown files (the format on [GitHub](https://github.com/mthines/reaper-mcp/blob/main/knowledge/contributions/README.md)) move over with one command. Without `--yes` it only lists what it would add:
-
-```bash
-reaper-mcp knowledge import ~/my-plugin-notes
-reaper-mcp knowledge import ~/my-plugin-notes --local --yes
-```
-
-It never overwrites a note that's already there.
-
-The status window's Plugins tab reads your hosted notes, so it doesn't show local ones yet. Use the commands above to look at those.
+`reaper-mcp init --lorekit local` never replaces a `lorekit` server an app already has, so to switch, remove the old one first. In Claude Code that's `claude mcp remove lorekit --scope user`; the other apps are on the [local page](local-lorekit.md#switch-between-local-and-an-account). Then follow the other route. Notes don't move between the two: each keeps what it saved.
 
 ## Optional: see your records in the status window
 
@@ -117,4 +100,5 @@ The status window's **Plugins** tab can show what it learned about your plugins.
 - **`lorekit` isn't in `/mcp`.** Restart Claude Code. Still missing? Run `claude mcp list` in a terminal; if it's not there, repeat step 3.
 - **It's listed but shows an error.** The key is wrong or was deleted. Make a new one, then run `claude mcp remove lorekit --scope user` and step 3 again.
 - **Memory works in one folder but not another.** It was added per folder. Add it again with `--scope user`.
+- **You chose the local route and it isn't working.** Run `reaper-mcp init --lorekit local` again and read the line for your app, or see the [local fixes](local-lorekit.md#somethings-off).
 - **The assistant says it can't save.** Ask it to check `/mcp`. Without LoreKit, hosted or local, `/learn-plugin` has nowhere to put the record, and it will say so instead of pretending.

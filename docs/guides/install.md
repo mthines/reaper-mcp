@@ -45,7 +45,7 @@ Then check it can reach REAPER:
 
 > say: Are you connected to REAPER? What's the project tempo?
 
-If it answers with your tempo, you're done. Next: [your first conversation](first-conversation.md), then [connect LoreKit](connect-lorekit.md) so it remembers.
+If it answers with your tempo, you're done. Next: [your first conversation](first-conversation.md), then [connect LoreKit](connect-lorekit.md) so it remembers. No account? `reaper-mcp init --lorekit local` keeps its notes on your computer instead ([how](local-lorekit.md)).
 
 ## Prefer ReaPack?
 

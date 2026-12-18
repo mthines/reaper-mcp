@@ -6,7 +6,7 @@ section: know
 order: 3
 ---
 
-Without a memory, you'd explain your plugins and habits again every session. [LoreKit](https://lorekit.io) is a free memory the assistant reads before it works and adds to when it learns something. Not connected yet? [It takes five minutes](connect-lorekit.md), with an account or [without one](connect-lorekit.md#no-account-keep-it-on-your-own-computer).
+Without a memory, you'd explain your plugins and habits again every session. [LoreKit](https://lorekit.io) is a free memory the assistant reads before it works and adds to when it learns something. Not connected yet? [It takes five minutes](connect-lorekit.md), with an account or [without one](local-lorekit.md).
 
 ## What it remembers
 
