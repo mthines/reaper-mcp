@@ -44,7 +44,7 @@ The user-facing version of these steps is https://reaper-mcp.vercel.app/docs/con
    they copy it now.
 3. **Add it to Claude Code at user scope**, in a terminal (not inside this chat), with their
    key in place of `lk_rw_YOUR_KEY`. This runs LoreKit's CLI as a local stdio server with an
-   outage cache (`LOREKIT_CACHE=on`), so the memory keeps working when LoreKit is down:
+   outage cache (`LOREKIT_CACHE=on`), so reads fall back to a saved copy when LoreKit is down:
 
    ```bash
    claude mcp add --scope user --env LOREKIT_MODE=remote --env LOREKIT_CACHE=on --env LOREKIT_MCP_URL=https://pqokxlhvnosogizsjztg.supabase.co/functions/v1/mcp --env LOREKIT_TOKEN=lk_rw_YOUR_KEY lorekit -- npx -y @lorekit/cli mcp
@@ -54,7 +54,7 @@ The user-facing version of these steps is https://reaper-mcp.vercel.app/docs/con
    opened in, so a per-folder `.mcp.json` (what LoreKit's own setup page shows) only works
    in that folder. The key now sits in the app's MCP config file instead of a header. Other
    apps (Cursor, Codex CLI, Gemini CLI): the same command and the same four variables in the
-   app's **global** config (`~/.cursor/mcp.json`, `codex mcp add --env`, `gemini mcp add -e`);
+   app's **global** config (`~/.cursor/mcp.json`, `codex mcp add --env`, `gemini mcp add --scope user -e`);
    the page above has the exact shapes. If they would rather not run the CLI, the direct
    connection still works, without the cache:
 
@@ -66,7 +66,7 @@ The user-facing version of these steps is https://reaper-mcp.vercel.app/docs/con
 5. **Run the original request again** (for example `/learn-plugin <plugin>`).
 
 When LoreKit is unreachable, the cache answers reads (marked `stale`) and queues writes
-(`queued`); a note that lost a conflict is saved in `~/.lorekit/cache/<account>/conflicts/`
+(`queued`); a note that lost a conflict is saved in `conflicts/` in the account's folder under `~/.lorekit/cache/`
 and the reply says so. Tell the user plainly when you see `stale` or `queued`. The status
 window's Plugins tab does not use the cache.
 

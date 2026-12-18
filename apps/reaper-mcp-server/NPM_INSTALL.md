@@ -67,7 +67,7 @@ claude mcp add --scope user --env LOREKIT_MODE=remote --env LOREKIT_CACHE=on --e
 
 3. Type `/mcp` in Claude Code: `reaper` and `lorekit` should both be connected. Then teach it a plugin: `/learn-plugin Soothe2`.
 
-It runs LoreKit's command on your computer with a saved copy of your notes, so the memory keeps working when LoreKit is down. The key now sits in Claude Code's MCP config file instead of a header. `--scope user` makes it work in every folder (LoreKit's own page shows a per-folder file). Prefer a direct connection, without the outage fallback?
+It runs LoreKit's command on your computer with a saved copy of your notes, so it can still answer from that copy when LoreKit is down. The key now sits in Claude Code's MCP config file instead of a header. `--scope user` makes it work in every folder (LoreKit's own page shows a per-folder file). Prefer a direct connection, without the outage fallback?
 
 ```bash
 claude mcp add --transport http --scope user lorekit https://pqokxlhvnosogizsjztg.supabase.co/functions/v1/mcp --header "Authorization: Bearer lk_rw_YOUR_KEY"
