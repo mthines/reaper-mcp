@@ -50,7 +50,7 @@ overwriting a record, never a built-in key, never published). A local store can 
 to a hosted one with LoreKit's own `lorekit migrate`.
 
 The built-in layer needs the network (`list_builtin_knowledge` / `get_builtin_knowledge`
-error offline): carry on with the user layer, as below. The bridge page's **Plugins** tab
+error offline): carry on with the user layer, as below. The bridge page's Plugins tab
 reads the hosted layer through a read-only token, so it does **not** show local notes; say
 so when a user asks why a note is missing there.
 
