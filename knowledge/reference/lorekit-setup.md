@@ -11,13 +11,29 @@ plugin it has learned and every correction you gave it, in every project. Withou
 everything still works, it just starts from zero each session. The built-in plugin
 library needs no account.
 
+It comes in two forms, and the skills use either one the same way: **hosted** (a free
+account at lorekit.io) and **local** (the LoreKit command keeps the notes as Markdown files
+in `~/.lorekit`: no account, works offline). Ask which they prefer; if they hesitate about an
+account, offer local.
+
 ## How to tell if it is connected
 
 The tools whose names start with `memory.` (or `mcp__lorekit__memory_`) are available in
 this session. If you cannot see any, it is not connected (or Claude Code has not been
 restarted since it was).
 
-## Walk the user through it
+## Local, no account (the quick one)
+
+In a terminal, `reaper-mcp init --lorekit local` adds a `lorekit` server (`lorekit mcp`, or
+`npx -y @lorekit/cli mcp` when the command is not installed) to every harness it finds, with
+the notes kept in `~/.lorekit`. It never replaces a `lorekit` server the harness already has.
+Then restart the harness and check `/mcp`. Notes they already have as Markdown files:
+`reaper-mcp knowledge import <folder>` (a dry run; `--yes` writes). To look at what is stored:
+`lorekit list --scope project::reaper-mcp`, `lorekit show project::reaper-mcp::user::plugins::<vendor>/<plugin>`.
+Tell them the status window's Plugins tab does not list local notes. The user-facing page is
+https://reaper-mcp.vercel.app/docs/connect-lorekit#no-account-keep-it-on-your-own-computer.
+
+## Walk the user through the hosted one
 
 The user-facing version of these steps is https://reaper-mcp.vercel.app/docs/connect-lorekit
 (`docs/guides/connect-lorekit.md`). Link it, then walk through it one step at a time:
@@ -49,6 +65,8 @@ then step 3 with a new key.
 ## Rules for you
 
 - Offer to wait while they do it; do not carry on pretending the memory exists.
+- Never replace a `lorekit` server they already have with the local one, and never run
+  `reaper-mcp init --lorekit local` for them without asking: it edits their harness config.
 - If they would rather skip it: skills that only read memory continue with the built-in
   knowledge and say so once. `/learn-plugin` and `/mix-memory` have nothing to save to
   without LoreKit, so say that plainly and stop; do not write the record anywhere else.

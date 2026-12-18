@@ -32,6 +32,42 @@ connection (`memory.*`). Org members also get the built-in rows back from `memor
 Without the user's own LoreKit connected, the skills still get the built-in layer;
 they just can't write anything.
 
+### Hosted or local: where the user layer lives
+
+The user layer is whichever LoreKit the `memory.*` tools talk to. The records, scope,
+keys, tags and the skills' calls are identical in both setups.
+
+| Setup | `memory.*` come from | Notes are kept | Needs |
+|-------|----------------------|----------------|-------|
+| **Hosted** | LoreKit's MCP server with the user's `lk_rw_` key | their LoreKit account | an account (free) |
+| **Local** | `lorekit mcp`, the LoreKit CLI's stdio server (`@lorekit/cli`), added by `reaper-mcp init --lorekit local` | Markdown files in `~/.lorekit` (`LOREKIT_MODE=local`, `LOREKIT_STORE` pinned there so a repo's own `.lorekit` never collects notes) | no account, works offline |
+
+`init --lorekit local` never replaces a `lorekit` server the harness already has (the
+hosted one stays). Notes in Markdown files move over with
+`reaper-mcp knowledge import <file|folder> [--local] [--yes]` (a dry run without `--yes`;
+the format is `knowledge/contributions/`, written create-only as `user::plugins::…`, never
+overwriting a record, never a built-in key, never published). A local store can later move
+to a hosted one with LoreKit's own `lorekit migrate`.
+
+The built-in layer needs the network (`list_builtin_knowledge` / `get_builtin_knowledge`
+error offline): carry on with the user layer, as below. The bridge page's **Plugins** tab
+reads the hosted layer through a read-only token, so it does **not** show local notes; say
+so when a user asks why a note is missing there.
+
+### Seeing where a note came from
+
+Precedence does not change: the user record wins, and its `layer::` tag says where a record
+belongs (`layer::built-in` curated, `layer::user` the user's, hosted or local). To inspect
+one, the user (or you, in a shell) can run, in either setup:
+
+```bash
+lorekit list   --scope project::reaper-mcp                                    # the user's notes
+lorekit show   project::reaper-mcp::user::plugins::<vendor>/<plugin>          # full text, tags, which store
+lorekit search "<text>" --scope project::reaper-mcp
+lorekit link   project::reaper-mcp::user::plugins::<vendor>/<plugin>          # dashboard link (hosted)
+lorekit diff                                                                  # local against hosted
+```
+
 ### Hard rules for the two layers
 
 1. **Never write a built-in key** (`plugins::…`, `mixing-lessons::…`) from a skill.
@@ -43,9 +79,11 @@ they just can't write anything.
    row share scope + key, `memory.read` silently returns whichever was updated
    last; distinct keys are what keep both layers visible.
 
-**Not connected?** If the `memory.*` tools are unavailable, say so in one line and
-continue on the built-in layer plus general mixing knowledge — nothing is written.
-If the built-in tools error (offline), continue on the user layer alone.
+**Not connected?** If the `memory.*` tools are unavailable, neither the hosted nor the
+local LoreKit is registered: say so in one line (offer `reaper-mcp init --lorekit local`,
+or the hosted setup in `lorekit-setup.md`) and continue on the built-in layer plus general
+mixing knowledge — nothing is written. If the built-in tools error (offline), continue on
+the user layer alone.
 
 ## User preferences
 
@@ -194,6 +232,14 @@ No key at hand (you only have the FX name from a track)? Find it via the `fx::`
 tags of `list_builtin_knowledge { kind: "plugins", limit: 100 }` and
 `memory.list { scope: "project::reaper-mcp", tags: ["plugin-knowledge"], view: "summary", limit: 100 }`.
 Neither layer has it → bootstrap it (below) before using the plugin.
+
+**Match on the exact FX name.** A record's `fx::` tags hold the names REAPER shows
+(`fx::VST3: Pro-Q 3 (FabFilter)`). Ask for that name directly first:
+`memory.list { scope: "project::reaper-mcp", tags: ["fx::<FX name exactly as listed>"], view: "summary" }`
+(an exact, case-sensitive tag match, so another maker's plugin of the same name or another
+version never matches). A short name still needs the substring match above. A store with
+more than 100 plugin records is read in pages: repeat the list call with `offset: 100`,
+`200`, … until a page comes back with fewer than `limit` entries.
 
 **Combining the two:** the user record is an overlay. A section it contains
 replaces the built-in section of the same heading; `## Learned notes` from both

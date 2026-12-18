@@ -18,5 +18,6 @@ If you haven't yet, install the bridge:
 then start (or restart) REAPER: the bridge starts with it.
 
 Want it to remember plugins and your corrections? Connect LoreKit (free, about five minutes): https://reaper-mcp.vercel.app/docs/connect-lorekit
+Or keep the notes on this computer, no account: reaper-mcp init --lorekit local
 
 Try: /mixer "Please gain stage my tracks"  ·  /critique "Roast my mix"
