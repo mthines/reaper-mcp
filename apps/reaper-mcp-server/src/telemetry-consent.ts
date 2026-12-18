@@ -325,6 +325,12 @@ const ALLOWED_SPAN_ATTRIBUTES = new Set([
   // opt-in/opt-out counts: on or off, and where the choice was made
   'reaper.telemetry.consent.state',
   'reaper.telemetry.consent.source',
+  // list_builtin_knowledge / get_builtin_knowledge (tools/knowledge.ts): where the answer came from
+  // (live, cache, stale, snapshot), the circuit breaker's state (closed, open) and why LoreKit did not
+  // answer (timeout, network, rate_limited, http_5xx, http_4xx, bad_response, breaker_open). Closed values only.
+  'reaper.knowledge.source',
+  'reaper.knowledge.breaker',
+  'reaper.knowledge.failure',
   // report_plugin_research: how a plugin research run went, as closed values and capped
   // counts (tools/plugin-research.ts). Never the plugin's name, and nothing that singles
   // one out in combination: no exact parameter count, no built-in or extension flag.

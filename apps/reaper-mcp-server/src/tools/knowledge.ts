@@ -1,5 +1,9 @@
 import { z } from 'zod/v4';
+import { SpanStatusCode, trace } from '@opentelemetry/api';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { noteLoggedFailure } from '../call-outcome.js';
+import { emitLog } from '../telemetry.js';
+import { answerFromSnapshot, loadSnapshot } from './builtin-knowledge-snapshot.js';
 
 /**
  * Read-only access to the built-in mix knowledge (plugin records + mixing lessons)
@@ -15,6 +19,12 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
  *
  * The user's own layer (`user::` keys) is read and written through their own LoreKit
  * connection (`memory.*` tools), not through this module.
+ *
+ * LoreKit is the source of truth, but the tools must not hang on it. A live call gives up after
+ * 3 s; then the same call's earlier answer (stale) or the snapshot shipped in the package answers
+ * instead, and the result says so. Three failures in a row open a circuit breaker: for 60 s the
+ * tools answer from the snapshot at once, and the first success closes it. A timeout, network
+ * failure, 429 or 5xx is a regression (span status ERROR); a 4xx is a refusal (WARN, status unset).
  */
 
 export const LOREKIT_DEFAULT_URL = 'https://pqokxlhvnosogizsjztg.supabase.co/functions/v1/mcp';
@@ -26,7 +36,28 @@ export const BUILTIN_TAG = 'layer::built-in';
 const BUCKET_TAGS = { plugins: 'plugin-knowledge', lessons: 'loop::mixing-lessons' } as const;
 const KEY_PREFIXES = { plugins: 'plugins::', lessons: 'mixing-lessons::' } as const;
 const CACHE_TTL_MS = 10 * 60 * 1000;
-const TIMEOUT_MS = 10_000;
+const TIMEOUT_MS = 3_000;
+const BREAKER_THRESHOLD = 3;
+const BREAKER_COOLDOWN_MS = 60_000;
+
+/** Where an answer came from. `live`/`cache` are LoreKit's; `stale`/`snapshot` are the fallbacks. */
+export type KnowledgeSource = 'live' | 'cache' | 'stale' | 'snapshot';
+/** Why a live call failed, a closed set (it goes on the tool's span). */
+export type KnowledgeFailure = 'timeout' | 'network' | 'rate_limited' | 'http_5xx' | 'http_4xx' | 'bad_response' | 'breaker_open';
+
+export interface KnowledgeAnswer {
+  data: unknown;
+  source: KnowledgeSource;
+  /** stale: when LoreKit gave the answer; snapshot: when the snapshot was taken */
+  asOf?: string;
+}
+
+/** A live call that failed in a way the fallbacks cover (a LoreKit answer that is an error is not one). */
+class LiveCallFailure extends Error {
+  constructor(readonly kind: KnowledgeFailure) {
+    super(`LoreKit ${kind}`);
+  }
+}
 
 interface LoreKitEntry {
   scope?: string;
@@ -45,14 +76,126 @@ export function resolveConfig(env: NodeJS.ProcessEnv = process.env): { url: stri
   };
 }
 
-const cache = new Map<string, { expires: number; data: unknown }>();
+const cache = new Map<string, { expires: number; fetchedAt: number; data: unknown }>();
+const breaker = { failures: 0, openUntil: 0 };
+/** Live requests in flight, by call: parallel reads of one record share one request (and one failure). */
+const inflight = new Map<string, Promise<unknown>>();
+let requestSeq = 0;
+/** The newest request that had started when the last counted failure came back. */
+let countedThrough = 0;
 
 export function clearKnowledgeCache(): void {
   cache.clear();
+  inflight.clear();
+  breaker.failures = 0;
+  breaker.openUntil = 0;
+  requestSeq = 0;
+  countedThrough = 0;
 }
 
-/** Call one LoreKit MCP tool over JSON-RPC and return its parsed JSON payload. */
-export async function callLoreKit(tool: string, args: Record<string, unknown>): Promise<unknown> {
+/** One live LoreKit call over JSON-RPC: its parsed JSON payload, or a LiveCallFailure the fallbacks cover. */
+async function liveCall(url: string, token: string, tool: string, args: Record<string, unknown>): Promise<unknown> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    let res: Response;
+    try {
+      res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          Accept: 'application/json, text/event-stream',
+        },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: tool, arguments: args } }),
+        signal: controller.signal,
+      });
+    } catch {
+      throw new LiveCallFailure(controller.signal.aborted ? 'timeout' : 'network');
+    }
+    if (res.status === 429) throw new LiveCallFailure('rate_limited');
+    if (res.status >= 500) throw new LiveCallFailure('http_5xx');
+    if (!res.ok) throw new LiveCallFailure('http_4xx');
+
+    let body: {
+      error?: { message?: string };
+      result?: { isError?: boolean; content?: { type: string; text: string }[] };
+    };
+    try {
+      body = (await res.json()) as typeof body;
+    } catch {
+      throw new LiveCallFailure(controller.signal.aborted ? 'timeout' : 'bad_response');
+    }
+    // LoreKit answered: what it says is not an outage, so it is never replaced by the snapshot
+    if (body.error) throw new Error(`LoreKit: ${body.error.message ?? 'unknown error'}`);
+    const text = body.result?.content?.[0]?.text ?? 'null';
+    if (body.result?.isError) throw new Error(`LoreKit: ${text}`);
+    try {
+      return JSON.parse(text) as unknown;
+    } catch {
+      throw new LiveCallFailure('bad_response');
+    }
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * One live call, shared by every caller asking for the same thing at once. A failure counts toward the breaker
+ * once per outage, not once per caller: a request that started before the last counted failure came back saw
+ * that same outage, so reading three records in parallel through a 3 s hang is one failure, not three.
+ */
+function sharedLiveCall(cacheKey: string, url: string, token: string, tool: string, args: Record<string, unknown>): Promise<unknown> {
+  const running = inflight.get(cacheKey);
+  if (running) return running;
+  const seq = ++requestSeq;
+  const request = liveCall(url, token, tool, args)
+    .then(
+      (data) => {
+        cache.set(cacheKey, { expires: Date.now() + CACHE_TTL_MS, fetchedAt: Date.now(), data });
+        breaker.failures = 0;
+        breaker.openUntil = 0;
+        return data;
+      },
+      (err: unknown) => {
+        // a refusal says nothing about LoreKit's health; the rest count toward opening the breaker
+        if (err instanceof LiveCallFailure && err.kind !== 'http_4xx' && seq > countedThrough) {
+          countedThrough = requestSeq;
+          if (++breaker.failures >= BREAKER_THRESHOLD) breaker.openUntil = Date.now() + BREAKER_COOLDOWN_MS;
+        }
+        throw err;
+      },
+    )
+    .finally(() => inflight.delete(cacheKey));
+  inflight.set(cacheKey, request);
+  return request;
+}
+
+/** Puts the answer's source, the breaker state and (when a live call failed) why on the tool's span and log. */
+function report(source: KnowledgeSource, failure?: KnowledgeFailure): void {
+  const span = trace.getActiveSpan();
+  const breakerState = breaker.openUntil > Date.now() ? 'open' : 'closed';
+  span?.setAttributes({
+    'reaper.knowledge.source': source,
+    'reaper.knowledge.breaker': breakerState,
+    ...(failure ? { 'reaper.knowledge.failure': failure } : {}),
+  });
+  if (!failure) return;
+
+  const regression = failure !== 'http_4xx';
+  const message = `Built-in knowledge: LoreKit ${failure}, answered from ${source}`;
+  // an answered tool call leaves its span status unset, so the outage is put on it here
+  if (regression) span?.setStatus({ code: SpanStatusCode.ERROR, message });
+  emitLog(regression ? 'error' : 'warn', message, { 'reaper.knowledge.failure': failure, 'reaper.knowledge.source': source });
+  noteLoggedFailure(regression);
+}
+
+/**
+ * Call one LoreKit MCP tool and return its parsed JSON payload with where it came from: LoreKit (`live`,
+ * or `cache` within its 10 min), else, when LoreKit does not answer, the same call's earlier answer
+ * (`stale`) or the shipped snapshot.
+ */
+export async function callLoreKit(tool: string, args: Record<string, unknown>): Promise<KnowledgeAnswer> {
   const { url, token } = resolveConfig();
   if (!token) {
     throw new Error('Built-in knowledge is not configured (no LoreKit read-only token). Set REAPER_MCP_LOREKIT_TOKEN or use your own LoreKit memory.');
@@ -63,31 +206,40 @@ export async function callLoreKit(tool: string, args: Record<string, unknown>): 
 
   const cacheKey = JSON.stringify([url, tool, args]);
   const hit = cache.get(cacheKey);
-  if (hit && hit.expires > Date.now()) return hit.data;
+  if (hit && hit.expires > Date.now()) {
+    report('cache');
+    return { data: hit.data, source: 'cache' };
+  }
 
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-      Accept: 'application/json, text/event-stream',
-    },
-    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: tool, arguments: args } }),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  if (!res.ok) throw new Error(`LoreKit HTTP ${res.status}`);
+  let failure: KnowledgeFailure;
+  if (breaker.openUntil > Date.now()) {
+    failure = 'breaker_open';
+  } else {
+    try {
+      const data = await sharedLiveCall(cacheKey, url, token, tool, args);
+      report('live');
+      return { data, source: 'live' };
+    } catch (err) {
+      if (!(err instanceof LiveCallFailure)) throw err;
+      failure = err.kind;
+    }
+  }
 
-  const body = (await res.json()) as {
-    error?: { message?: string };
-    result?: { isError?: boolean; content?: { type: string; text: string }[] };
-  };
-  if (body.error) throw new Error(`LoreKit: ${body.error.message ?? 'unknown error'}`);
-  const text = body.result?.content?.[0]?.text ?? 'null';
-  if (body.result?.isError) throw new Error(`LoreKit: ${text}`);
-
-  const data = JSON.parse(text) as unknown;
-  cache.set(cacheKey, { expires: Date.now() + CACHE_TTL_MS, data });
-  return data;
+  // read again: a parallel call may have refreshed the entry while this one waited
+  const earlier = cache.get(cacheKey);
+  if (earlier) {
+    report('stale', failure);
+    return { data: earlier.data, source: 'stale', asOf: new Date(earlier.fetchedAt).toISOString() };
+  }
+  let snapshot;
+  try {
+    snapshot = await loadSnapshot();
+  } catch {
+    report('snapshot', failure);
+    throw new Error(`LoreKit did not answer (${failure}) and the built-in snapshot could not be loaded.`);
+  }
+  report('snapshot', failure);
+  return { data: answerFromSnapshot(snapshot, tool, args), source: 'snapshot', asOf: snapshot.generatedAt };
 }
 
 function isBuiltIn(entry: LoreKitEntry): boolean {
@@ -96,6 +248,13 @@ function isBuiltIn(entry: LoreKitEntry): boolean {
 
 function isBuiltInKey(key: string): boolean {
   return key.startsWith(KEY_PREFIXES.plugins) || key.startsWith(KEY_PREFIXES.lessons);
+}
+
+/** What an agent needs to know when LoreKit did not answer: where the records came from and how old they are. */
+function provenance({ source, asOf }: KnowledgeAnswer) {
+  if (source === 'stale') return { source, as_of: asOf, note: 'LoreKit did not answer; these are its earlier answer to the same request.' };
+  if (source === 'snapshot') return { source, as_of: asOf, note: 'LoreKit did not answer; these are the built-in records shipped with this version of reaper-mcp.' };
+  return {};
 }
 
 function ok(data: unknown) {
@@ -120,19 +279,20 @@ export function registerKnowledgeTools(server: McpServer): void {
       try {
         const wantKey = (key: string) => kind === 'all' ? isBuiltInKey(key) : key.startsWith(KEY_PREFIXES[kind]);
         let entries: LoreKitEntry[];
+        let answer: KnowledgeAnswer;
         if (query) {
           const searchTags = kind === 'all' ? [BUILTIN_TAG] : [BUILTIN_TAG, BUCKET_TAGS[kind]];
-          const data = await callLoreKit('memory.search', { q: query, scopes: [BUILTIN_SCOPE], tags: searchTags, limit: limit ?? 5 });
-          entries = (data as { entries?: LoreKitEntry[] } | null)?.entries ?? [];
+          answer = await callLoreKit('memory.search', { q: query, scopes: [BUILTIN_SCOPE], tags: searchTags, limit: limit ?? 5 });
+          entries = (answer.data as { entries?: LoreKitEntry[] } | null)?.entries ?? [];
         } else {
           const listTags = tags?.length ? tags : kind === 'all' ? Object.values(BUCKET_TAGS) : [BUCKET_TAGS[kind]];
-          const data = await callLoreKit('memory.list', { scope: BUILTIN_SCOPE, tags: listTags, view: 'summary', limit: limit ?? 50 });
-          entries = (data as { entries?: LoreKitEntry[] } | null)?.entries ?? [];
+          answer = await callLoreKit('memory.list', { scope: BUILTIN_SCOPE, tags: listTags, view: 'summary', limit: limit ?? 50 });
+          entries = (answer.data as { entries?: LoreKitEntry[] } | null)?.entries ?? [];
         }
         const rows = entries
           .filter(e => isBuiltIn(e) && wantKey(e.key))
           .map(({ key, tags: t, value, preview, updated_at }) => ({ key, tags: t, ...(value !== undefined ? { value } : { preview }), updated_at }));
-        return ok({ layer: 'built-in', scope: BUILTIN_SCOPE, count: rows.length, entries: rows });
+        return ok({ layer: 'built-in', scope: BUILTIN_SCOPE, ...provenance(answer), count: rows.length, entries: rows });
       } catch (err) {
         return fail(err);
       }
@@ -150,8 +310,9 @@ export function registerKnowledgeTools(server: McpServer): void {
         return fail(new Error('Key must start with "plugins::" or "mixing-lessons::" (user:: keys live in your own LoreKit memory).'));
       }
       try {
-        const data = await callLoreKit('memory.read', { scope: BUILTIN_SCOPE, key }) as { value?: string; updated_at?: string } | null;
-        return ok({ layer: 'built-in', key, record: data?.value !== undefined ? { value: data.value, updated_at: data.updated_at } : null });
+        const answer = await callLoreKit('memory.read', { scope: BUILTIN_SCOPE, key });
+        const data = answer.data as { value?: string; updated_at?: string } | null;
+        return ok({ layer: 'built-in', key, ...provenance(answer), record: data?.value !== undefined ? { value: data.value, updated_at: data.updated_at } : null });
       } catch (err) {
         return fail(err);
       }
