@@ -171,6 +171,7 @@ reaper-mcp/
     ext-call.mjs              # Call any tool on a fresh `reaper-mcp serve` (so a new extension can be tried without restarting Claude Code): --list [prefix] | <tool> [json]
     release-event.mjs         # Record a stable release in Dash0 as a `dash0.changelog.published` log event (annotation on charts; same event name and `changelog.*` attributes as dash0-website, `service.name=reaper-mcp`), OTLP/JSON straight to `DASH0_OTLP_URL`; the release job runs it after the GitHub release (secret DASH0_AUTH_TOKEN, vars DASH0_OTLP_URL / DASH0_DATASET; no-op without them, a failure only warns). Re-run by hand with `--tag vX.Y.Z` (`--dry-run` prints the payload); Dash0 does not deduplicate. Logic + test: apps/reaper-mcp-server/src/release-event.mjs, release-event.test.ts
     plugin-list.mjs           # Rebuild docs/PLUGINS.md's built-in plugin table from LoreKit (logic: apps/bridge-ui/src/features/plugins/plugin-list.mjs)
+    snapshot-builtin-knowledge.mjs # Write (or `--check`) apps/reaper-mcp-server/src/tools/builtin-knowledge.snapshot.json: the built-in knowledge layer read from LoreKit, the offline copy `list_builtin_knowledge` / `get_builtin_knowledge` fall back to; run it after publishing built-in records and before a release
 
   reaper/                     # Files installed INTO REAPER (copied by setup command)
     mcp_tracks_lib.lua        # Pure track-structure + routing logic (wasmoon-tested), loaded by the bridge
@@ -506,6 +507,15 @@ TS-only (no bridge command): JSON-RPC to LoreKit with a bundled **public read-on
 filtered to tag `layer::built-in`, responses are cached 10 min. Scope the token with LoreKit's
 `orgs_only` tenancy ("Selected orgs only") so it never sees its owner's personal rows; under any
 other tenancy it does, and the owning account must keep nothing private in that scope.
+
+**LoreKit down?** The tools must not hang on it (`tools/knowledge.ts`). A live call gives up after 3 s; then the same request's
+earlier answer (`source: "stale"`) or the **snapshot** (`tools/builtin-knowledge.snapshot.json`, `source: "snapshot"` with
+`as_of`) answers instead, and the result says so. Three failures in a row (timeout, network, 429, 5xx, unreadable body) open a
+circuit breaker for 60 s (answers come from the snapshot at once); the first success closes it. An answer LoreKit itself
+gives as an error, a missing or non-`lk_ro_` token and a `user::` key are never replaced by the snapshot. A timeout, network
+failure, 429 or 5xx sets the tool span's status ERROR (a regression); a 4xx leaves it unset. The snapshot is bundled into
+`main.js`; refresh it with `node scripts/snapshot-builtin-knowledge.mjs` (`--check` compares it with LoreKit; a test fails once
+it is over 120 days old). Span attributes: `reaper.knowledge.source|breaker|failure` (closed values, in the anonymous allow-list).
 
 ### Plugin Authoring (2)
 

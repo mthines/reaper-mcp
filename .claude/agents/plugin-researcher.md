@@ -27,6 +27,9 @@ user gave and prefer them over your research.
    If you're not sure of the slug, look for the plugin's name in the `fx::` tags
    (`list_builtin_knowledge { kind: "plugins", limit: 100 }`,
    `memory.list { scope: "project::reaper-mcp", tags: ["plugin-knowledge"], view: "summary", limit: 100 }`).
+   A `null` built-in record means "not there" only when the answer has no `source`
+   field. With `source` `"snapshot"` or `"stale"` LoreKit did not answer, so the
+   record is unknown: it may exist, and you must not bootstrap it as new.
    No `memory.*` tools at all means neither the hosted nor the local LoreKit is
    registered: you cannot save, so report that and the fix for the user
    (`reaper-mcp init --lorekit local` needs no account, or the hosted setup).
