@@ -92,6 +92,6 @@ Then run `reaper-mcp init --lorekit local` for the local memory, or follow [Conn
 - **`lorekit` isn't in `/mcp`.** Restart the app. Still missing? Run `reaper-mcp init --lorekit local` again and read the line for your app.
 - **It says `already has a "lorekit" server`.** The app has a memory already, hosted or local. To use the local one, [switch](#switch-between-local-and-an-account).
 - **It says `Could not add local LoreKit memory`.** It prints the command to add it yourself. Run that in a terminal.
-- **It's listed but fails to start.** Run `node --version` to check Node.js is installed. The first start also needs internet to fetch the LoreKit command; `npm install -g @lorekit/cli` skips that.
+- **It's listed but fails to start.** Run `node --version` to check Node.js is installed. The first start also needs internet to fetch the LoreKit command. To skip that, run `npm install -g @lorekit/cli`, [remove](#switch-between-local-and-an-account) the `lorekit` entry, and run `reaper-mcp init --lorekit local` again so it registers the installed command.
 - **The status window's Plugins tab is empty.** It reads an account, so it doesn't list local notes. Use the commands above.
 - **The assistant says it can't save.** Ask it to check `/mcp`. Without LoreKit, hosted or local, `/learn-plugin` has nowhere to put the record.
