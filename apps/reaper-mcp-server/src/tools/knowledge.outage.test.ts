@@ -66,6 +66,7 @@ describe('built-in knowledge when LoreKit does not answer', () => {
     const missing = await json(tools['get_builtin_knowledge']({ key: 'plugins::nobody/nothing' }));
     expect(missing.source).toBe('snapshot');
     expect(missing.record).toBeNull();
+    expect(missing.note).toMatch(/UNKNOWN/);
 
     const listed = await json(tools['list_builtin_knowledge']({ kind: 'plugins', limit: 5 }));
     expect(listed.source).toBe('snapshot');
@@ -113,6 +114,21 @@ describe('built-in knowledge when LoreKit does not answer', () => {
     // a request never answered before has nothing stale: the snapshot answers it
     const other = await json(tools['get_builtin_knowledge']({ key: 'plugins::cockos/3-band-joiner' }));
     expect(other.source).toBe('snapshot');
+  });
+
+  it('says a null from a stale answer is unknown, and a live null is not', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    fetchMock.mockResolvedValueOnce(rpc(null));
+    const live = await json(tools['get_builtin_knowledge']({ key: 'plugins::nobody/nothing' }));
+    expect(live.record).toBeNull();
+    expect(live.note).toBeUndefined();
+
+    vi.setSystemTime(Date.now() + 11 * 60 * 1000);
+    fetchMock.mockResolvedValue(new Response('down', { status: 502 }));
+    const stale = await json(tools['get_builtin_knowledge']({ key: 'plugins::nobody/nothing' }));
+    expect(stale.source).toBe('stale');
+    expect(stale.record).toBeNull();
+    expect(stale.note).toMatch(/UNKNOWN/);
   });
 
   it('gives up on a hanging call after 3 s', async () => {

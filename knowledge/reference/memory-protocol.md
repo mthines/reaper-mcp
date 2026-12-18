@@ -231,7 +231,10 @@ memory.read { scope: "project::reaper-mcp", key: "user::plugins::<vendor>/<plugi
 No key at hand (you only have the FX name from a track)? Find it via the `fx::`
 tags of `list_builtin_knowledge { kind: "plugins", limit: 100 }` and
 `memory.list { scope: "project::reaper-mcp", tags: ["plugin-knowledge"], view: "summary", limit: 100 }`.
-Neither layer has it → bootstrap it (below) before using the plugin.
+Neither layer has it → bootstrap it (below) before using the plugin. A `null`
+counts as "has it not" only when the answer has no `source` field. With `source`
+`"snapshot"` or `"stale"` LoreKit did not answer: the record is unknown, not
+missing, so do not bootstrap it; use what you have and ask again later.
 
 **Match on the exact FX name.** A record's `fx::` tags hold the names REAPER shows
 (`fx::VST3: Pro-Q 3 (FabFilter)`). Ask for that name directly first:

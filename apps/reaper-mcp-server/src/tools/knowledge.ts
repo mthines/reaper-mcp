@@ -301,7 +301,7 @@ export function registerKnowledgeTools(server: McpServer): void {
 
   server.tool(
     'get_builtin_knowledge',
-    'Read one built-in (read-only) record by key: "plugins::<vendor>/<plugin>" (e.g. "plugins::fabfilter/pro-q-3") or "mixing-lessons::<slug>". Returns null when the built-in layer has no such record. The user\'s own "user::" record of the same name, if any, overrides it.',
+    'Read one built-in (read-only) record by key: "plugins::<vendor>/<plugin>" (e.g. "plugins::fabfilter/pro-q-3") or "mixing-lessons::<slug>". Returns null when the built-in layer has no such record, but only when the result has no `source` field; with `source` "snapshot" or "stale" LoreKit did not answer, so a null means UNKNOWN (the record may exist) and must not be read as missing. The user\'s own "user::" record of the same name, if any, overrides it.',
     {
       key: z.string().describe('Built-in key, e.g. "plugins::fabfilter/pro-q-3"'),
     },
@@ -312,7 +312,17 @@ export function registerKnowledgeTools(server: McpServer): void {
       try {
         const answer = await callLoreKit('memory.read', { scope: BUILTIN_SCOPE, key });
         const data = answer.data as { value?: string; updated_at?: string } | null;
-        return ok({ layer: 'built-in', key, ...provenance(answer), record: data?.value !== undefined ? { value: data.value, updated_at: data.updated_at } : null });
+        const record = data?.value !== undefined ? { value: data.value, updated_at: data.updated_at } : null;
+        // A null from an answer LoreKit did not give is unknown, not absent: the record may exist there.
+        const unknown = record === null && (answer.source === 'snapshot' || answer.source === 'stale');
+        const provenanceNote = provenance(answer);
+        return ok({
+          layer: 'built-in',
+          key,
+          ...provenanceNote,
+          ...(unknown ? { note: `${(provenanceNote as { note: string }).note} It has no record for this key, but LoreKit may: the record is UNKNOWN, not missing. Do not bootstrap it; ask again when LoreKit answers.` } : {}),
+          record,
+        });
       } catch (err) {
         return fail(err);
       }
