@@ -313,6 +313,28 @@ local function solo_only(reaper, count, targets)
   end
 end
 
+-- REAPER 7.86: a project that has just been opened renders every fixed-lane track as digital silence
+-- until its transport has run once (seen live on several tracks, with and without FX; a render, a
+-- solo or rewriting the playing lane does not help, while one playback does, for every track and until
+-- the project is opened again, or a MIDI edit through the API puts them back to sleep: MIDI_Sort +
+-- MarkTrackItemsDirty; an item volume change does not). Play and Stop in the same defer cycle are enough
+-- and no audio block reaches the output, so every render pass does that first when the transport is
+-- stopped and a track has lanes. render_core in mcp_project_lib.lua does the same: keep the two equal.
+-- Returns true when it ran the transport.
+local function wake_lanes(reaper)
+  if not (reaper.GetPlayState and reaper.OnPlayButton and reaper.OnStopButton) then return false end
+  -- Playing, paused or recording: the transport has run, the lanes are awake
+  if reaper.GetPlayState() ~= 0 then return false end
+  for i = 0, reaper.CountTracks(0) - 1 do
+    if reaper.GetMediaTrackInfo_Value(reaper.GetTrack(0, i), "I_FREEMODE") == 2 then
+      reaper.OnPlayButton()
+      reaper.OnStopButton()
+      return true
+    end
+  end
+  return false
+end
+
 -- One REAPER render for a group: the master mix alone, one track, or several unrelated tracks as
 -- stems of the selection. Sets t.path on every target it rendered; leaves the rest for a fallback.
 local function render_group(reaper, env, ctx, group)
@@ -748,6 +770,7 @@ function M.render_tracks(reaper, params, e)
     local front = params.restoreFocus ~= false and M.front_app(reaper) or nil
 
     local ok, err = pcall(function()
+      wake_lanes(reaper)
       apply_common(reaper, ctx.dir, params.startTime, params.endTime)
       -- The master is its own render. The tracks go together where they do not feed each other
       local groups, loose = {}, {}

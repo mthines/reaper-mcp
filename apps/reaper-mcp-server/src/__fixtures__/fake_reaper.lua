@@ -825,8 +825,15 @@ function install_project_fake(api, spec, write)
         local tr = api.GetTrack(0, i)
         if tr.selected then sel[#sel + 1] = tr.name end
       end
+      -- REAPER 7.86 renders fixed-lane tracks silent while their lanes are asleep (until the transport runs)
+      local lanes_silent = false
+      if rawget(api, "lanes_asleep") then
+        for i = 0, api.CountTracks(0) - 1 do
+          if api.GetMediaTrackInfo_Value(api.GetTrack(0, i), "I_FREEMODE") == 2 then lanes_silent = true end
+        end
+      end
       api.render_log[#api.render_log + 1] = { pattern = P().strings.RENDER_PATTERN, muted = muted, selected = sel,
-        masterMuted = api.GetMediaTrackInfo_Value(api.GetMasterTrack(0), "B_MUTE") == 1 }
+        masterMuted = api.GetMediaTrackInfo_Value(api.GetMasterTrack(0), "B_MUTE") == 1, lanesSilent = lanes_silent }
       if rawget(api, "fail_render") then error("fake: render failed") end
       for t in targets():gmatch("[^;]+") do
         api.fs.files[t] = true
@@ -835,6 +842,12 @@ function install_project_fake(api, spec, write)
       api.writes = api.writes + 1
     end
   end
+  -- Transport: 0 stopped, 1 playing. Starting it wakes the fixed lanes; api.starts counts the starts
+  api.play_state = 0
+  api.starts = 0
+  api.GetPlayState = function() return api.play_state end
+  api.OnPlayButton = function() api.play_state = 1; api.lanes_asleep = false; api.starts = api.starts + 1 end
+  api.OnStopButton = function() api.play_state = 0 end
   api.GetSet_LoopTimeRange = function(set, _, s, e)
     if set then P().loop = { s, e } end
     return P().loop[1], P().loop[2]

@@ -445,6 +445,34 @@ describe('mcp_project_lib.lua (wasmoon)', () => {
     `);
   });
 
+  describe('fixed lanes asleep (REAPER 7.86: after opening the project or a MIDI edit)', () => {
+    it('wakes them before a render and before every version, leaving the transport stopped', async () => {
+      await runLua(`${DELIVERY}
+        api.tracks[2].vals.I_FREEMODE = 2 -- Bass has fixed lanes
+        api.lanes_asleep = true
+        assert(project.render(api, {}, fs, resolve))
+        assert(api.render_log[#api.render_log].lanesSilent == false, "the render hears the lanes")
+        assert(api.play_state == 0, "the transport is stopped again")
+        api.lanes_asleep = true
+        assert(project.render_versions(api, { versions = { { name = "Full" }, { name = "Instrumental", mute = { "Vocals" } } } }, fs, resolve))
+        for i = #api.render_log - 1, #api.render_log do
+          assert(api.render_log[i].lanesSilent == false, "version render " .. i .. " hears the lanes")
+        end
+      `);
+    });
+
+    it('leaves the transport alone while it plays, and in a project without fixed lanes', async () => {
+      await runLua(`${DELIVERY}
+        assert(project.render(api, {}, fs, resolve))
+        assert(api.starts == 0, "no lanes, no transport start")
+        api.tracks[2].vals.I_FREEMODE = 2
+        api.play_state = 1
+        assert(project.render(api, { overwrite = true }, fs, resolve))
+        assert(api.starts == 0 and api.play_state == 1, "playback goes on untouched")
+      `);
+    });
+  });
+
   it('render versions: one render per version with its tracks muted, then mutes and pattern restored', async () => {
     await runLua(`${DELIVERY}
       api.SetMediaTrackInfo_Value(api.GetTrack(0, 1), "B_MUTE", 1) -- the user had Bass muted
