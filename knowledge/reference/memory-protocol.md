@@ -238,8 +238,8 @@ Neither layer has it → bootstrap it (below) before using the plugin.
 `memory.list { scope: "project::reaper-mcp", tags: ["fx::<FX name exactly as listed>"], view: "summary" }`
 (an exact, case-sensitive tag match, so another maker's plugin of the same name or another
 version never matches). A short name still needs the substring match above. A store with
-more than 100 plugin records is read in pages: repeat the list call with `offset: 100`,
-`200`, … until a page comes back with fewer than `limit` entries.
+more than 100 plugin records is read in pages: while a reply carries a `nextCursor`, repeat
+the list call with `cursor: <that value>`.
 
 **Combining the two:** the user record is an overlay. A section it contains
 replaces the built-in section of the same heading; `## Learned notes` from both

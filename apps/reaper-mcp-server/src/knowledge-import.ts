@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { platform } from 'node:os';
+import { homedir, platform } from 'node:os';
 import { onPath, quoteForCmd } from './harnesses.js';
 import { lorekitCli } from './lorekit-local.js';
 import { createUi } from './terminal-ui.js';
@@ -11,7 +11,8 @@ import { createUi } from './terminal-ui.js';
  * The notes are in the format of knowledge/contributions/ (a `<!-- lorekit-record` header with `key` and `tags`, then
  * the record). Each good one is written through `lorekit write` as the user's own `user::plugins::<vendor>/<plugin>`
  * record in scope `project::reaper-mcp`: create-only (an existing record is never overwritten), never a built-in key,
- * never an org, never published. A dry run is the default.
+ * never an org, never published. A dry run is the default. LOREKIT_STORE is pinned to `~/.lorekit`, the folder `init --lorekit
+ * local` makes the assistant read, so a note never lands in the `.lorekit` of whatever folder the command runs in.
  */
 
 export const SCOPE = 'project::reaper-mcp';
@@ -128,8 +129,8 @@ export interface RunResult {
 export interface ImportDeps {
   log(line: string): void;
   hasBinary(name: string): boolean;
-  /** Run a command with `input` on its stdin */
-  run(bin: string, args: string[], input: string): RunResult;
+  /** Run a command with `input` on its stdin and `env` added to the environment */
+  run(bin: string, args: string[], input: string, env: Record<string, string>): RunResult;
 }
 
 export function realImportDeps(): ImportDeps {
@@ -137,10 +138,11 @@ export function realImportDeps(): ImportDeps {
   return {
     log: (line) => console.log(line),
     hasBinary: (name) => onPath(name),
-    run: (bin, args, input) => {
+    run: (bin, args, input, extra) => {
+      const env = { ...process.env, ...extra };
       const r = win
-        ? spawnSync(quoteForCmd(bin), args.map(quoteForCmd), { input, encoding: 'utf-8', timeout: WRITE_TIMEOUT_MS, shell: true })
-        : spawnSync(bin, args, { input, encoding: 'utf-8', timeout: WRITE_TIMEOUT_MS });
+        ? spawnSync(quoteForCmd(bin), args.map(quoteForCmd), { input, encoding: 'utf-8', timeout: WRITE_TIMEOUT_MS, shell: true, env })
+        : spawnSync(bin, args, { input, encoding: 'utf-8', timeout: WRITE_TIMEOUT_MS, env });
       return { status: r.status, output: `${r.stdout ?? ''}${r.stderr ?? ''}`, error: r.error?.message };
     },
   };
@@ -197,7 +199,7 @@ export function knowledgeCommand(args: string[], deps: ImportDeps = realImportDe
   let existing = 0;
   let failed = 0;
   for (const r of notes.records) {
-    const result = deps.run(cli.bin, [...cli.args, ...writeArgs(r, local)], r.value);
+    const result = deps.run(cli.bin, [...cli.args, ...writeArgs(r, local)], r.value, { LOREKIT_STORE: join(homedir(), '.lorekit') });
     const name = r.key.replace(/^user::/, '');
     if (result.error) {
       deps.log(`${ui.mark('fail')} Could not start LoreKit (${result.error}). Install it with ${ui.cmd('npm install -g @lorekit/cli')} and run this again.`);

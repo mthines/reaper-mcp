@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { knowledgeCommand, parseNotes, readNotes, type ImportDeps, type RunResult } from './knowledge-import.js';
 
 const record = (key: string, tags: string[], body = '# A plugin\n\nNotes.') => `<!-- lorekit-record\nkey: ${key}\ntags: ${JSON.stringify(tags)}\n-->\n${body}\n`;
@@ -97,15 +97,15 @@ describe('readNotes', () => {
 describe('knowledge import', () => {
   let dir: string;
   let lines: string[];
-  let calls: { bin: string; args: string[]; input: string }[];
+  let calls: { bin: string; args: string[]; input: string; env: Record<string, string> }[];
   let respond: (args: string[]) => RunResult;
   let installed: Set<string>;
 
   const deps = (): ImportDeps => ({
     log: (l) => lines.push(l),
     hasBinary: (n) => installed.has(n),
-    run: (bin, args, input) => {
-      calls.push({ bin, args, input });
+    run: (bin, args, input, env) => {
+      calls.push({ bin, args, input, env });
       return respond(args);
     },
   });
@@ -157,6 +157,12 @@ describe('knowledge import', () => {
       expect(valueOf(c.args, '--tags').split(',')).not.toContain('layer::built-in');
       expect(valueOf(c.args, '--tags').split(',')).toContain('layer::user');
     }
+  });
+
+  it('pins the store to ~/.lorekit so a note never lands in the .lorekit of the folder it runs in', () => {
+    knowledgeCommand(['import', dir, '--yes'], deps());
+    expect(calls.length).toBeGreaterThan(0);
+    for (const c of calls) expect(c.env).toEqual({ LOREKIT_STORE: join(homedir(), '.lorekit') });
   });
 
   it('passes --local to lorekit only when asked', () => {
