@@ -250,6 +250,8 @@ function isBuiltInKey(key: string): boolean {
   return key.startsWith(KEY_PREFIXES.plugins) || key.startsWith(KEY_PREFIXES.lessons);
 }
 
+const UNKNOWN_RECORD_NOTE = 'LoreKit did not answer and the fallback has no record for this key. LoreKit may have it: the record is UNKNOWN, not missing. Do not bootstrap it; ask again when LoreKit answers.';
+
 /** What an agent needs to know when LoreKit did not answer: where the records came from and how old they are. */
 function provenance({ source, asOf }: KnowledgeAnswer) {
   if (source === 'stale') return { source, as_of: asOf, note: 'LoreKit did not answer; these are its earlier answer to the same request.' };
@@ -315,12 +317,11 @@ export function registerKnowledgeTools(server: McpServer): void {
         const record = data?.value !== undefined ? { value: data.value, updated_at: data.updated_at } : null;
         // A null from an answer LoreKit did not give is unknown, not absent: the record may exist there.
         const unknown = record === null && (answer.source === 'snapshot' || answer.source === 'stale');
-        const provenanceNote = provenance(answer);
         return ok({
           layer: 'built-in',
           key,
-          ...provenanceNote,
-          ...(unknown ? { note: `${(provenanceNote as { note: string }).note} It has no record for this key, but LoreKit may: the record is UNKNOWN, not missing. Do not bootstrap it; ask again when LoreKit answers.` } : {}),
+          ...provenance(answer),
+          ...(unknown ? { note: UNKNOWN_RECORD_NOTE } : {}),
           record,
         });
       } catch (err) {
