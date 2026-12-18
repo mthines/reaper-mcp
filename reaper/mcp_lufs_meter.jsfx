@@ -5,7 +5,7 @@ desc:MCP LUFS Meter
 //
 // gmem layout (per track slot, 8 slots each):
 //   base = track_slot * 8   (the bridge sets track_slot = trackIndex + 1, master = 0)
-//   gmem[base+0] = integrated LUFS (running average since last reset)
+//   gmem[base+0] = integrated LUFS (gated, since last reset; -70 until one 400ms block passes the gate)
 //   gmem[base+1] = short-term LUFS (3-second sliding window)
 //   gmem[base+2] = momentary LUFS (400ms sliding window)
 //   gmem[base+3] = true peak L (dBTP, inter-sample peak via 4x oversampling)
@@ -33,7 +33,7 @@ slider2:track_slot=0<0,4095,1>Track Slot
   // Ring buffer for per-sample squared weighted values (up to 3s)
   // momentary: 400ms window, short-term: 3s window
   buf_size = 0;
-  // Each buffer holds up to 262144 samples (+2 for the true-peak history)
+  // Each buffer holds up to 262144 samples
   buf_l = 0;              // start address for left channel ring buffer
   buf_r = 270000;         // start address for right channel ring buffer
   buf_pos = 0;
@@ -43,12 +43,42 @@ slider2:track_slot=0<0,4095,1>Track Slot
   momentary_sum_r = 0;
   shortterm_sum_l = 0;
   shortterm_sum_r = 0;
-  integrated_sum = 0;
-  integrated_count = 0;
 
-  // True peak hold
-  true_peak_l = 0.000001;
-  true_peak_r = 0.000001;
+  // Integrated loudness gating (BS.1770-4): 400ms blocks every 100ms, kept as a histogram of
+  // block loudness so the relative gate can be applied to the whole measurement at any time.
+  // 0.1 LU bins from -70 to +30 LUFS; each bin holds how many blocks fell in it and their power.
+  gate_bins = 1000;
+  gate_count = 540000;
+  gate_power = 541000;
+
+  // The relative gate falls inside a bin, so every block is kept too, linked to the one before it in
+  // its bin. gate_last[bin] and the links are block numbers from 1, 0 = none. 3,000,000 blocks = 83 hours.
+  gate_last = 543000;
+  block_max = 3000000;
+  block_power = 544000;
+  block_prev = block_power + block_max;
+
+  // True peak: 4x oversampling FIR and, per channel, its last 12 samples (stored twice, so the
+  // filter always reads them in one run)
+  tp_fir = 542000;
+  tpl.hist = 542100;
+  tpr.hist = 542200;
+
+  // BS.1770-4 Annex 2, table of the 48-tap interpolating filter: 4 phases of 12
+  tp_fir[0]  = 0.0017089843750;  tp_fir[1]  = 0.0109863281250;  tp_fir[2]  = -0.0196533203125;
+  tp_fir[3]  = 0.0332031250000;  tp_fir[4]  = -0.0594482421875; tp_fir[5]  = 0.1373291015625;
+  tp_fir[6]  = 0.9721679687500;  tp_fir[7]  = -0.1022949218750; tp_fir[8]  = 0.0476074218750;
+  tp_fir[9]  = -0.0266113281250; tp_fir[10] = 0.0148925781250;  tp_fir[11] = -0.0083007812500;
+  tp_fir[12] = -0.0291748046875; tp_fir[13] = 0.0292968750000;  tp_fir[14] = -0.0517578125000;
+  tp_fir[15] = 0.0891113281250;  tp_fir[16] = -0.1665039062500; tp_fir[17] = 0.4650878906250;
+  tp_fir[18] = 0.7797851562500;  tp_fir[19] = -0.2003173828125; tp_fir[20] = 0.1015625000000;
+  tp_fir[21] = -0.0582275390625; tp_fir[22] = 0.0330810546875;  tp_fir[23] = -0.0189208984375;
+  // Phases 3 and 4 are phases 2 and 1 backwards
+  i = 0;
+  loop(24,
+    tp_fir[24 + i] = tp_fir[23 - i];
+    i += 1;
+  );
 
   // Measurement duration
   sample_count = 0;
@@ -79,6 +109,93 @@ slider2:track_slot=0<0,4095,1>Track Slot
     hp_a2 = (K2*K2 - K2/0.5003270373238773 + 1) / a0;
   );
 
+  // One sample into a channel's true peak. No filter phase can amplify by more than 2.1x, so the
+  // filter only runs while one of its 12 samples could still raise the held peak.
+  function tp_feed(x) instance(hist, pos, live, peak) local(mag, c, k, y) (
+    hist[pos] = x;
+    hist[pos + 12] = x;
+    pos += 1;
+    pos >= 12 ? pos = 0;
+
+    mag = abs(x);
+    mag * 2.1 > peak ? live = 12;
+    peak = max(peak, mag);
+
+    live > 0 ? (
+      live -= 1;
+      c = tp_fir;
+      loop(4,
+        y = 0;
+        k = 0;
+        loop(12,
+          y += c[k] * hist[pos + k];
+          k += 1;
+        );
+        peak = max(peak, abs(y));
+        c += 12;
+      );
+    );
+  );
+
+  function tp_reset() instance(hist, pos, live, peak) (
+    memset(hist, 0, 24);
+    pos = 0;
+    live = 0;
+    peak = 0.000001;
+  );
+
+  // Every 100ms: file the last 400ms under its loudness, then average the blocks above both gates
+  function gate_step() local(block, lufs, gate, i, n, sum) (
+    block = (step_1 + step_2 + step_3 + step_sum) / (4 * step_len);
+    step_1 = step_2;
+    step_2 = step_3;
+    step_3 = step_sum;
+    step_sum = 0;
+    step_pos = 0;
+    steps += 1;
+
+    // The first three steps only fill the first block
+    lufs = steps >= 4 && block > 0 ? -0.691 + 10 * log10(block) : -70;
+    lufs > -70 ? (
+      i = min(floor((lufs + 70) * 10), gate_bins - 1);
+      gate_count[i] += 1;
+      gate_power[i] += block;
+      gated_count += 1;
+      gated_power += block;
+      blocks < block_max ? (
+        blocks += 1;
+        block_power[blocks - 1] = block;
+        block_prev[blocks - 1] = gate_last[i];
+        gate_last[i] = blocks;
+      );
+
+      // Relative gate: 10 LU below the mean of the blocks above -70 LUFS
+      gate = gated_power / gated_count * 0.1;
+      i = min(gate_bins - 1, floor((-0.691 + 10 * log10(gate) + 70) * 10));
+      n = sum = 0;
+      i < 0 ? (
+        i = 0;
+      ) : (
+        // The bin the gate falls in: only its blocks above the gate. Every later bin counts whole.
+        block = gate_last[i];
+        while(block > 0) (
+          block_power[block - 1] > gate ? (
+            n += 1;
+            sum += block_power[block - 1];
+          );
+          block = block_prev[block - 1];
+        );
+        i += 1;
+      );
+      while(i < gate_bins) (
+        n += gate_count[i];
+        sum += gate_power[i];
+        i += 1;
+      );
+      n > 0 ? integrated_lufs = -0.691 + 10 * log10(sum / n);
+    );
+  );
+
   function reset_measurement() (
     base = floor(track_slot + 0.5) * 8;
     buf_pos = 0;
@@ -86,10 +203,15 @@ slider2:track_slot=0<0,4095,1>Track Slot
     momentary_sum_r = 0;
     shortterm_sum_l = 0;
     shortterm_sum_r = 0;
-    integrated_sum = 0;
-    integrated_count = 0;
-    true_peak_l = 0.000001;
-    true_peak_r = 0.000001;
+    step_len = floor(srate * 0.1 + 0.5);
+    step_1 = step_2 = step_3 = step_sum = step_pos = steps = 0;
+    gated_count = gated_power = blocks = 0;
+    memset(gate_count, 0, gate_bins);
+    memset(gate_power, 0, gate_bins);
+    memset(gate_last, 0, gate_bins);
+    integrated_lufs = -70;
+    tpl.tp_reset();
+    tpr.tp_reset();
     sample_count = 0;
     hs_x1l = hs_x2l = hs_y1l = hs_y2l = 0;
     hs_x1r = hs_x2r = hs_y1r = hs_y2r = 0;
@@ -180,34 +302,13 @@ slider2:track_slot=0<0,4095,1>Track Slot
   buf_pos >= buf_size ? buf_pos = 0;
 
   // --- Integrated loudness (gated per BS.1770) ---
-  // Simplified: accumulate ungated, apply gate check periodically
-  integrated_sum += sq_l + sq_r;
-  integrated_count += 1;
+  step_sum += sq_l + sq_r;
+  step_pos += 1;
+  step_pos >= step_len ? gate_step();
 
-  // --- True peak: 4x linear interpolation oversampling ---
-  // Previous sample stored above buf_r to avoid conflict
-  prev_l = buf_r[buf_size];
-  prev_r = buf_r[buf_size + 1];
-
-  tp_l = abs(spl0);
-  tp_r = abs(spl1);
-
-  // Check interpolated peaks at 1/4, 2/4, 3/4 offsets
-  frac = 0.25;
-  loop(3,
-    interp_l = abs(prev_l + frac * (spl0 - prev_l));
-    interp_r = abs(prev_r + frac * (spl1 - prev_r));
-    interp_l > tp_l ? tp_l = interp_l;
-    interp_r > tp_r ? tp_r = interp_r;
-    frac += 0.25;
-  );
-
-  tp_l > true_peak_l ? true_peak_l = tp_l;
-  tp_r > true_peak_r ? true_peak_r = tp_r;
-
-  // Store current samples as previous for next iteration
-  buf_r[buf_size] = spl0;
-  buf_r[buf_size + 1] = spl1;
+  // --- True peak ---
+  tpl.tp_feed(spl0);
+  tpr.tp_feed(spl1);
 
   sample_count += 1;
 
@@ -223,9 +324,6 @@ slider2:track_slot=0<0,4095,1>Track Slot
     shortterm_mean = (shortterm_sum_l + shortterm_sum_r) / buf_size;
     momentary_mean = (momentary_sum_l + momentary_sum_r) / mom_samples;
 
-    // Integrated: sum of the two channels' mean squares
-    integrated_mean = integrated_count > 0 ? (integrated_sum / integrated_count) : 0;
-
     // LUFS = -0.691 + 10 * log10(mean_square)
     shortterm_mean > 0 ? (
       shortterm_lufs = -0.691 + 10 * log10(shortterm_mean);
@@ -239,33 +337,12 @@ slider2:track_slot=0<0,4095,1>Track Slot
       momentary_lufs = -70;
     );
 
-    integrated_mean > 0 ? (
-      // Apply absolute gate at -70 LUFS
-      ungated_lufs = -0.691 + 10 * log10(integrated_mean);
-      ungated_lufs > -70 ? (
-        integrated_lufs = ungated_lufs;
-      ) : (
-        integrated_lufs = -70;
-      );
-    ) : (
-      integrated_lufs = -70;
-    );
-
     gmem[base+0] = integrated_lufs;
     gmem[base+1] = shortterm_lufs;
     gmem[base+2] = momentary_lufs;
 
-    true_peak_l > 0.000001 ? (
-      gmem[base+3] = 20 * log10(true_peak_l);
-    ) : (
-      gmem[base+3] = -150;
-    );
-
-    true_peak_r > 0.000001 ? (
-      gmem[base+4] = 20 * log10(true_peak_r);
-    ) : (
-      gmem[base+4] = -150;
-    );
+    gmem[base+3] = tpl.peak > 0.000001 ? 20 * log10(tpl.peak) : -150;
+    gmem[base+4] = tpr.peak > 0.000001 ? 20 * log10(tpr.peak) : -150;
 
     gmem[base+5] = sample_count / srate;
   );
