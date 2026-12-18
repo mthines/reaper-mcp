@@ -7,7 +7,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { LuaFactory } from 'wasmoon';
-import { sine, startJsfx, type Signal } from './__fixtures__/jsfx-runner.js';
+import { silence, sine, startJsfx, type Signal } from './__fixtures__/jsfx-runner.js';
 
 const BRIDGE_SRC = readFileSync(join(__dirname, '../../../reaper/mcp_bridge.lua'), 'utf8');
 const RENDER_LIB = readFileSync(join(__dirname, '../../../reaper/mcp_render_lib.lua'), 'utf8');
@@ -353,6 +353,27 @@ describe('MCP LUFS meter', () => {
     expect(Math.abs(measure([quietSeconds, sine(quiet)], [loudSeconds, sine(loud)]).integrated - expected)).toBeLessThan(0.06);
   }, 60_000);
 
+  // Seen live: what the running sums leave behind on a silent track read as -321 LUFS
+  it('reads -70 short-term and momentary on silence, also after sound, and keeps the integrated value', () => {
+    expect(measure([4, silence])).toMatchObject({ integrated: -70, shortTerm: -70, momentary: -70 });
+    const after = measure([4, sine(-20)], [4, silence]);
+    expect(after).toMatchObject({ shortTerm: -70, momentary: -70 });
+    expect(Math.abs(after.integrated + 20)).toBeLessThan(0.5); // only the fade-out blocks move it
+  });
+
+  it('floors what is under -70 LUFS and leaves what is above as it is', () => {
+    expect(measure([4, sine(-75)])).toMatchObject({ integrated: -70, shortTerm: -70, momentary: -70 });
+    const above = measure([4, sine(-69)]);
+    for (const window of ['integrated', 'shortTerm', 'momentary'] as const) expect(above[window]).toBeCloseTo(-69, 0);
+    expect(above.shortTerm).toBeGreaterThan(-69.1);
+  });
+
+  it('reads the level again when sound comes back after silence', () => {
+    const back = measure([1, sine(-20)], [4, silence], [4, sine(-30)]);
+    expect(back.shortTerm).toBeCloseTo(-30, 0);
+    expect(back.momentary).toBeCloseTo(-30, 0);
+  });
+
   it('reports the peak between samples as true peak, per channel', () => {
     // A quarter-rate sine at 0 dB, sampled 45° off its peaks: every sample is 3 dB lower
     const { peakL, peakR } = measure([1, (n) => Math.sin((Math.PI / 2) * n + Math.PI / 4), sine(-20)]);
@@ -360,23 +381,13 @@ describe('MCP LUFS meter', () => {
     expect(peakR).toBeCloseTo(-20, 1);
   });
 
-  describe('true-peak filter', () => {
-    // Phases 3 and 4 are mirrored from the first 24 coefficients, as the JSFX does
-    const half = [...LUFS_JSFX.matchAll(/tp_fir\[\d+\]\s*=\s*(-?[\d.]+);/g)].map((m) => Number(m[1]));
-    const fir = [...half, ...[...half].reverse()];
-    const phases = [0, 12, 24, 36].map((at) => fir.slice(at, at + 12));
-
-    it('finds the peak between samples: a quarter-rate sine sampled 45° off its peaks', () => {
-      const sine = Array.from({ length: 64 }, (_, n) => Math.sin((Math.PI / 2) * n + Math.PI / 4));
-      const peak = Math.max(...phases.flatMap((c) =>
-        sine.slice(0, -12).map((_, n) => Math.abs(c.reduce((sum, h, k) => sum + h * sine[n + k], 0)))));
-      expect(Math.max(...sine.map(Math.abs))).toBeCloseTo(Math.SQRT1_2, 5); // the sample peak, -3 dB
-      expect(Math.abs(20 * Math.log10(peak))).toBeLessThan(0.2);
-    });
-
-    it('never amplifies past the margin that lets quiet samples skip the filter', () => {
-      const margin = Number(/mag \* ([\d.]+) > peak/.exec(LUFS_JSFX)?.[1]);
-      for (const c of phases) expect(c.reduce((sum, h) => sum + Math.abs(h), 0)).toBeLessThan(margin);
-    });
+  it('finds a new inter-sample peak even when every new sample is below half the held peak', () => {
+    // BS.1770-4 Annex 2 phase 2 has these signs and an absolute coefficient sum of 2.0228271484375.
+    // After an isolated 1.61 peak, 0.8 samples can therefore still raise the true peak to 1.61826171875.
+    const signs = [-1, 1, -1, 1, -1, 1, 1, -1, 1, -1, 1, -1];
+    const left: Signal = (n) => n === 0 ? 1.61 : 0.8 * (signs[n - 64] ?? 0);
+    const { peakL, peakR } = measure([0.1, left, (n) => left(n) / 2]);
+    expect(peakL).toBeCloseTo(20 * Math.log10(1.61826171875), 5);
+    expect(peakR).toBeCloseTo(20 * Math.log10(0.809130859375), 5);
   });
 });
