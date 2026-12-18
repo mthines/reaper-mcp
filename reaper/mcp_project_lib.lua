@@ -869,6 +869,23 @@ local function render_refusal(api, settings, targets, fs, overwrite, hint)
   end
 end
 
+-- REAPER 7.86 renders every fixed-lane track as digital silence until the transport has run once since
+-- the project was opened, and again after a MIDI edit through the API (MIDI_Sort + MarkTrackItemsDirty;
+-- an item volume change does not do it). Play and Stop in the same defer cycle wake them without an audio
+-- block reaching the output. The same step as wake_lanes in mcp_render_lib.lua: keep the two equal.
+local function wake_lanes(api)
+  if not (api.GetPlayState and api.OnPlayButton and api.OnStopButton) then return false end
+  if api.GetPlayState() ~= 0 then return false end -- playing, paused or recording: awake
+  for i = 0, api.CountTracks(0) - 1 do
+    if api.GetMediaTrackInfo_Value(api.GetTrack(0, i), "I_FREEMODE") == 2 then
+      api.OnPlayButton()
+      api.OnStopButton()
+      return true
+    end
+  end
+  return false
+end
+
 -- Render with the current settings once the checks passed: delete existing targets
 -- (overwrite), render, then measure what was written
 local function render_core(api, settings, targets, fs, p)
@@ -890,6 +907,7 @@ local function render_core(api, settings, targets, fs, p)
     if dir and api.RecursiveCreateDirectory then api.RecursiveCreateDirectory(dir, 0) end
   end
 
+  wake_lanes(api)
   -- 42230: File: Render project, using the most recent render settings, auto-close render dialog.
   api.Main_OnCommand(42230, 0)
 

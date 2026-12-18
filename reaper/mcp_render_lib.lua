@@ -316,8 +316,10 @@ end
 -- REAPER 7.86: a project that has just been opened renders every fixed-lane track as digital silence
 -- until its transport has run once (seen live on several tracks, with and without FX; a render, a
 -- solo or rewriting the playing lane does not help, while one playback does, for every track and until
--- the project is opened again). Play and Stop in the same defer cycle are enough and no audio block
--- reaches the output, so the render does that first when the transport is stopped and a track has lanes.
+-- the project is opened again, or a MIDI edit through the API puts them back to sleep: MIDI_Sort +
+-- MarkTrackItemsDirty; an item volume change does not). Play and Stop in the same defer cycle are enough
+-- and no audio block reaches the output, so every render pass does that first when the transport is
+-- stopped and a track has lanes. render_core in mcp_project_lib.lua does the same: keep the two equal.
 -- Returns true when it ran the transport.
 local function wake_lanes(reaper)
   if not (reaper.GetPlayState and reaper.OnPlayButton and reaper.OnStopButton) then return false end
