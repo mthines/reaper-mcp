@@ -1,0 +1,41 @@
+version: 1
+stages:
+  ready:
+    ci:
+      scoped_checks:
+        - name: "^Vercel$"
+          # Hosted assets, imported libraries, and constants read by bridge-ui's Vite build.
+          paths:
+            - "apps/bridge-ui/**"
+            - "docs/guides/**"
+            - "libs/feature-flags/**"
+            - "libs/protocol/**"
+            - "apps/reaper-mcp-server/package.json"
+            - "apps/reaper-mcp-server/src/tools/knowledge.ts"
+            - "apps/reaper-mcp-server/src/telemetry-consent.ts"
+            # Shared dependency, build, and deployment inputs also need Vercel success.
+            - "package.json"
+            - "pnpm-lock.yaml"
+            - "pnpm-workspace.yaml"
+            - "nx.json"
+            - ".nxignore"
+            - ".gitignore"
+            # Nx loads workspace project metadata and inferred targets before the hosted build.
+            - "project.json"
+            - "vite.config.*"
+            - "vitest.config.*"
+            - "vitest.workspace.*"
+            - "tsconfig*.json"
+            - "eslint.config.*"
+            - ".npmrc"
+            - ".pnpmfile.cjs"
+            - ".nvmrc"
+            - ".node-version"
+            - ".tool-versions"
+            - "patches/**"
+            - "scripts/**"
+            - "vercel.json"
+            - ".vercelignore"
+            - ".vercel/**"
+            - ".github/**"
+          why: "Vercel builds the hosted bridge UI and guides; it does not validate server-only or REAPER changes."
