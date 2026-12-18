@@ -42,7 +42,32 @@ Jack Joseph Puig vocal processor combining main vocal tone/dynamics with paralle
 - Master: -50.0 to 12.0 (default 0.0)
 - Meter Switch: Out to In (default Out)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: JJP-Vocals Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level +8.1 dB on the quiet noise and −0.7 dB on the loud noise; so it turns loud input down by 8.8 dB more than quiet input (compression, limiting or clipping); tone, relative to its overall level: +1.9 dB 2.5–8 kHz, −1.4 dB 250–800 Hz, −1.2 dB below 80 Hz, +1.0 dB above 8 kHz; 0.45 % harmonic distortion on the 1 kHz sine; drum hits' peak-to-average +6.3 dB (peaks sharper or body reduced); rings on for about 860 ms after the input stops.
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Type, Male → Female: level +8.1 → +13.2 dB; 80–250 Hz −0.4 → −2.5 dB; below 80 Hz −1.2 → −2.8 dB; hits' peak-to-average +6.3 → +8.9 dB; tail 860 → 480 ms
+- Sensitivity, -50.0 → 50.0: level −1.3 → +14.5 dB; loud-against-quiet gain −7.6 → −10.9 dB; distortion 0.33 → 0.69 %; below 80 Hz −4.4 → +0.6 dB; above 8 kHz +3.3 → −1.2 dB; hits' peak-to-average +8.1 → +10.2 dB; tail 480 → 910 ms
+- Lows, -50.0 → 50.0: level +6.5 → +11.4 dB; 80–250 Hz −6.2 → +3.7 dB; above 8 kHz +2.5 → −2.4 dB; hits' peak-to-average +10.9 → +3.2 dB
+- Highs, -50.0 → 50.0: level +5.8 → +10.3 dB; above 8 kHz −7.9 → +3.5 dB; 2.5–8 kHz −3.1 → +2.7 dB; hits' peak-to-average −0.6 → +13.5 dB; tail 1160 → 610 ms
+- Compress, Min → Max: level +6.4 → +12.6 dB; loud-against-quiet gain −8.5 → −11.2 dB; hits' peak-to-average +6.5 → +12.2 dB; tail 660 → 910 ms; noise with no input -103 → -88 dBFS
+- Attack, -50.0 → 12.0: level +7.2 → +24.4 dB; loud-against-quiet gain −8.5 → −11.6 dB; below 80 Hz −1.0 → −2.8 dB; 250–800 Hz −1.6 → 0.0 dB; tail 1160 → 180 ms; noise with no input -102 → -88 dBFS
+- Attack Mute, Unmute → Mute: level +8.1 → +7.2 dB; tail 860 → 1160 ms
+- Presence, -50.0 → 12.0: level +6.6 → +21.0 dB; below 80 Hz −0.5 → −5.1 dB; 2.5–8 kHz +0.5 → +5.1 dB; tail 1160 → 180 ms
+- Presence Mute, Unmute → Mute: level +8.1 → +6.6 dB; tail 860 → 1160 ms
+- De-Esser, Min → Max: level +9.0 → +8.1 dB; hits' peak-to-average +10.9 → +5.5 dB; tail 910 → 660 ms
+- Main, -50.0 → 12.0: level +3.5 → +19.3 dB; loud-against-quiet gain −9.3 → −8.3 dB; 250–800 Hz −3.2 → 0.0 dB; 0.8–2.5 kHz −1.7 → +0.4 dB; hits' peak-to-average +8.1 → +4.4 dB; tail 1160 → 230 ms; noise with no input -103 → -93 dBFS
+- Main Mute, Unmute → Mute: level +8.1 → +3.5 dB; 250–800 Hz −1.4 → −3.2 dB; hits' peak-to-average +6.3 → +8.2 dB; tail 860 → 1160 ms
+- Magic, -50.0 → 12.0: level +6.9 → +18.0 dB; loud-against-quiet gain −8.4 → −10.6 dB; below 80 Hz +0.2 → −12.5 dB; 80–250 Hz +0.9 → −7.0 dB; hits' peak-to-average +1.0 → +16.4 dB; tail 1160 → 280 ms; noise with no input -107 → -84 dBFS
+- Magic Mute, Unmute → Mute: level +8.1 → +6.9 dB; above 8 kHz +1.0 → −1.6 dB; hits' peak-to-average +6.3 → +0.9 dB; tail 860 → 1160 ms
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: JJP-Vocals Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/kaleidoscopes
@@ -89,7 +114,35 @@ Dual modulation-effects processor with independent triggers and serial/parallel 
 - Effect 1 Through: Off to On (default Off)
 - Effect 2 Through: Off to On (default Off)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Kaleidoscopes Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level +0.9 dB on the quiet noise and +1.1 dB on the loud noise; tone, relative to its overall level: −7.7 dB 250–800 Hz, −6.8 dB 2.5–8 kHz, −5.9 dB above 8 kHz, +5.8 dB below 80 Hz; no harmonic distortion on the 1 kHz sine (below 0.01 %); drum hits' peak-to-average −2.9 dB (peaks reduced or body raised).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Input, -24.0 dB → 18.0 dB: level −23.2 → +19.0 dB; above 8 kHz −5.4 → −7.9 dB; hits' peak-to-average −2.9 → −5.8 dB
+- Output, -24.0 dB → 18.0 dB: level −23.1 → +18.9 dB; hits' peak-to-average −2.8 → −5.8 dB
+- Drive, 0.0 % → 100.0 %: level +0.9 → +6.8 dB; loud-against-quiet gain +0.3 → −1.9 dB; distortion 0.000 → 7.0 %
+- Effect 1 Type, Phaser → Tremolo: level +0.9 → −0.4 dB; loud-against-quiet gain +0.3 → +1.9 dB; 0.8–2.5 kHz −5.7 → −1.8 dB; 2.5–8 kHz −6.7 → −3.8 dB
+- Effect 2 Type, Phaser → Tremolo: level +0.4 → +1.3 dB; 250–800 Hz −5.7 → −4.2 dB; 2.5–8 kHz −6.8 → −5.3 dB
+- Effect 2 Speed, 0.00 ms → 20.00 ms: 250–800 Hz −9.2 → −7.3 dB
+- Effect 2 Feedback, 0.0 % → 100.0 %: level +0.1 → +9.1 dB; loud-against-quiet gain +0.2 → +2.4 dB; 80–250 Hz −0.7 → −11.6 dB; above 8 kHz −5.1 → −13.0 dB; hits' peak-to-average −3.1 → +1.0 dB; left/right balance −0.3 → +1.3 dB; delay 0 → 86 samples
+- Effect 1 Mix, 0.0 % → 100.0 %: level +1.0 → +3.4 dB; 0.8–2.5 kHz −5.1 → −1.8 dB; delay 0 → 41 samples
+- Effect 2 Mix, 0.0 % → 100.0 %: level −0.8 → +4.7 dB; above 8 kHz +0.7 → −10.2 dB; 0.8–2.5 kHz 0.0 → −7.7 dB; hits' peak-to-average +0.0 → −3.0 dB; stereo side +0.1 → +2.0 dB; delay 0 → 86 samples
+- No measurable change on this signal: Trigger 2 Threshold, Trigger 2 Sensitivity, Trigger 1 Threshold, Trigger 1 Sensitivity, Effect 1 Speed, Effect 1 Feedback, Effect 1 Level, Effect 2 Level
+
+**With Trigger 2 Threshold at -24.1 db, Trigger 1 Threshold at -24.1 db** (so it works on this signal): level +0.9 dB on the quiet noise and +1.1 dB on the loud noise; tone, relative to its overall level: −7.7 dB 250–800 Hz, −6.8 dB 2.5–8 kHz, −5.9 dB above 8 kHz, +5.8 dB below 80 Hz; no harmonic distortion on the 1 kHz sine (below 0.01 %); drum hits' peak-to-average −2.9 dB (peaks reduced or body raised).
+
+- Output, -24.0 dB → 18.0 dB: level −23.1 → +18.9 dB; hits' peak-to-average −2.9 → −5.8 dB
+- Effect 1 Mix, 0.0 % → 100.0 %: level +1.0 → +3.4 dB; 0.8–2.5 kHz −5.0 → −1.8 dB; delay 0 → 41 samples
+- Effect 2 Mix, 0.0 % → 100.0 %: level −0.8 → +4.8 dB; above 8 kHz +0.7 → −10.2 dB; 0.8–2.5 kHz 0.0 → −7.7 dB; hits' peak-to-average +0.0 → −3.0 dB; stereo side +0.1 → +2.0 dB; delay 0 → 86 samples
+- No measurable change on this signal: Trigger 1 Attack, Trigger 2 Attack
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Kaleidoscopes Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/key-detector
@@ -113,7 +166,17 @@ Analyzes audio to estimate key and scale and can communicate that information to
 
 - Bypass: Off to On (default Off)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Key Detector Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** passes the signal unchanged (difference below −80 dB).
+
+No control could be moved from REAPER, so only the defaults were measured.
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Key Detector Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/kramer-hls
@@ -153,7 +216,27 @@ Models the Helios console channel preamp and three-band EQ associated with Eddie
 - Phase: in phase to out phase (default in phase)
 - VU Calibrate: 8 dB to 24 dB (default 18 dB)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Kramer HLS Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level unchanged; tone flat within 1 dB in every band; no harmonic distortion on the 1 kHz sine (below 0.01 %); drum hits' peak-to-average +1.7 dB (peaks sharper or body reduced).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Input Gain, -18.0 dB → 18.0 dB: level −18.1 → +17.9 dB
+- EQ Cut, OUT → IN: hits' peak-to-average +0.2 → +1.7 dB
+- HF Gain, -16 → 12: level −1.9 → +5.4 dB; above 8 kHz −12.1 → +5.8 dB; 80–250 Hz +1.7 → −5.5 dB; hits' peak-to-average −2.8 → +9.9 dB
+- Mid Gain, 0.0 → 15.0: level −0.1 → +7.9 dB; below 80 Hz −0.4 → −8.3 dB; 80–250 Hz −0.1 → −7.8 dB; hits' peak-to-average +1.7 → +7.8 dB
+- MID Mode, TR → PK: level −1.1 → −0.1 dB
+- Lo Freq/Cut, 400Hz → -15: level +0.9 → −2.0 dB; below 80 Hz −1.0 → −14.5 dB; 80–250 Hz +0.7 → −5.1 dB; hits' peak-to-average +1.5 → +12.4 dB
+- Output Gain, -18.0 dB → 18.0 dB: level −18.1 → +17.9 dB
+- Preamp, 20 → 70: distortion 0.005 → 0.21 %
+- No measurable change on this signal: Mid Frequency, Lo Boost, VU Calibrate, Source, Analog, Noise, Phase
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Kramer HLS Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/kramer-pie
@@ -184,7 +267,32 @@ Models the Pye solid-state compressor used by Eddie Kramer during the classic
 - Meter Select: In to Out (default GR)
 - VU Calibrate: 8 dB to 24 dB (default 18 dB)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Kramer PIE Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level +5.2 dB on the quiet noise and −1.6 dB on the loud noise; so it turns loud input down by 6.8 dB more than quiet input (compression, limiting or clipping); tone flat within 1 dB in every band; 0.17 % harmonic distortion on the 1 kHz sine; drum hits' peak-to-average +5.5 dB (peaks sharper or body reduced).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Decay, 1 x100ms → 32 x100ms: level +5.5 → +3.6 dB; loud-against-quiet gain −6.3 → −7.5 dB; hits' peak-to-average +5.2 → +3.5 dB
+- Threshold, -24 dB → 16 dB: level −8.9 → +5.8 dB; loud-against-quiet gain −6.6 → +0.0 dB; hits' peak-to-average +9.4 → +0.9 dB
+- Ratio, 1:1 → Limit: loud-against-quiet gain +0.0 → −5.0 dB
+- Output, -18.0 dB → 18.0 dB: level −18.8 → +17.2 dB
+- Analog, 50Hz → Off: tail 1060 → 0 ms; noise with no input -70 → -216 dBFS
+- No measurable change on this signal: VU Calibrate
+
+**With Threshold at -24 dB** (so it works on this signal): level −8.9 dB on the quiet noise and −15.5 dB on the loud noise; so it turns loud input down by 6.6 dB more than quiet input (compression, limiting or clipping); tone flat within 1 dB in every band; 0.053 % harmonic distortion on the 1 kHz sine; drum hits' peak-to-average +9.4 dB (peaks sharper or body reduced).
+
+- Ratio, 1:1 → Limit: level +5.4 → −9.4 dB; loud-against-quiet gain −1.9 → −6.3 dB; distortion 31 → 0.003 %; hits' peak-to-average +3.3 → +6.1 dB
+- Output, -18.0 dB → 18.0 dB: level −32.9 → +3.1 dB
+- Decay, 1 x100ms → 32 x100ms: level −8.1 → −11.3 dB; loud-against-quiet gain −6.8 → −4.4 dB; distortion 0.13 → 0.004 %; hits' peak-to-average +13.2 → +2.1 dB
+- Analog, 50Hz → Off: noise with no input -86 → -216 dBFS
+- No measurable change on this signal: VU Calibrate
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Kramer PIE Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/kramer-tape
@@ -223,7 +331,27 @@ Models a vintage quarter-inch tube reel-to-reel recorder, with tape speed, bias,
 - Meter: Output to Input (default Input)
 - Link I/O: Unlinked to Linked (default Linked)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Kramer Tape Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level −0.2 dB on the quiet noise and −0.7 dB on the loud noise; tone, relative to its overall level: −2.3 dB below 80 Hz, +1.0 dB 2.5–8 kHz; 2.4 % harmonic distortion on the 1 kHz sine; drum hits' peak-to-average −2.1 dB (peaks reduced or body raised).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Record Level, -18.0 → 18.0: level −0.1 → −2.5 dB; loud-against-quiet gain 0.0 → −7.7 dB; distortion 0.022 → 25 %; hits' peak-to-average −0.1 → −7.3 dB
+- Speed, 7.5ips → 15ips: above 8 kHz −2.9 → +0.6 dB
+- Delay Level, Off → 100.0: level −0.2 → +6.5 dB; loud-against-quiet gain −0.5 → −4.0 dB; distortion 2.4 → 11 %; above 8 kHz +0.6 → −6.2 dB; below 80 Hz −2.3 → +1.9 dB; hits' peak-to-average −2.1 → −5.0 dB; tail 0 → over 1900 ms
+- Playback Level, -18.0 → 18.0: level −2.5 → −0.1 dB; loud-against-quiet gain −7.7 → 0.0 dB; distortion 25 → 0.022 %; hits' peak-to-average −7.3 → −0.1 dB
+- Bias, Nominal Bias → Over Bias: level +0.4 → −0.2 dB
+- Flux, 150.0 → 1020.0: loud-against-quiet gain −0.2 → −7.7 dB; distortion 0.48 → 27 %; hits' peak-to-average −1.3 → −6.6 dB
+- Wow and Flutter, 0.0 → 100.0: above 8 kHz +0.6 → −1.6 dB
+- Noise, Off → 0.0: tail 0 → over 1900 ms; noise with no input -216 → -67 dBFS
+- No measurable change on this signal: Delay Time, Delay Type, Low Pass, VU Calibration
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Kramer Tape Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/l1-limiter
@@ -251,7 +379,27 @@ Standalone L1 lookahead peak-limiter component for peak control and level maximi
 - Threshold: -30.0 dB to 0.0 dB (default 0.0 dB)
 - Auto Release: Off to On (default Off)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: L1 limiter Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** passes the signal unchanged (difference below −80 dB).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Ceiling, -30.0 dB → 0.0 dB: level −30.0 → 0.0 dB
+- Threshold, -30.0 dB → 0.0 dB: level +19.6 → 0.0 dB; loud-against-quiet gain −11.9 → 0.0 dB; hits' peak-to-average −10.4 → 0.0 dB
+- No measurable change on this signal: Release, Auto Release
+
+**With Threshold at -24.0 dB** (so it works on this signal): level +19.6 dB on the quiet noise and +7.7 dB on the loud noise; so it turns loud input down by 11.9 dB more than quiet input (compression, limiting or clipping); tone flat within 1 dB in every band; no harmonic distortion on the 1 kHz sine (below 0.01 %); drum hits' peak-to-average −9.2 dB (peaks reduced or body raised).
+
+- Release, 0.01 ms → 1000 ms: level +19.8 → +16.6 dB; hits' peak-to-average −9.3 → −1.2 dB
+- Ceiling, -30.0 dB → 0.0 dB: level −10.4 → +19.6 dB
+- No measurable change on this signal: Auto Release
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: L1 limiter Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/l1-plus-ultramaximizer
@@ -285,7 +433,42 @@ L1 peak limiter and level maximizer with IDR bit-depth requantization, dithering
 - Domain: Digital to True Peak (default Digital)
 - Auto Release: Off to On (default Off)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: L1+ Ultramaximizer Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** passes the signal unchanged (difference below −80 dB).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Ceiling, -30.0 dB → 0.0 dB: level −30.0 → 0.0 dB
+- Threshold, -30.0 dB → 0.0 dB: level +19.6 → 0.0 dB; loud-against-quiet gain −11.9 → 0.0 dB; hits' peak-to-average −10.4 → 0.0 dB
+- In Fader Left, -20.0 dB → 0.0 dB: level −2.9 → 0.0 dB; 80–250 Hz −1.9 → 0.0 dB; 250–800 Hz −1.9 → 0.0 dB; hits' peak-to-average +3.0 → 0.0 dB; stereo side +6.7 → 0.0 dB; left/right balance −20.1 → −0.1 dB
+- In Fader Right, -20.0 dB → 0.0 dB: level −3.0 → 0.0 dB; below 80 Hz −2.2 → 0.0 dB; 2.5–8 kHz −1.8 → 0.0 dB; hits' peak-to-average +3.0 → 0.0 dB; stereo side +6.6 → 0.0 dB; left/right balance +19.9 → −0.1 dB
+- No measurable change on this signal: Release, IDR Type, Auto Release, Quantize, Noise Shaping, Domain
+
+**With Threshold at -24.0 dB** (so it works on this signal): level +19.6 dB on the quiet noise and +7.7 dB on the loud noise; so it turns loud input down by 11.9 dB more than quiet input (compression, limiting or clipping); tone flat within 1 dB in every band; no harmonic distortion on the 1 kHz sine (below 0.01 %); drum hits' peak-to-average −9.2 dB (peaks reduced or body raised).
+
+- Release, 0.01 ms → 1000 ms: level +19.8 → +16.6 dB; hits' peak-to-average −9.3 → −1.2 dB
+- Ceiling, -30.0 dB → 0.0 dB: level −10.4 → +19.6 dB
+- In Fader Left, -20.0 dB → 0.0 dB: level +17.3 → +19.6 dB; 250–800 Hz −2.1 → −0.2 dB; 80–250 Hz −2.5 → −0.7 dB; hits' peak-to-average −6.2 → −9.2 dB; stereo side +6.7 → +0.4 dB; left/right balance −19.8 → −0.1 dB
+- No measurable change on this signal: Auto Release, IDR Type
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+## Earlier measurements
+
+From offline renders in REAPER 7.83 on Windows (Waves 17.1 where it is a Waves plugin), mostly at 48 kHz, with synthetic tones, steps and bursts. Each figure is for the settings and signal named, not a general law.
+
+- Linked limiting: with Ceiling -1 dB, quiet gain was +11 dB at Threshold -12 dB and +5 dB at -6 dB, and the quiet right channel followed the left channel's reduction.
+- Domain on a 12 kHz tone with peaks between samples (Threshold -6, Ceiling -1): Digital held the sample peak at -1.000 dBFS but its reconstructed fundamental reached +2.010 dBFS; Analog gave -0.959 and True Peak -0.753 dBFS (sample peaks -3.969 / -3.763). With the on-sample phase all three gave -1.000 dBFS.
+- On a nine-tone broadband burst the reconstructed peaks were -0.117 (Digital), -0.494 (Analog) and -0.896 dBFS (True Peak); at 96 kHz -0.703, -0.897, -0.915. All exceeded the displayed -1 dB ceiling, and no general ranking of the domains is established.
+- Auto Release recovered faster than fixed 99.99 ms release after a short burst (first 20 ms +9.351 dB vs +5.254 dB) but slower for the first 50 ms after a 2 s event (+3.865 dB in the first 20 ms).
+- Auto Release recovery was set by reduction depth and event duration; with matched depth (4 or 8 dB) across input peaks -8/-4/0 dBFS the traces agreed within 0.000123 dB. 95% recovery after a 2 s event took 44 ms at 4 dB and 88 ms at 8 dB; after 100 ms 21 ms and 32 ms.
+- Dither/IDR at 16 bits: Type 1 produced +/-1 count noise (right RMS -96.33 dBFS with no shaping); shaping moved energy upward (Ultra: -79.53 dBFS RMS, 99.73% of power above 15 kHz). With a quiet on-grid input, dither None and Type 2 left the idle channel at digital zero.
+- A second event during Auto Release recovery: 'continue the previous recovery and carry duration' policies described the traces best; with gap of 125 ms the previous attenuation had settled and policies agreed.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: L1+ Ultramaximizer Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/l2
@@ -316,7 +499,36 @@ Lookahead peak limiter and maximizer with automatic release control and
 - Noise Shaping: None to Ultra (default Normal)
 - ARC: Off to On (default On)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: L2 Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level unchanged; tone flat within 1 dB in every band; no harmonic distortion on the 1 kHz sine (below 0.01 %).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Thresh Slider, -30.0 dB → 0.0 dB: level +17.5 → −0.0 dB; loud-against-quiet gain −12.9 → 0.0 dB; hits' peak-to-average −9.0 → 0.0 dB
+- Ceiling Slider, -30.0 dB → 0.0 dB: level −30.0 → −0.0 dB
+- Quantize, 24 Bits → 16 Bits: noise with no input -160 → -84 dBFS
+- No measurable change on this signal: Release Slider, IDR Type, Noise Shaping, ARC
+
+**With Thresh Slider at -24.0 dB** (so it works on this signal): level +18.6 dB on the quiet noise and +5.0 dB on the loud noise; so it turns loud input down by 13.6 dB more than quiet input (compression, limiting or clipping); tone flat within 1 dB in every band; no harmonic distortion on the 1 kHz sine (below 0.01 %); drum hits' peak-to-average −8.4 dB (peaks reduced or body raised).
+
+- Ceiling Slider, -30.0 dB → 0.0 dB: level −11.4 → +18.6 dB
+- Quantize, 24 Bits → 16 Bits: noise with no input -155 → -84 dBFS
+- No measurable change on this signal: Release Slider, IDR Type, Noise Shaping
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+## Earlier measurements
+
+From offline renders in REAPER 7.83 on Windows (Waves 17.1 where it is a Waves plugin), mostly at 48 kHz, with synthetic tones, steps and bursts. Each figure is for the settings and signal named, not a general law.
+
+- With Threshold -12 dB and Out Ceiling -1 dB the quiet-signal gain was +11.00 dB (ceiling minus threshold); the quiet right channel lost about 8 dB of that while the left channel limited, i.e. linked gain reduction.
+- Manual release (99.99 ms) gave the same recovery in the 20 ms and 2 s event tests (first 20 ms of release +5.18 dB). ARC (program-dependent release) recovered faster after the 20 ms burst (+9.88 dB in the first 20 ms) and slower after the 2 s step (+3.08 dB).
+- Steady 12 kHz test: the sample peaks of the dry signal differed 3.01 dB between two phases (-0.088 vs -3.098 dBFS) but the limited output's fitted fundamental was about -1.00 dBFS at both phases (dry fundamental -0.091 dBFS), i.e. the limiter reduced the fundamental by about 0.91 dB regardless of phase; consistent with between-sample peak awareness for those tones, broadband true peak untested.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: L2 Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/l2-sc
@@ -351,7 +563,38 @@ Lookahead peak limiter and maximizer with automatic release control and
 - Noise Shaping: None to Ultra (default Normal)
 - ARC: Off to On (default On)
 
-**Source:** limited information for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: L2-SC Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level unchanged; tone flat within 1 dB in every band; no harmonic distortion on the 1 kHz sine (below 0.01 %).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Thresh Slider, -30.0 dB → 0.0 dB: level +17.5 → −0.0 dB; loud-against-quiet gain −12.9 → 0.0 dB; hits' peak-to-average −9.0 → 0.0 dB
+- Ceiling Slider, -30.0 dB → 0.0 dB: level −30.0 → −0.0 dB
+- Quantize, 24 Bits → 16 Bits: noise with no input -155 → -84 dBFS
+- No measurable change on this signal: Release Slider, IDR Type, Noise Shaping, ARC
+
+**With Thresh Slider at -24.0 dB** (so it works on this signal): level +18.6 dB on the quiet noise and +5.0 dB on the loud noise; so it turns loud input down by 13.6 dB more than quiet input (compression, limiting or clipping); tone flat within 1 dB in every band; no harmonic distortion on the 1 kHz sine (below 0.01 %); drum hits' peak-to-average −8.4 dB (peaks reduced or body raised).
+
+- Ceiling Slider, -30.0 dB → 0.0 dB: level −11.4 → +18.6 dB
+- Quantize, 24 Bits → 16 Bits: noise with no input -155 → -84 dBFS
+- No measurable change on this signal: Release Slider, IDR Type, Noise Shaping
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+## Earlier measurements
+
+From offline renders in REAPER 7.83 on Windows (Waves 17.1 where it is a Waves plugin), mostly at 48 kHz, with synthetic tones, steps and bursts. Each figure is for the settings and signal named, not a general law.
+
+- REAPER reports four input pins and two output pins. Input pins map individually to track channels 1-4; an external key routed to channels 3/4 (master send of the key track disabled) controls the limiter. A key on 1/2 acts as a routing control (it is then mixed into the main input).
+- The host names the threshold parameter 'Thresh Slider'. A first run that set the wrong parameter name left Threshold at 0 dB and showed no key effect; the corrected run with -12 dB read back showed the effect.
+- With Threshold -12 dB and Ceiling 0 dB, an active key on 3/4 reduced program gain by 9.9957 dB relative to a quiet key, did not add a detectable key tone to the output, and a key on a muted send had no effect.
+- A key on only pin 3 or only pin 4 produced the same attenuation on both program channels within 0.000002 dB (linked); driving both pins at equal peak did not increase attenuation. An inverted equal key still gave full attenuation, and the stronger key governed steady gain.
+- ARC on recovered more slowly than the fixed 99.99 ms release: early recovery -8.09 dB (ARC) vs -1.95 dB (fixed) in the window 4.025-4.075 s.
+
+**Source:** limited information for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: L2-SC Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/l3-ll-multi
@@ -398,7 +641,34 @@ Low-latency five-band L3 limiter with phase-compensated crossovers and per-band 
 - LoMid Crossover: 16 Hz to 21357 Hz (default 320 Hz)
 - HiMid Crossover: 16 Hz to 21357 Hz (default 1278 Hz)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: L3-LL Multi Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level unchanged; tone flat within 1 dB in every band; no harmonic distortion on the 1 kHz sine (below 0.01 %); output no longer lines up with the input (pitch, time or heavy processing).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Band 1 Gain, -12.0 dB → 12.0 dB: level −0.9 → +4.9 dB; below 80 Hz −6.5 → +5.7 dB; 250–800 Hz +0.9 → −4.9 dB; hits' peak-to-average +5.0 → −3.2 dB
+- Band 2 Gain, -12.0 dB → 12.0 dB: level −1.2 → +5.1 dB; 80–250 Hz −5.1 → +4.7 dB; 2.5–8 kHz +1.2 → −5.1 dB; hits' peak-to-average +1.9 → −2.9 dB
+- Band 3 Gain, -12.0 dB → 12.0 dB: level −1.2 → +5.1 dB; 250–800 Hz −4.3 → +4.3 dB; above 8 kHz +1.2 → −5.1 dB; delay 282 → 54 samples
+- Band 4 Gain, -12.0 dB → 12.0 dB: level −1.1 → +5.0 dB; 0.8–2.5 kHz −3.5 → +3.8 dB; below 80 Hz +1.1 → −5.0 dB; hits' peak-to-average −2.3 → +3.8 dB; delay 282 → 12 samples
+- Band 5 Gain, -12.0 dB → 12.0 dB: level −1.1 → +6.0 dB; above 8 kHz −10.1 → +5.8 dB; below 80 Hz +1.1 → −6.0 dB; hits' peak-to-average −2.6 → +5.3 dB
+- Out Ceiling, -30.0 dB → 0.0 dB: level −30.0 → 0.0 dB
+- Threshold, -30.0 dB → 0.0 dB: level +18.9 → 0.0 dB; loud-against-quiet gain −11.0 → 0.0 dB; hits' peak-to-average −8.0 → −0.4 dB
+- No measurable change on this signal: Band 1 Release, Band 2 Release, Band 3 Release, Band 4 Release, Band 5 Release, Low Crossover, LoMid Crossover, HiMid Crossover, High Crossover, Separation
+
+**With Threshold at -24.0 dB, Separation at 4 %** (so it works on this signal): level +20.1 dB on the quiet noise and +7.2 dB on the loud noise; so it turns loud input down by 12.9 dB more than quiet input (compression, limiting or clipping); tone, relative to its overall level: −2.7 dB below 80 Hz, −2.7 dB 80–250 Hz, +2.2 dB above 8 kHz, −2.1 dB 250–800 Hz; no harmonic distortion on the 1 kHz sine (below 0.01 %); drum hits' peak-to-average −6.5 dB (peaks reduced or body raised); output no longer lines up with the input (pitch, time or heavy processing).
+
+- Band 1 Gain, -12.0 dB → 12.0 dB: level +19.9 → +19.1 dB; loud-against-quiet gain −13.1 → −10.6 dB; below 80 Hz −9.1 → +5.1 dB; 2.5–8 kHz +2.5 → −4.0 dB; hits' peak-to-average −5.1 → −8.3 dB
+- Band 1 Release, 0.01 ms → 2500.00 ms: below 80 Hz +1.3 → −3.0 dB; 0.8–2.5 kHz −1.8 → +0.6 dB; hits' peak-to-average −8.7 → −6.0 dB
+- Band 2 Gain, -12.0 dB → 12.0 dB: level +19.9 → +18.7 dB; loud-against-quiet gain −13.0 → −10.7 dB; 80–250 Hz −7.8 → +4.1 dB; 2.5–8 kHz +2.7 → −4.1 dB; hits' peak-to-average −5.7 → −7.8 dB
+- Band 2 Release, 0.01 ms → 2500.00 ms: 80–250 Hz +0.6 → −3.0 dB; 0.8–2.5 kHz −1.8 → +0.7 dB; hits' peak-to-average −7.8 → −6.2 dB
+- Band 3 Gain, -12.0 dB → 12.0 dB: level +19.7 → +18.4 dB; loud-against-quiet gain −12.7 → −10.7 dB; 250–800 Hz −4.8 → +3.9 dB; above 8 kHz +2.5 → −4.1 dB
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: L3-LL Multi Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/l3-ll-ultra
@@ -429,7 +699,29 @@ Simplified low-latency L3 maximizer using the five-band peak-limiting engine and
 - Threshold: -30.0 dB to 0.0 dB (default 0.0 dB)
 - Profile: Basic Profile to Low Level Loudness (default Basic Profile)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: L3-LL Ultra Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level unchanged; tone flat within 1 dB in every band; no harmonic distortion on the 1 kHz sine (below 0.01 %); output no longer lines up with the input (pitch, time or heavy processing).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Out Ceiling, -30.0 dB → 0.0 dB: level −30.0 → 0.0 dB
+- Threshold, -30.0 dB → 0.0 dB: level +18.9 → 0.0 dB; loud-against-quiet gain −11.0 → 0.0 dB; hits' peak-to-average −8.0 → −0.4 dB
+- Quantize, 24 Bits → 16 Bits: noise with no input -154 → -84 dBFS
+- No measurable change on this signal: Release, Dither, Shaping, Profile
+
+**With Threshold at -24.0 dB** (so it works on this signal): level +19.6 dB on the quiet noise and +7.6 dB on the loud noise; so it turns loud input down by 12.0 dB more than quiet input (compression, limiting or clipping); tone, relative to its overall level: −2.4 dB 80–250 Hz, −1.9 dB below 80 Hz, −1.8 dB 250–800 Hz, +1.8 dB 2.5–8 kHz; no harmonic distortion on the 1 kHz sine (below 0.01 %); drum hits' peak-to-average −7.1 dB (peaks reduced or body raised); output no longer lines up with the input (pitch, time or heavy processing).
+
+- Release, 0.10 → 10.00: level +19.7 → +18.9 dB; above 8 kHz −0.8 → −2.7 dB; 2.5–8 kHz +0.1 → +1.7 dB; hits' peak-to-average −8.1 → −5.7 dB
+- Out Ceiling, -30.0 dB → 0.0 dB: level −10.4 → +19.6 dB
+- Quantize, 24 Bits → 16 Bits: noise with no input -152 → -84 dBFS
+- No measurable change on this signal: Dither, Shaping
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: L3-LL Ultra Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/l3-multimaximizer
@@ -476,7 +768,34 @@ Five-band peak-limiting mixer with per-band gain, priority and release controls,
 - LoMid Crossover: 16 Hz to 21357 Hz (default 320 Hz)
 - HiMid Crossover: 16 Hz to 21357 Hz (default 1278 Hz)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: L3 MultiMaximizer Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** passes the signal unchanged (difference below −80 dB).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Band 1 Gain, -12.0 dB → 12.0 dB: level −0.9 → +5.0 dB; below 80 Hz −6.8 → +5.7 dB; 250–800 Hz +0.9 → −5.0 dB; hits' peak-to-average +6.6 → −3.3 dB
+- Band 2 Gain, -12.0 dB → 12.0 dB: level −1.2 → +5.2 dB; 80–250 Hz −5.4 → +4.8 dB; 0.8–2.5 kHz +1.2 → −5.2 dB; hits' peak-to-average +2.2 → −1.1 dB
+- Band 3 Gain, -12.0 dB → 12.0 dB: level −1.2 → +5.1 dB; 250–800 Hz −4.3 → +4.3 dB; 2.5–8 kHz +1.2 → −5.1 dB
+- Band 4 Gain, -12.0 dB → 12.0 dB: level −1.1 → +5.1 dB; 0.8–2.5 kHz −3.4 → +3.7 dB; 2.5–8 kHz −3.1 → +3.7 dB; hits' peak-to-average −0.3 → +3.9 dB
+- Band 5 Gain, -12.0 dB → 12.0 dB: level −1.1 → +6.0 dB; above 8 kHz −10.7 → +5.9 dB; below 80 Hz +1.1 → −6.0 dB; hits' peak-to-average −0.9 → +5.3 dB
+- Out Ceiling, -30.0 dB → 0.0 dB: level −30.0 → 0.0 dB
+- Threshold, -30.0 dB → 0.0 dB: level +18.9 → 0.0 dB; loud-against-quiet gain −10.9 → 0.0 dB; hits' peak-to-average −7.7 → 0.0 dB
+- No measurable change on this signal: Band 1 Release, Band 2 Release, Band 3 Release, Band 4 Release, Band 5 Release, Low Crossover, LoMid Crossover, HiMid Crossover, High Crossover, Separation
+
+**With Threshold at -24.0 dB, Separation at 4 %** (so it works on this signal): level +20.1 dB on the quiet noise and +7.2 dB on the loud noise; so it turns loud input down by 12.8 dB more than quiet input (compression, limiting or clipping); tone, relative to its overall level: −2.8 dB below 80 Hz, −2.7 dB 80–250 Hz, +2.2 dB 2.5–8 kHz, +2.2 dB above 8 kHz; no harmonic distortion on the 1 kHz sine (below 0.01 %); drum hits' peak-to-average −6.3 dB (peaks reduced or body raised).
+
+- Band 1 Gain, -12.0 dB → 12.0 dB: level +19.9 → +19.0 dB; loud-against-quiet gain −13.0 → −10.5 dB; below 80 Hz −9.5 → +5.0 dB; 2.5–8 kHz +2.6 → −3.8 dB; hits' peak-to-average −4.8 → −7.9 dB
+- Band 1 Release, 0.01 ms → 2500.00 ms: below 80 Hz +1.1 → −3.2 dB; 0.8–2.5 kHz −1.9 → +0.6 dB; hits' peak-to-average −8.6 → −5.7 dB
+- Band 2 Gain, -12.0 dB → 12.0 dB: level +20.0 → +18.7 dB; loud-against-quiet gain −13.1 → −10.6 dB; 80–250 Hz −7.2 → +4.2 dB; 0.8–2.5 kHz +1.8 → −4.4 dB; hits' peak-to-average −5.6 → −7.5 dB
+- Band 2 Release, 0.01 ms → 2500.00 ms: 80–250 Hz +0.6 → −3.1 dB; 0.8–2.5 kHz −1.9 → +0.6 dB
+- Band 3 Gain, -12.0 dB → 12.0 dB: level +19.7 → +18.4 dB; loud-against-quiet gain −12.6 → −10.6 dB; 250–800 Hz −4.9 → +3.9 dB; 2.5–8 kHz +2.5 → −4.3 dB
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: L3 MultiMaximizer Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/l3-ultramaximizer
@@ -507,7 +826,29 @@ Simplified L3 multiband maximizer component with profile-based control of the pe
 - Shaping: None to Ultra (default Normal)
 - Profile: Basic Profile to Low Level Loudness (default Basic Profile)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: L3 UltraMaximizer Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** passes the signal unchanged (difference below −80 dB).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Out Ceiling, -30.0 dB → 0.0 dB: level −30.0 → 0.0 dB
+- Threshold, -30.0 dB → 0.0 dB: level +18.9 → 0.0 dB; loud-against-quiet gain −10.9 → 0.0 dB; hits' peak-to-average −7.7 → 0.0 dB
+- Quantize, 24 Bits → 16 Bits: noise with no input -150 → -84 dBFS
+- No measurable change on this signal: Release, Dither, Shaping, Profile
+
+**With Threshold at -24.0 dB** (so it works on this signal): level +19.6 dB on the quiet noise and +7.6 dB on the loud noise; so it turns loud input down by 11.9 dB more than quiet input (compression, limiting or clipping); tone, relative to its overall level: −2.4 dB 80–250 Hz, −2.1 dB 250–800 Hz, +2.0 dB 2.5–8 kHz, −1.9 dB below 80 Hz; no harmonic distortion on the 1 kHz sine (below 0.01 %); drum hits' peak-to-average −6.7 dB (peaks reduced or body raised).
+
+- Release, 0.10 → 10.00: level +19.7 → +18.5 dB; below 80 Hz −1.5 → +3.6 dB; 0.8–2.5 kHz +1.1 → −1.9 dB; hits' peak-to-average −7.9 → −5.0 dB
+- Out Ceiling, -30.0 dB → 0.0 dB: level −10.4 → +19.6 dB
+- Quantize, 24 Bits → 16 Bits: noise with no input -152 → -84 dBFS
+- No measurable change on this signal: Dither, Shaping
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: L3 UltraMaximizer Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/l316
@@ -554,7 +895,27 @@ Sixteen-band auto-summing peak limiter controlled through six EQ-style gain/prio
 - Band3 Type: Bell to Lo-Shelf (default Bell)
 - Band3 Gain: -18.0 dB to 18.0 dB (default 0.0 dB)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: L316 Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level unchanged; tone flat within 1 dB in every band; no harmonic distortion on the 1 kHz sine (below 0.01 %).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Threshold, -30.0 dB → 0.0 dB: level +19.7 → −0.0 dB; loud-against-quiet gain −11.1 → 0.0 dB; below 80 Hz +2.6 → 0.0 dB; 80–250 Hz −1.8 → 0.0 dB; hits' peak-to-average −9.5 → 0.0 dB
+- Ceiling, -30.0 dB → 0.0 dB: level −30.0 → −0.0 dB
+- No measurable change on this signal: Release, Release Character, Separation, Band1 Type, Band1 Gain, Band2 Type, Band2 Gain, Band3 Type, Band3 Gain, Band4 Type, Band4 Gain, Band5 Type, Band5 Gain, Band6 Type, Band6 Gain
+
+**With Threshold at -24.0 dB** (so it works on this signal): level +19.0 dB on the quiet noise and +8.4 dB on the loud noise; so it turns loud input down by 10.6 dB more than quiet input (compression, limiting or clipping); tone, relative to its overall level: +2.3 dB below 80 Hz, −1.4 dB 80–250 Hz, −1.4 dB 250–800 Hz; no harmonic distortion on the 1 kHz sine (below 0.01 %); drum hits' peak-to-average −7.9 dB (peaks reduced or body raised).
+
+- Release, 0.10 → 10.00: level +19.9 → +18.0 dB; below 80 Hz +1.1 → +2.8 dB; hits' peak-to-average −8.8 → −6.7 dB
+- Release Character, Default → L3 - Low Level Loudness: level +19.0 → +18.1 dB
+- No measurable change on this signal: Separation, Band1 Gain, Band2 Gain
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: L316 Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/l360
@@ -590,7 +951,37 @@ Surround lookahead peak limiter and level maximizer with automatic release and f
 - Link Mode: All Linked to Center/Front/Rear (default All Linked)
 - Dither: Off to On (default On)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: L360 5.0 (Waves) (5ch)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** passes the signal unchanged (difference below −80 dB).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Thresh L, -48.0 dB → 0.0 dB: level +16.8 → 0.0 dB; loud-against-quiet gain −12.4 → 0.0 dB; hits' peak-to-average −7.4 → 0.0 dB
+- Thresh R, -48.0 dB → 0.0 dB: level +16.8 → 0.0 dB; loud-against-quiet gain −12.4 → 0.0 dB; hits' peak-to-average −7.4 → 0.0 dB
+- Thresh C, -48.0 dB → 0.0 dB: level +16.8 → 0.0 dB; loud-against-quiet gain −12.4 → 0.0 dB; hits' peak-to-average −7.4 → 0.0 dB
+- Thresh LS, -48.0 dB → 0.0 dB: level +16.8 → 0.0 dB; loud-against-quiet gain −12.4 → 0.0 dB; hits' peak-to-average −7.4 → 0.0 dB
+- Thresh RS, -48.0 dB → 0.0 dB: level +16.8 → 0.0 dB; loud-against-quiet gain −12.4 → 0.0 dB; hits' peak-to-average −7.4 → 0.0 dB
+- Ceiling L, -48.0 dB → 0.0 dB: level −48.0 → 0.0 dB
+- Ceiling R, -48.0 dB → 0.0 dB: level −48.0 → 0.0 dB
+- Ceiling C, -48.0 dB → 0.0 dB: level −48.0 → 0.0 dB
+- Ceiling LS, -48.0 dB → 0.0 dB: level −48.0 → 0.0 dB
+- Ceiling RS, -48.0 dB → 0.0 dB: level −48.0 → 0.0 dB
+- No measurable change on this signal: Dither
+
+**With Thresh L at -24.1 dB, Thresh R at -24.1 dB, Thresh C at -24.1 dB, Thresh LS at -24.1 dB, Thresh RS at -24.1 dB** (so it works on this signal): level +18.6 dB on the quiet noise and +5.0 dB on the loud noise; so it turns loud input down by 13.6 dB more than quiet input (compression, limiting or clipping); tone flat within 1 dB in every band; no harmonic distortion on the 1 kHz sine (below 0.01 %); drum hits' peak-to-average −8.4 dB (peaks reduced or body raised).
+
+- Ceiling L, -48.0 dB → 0.0 dB: level −29.4 → +18.6 dB
+- Ceiling R, -48.0 dB → 0.0 dB: level −29.4 → +18.6 dB
+- Ceiling C, -48.0 dB → 0.0 dB: level −29.4 → +18.6 dB
+- Ceiling LS, -48.0 dB → 0.0 dB: level −29.4 → +18.6 dB
+- Ceiling RS, -48.0 dB → 0.0 dB: level −29.4 → +18.6 dB
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: L360 5.0 (Waves) (5ch)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/l4-ultramaximizer
@@ -621,7 +1012,45 @@ Adaptive limiter using real-time signal analysis to manage release, lookahead, a
 - Over Sampling: Off to x16 (default Off)
 - Upward: 0.0 dB to 10.0 dB (default 0.0 dB)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: L4 Ultramaximizer Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** passes the signal unchanged (difference below −80 dB).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Threshold, -30.00 dB → 0.00 dB: level +23.6 → 0.0 dB; loud-against-quiet gain −11.3 → 0.0 dB; distortion 0.067 → 0.000 %; hits' peak-to-average −6.3 → 0.0 dB
+- Ceiling, -30.00 dB → 0.00 dB: level −30.0 → 0.0 dB
+- Upward, 0.0 dB → 10.0 dB: level 0.0 → +10.0 dB; loud-against-quiet gain 0.0 → −2.2 dB; hits' peak-to-average 0.0 → −2.6 dB
+- No measurable change on this signal: Release, Clip, Over Sampling
+
+**With Threshold at -24.02 dB** (so it works on this signal): level +22.3 dB on the quiet noise and +11.9 dB on the loud noise; so it turns loud input down by 10.4 dB more than quiet input (compression, limiting or clipping); tone flat within 1 dB in every band; 0.15 % harmonic distortion on the 1 kHz sine; drum hits' peak-to-average −6.4 dB (peaks reduced or body raised).
+
+- Release, x0.10 → x10.00: level +22.7 → +21.2 dB; distortion 1.9 → 0.000 %; hits' peak-to-average −7.9 → −2.0 dB
+- Ceiling, -30.00 dB → 0.00 dB: level −7.7 → +22.3 dB
+- Clip, x0.10 → x10.00: level +20.3 → +23.1 dB; loud-against-quiet gain −11.5 → −9.0 dB; distortion 0.036 → 2.7 %; hits' peak-to-average −6.4 → −8.5 dB
+- Over Sampling, Off → x16: level +22.3 → +21.5 dB; distortion 0.15 → 0.053 %
+- Upward, 0.0 dB → 10.0 dB: distortion 0.15 → 0.056 %
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+## Earlier measurements
+
+From offline renders in REAPER 7.83 on Windows (Waves 17.1 where it is a Waves plugin), mostly at 48 kHz, with synthetic tones, steps and bursts. Each figure is for the settings and signal named, not a general law.
+
+- Oversampling Off, x2, x4, x8 and x16 were tested at 48 kHz (Threshold -12.01 dB, Ceiling -1.00 dB, Stereo Link 100%). On a unilateral step, x2 reduced the sample overshoot above the displayed ceiling from 0.183 dB to about 0.002 dB; higher factors changed that by less than 0.001 dB.
+- On a 200 ms nine-tone broadband burst the reconstructed peaks with oversampling Off were +1.967 (Modern), +1.963 (Smooth) and +0.056 dBFS (Safe). At x2 they were -0.790, -0.806 and -0.926 dBFS, i.e. 0.210, 0.194 and 0.074 dB over the displayed -1 dB ceiling. x4/x8/x16 were 0.013-0.028 dB higher than x2 and still above the ceiling. One synthetic fixture at 48 kHz only.
+- On single-tone events Safe held the sample peak closest to the ceiling (-0.993 dBFS); Modern -0.817 and Smooth -0.805 dBFS. Modern/Smooth maxima fell between samples (reconstructed -0.745/-0.742 dBFS); Safe's fell on sample points.
+- Stereo Link: with Link 0% the quiet right channel kept its +11.010 dB gain while the left limited; at 100% the right channel got +7.328 dB in the first 5-15 ms of the event; at 50% it got +6.934 dB, so the 50% result does not support a monotonic interpolation claim.
+- The L4 'L2' mode matched a standalone Waves L2 ARC run within 0.01 dB on the tested windows and fixtures (identical input hashes).
+- Factory presets via the Waves native arrows: Full Reset = Modern, Threshold 0.00 dB, Ceiling 0.00 dB, Link 100%, Clip x1.00, Upward 0.0 dB; Full Blast = Aggressive, Threshold -10.00 dB, Ceiling -0.20 dB, Link 0%, Clip x0.96, Upward +2.2 dB. REAPER's own preset field kept reading 'No preset' while a Waves native preset was loaded. Full Blast with True Peak enabled still exceeded the -0.20 dB ceiling by about 0.230 dB on the nine-tone burst; turning True Peak off raised the reconstructed peak from +0.030 to +2.967 dBFS (2.937 dB).
+- Release multiplier under a 2 s unilateral event: sustained recovery took 10 ms at x0.10, 360 ms at x0.32, 890 ms at x1.00 and 1,290 ms at x3.16; at x10.00 it was unconfirmed within the analysis window.
+- Safe mode recovery depends on event history, not only on final gain reduction: with matched peak and about 8 dB reduction, a 20 ms burst and a 2 s step had the same final depth (7.998 dB) but the step kept 6.521 dB more attenuation by the third millisecond after offset. For 8 dB reduction the attenuation 100 ms after offset peaked at the 640 ms event (6.414 dB) and fell for longer events; the same shape held at 4 dB reduction.
+- A second event during recovery keeps extra attenuation: after a 640 ms predecessor and a 20 ms gap the residual 100 ms after the second offset was 4.805 dB, versus 0.066 dB for the isolated second event.
+- Waves native user presets (XPS, 1,514 bytes for L4) and REAPER user presets both restored Release x3.16 and Link 50% in a fresh process; audio after native-preset recall matched the directly configured reference with about -129 dBFS RMS residual (13-14 PCM counts max).
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: L4 Ultramaximizer Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/lfe360
@@ -647,7 +1076,19 @@ Steep low-pass filtering for the LFE channel; the multichannel component passes 
 - Frequency: 20 Hz to 250 Hz (default 120 Hz)
 - Gain: -12.0 dB to 0.0 dB (default 0.0 dB)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: LFE360 5.1 (Waves) (6ch)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** passes the signal unchanged (difference below −80 dB).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- No measurable change on this signal: Frequency, Gain
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: LFE360 5.1 (Waves) (6ch)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/lineq-broadband
@@ -694,7 +1135,33 @@ Linear-phase equalizer with five general-purpose bands plus a dedicated low-freq
 - Band4 Frq: 0 to 21964 (default 1809)
 - Band4 Q: 0.26 to 6.50 (default 1.00)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: LinEQ Broadband Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** passes the signal unchanged (difference below −80 dB).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Input Gain, -30.0 dB → 0.0 dB: level −30.0 → 0.0 dB
+- Band1 Type, Bell → Low-pass: level 0.0 → −7.3 dB; distortion 0.000 → 0.29 %; 2.5–8 kHz 0.0 → −89.2 dB; above 8 kHz 0.0 → −86.2 dB; hits' peak-to-average 0.0 → −2.6 dB
+- Band1 Gain, -30.0 dB → 30.0 dB: level −1.8 → +22.4 dB; 0.8–2.5 kHz +1.8 → −22.5 dB; 2.5–8 kHz +1.8 → −22.4 dB; hits' peak-to-average +8.8 → −3.4 dB
+- Band2 Type, Bell → V-Slope Low-pass: level 0.0 → −4.6 dB; above 8 kHz 0.0 → −77.1 dB; 2.5–8 kHz 0.0 → −51.1 dB; hits' peak-to-average 0.0 → −2.4 dB
+- Band2 Gain, -30.0 dB → 30.0 dB: level −1.0 → +21.9 dB; loud-against-quiet gain +0.0 → −7.1 dB; distortion 0.000 → 25 %; above 8 kHz +1.0 → −20.5 dB; 2.5–8 kHz +1.0 → −15.0 dB; hits' peak-to-average +0.6 → −8.9 dB
+- Band3 Type, Bell → V-Slope Low-pass: level 0.0 → −3.0 dB; above 8 kHz 0.0 → −56.0 dB; 2.5–8 kHz 0.0 → −29.9 dB; hits' peak-to-average 0.0 → −2.1 dB
+- Band3 Gain, -30.0 dB → 30.0 dB: level −0.9 → +22.0 dB; loud-against-quiet gain +0.0 → −7.2 dB; distortion 0.000 → 40 %; above 8 kHz +0.9 → −15.9 dB; below 80 Hz +0.8 → −12.5 dB; hits' peak-to-average +0.0 → −4.5 dB
+- Band4 Type, Bell → V-Slope Low-pass: level 0.0 → −1.9 dB; above 8 kHz 0.0 → −34.5 dB; 2.5–8 kHz 0.0 → −11.0 dB; hits' peak-to-average 0.0 → −1.6 dB
+- Band4 Gain, -30.0 dB → 30.0 dB: level −0.8 → +21.9 dB; loud-against-quiet gain −0.0 → −7.1 dB; distortion 0.000 → 38 %; below 80 Hz +0.8 → −18.2 dB; 80–250 Hz +0.8 → −13.1 dB
+- Band5 Type, Bell → V-Slope Low-pass: level 0.0 → −1.1 dB; above 8 kHz 0.0 → −15.4 dB; 2.5–8 kHz 0.0 → −1.9 dB
+- Band5 Gain, -30.0 dB → 30.0 dB: level −0.8 → +21.9 dB; loud-against-quiet gain −0.0 → −7.1 dB; distortion 0.000 → 21 %; below 80 Hz +0.8 → −21.2 dB; 80–250 Hz +0.8 → −18.6 dB; hits' peak-to-average −0.4 → +1.7 dB
+- Band6 Type, Bell → V-Slope Low-pass: above 8 kHz 0.0 → −3.5 dB
+- Band6 Gain, -30.0 dB → 30.0 dB: level −0.8 → +21.8 dB; loud-against-quiet gain −0.0 → −7.0 dB; below 80 Hz +0.8 → −21.9 dB; 80–250 Hz +0.8 → −21.0 dB; hits' peak-to-average −0.5 → +1.6 dB
+- Band1 Frq, 10 → 22000: delay 36 → 0 samples
+- No measurable change on this signal: Dither type, Trim, Band1 On/Off
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: LinEQ Broadband Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/lineq-lowband
@@ -737,7 +1204,25 @@ Dedicated three-band low-frequency linear-phase equalizer for detailed bass-rang
 - Scale: 30db to 12db (default 12db)
 - Dither type: Off to On (default On)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: LinEQ Lowband Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** passes the signal unchanged (difference below −80 dB).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Band2 Type, Bell → V-Slope Hi-pass: level 0.0 → −1.4 dB; below 80 Hz 0.0 → −15.0 dB; 80–250 Hz 0.0 → −1.8 dB; hits' peak-to-average 0.0 → +12.8 dB
+- Band2 Gain, -30.0 dB → 30.0 dB: level −1.0 → +22.9 dB; above 8 kHz +0.9 → −17.4 dB; 2.5–8 kHz +0.9 → −15.6 dB; hits' peak-to-average +1.6 → −2.3 dB
+- Band3 Type, Bell → V-Slope Hi-pass: level 0.0 → −3.1 dB; below 80 Hz 0.0 → −46.7 dB; 80–250 Hz 0.0 → −36.0 dB; hits' peak-to-average 0.0 → +15.7 dB
+- Band3 Gain, -30.0 dB → 30.0 dB: level −0.5 → +20.2 dB; below 80 Hz +0.5 → −16.3 dB; above 8 kHz +0.4 → −11.6 dB; hits' peak-to-average −0.0 → +5.2 dB
+- Input Gain, -30.0 dB → 0.0 dB: level −30.0 → 0.0 dB
+- Band1 On/Off, Off → On: below 80 Hz 0.0 → −2.6 dB
+- No measurable change on this signal: Band1 Type, Band1 Gain, Dither type, Band1 Frq, Band1 Q, Band2 On/Off, Band2 Frq, Band2 Q, Band3 On/Off, Band3 Frq, Band3 Q
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: LinEQ Lowband Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/linmb
@@ -784,7 +1269,32 @@ Five-band linear-phase dynamics processor with independent compression/expansion
 - Band 3 Bypass: Off to Bypass (default Off)
 - Band 3 Thresh: -80.0 dB to 0.0 dB (default 0.0 dB)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: LinMB Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level unchanged; tone flat within 1 dB in every band; no harmonic distortion on the 1 kHz sine (below 0.01 %).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Band 1 Gain, -18.0 dB → 18.0 dB: level −1.1 → +10.3 dB; below 80 Hz −10.1 → +6.5 dB; 250–800 Hz +1.1 → −10.3 dB; hits' peak-to-average +9.3 → −7.6 dB
+- Band 1 Thresh, -80.0 dB → 0.0 dB: level −0.7 → −0.0 dB; below 80 Hz −4.0 → 0.0 dB; hits' peak-to-average +2.5 → −0.0 dB
+- Band 2 Gain, -18.0 dB → 18.0 dB: level −1.7 → +11.1 dB; 2.5–8 kHz +1.7 → −11.1 dB; above 8 kHz +1.7 → −11.1 dB; hits' peak-to-average +1.9 → −2.4 dB
+- Band 2 Thresh, -80.0 dB → 0.0 dB: level −1.1 → −0.0 dB; 80–250 Hz −2.7 → 0.0 dB; 250–800 Hz −1.9 → 0.0 dB
+- Band 3 Gain, -18.0 dB → 18.0 dB: level −2.0 → +11.8 dB; distortion 0.000 → 19 %; 0.8–2.5 kHz −11.2 → +5.3 dB; below 80 Hz +2.0 → −11.6 dB; hits' peak-to-average −0.4 → +4.8 dB
+- Band 3 Thresh, -80.0 dB → 0.0 dB: level −1.2 → −0.0 dB; 0.8–2.5 kHz −3.9 → 0.0 dB
+- No measurable change on this signal: Makeup Mode, Adaptivity Level, Band 1 Range, Band 1 Attack, Band 1 Release, Band 2 Range, Band 2 Attack, Band 2 Release, Band 3 Range, Band 3 Attack, Band 3 Release
+
+**With Band 1 Thresh at -24.1 dB, Band 2 Thresh at -24.1 dB, Band 3 Thresh at -24.1 dB, Band 4 Thresh at -24.1 dB, Band 5 Thresh at -24.1 dB** (so it works on this signal): level −1.2 dB on the quiet noise and −3.6 dB on the loud noise; so it turns loud input down by 2.4 dB more than quiet input (compression, limiting or clipping); tone flat within 1 dB in every band; no harmonic distortion on the 1 kHz sine (below 0.01 %).
+
+- Band 1 Gain, -18.0 dB → 18.0 dB: level −2.5 → +9.9 dB; below 80 Hz −9.4 → +6.6 dB; 0.8–2.5 kHz +0.6 → −11.8 dB; hits' peak-to-average +9.7 → −6.7 dB
+- Band 1 Range, -24.0 dB → 18.0 dB: level −1.9 → −0.8 dB; loud-against-quiet gain −2.7 → +1.7 dB; below 80 Hz −2.1 → +1.8 dB; hits' peak-to-average +2.5 → −2.0 dB
+- Band 1 Attack, 0.50 ms → 500.00 ms: hits' peak-to-average +2.6 → −0.3 dB
+- No measurable change on this signal: Makeup Mode, Band 1 Release
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: LinMB Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/loair
@@ -814,7 +1324,24 @@ Generates a filtered lower octave to add subharmonic content or create/enrich LF
 - Direct: -INF to 0.0 (default 0.0)
 - Output: -60.0 dB to 0.0 dB (default 0.0 dB)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: LoAir Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level +1.6 dB on the quiet noise and +1.2 dB on the loud noise; tone, relative to its overall level: +2.4 dB below 80 Hz, −1.6 dB 250–800 Hz, −1.6 dB 0.8–2.5 kHz, −1.6 dB 2.5–8 kHz; no harmonic distortion on the 1 kHz sine (below 0.01 %); drum hits' peak-to-average −2.8 dB (peaks reduced or body raised); stereo side level −1.6 dB against the middle (narrower).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Range, 20 Hz → 120 Hz: level +0.6 → +2.2 dB; below 80 Hz −0.8 → +3.3 dB; 250–800 Hz −0.6 → −2.2 dB; hits' peak-to-average −1.3 → −3.4 dB
+- LoAir, -INF → 30.0: level +0.3 → +21.8 dB; loud-against-quiet gain −0.1 → −7.1 dB; 250–800 Hz −0.4 → −21.8 dB; 0.8–2.5 kHz −0.4 → −21.8 dB; hits' peak-to-average −0.9 → −9.2 dB; stereo side −0.3 → −22.3 dB
+- Output, -60.0 dB → 0.0 dB: level −58.4 → +1.6 dB; distortion 0.069 → 0.000 %
+- Align, Off → On: level +1.6 → +2.5 dB; delay 0 → 364 samples
+- Lo, -INF → 30.0: level +1.3 → +20.0 dB; loud-against-quiet gain −0.0 → −6.2 dB; 250–800 Hz −1.3 → −20.0 dB; 0.8–2.5 kHz −1.3 → −20.0 dB; hits' peak-to-average −3.0 → −5.4 dB; stereo side −1.5 → +0.2 dB; delay 0 → 527 samples
+- Direct, -INF → 0.0: level −2.6 → +1.6 dB; distortion 102 → 0.000 %; 0.8–2.5 kHz −100.2 → −1.6 dB; 2.5–8 kHz −95.2 → −1.6 dB; stereo side −4.4 → −1.6 dB
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: LoAir Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/lofi-space
@@ -853,7 +1380,30 @@ Combines saturated lo-fi echo with spring/plate reverb, tempo sync, return mixin
 - HP: 30 Hz to 1500 Hz (default 30 Hz)
 - Mono: 0.00 to 10.00 (default 0.00)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Lofi Space Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level −2.7 dB on the quiet noise and −5.1 dB on the loud noise; so it turns loud input down by 2.4 dB more than quiet input (compression, limiting or clipping); tone, relative to its overall level: −3.3 dB above 8 kHz, +2.2 dB 0.8–2.5 kHz; 6.8 % harmonic distortion on the 1 kHz sine; drum hits' peak-to-average −2.1 dB (peaks reduced or body raised); rings on for about 1020 ms after the input stops.
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Echo Time BPM, 1/64T → 2B: level −2.5 → −6.0 dB; loud-against-quiet gain −2.4 → +0.3 dB; distortion 7.2 → 3.4 %; above 8 kHz −3.5 → 0.0 dB; 0.8–2.5 kHz +2.0 → 0.0 dB; hits' peak-to-average −3.5 → −1.4 dB; tail 0 → over 1900 ms
+- Echo Feedback, 0.0 % → 200.0 %: level −2.8 → +7.8 dB; loud-against-quiet gain −2.3 → −6.3 dB; distortion 6.6 → 15 %; above 8 kHz −3.2 → −13.8 dB; below 80 Hz −0.7 → −3.0 dB; hits' peak-to-average −2.0 → −5.5 dB; tail 160 → over 1900 ms
+- Echo Level, -48.0 dB → 10.0 dB: level −6.0 → +5.0 dB; loud-against-quiet gain 0.0 → −5.5 dB; distortion 0.000 → 11 %; above 8 kHz 0.0 → −11.1 dB; 0.8–2.5 kHz 0.0 → +3.2 dB; hits' peak-to-average 0.0 → −4.1 dB; tail 0 → 1060 ms
+- Reverb Type, Plate → Spring: level −2.7 → +1.4 dB; loud-against-quiet gain −2.4 → −4.1 dB; above 8 kHz −3.3 → −7.4 dB; 80–250 Hz +0.8 → −3.3 dB; tail 1020 → 1540 ms; stereo side +0.2 → +4.0 dB
+- Reverb Level, -48.0 dB → 10.0 dB: level −2.7 → +9.8 dB; loud-against-quiet gain −2.4 → −6.1 dB; below 80 Hz −0.6 → −13.3 dB; above 8 kHz −3.3 → −12.6 dB; tail 1020 → 1830 ms; stereo side +0.2 → +5.2 dB
+- Space Mix, 0.0 % → 100.0 %: level 0.0 → +0.8 dB; loud-against-quiet gain 0.0 → −6.5 dB; distortion 0.000 → 15 %; above 8 kHz 0.0 → −50.0 dB; 0.8–2.5 kHz 0.0 → +3.4 dB; hits' peak-to-average 0.0 → −3.9 dB; tail 0 → 1080 ms
+- BPM, 30 → 300: level −3.8 → −2.3 dB; above 8 kHz −2.2 → −3.7 dB; tail over 1900 → 300 ms
+- Ping Pong, Off → On: level −2.7 → −1.9 dB; 0.8–2.5 kHz +2.2 → +0.7 dB; 80–250 Hz +0.8 → −0.7 dB; tail 1020 → 1260 ms; stereo side +0.2 → +5.5 dB
+- LP, 1500 Hz → 21000 Hz: level −3.5 → −2.7 dB; distortion 0.58 → 6.8 %; 2.5–8 kHz −2.5 → +0.5 dB
+- HP, 30 Hz → 1500 Hz: level −2.7 → −4.5 dB; loud-against-quiet gain −2.4 → −1.1 dB; 80–250 Hz +0.8 → −1.5 dB; 250–800 Hz +0.3 → −1.5 dB; hits' peak-to-average −2.1 → +0.7 dB; tail 1020 → 710 ms
+- Mono, 0.00 → 10.00: stereo side +0.2 → −3.3 dB
+- No measurable change on this signal: Echo Time MS, Sync Type
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Lofi Space Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/m360-manager
@@ -904,7 +1454,26 @@ Surround monitor calibration and bass management with individual speaker gain an
 - Delay-SR: 0.0 ms to 15.0 ms (default 0.0 ms)
 - Gain-L: -24.0 dB to 0.0 dB (default 0.0 dB)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: M360 Manager 5.0 (Waves) (5ch)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** passes the signal unchanged (difference below −80 dB).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Delay-L, 0.0 ms → 15.0 ms: below 80 Hz 0.0 → −3.2 dB; 80–250 Hz 0.0 → −2.7 dB; stereo side 0.0 → +8.1 dB
+- Delay-R, 0.0 ms → 15.0 ms: below 80 Hz 0.0 → −3.3 dB; 2.5–8 kHz 0.0 → −2.7 dB; stereo side 0.0 → +8.1 dB; delay 0 → 661 samples
+- Gain-L, -24.0 dB → 0.0 dB: level −3.0 → 0.0 dB; 80–250 Hz −2.2 → 0.0 dB; 250–800 Hz −2.1 → 0.0 dB; hits' peak-to-average +3.0 → 0.0 dB; stereo side +7.1 → 0.0 dB; left/right balance −24.1 → −0.1 dB
+- Gain-R, -24.0 dB → 0.0 dB: level −3.0 → 0.0 dB; below 80 Hz −2.4 → 0.0 dB; 2.5–8 kHz −2.0 → 0.0 dB; hits' peak-to-average +3.0 → 0.0 dB; stereo side +7.1 → 0.0 dB; left/right balance +23.9 → −0.1 dB
+- Input Volume, -24.0 dB → 0.0 dB: level −24.0 → 0.0 dB
+- Width, 0.00 → 4.00: silent at its lowest setting
+- L Mute, Off → On: level 0.0 → −3.0 dB; 80–250 Hz 0.0 → −2.5 dB; 250–800 Hz 0.0 → −2.5 dB; hits' peak-to-average 0.0 → +3.0 dB; highest setting leaves one side silent
+- No measurable change on this signal: Width OnOff, Delay-C, Delay-SL, Delay-SR, Gain-C, Gain-SL, Gain-SR, Width Method, Rotation OnOff, C Mute
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: M360 Manager 5.0 (Waves) (5ch)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/m360-mixdown
@@ -930,7 +1499,20 @@ Companion to M360 Manager for previewing or applying surround mixdown options. I
 - Mixdown: No mixdown to 5.0 (default No mixdown)
 - InputGain: -24.0 dB to 0.0 dB (default 0.0 dB)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: M360 Mixdown 5.0 (Waves) (5ch)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** passes the signal unchanged (difference below −80 dB).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- InputGain, -24.0 dB → 0.0 dB: level −24.0 → 0.0 dB
+- No measurable change on this signal: Mixdown
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: M360 Mixdown 5.0 (Waves) (5ch)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/magma-bb-tubes
@@ -968,7 +1550,27 @@ Dual-stage modeled tube saturation: Beauty adds gentler coloration and Beast pro
 - Mix: 0% to 100% (default 100%)
 - BeastType: Type A to Type B (default Type A)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Magma BB Tubes Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level +0.4 dB on the quiet noise and +0.5 dB on the loud noise; tone, relative to its overall level: +1.0 dB 80–250 Hz; 0.45 % harmonic distortion on the 1 kHz sine.
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- TonePre, -9.0 dB → 9.0 dB: level −1.2 → +4.5 dB; above 8 kHz −7.2 → +4.6 dB; 2.5–8 kHz −4.7 → +2.3 dB; hits' peak-to-average −3.0 → +6.2 dB
+- TonePost, -9.0 dB → 9.0 dB: level −1.2 → +4.5 dB; above 8 kHz −7.2 → +4.6 dB; 2.5–8 kHz −4.7 → +2.3 dB; hits' peak-to-average −3.0 → +7.0 dB
+- BassRelief, 0 → 100: level +0.4 → −1.1 dB; below 80 Hz −0.7 → −3.1 dB; 80–250 Hz +1.0 → −1.3 dB; hits' peak-to-average +0.3 → +3.5 dB
+- Sensitivity, -12.0 dB → 12.0 dB: distortion 0.11 → 2.0 %; hits' peak-to-average +0.5 → −2.8 dB; tail 0 → 330 ms
+- Mix, 0% → 100%: distortion 0.000 → 0.45 %
+- Out, -18.0 dB → 18.0 dB: level −17.6 → +18.4 dB
+- Beast, 0 → 100: level +0.4 → +11.0 dB; loud-against-quiet gain +0.0 → −8.5 dB; distortion 0.45 → 33 %; hits' peak-to-average +0.3 → −7.6 dB; tail 0 → 450 ms
+- Beauty, 0 → 100: level +0.4 → +7.2 dB; loud-against-quiet gain +0.0 → −5.6 dB; distortion 0.45 → 25 %; hits' peak-to-average +0.3 → −6.4 dB; tail 0 → 760 ms
+- No measurable change on this signal: BeastType, Transformer On/Off
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Magma BB Tubes Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/magma-channel-strip
@@ -1009,7 +1611,36 @@ Tube-colored channel processing combining EQ, an expander/gate, and a compressor
 - Expand/Gate: Exp to Gate (default Exp)
 - Phase Invert: Off to On (default Off)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Magma Channel Strip Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level +0.2 dB on the quiet noise and +0.2 dB on the loud noise; tone, relative to its overall level: +1.0 dB 80–250 Hz; 0.29 % harmonic distortion on the 1 kHz sine; drum hits' peak-to-average −1.6 dB (peaks reduced or body raised).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Sensitivity, -12.0 → 12.0: distortion 0.073 → 1.2 %
+- Drive, 0.0 % → 100.0 %: level +0.2 → +7.1 dB; loud-against-quiet gain +0.0 → −7.4 dB; distortion 0.29 → 29 %; hits' peak-to-average −1.6 → −6.5 dB; tail 0 → 410 ms
+- Bass, -14.0 dB → 14.0 dB: level −2.5 → +9.9 dB; below 80 Hz −11.7 → +3.9 dB; 80–250 Hz −8.8 → +4.2 dB; hits' peak-to-average +9.7 → −2.4 dB
+- Mid, -14.0 dB → 14.0 dB: level −1.4 → +9.4 dB; distortion 0.12 → 1.4 %; 0.8–2.5 kHz −8.4 → +4.1 dB; below 80 Hz +1.1 → −9.0 dB; hits' peak-to-average −2.4 → +5.8 dB
+- High, -14.0 dB → 14.0 dB: level −1.5 → +8.4 dB; above 8 kHz −12.6 → +5.4 dB; 2.5–8 kHz −9.8 → +3.6 dB; hits' peak-to-average −2.8 → +8.7 dB
+- Output, -48.0 dB → 12.0 dB: silent at its lowest setting
+- Comp, 0.0 % → 100.0 %: level +0.2 → +3.4 dB; loud-against-quiet gain +0.0 → −9.3 dB; hits' peak-to-average −1.6 → +8.0 dB
+- Expander, 0.0 % → 100.0 %: level +0.2 → −19.6 dB; loud-against-quiet gain +0.0 → +10.2 dB
+- HPF, Off → 110Hz: level +0.2 → −1.0 dB; below 80 Hz −0.4 → −12.4 dB; hits' peak-to-average −1.6 → +8.8 dB
+- No measurable change on this signal: Mid freq, Smash, Expand/Gate, Phase Invert
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+## Earlier measurements
+
+From offline renders in REAPER 7.83 on Windows (Waves 17.1 where it is a Waves plugin), mostly at 48 kHz, with synthetic tones, steps and bursts. Each figure is for the settings and signal named, not a general law.
+
+- Drive on a 1 kHz sine at 0.03 peak: 0% -> fundamental -0.033 dB, THD 0.046%; 50% -> +2.967 dB, 0.331%; 100% -> +8.286 dB, 3.084% (H2 -30.49 dBc). At 0.3 peak: 0% THD 0.349%; 50% +2.869 dB, 3.251%; 100% -2.287 dB, 31.238%.
+- With four tones at Drive 100% and 0.15 per-tone level, intermodulation products reached -12.10 / -12.25 dBc (700 Hz / 1.3 kHz components).
+- HPF Off already differs from host bypass at low frequencies (-6.196 dB at 20 Hz, -0.660 dB at 30 Hz); the 60 Hz and 110 Hz HPF positions gave a further -15.265 dB and -23.817 dB at 20 Hz relative to Off.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Magma Channel Strip Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/magma-lil-tube
@@ -1040,7 +1671,21 @@ Simple modeled tube saturator with input sensitivity, drive, and output adjustme
 - Drive: 0 to 100 (default 0)
 - Sensitivity: Soft to High (default Normal)
 
-**Source:** the official manual (https://assets.wavescdn.com/pdf/plugins/lil-tube.pdf) for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Magma Lil Tube Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level +0.2 dB on the quiet noise and +0.2 dB on the loud noise; tone, relative to its overall level: +1.0 dB 80–250 Hz; 0.74 % harmonic distortion on the 1 kHz sine; drum hits' peak-to-average −1.3 dB (peaks reduced or body raised).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Drive, 0 → 100: level +0.2 → +7.0 dB; loud-against-quiet gain +0.0 → −6.7 dB; distortion 0.74 → 31 %; hits' peak-to-average −1.3 → −6.3 dB; tail 0 → 990 ms
+- Sensitivity, Soft → High: distortion 0.19 → 3.0 %
+- Out, -18.0 dB → 18.0 dB: level −17.8 → +18.2 dB
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual (https://assets.wavescdn.com/pdf/plugins/lil-tube.pdf) for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Magma Lil Tube Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/magma-springs
@@ -1078,7 +1723,28 @@ Spring reverb with seven tank settings, selectable tail length, drive, predelay,
 - Mix: 0.0 % to 100.0 % (default 100.0 %)
 - St/Mono: St to Mono (default St)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Magma Springs Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level +1.8 dB on the quiet noise and −0.1 dB on the loud noise; so it turns loud input down by 1.9 dB more than quiet input (compression, limiting or clipping); tone, relative to its overall level: −24.9 dB above 8 kHz, −21.9 dB below 80 Hz, −5.4 dB 80–250 Hz, −2.8 dB 2.5–8 kHz; 2.3 % harmonic distortion on the 1 kHz sine; drum hits' peak-to-average −1.9 dB (peaks reduced or body raised); output no longer lines up with the input (pitch, time or heavy processing); still sounding 1.9 s after the input stops (reverb, delay or sustain); stereo side level +8.5 dB against the middle (wider).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Drive, 0.0 → 100.0: level +1.8 → +8.2 dB; loud-against-quiet gain −1.9 → −7.3 dB; distortion 2.3 → 46 %
+- Pre Delay, 0.0 ms → 600.0 ms: level +1.8 → −0.1 dB; loud-against-quiet gain −1.9 → −4.5 dB; distortion 2.3 → 20 %
+- Treble, -18.0 dB → 18.0 dB: level +0.6 → +7.4 dB; distortion 1.5 → 4.1 %; above 8 kHz −41.4 → −12.8 dB; 2.5–8 kHz −12.0 → +4.0 dB; hits' peak-to-average −2.2 → +2.0 dB
+- Bass, -18.0 dB → 18.0 dB: level −0.4 → +10.9 dB; below 80 Hz −37.7 → −13.0 dB; 80–250 Hz −19.6 → +2.1 dB; hits' peak-to-average +0.8 → −3.6 dB
+- Mix, 0.0 % → 100.0 %: level 0.0 → +1.8 dB; loud-against-quiet gain 0.0 → −1.9 dB; distortion 0.000 → 2.3 %; above 8 kHz 0.0 → −24.9 dB; below 80 Hz 0.0 → −21.9 dB; hits' peak-to-average 0.0 → −1.9 dB; tail 0 → over 1900 ms; stereo side 0.0 → +8.5 dB
+- Short/Medium/Long, Short → Long: level +0.1 → +2.5 dB; 80–250 Hz −6.6 → −4.6 dB; above 8 kHz −23.8 → −25.5 dB; hits' peak-to-average −0.2 → −2.0 dB; tail 1380 → over 1900 ms
+- Out, -18.0 dB → 18.0 dB: level −16.2 → +19.8 dB
+- Fdbk, 0.0 → 100.0: level +1.8 → +6.6 dB; loud-against-quiet gain −1.9 → −5.1 dB; 250–800 Hz +0.7 → −8.4 dB; 80–250 Hz −5.4 → −10.1 dB
+- Tank Selector, 50s → DARK SPACE: level +2.8 → +3.4 dB; 80–250 Hz −30.6 → −19.5 dB; 2.5–8 kHz −5.5 → −16.2 dB; hits' peak-to-average −3.7 → −1.8 dB
+- St/Mono, St → Mono: level +1.8 → +1.0 dB; 80–250 Hz −5.4 → −0.5 dB; above 8 kHz −24.9 → −20.4 dB; stereo side +8.5 → −52.1 dB
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Magma Springs Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/magma-stressbox
@@ -1111,7 +1777,22 @@ Single-knob dynamics that moves from expansion through a transparent center to c
 - Mix: 0 to 100 (default 100)
 - OnOff: Off to On (default On)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Magma StressBox Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** passes the signal unchanged (difference below −80 dB).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Ratio, 0.20 → 20.00: level −15.4 → +18.6 dB; loud-against-quiet gain +12.8 → −11.7 dB; hits' peak-to-average +1.5 → −4.0 dB
+- Output Gain, -18.0 dB → 18.0 dB: level −18.0 → +18.0 dB
+- Input Gain, -18.0 db → 18.0 db: level −18.0 → +18.0 dB
+- No measurable change on this signal: Mix, OnOff
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Magma StressBox Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/mannym-delay
@@ -1162,7 +1843,25 @@ Manny Marroquin delay with added reverb, distortion, phaser, and harmonizer for 
 - Doubler Level: 0.0 % to 100.0 % (default 50.0 %)
 - Doubler On/Off: Off to On (default Off)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: MannyM Delay Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level −5.7 dB on the quiet noise and −13.7 dB on the loud noise; so it turns loud input down by 7.9 dB more than quiet input (compression, limiting or clipping); tone, relative to its overall level: +1.2 dB 0.8–2.5 kHz, +1.1 dB 2.5–8 kHz, +1.1 dB above 8 kHz, +1.0 dB 250–800 Hz; 8.6 % harmonic distortion on the 1 kHz sine; output no longer lines up with the input (pitch, time or heavy processing); still sounding 1.9 s after the input stops (reverb, delay or sustain).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Input, -18.0 dB → 18.0 dB: level −18.9 → +0.8 dB; loud-against-quiet gain −3.2 → −7.1 dB
+- Delay Left Tempo, 1/64T → Whole: level −4.7 → −188.0 dB; loud-against-quiet gain −7.4 → +171.6 dB; distortion 0.000 → 149 %; 250–800 Hz 0.0 → −43.4 dB; 80–250 Hz 0.0 → −43.3 dB; hits' peak-to-average +1.3 → −2.9 dB; tail 0 → over 1900 ms; highest setting leaves one side silent
+- Delay Right Tempo, 1/64T → Whole: level −4.7 → −188.0 dB; loud-against-quiet gain −7.4 → +171.6 dB; distortion 0.000 → 149 %; 250–800 Hz 0.0 → −43.4 dB; 80–250 Hz 0.0 → −43.3 dB; hits' peak-to-average +1.3 → −2.9 dB; tail 0 → over 1900 ms; highest setting leaves one side silent
+- Dry/Wet, 0.0 % → 100.0 %: level 0.0 → −5.7 dB; loud-against-quiet gain 0.0 → −7.9 dB; distortion 0.000 → 8.6 %; tail 0 → over 1900 ms
+- Output, -18.0 dB → 18.0 dB: level −23.7 → +12.3 dB
+- Fdbk Left, 0.0 → 100.0: level −5.9 → −4.5 dB; distortion 5.9 → 27 %; hits' peak-to-average +2.1 → −4.9 dB; tail 400 → over 1900 ms
+- No measurable change on this signal: Delay Left ms, Delay Right ms, Mode, Verb Size, Verb Level, Distortion Width, Distortion Level, Doubler Detune, Doubler Level, Phaser Rate, Phaser Level
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: MannyM Delay Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/mannym-distortion
@@ -1202,7 +1901,29 @@ Manny Marroquin distortion with pre-distortion EQ, envelope shaping, and separat
 - LP: 500 Hz to 21000 Hz (default 13015 Hz)
 - Output: -18.0 dB to 18.0 dB (default 0.0 dB)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: MannyM Distortion Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level +6.2 dB on the quiet noise and +1.6 dB on the loud noise; so it turns loud input down by 4.6 dB more than quiet input (compression, limiting or clipping); tone, relative to its overall level: −6.3 dB below 80 Hz, −5.3 dB 80–250 Hz, +2.7 dB 0.8–2.5 kHz, +1.9 dB 250–800 Hz; 9.8 % harmonic distortion on the 1 kHz sine; drum hits' peak-to-average +2.8 dB (peaks sharper or body reduced).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Input, -18.0 dB → 18.0 dB: level −7.2 → +18.8 dB; distortion 17 → 1.6 %; below 80 Hz −9.7 → −0.9 dB; above 8 kHz −3.2 → −0.1 dB; hits' peak-to-average +9.7 → +0.4 dB
+- Drive, 0.0 % → 100.0 %: level +0.7 → +6.1 dB; loud-against-quiet gain +0.1 → −4.5 dB; distortion 0.089 → 9.8 %; below 80 Hz −0.8 → −6.4 dB; 80–250 Hz −0.7 → −5.5 dB; hits' peak-to-average +1.1 → +2.6 dB
+- Attack, 0.1 ms → 500.0 ms: level +5.4 → +7.9 dB; loud-against-quiet gain −4.0 → −6.0 dB; above 8 kHz −0.5 → −2.2 dB; below 80 Hz −5.6 → −7.2 dB
+- Bass, -50.0 → 50.0: level +6.2 → +5.4 dB; below 80 Hz −6.3 → +0.5 dB; 80–250 Hz −5.3 → +1.5 dB; hits' peak-to-average +2.8 → +0.1 dB
+- Mid, -50.0 → 50.0: level +5.3 → +6.0 dB; 80–250 Hz 0.0 → −7.6 dB; 0.8–2.5 kHz −1.5 → +5.4 dB
+- Treble, -50.0 → 50.0: level +5.9 → +5.3 dB; 250–800 Hz +3.7 → −4.7 dB; 2.5–8 kHz −2.2 → +4.0 dB
+- Output, -18.0 dB → 18.0 dB: level −11.8 → +24.1 dB
+- Direct LVL, 0.0 % → 100.0 %: level +2.6 → +6.2 dB; loud-against-quiet gain −11.9 → −4.6 dB; distortion 40 → 9.8 %; below 80 Hz −10.4 → −6.3 dB; 80–250 Hz −3.0 → −5.3 dB; hits' peak-to-average −2.0 → +2.8 dB
+- Dist LVL, 0.0 % → 100.0 %: level 0.0 → +17.0 dB; loud-against-quiet gain 0.0 → −9.7 dB; distortion 0.000 → 24 %; below 80 Hz 0.0 → −11.1 dB; 80–250 Hz 0.0 → −4.2 dB
+- LP, 500 Hz → 21000 Hz: level +1.8 → +7.0 dB; loud-against-quiet gain −1.6 → −5.0 dB; distortion 0.31 → 11 %; 80–250 Hz +0.9 → −6.2 dB; below 80 Hz −2.1 → −7.1 dB
+- No measurable change on this signal: Release, Mid Freq
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: MannyM Distortion Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/mannym-eq
@@ -1248,7 +1969,27 @@ Four-band EQ whose frequency choices use curves inspired by different hardware e
 - Output: -18.0 dB to 18.0 dB (default 0.0 dB)
 - Phase: Off to On (default Off)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: MannyM EQ Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** passes the signal unchanged (difference below −80 dB).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Input, -18.0 dB → 18.0 dB: level −18.0 → +18.0 dB
+- Band 1 Gain, -10.0 dB → 10.0 dB: level −2.8 → +6.6 dB; 80–250 Hz −6.9 → +3.2 dB; above 8 kHz +2.7 → −6.7 dB; hits' peak-to-average +7.8 → −2.8 dB
+- Band 2 Gain, -10.0 dB → 10.0 dB: level −1.0 → +2.9 dB; 250–800 Hz −4.8 → +4.6 dB; below 80 Hz +1.1 → −3.1 dB
+- Band 3 Gain, -10.0 dB → 10.0 dB: level −2.5 → +5.8 dB; 2.5–8 kHz −6.7 → +4.2 dB; below 80 Hz +2.4 → −5.8 dB; hits' peak-to-average −0.4 → +6.1 dB
+- Band 4 Gain, -10.0 dB → 10.0 dB: level −1.3 → +4.2 dB; above 8 kHz −7.6 → +5.2 dB; below 80 Hz +1.2 → −4.1 dB; hits' peak-to-average −1.1 → +6.5 dB
+- High Pass, Off Hz → 750 Hz: level 0.0 → −3.1 dB; below 80 Hz 0.0 → −42.8 dB; 80–250 Hz 0.0 → −23.0 dB; hits' peak-to-average 0.0 → +14.6 dB
+- Low Pass, 1.80k Hz → Off Hz: level −1.9 → 0.0 dB; above 8 kHz −33.1 → 0.0 dB; 2.5–8 kHz −11.3 → 0.0 dB; hits' peak-to-average −1.6 → 0.0 dB
+- Output, -18.0 dB → 18.0 dB: level −18.0 → +18.0 dB
+- No measurable change on this signal: Band 1 Freq, Band 2 Freq, Band 3 Freq, Band 4 Freq, Band 4 Type, Band 1 In/Out, Band 2 In/Out, Band 3 In/Out, Band 4 In/Out
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: MannyM EQ Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/mannym-reverb
@@ -1287,7 +2028,29 @@ Manny Marroquin reverb palette with six types and three sizes, plus EQ, compress
 - Dry/Wet: 0.0 % to 100.0 % (default 100.0 %)
 - Output: -18.0 dB to 18.0 dB (default 0.0 dB)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: MannyM Reverb Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level −3.5 dB on the quiet noise and −4.0 dB on the loud noise; tone, relative to its overall level: −10.9 dB above 8 kHz, −5.2 dB 2.5–8 kHz, −2.2 dB below 80 Hz, −1.6 dB 250–800 Hz; 6.5 % harmonic distortion on the 1 kHz sine; drum hits' peak-to-average −4.6 dB (peaks reduced or body raised); output no longer lines up with the input (pitch, time or heavy processing); still sounding 1.9 s after the input stops (reverb, delay or sustain); stereo side level +8.3 dB against the middle (wider).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Input, -18.0 dB → 18.0 dB: level −21.5 → +14.5 dB
+- Reverb Amount, Off → 100: level 0.0 → −3.5 dB; distortion 0.005 → 6.5 %; above 8 kHz 0.0 → −10.9 dB; 2.5–8 kHz 0.0 → −5.2 dB; hits' peak-to-average +0.0 → −4.6 dB; tail 0 → over 1900 ms; stereo side 0.0 → +8.3 dB
+- Lows, -50.0 → 50.0: level −7.3 → +6.5 dB; below 80 Hz −12.7 → +2.2 dB; 2.5–8 kHz −1.4 → −15.5 dB; hits' peak-to-average −1.0 → −5.8 dB
+- Mids, -50.0 → 50.0: level −6.4 → +5.9 dB; 0.8–2.5 kHz −12.1 → +4.0 dB; below 80 Hz +0.5 → −11.3 dB; hits' peak-to-average −5.3 → −1.6 dB
+- Highs, -50.0 → 50.0: level −4.7 → +1.4 dB; distortion 3.9 → 12 %; above 8 kHz −24.8 → −0.6 dB; 2.5–8 kHz −14.4 → +1.2 dB; hits' peak-to-average −5.3 → −2.2 dB
+- Dry/Wet, 0.0 % → 100.0 %: level 0.0 → −3.5 dB; distortion 0.000 → 6.5 %; above 8 kHz 0.0 → −10.9 dB; 2.5–8 kHz 0.0 → −5.2 dB; hits' peak-to-average 0.0 → −4.6 dB; tail 0 → over 1900 ms; stereo side 0.0 → +8.3 dB
+- Output, -18.0 dB → 18.0 dB: level −21.5 → +14.5 dB
+- Comp, 0.0 % → 100.0 %: loud-against-quiet gain −0.6 → −8.8 dB
+- Phaser, 0.0 % → 100.0 %: level −3.5 → −0.8 dB; loud-against-quiet gain −0.6 → −2.1 dB; above 8 kHz −10.9 → −14.8 dB; 2.5–8 kHz −5.2 → −7.0 dB
+- Distortion, 0.0 % → 100.0 %: level −3.5 → +1.6 dB; loud-against-quiet gain −0.6 → −4.6 dB; distortion 6.5 → 26 %; below 80 Hz −2.2 → −9.2 dB; 2.5–8 kHz −5.2 → −10.2 dB
+- No measurable change on this signal: Phaser Rate
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: MannyM Reverb Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/mannym-tone-shaper
@@ -1333,7 +2096,26 @@ Four-band parallel compression and EQ character processing that adds processed b
 - Width In/Out: In to Out (default In)
 - Output: -18.0 dB to 18.0 dB (default 0.0 dB)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: MannyM Tone Shaper Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level +0.8 dB on the quiet noise and +0.7 dB on the loud noise; tone flat within 1 dB in every band; no harmonic distortion on the 1 kHz sine (below 0.01 %).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Input, -18.0 dB → 18.0 dB: level −17.2 → +18.5 dB
+- Low, 0.0 % → 100.0 %: level +0.8 → +15.0 dB; loud-against-quiet gain −0.1 → −8.6 dB; 250–800 Hz −0.1 → −14.4 dB; 0.8–2.5 kHz +0.2 → −14.1 dB; hits' peak-to-average +0.1 → −7.1 dB; delay 0 → 459 samples
+- Low Mid, 0.0 % → 100.0 %: level +0.8 → +16.0 dB; loud-against-quiet gain −0.1 → −9.4 dB; 0.8–2.5 kHz +0.2 → −15.1 dB; above 8 kHz +0.2 → −15.1 dB; hits' peak-to-average +0.1 → +2.3 dB
+- High Mid, 0.0 % → 100.0 %: level +0.8 → +15.2 dB; loud-against-quiet gain −0.1 → −7.5 dB; below 80 Hz −0.6 → −15.0 dB; 80–250 Hz 0.0 → −14.3 dB; hits' peak-to-average +0.1 → +10.4 dB
+- High, 0.0 % → 100.0 %: level +0.8 → +13.7 dB; loud-against-quiet gain −0.1 → −8.5 dB; below 80 Hz −0.6 → −13.5 dB; 80–250 Hz 0.0 → −12.9 dB; hits' peak-to-average +0.1 → +5.7 dB
+- Output, -18.0 dB → 18.0 dB: level −17.2 → +18.8 dB
+- Direct, -50.0 → 50.0: level −14.8 → +15.1 dB; 250–800 Hz −1.6 → 0.0 dB
+- No measurable change on this signal: Low Type, Low In/Out, Low Mid Type, Low Mid In/Out, High Mid Type, High Mid In/Out, High Type, High In/Out, Width, Width In/Out
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: MannyM Tone Shaper Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/mannym-tripled
@@ -1371,7 +2153,30 @@ Three vocal cleanup processors targeting sibilance, harshness, and boxy frequenc
 - DeEss Listen: Off to On (default Off)
 - Output Gain: -18.0 dB to 18.0 dB (default 0.0 dB)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: MannyM TripleD Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level unchanged; tone flat within 1 dB in every band; no harmonic distortion on the 1 kHz sine (below 0.01 %); output no longer lines up with the input (pitch, time or heavy processing).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Input Gain, -18.0 dB → 18.0 dB: level −18.0 → +18.0 dB; distortion 0.001 → 0.31 %
+- DeBoxy Thresh, 0.0 % → 100.0 %: level −0.0 → −1.4 dB; 80–250 Hz 0.0 → −4.8 dB; 250–800 Hz 0.0 → −2.4 dB
+- DeHarsh Thresh, 0.0 % → 100.0 %: level −0.0 → −1.7 dB; 0.8–2.5 kHz 0.0 → −7.3 dB; 250–800 Hz 0.0 → −2.5 dB
+- DeEss Thresh, 0.0 % → 100.0 %: loud-against-quiet gain +0.0 → −5.9 dB; distortion 0.005 → 0.070 %; hits' peak-to-average −0.1 → +2.8 dB
+- Output Gain, -18.0 dB → 18.0 dB: level −18.0 → +18.0 dB
+- No measurable change on this signal: DeBoxy Freq, DeHarsh Freq, DeEss Freq
+
+**With DeBoxy Thresh at 0.4 %, DeHarsh Thresh at 0.4 %, DeEss Thresh at 0.4 %** (so it works on this signal): level unchanged; tone flat within 1 dB in every band; no harmonic distortion on the 1 kHz sine (below 0.01 %); output no longer lines up with the input (pitch, time or heavy processing).
+
+- Input Gain, -18.0 dB → 18.0 dB: level −18.0 → +18.0 dB; distortion 0.001 → 0.31 %
+- Output Gain, -18.0 dB → 18.0 dB: level −18.0 → +18.0 dB
+- No measurable change on this signal: DeBoxy Freq, DeHarsh Freq, DeEss Freq
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: MannyM TripleD Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/maserati-acg
@@ -1411,7 +2216,28 @@ Tony Maserati acoustic guitar processor with two processing types, tone shaping,
 - Output: -12.0 to 12.0 (default 0.0)
 - Insert/Send: Insert to Send (default Insert)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Maserati ACG Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level +6.2 dB on the quiet noise and +3.1 dB on the loud noise; so it turns loud input down by 3.1 dB more than quiet input (compression, limiting or clipping); tone, relative to its overall level: −6.1 dB 80–250 Hz, −5.3 dB below 80 Hz, −3.4 dB 250–800 Hz, +3.1 dB 2.5–8 kHz; 0.017 % harmonic distortion on the 1 kHz sine; drum hits' peak-to-average +11.7 dB (peaks sharper or body reduced); rings on for about 100 ms after the input stops.
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Sensitivity, -50.0 → 50.0: level −11.8 → +18.6 dB; loud-against-quiet gain +0.1 → −5.4 dB; hits' peak-to-average +9.9 → +3.0 dB; noise with no input -105 → -85 dBFS
+- ACG Type, ACG 1 → ACG 2: level +6.2 → +2.5 dB; loud-against-quiet gain −3.1 → −6.3 dB; below 80 Hz −5.3 → −2.5 dB; 80–250 Hz −6.1 → −3.3 dB; hits' peak-to-average +11.7 → +4.9 dB
+- Mid, 1 → 6: level +4.9 → +10.3 dB; loud-against-quiet gain −2.6 → −4.2 dB; below 80 Hz −4.0 → −10.4 dB; 80–250 Hz −4.9 → −11.2 dB; hits' peak-to-average +10.8 → +12.6 dB
+- Dry/Wet, Min → Max: level +6.9 → +2.8 dB; hits' peak-to-average +11.9 → +9.2 dB; tail 0 → 220 ms
+- Output, -12.0 → 12.0: level −5.8 → +18.1 dB; noise with no input -113 → -89 dBFS
+- Hi, 1 → 4: level +4.9 → +9.5 dB; loud-against-quiet gain −2.6 → −4.0 dB; below 80 Hz −4.0 → −9.3 dB; 80–250 Hz −4.9 → −10.0 dB; hits' peak-to-average +10.3 → +12.4 dB
+- FX, -Inf → 0.0: level +2.6 → +6.2 dB; hits' peak-to-average +8.8 → +11.7 dB
+- Excite, Min → Max: hits' peak-to-average +8.9 → +14.2 dB
+- Insert/Send, Insert → Send: level +6.2 → −1.8 dB; loud-against-quiet gain −3.1 → +0.1 dB; 80–250 Hz −6.1 → −0.3 dB; below 80 Hz −5.3 → −0.5 dB; hits' peak-to-average +11.7 → +6.3 dB
+- No measurable change on this signal: Punch, PreDelay
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Maserati ACG Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/maserati-b72
@@ -1450,7 +2276,26 @@ Tony Maserati bass processor with DI and Synth starting modes for weight, tone, 
 - Meter Switch: Out to In (default Out)
 - Insert/Send: Insert to Send (default Insert)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Maserati B72 Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level +6.9 dB on the quiet noise and −1.3 dB on the loud noise; so it turns loud input down by 8.2 dB more than quiet input (compression, limiting or clipping); tone, relative to its overall level: −3.6 dB 250–800 Hz, +2.8 dB below 80 Hz, −1.3 dB 80–250 Hz, −1.0 dB 0.8–2.5 kHz; 0.098 % harmonic distortion on the 1 kHz sine; adds its own noise or signal with no input (−99 dBFS).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Sensitivity, -50.0 → 50.0: level +5.7 → +2.0 dB; loud-against-quiet gain −4.4 → −6.1 dB; distortion 0.041 → 0.49 %
+- Bass Type, DI → Synth: level +6.9 → +5.4 dB; loud-against-quiet gain −8.2 → −2.9 dB; distortion 0.098 → 0.98 %; above 8 kHz −0.3 → −6.9 dB; 250–800 Hz −3.6 → +1.2 dB; stereo side +0.2 → +4.5 dB
+- Bass, -12.0 dB → 12.0 dB: level +4.6 → +11.2 dB; below 80 Hz −9.9 → +5.6 dB; 0.8–2.5 kHz +2.0 → −5.6 dB; hits' peak-to-average +11.4 → −1.9 dB
+- Output DI, -12.0 → 12.0: level −5.1 → +18.9 dB; noise with no input -103 → -89 dBFS
+- Output Synth, -12.0 → 12.0: level −5.1 → +18.9 dB; noise with no input -111 → -87 dBFS
+- Treble, -12.0 dB → 12.0 dB: level +4.8 → +13.6 dB; distortion 0.061 → 0.15 %; above 8 kHz −11.1 → +4.0 dB; 2.5–8 kHz −10.2 → +3.3 dB; hits' peak-to-average −2.3 → +9.3 dB; noise with no input -103 → -90 dBFS
+- Insert/Send, Insert → Send: level +6.9 → 0.0 dB; loud-against-quiet gain −8.2 → 0.0 dB; distortion 0.098 → 0.000 %; 250–800 Hz −3.6 → 0.0 dB; below 80 Hz +2.8 → 0.0 dB; noise with no input -99 → -216 dBFS
+- No measurable change on this signal: Tone, FX, FX Out
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Maserati B72 Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/maserati-drm
@@ -1485,7 +2330,24 @@ Tony Maserati drum processor with source-specific drum types intended to bring p
 - Output: -18.0 dB to 18.0 dB (default 2.0 dB)
 - Meter Switch: Out to In (default Out)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Maserati DRM Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level −0.5 dB on the quiet noise and −6.3 dB on the loud noise; so it turns loud input down by 5.8 dB more than quiet input (compression, limiting or clipping); tone flat within 1 dB in every band; 0.029 % harmonic distortion on the 1 kHz sine; drum hits' peak-to-average +2.6 dB (peaks sharper or body reduced).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Sensitivity, -18.0 dB → 18.0 dB: level −10.6 → +10.6 dB; loud-against-quiet gain −2.9 → −7.7 dB; hits' peak-to-average +0.8 → +7.8 dB
+- Treble, -12.0 dB → 12.0 dB: level −1.2 → +2.4 dB; loud-against-quiet gain −5.2 → −6.6 dB; above 8 kHz −8.7 → +5.4 dB; below 80 Hz +1.6 → −6.9 dB; hits' peak-to-average +0.8 → +10.6 dB
+- Output, -18.0 dB → 18.0 dB: level −20.5 → +9.5 dB
+- Thump, -12.0 dB → 12.0 dB: level −1.3 → +2.8 dB; below 80 Hz −5.2 → +4.9 dB; 2.5–8 kHz +1.2 → −5.5 dB; hits' peak-to-average +10.1 → −0.6 dB
+- Snap, Min → Max: level −2.1 → −0.5 dB; loud-against-quiet gain −0.1 → −5.8 dB; hits' peak-to-average +0.0 → +2.6 dB
+- No measurable change on this signal: Drum Type
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Maserati DRM Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/maserati-grp
@@ -1521,7 +2383,25 @@ Tony Maserati group processor combining EQ character and subtle compression for 
 - Output: -50.0 to 50.0 (default 0.0)
 - Meter Switch: Out to In (default Out)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Maserati GRP Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level +6.6 dB on the quiet noise and +0.1 dB on the loud noise; so it turns loud input down by 6.5 dB more than quiet input (compression, limiting or clipping); tone, relative to its overall level: −1.3 dB 2.5–8 kHz, −1.1 dB above 8 kHz; 0.33 % harmonic distortion on the 1 kHz sine.
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Type, DrmLive → Master: level +6.6 → +9.3 dB; loud-against-quiet gain −6.5 → −1.9 dB; distortion 0.33 → 0.002 %; above 8 kHz −1.1 → +2.3 dB; 250–800 Hz +0.5 → −1.1 dB; hits' peak-to-average −0.0 → −2.9 dB; noise with no input -150 → -99 dBFS
+- Sensitivity, -50.0 → 50.0: level −5.3 → +11.9 dB; loud-against-quiet gain −0.0 → −9.5 dB; distortion 0.13 → 0.62 %
+- Lows, -50.0 → 50.0: level +5.8 → +8.2 dB; below 80 Hz −1.8 → +3.1 dB; above 8 kHz −0.3 → −2.7 dB; hits' peak-to-average +4.8 → −4.1 dB
+- Mids, -50.0 → 50.0: level +5.8 → +8.1 dB; 0.8–2.5 kHz −3.3 → +3.2 dB; above 8 kHz −0.3 → −2.6 dB
+- Highs, -50.0 → 50.0: level +6.0 → +7.8 dB; above 8 kHz −5.5 → +2.7 dB; 2.5–8 kHz −2.5 → −0.6 dB; hits' peak-to-average −3.0 → +1.2 dB
+- Compress, 0.0 → 100.0: level +6.6 → +3.9 dB; loud-against-quiet gain −5.2 → −7.3 dB; hits' peak-to-average −1.2 → +3.0 dB
+- Output, -50.0 → 50.0: level −5.4 → +18.6 dB
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Maserati GRP Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/maserati-gti
@@ -1568,7 +2448,24 @@ Tony Maserati electric guitar tone processor with clean, heavy, rhythm, chorus, 
 - Meter Switch: Out to In (default Out)
 - Insert/Send: Insert to Send (default Insert)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Maserati GTi Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level +14.1 dB on the quiet noise and +4.5 dB on the loud noise; so it turns loud input down by 9.7 dB more than quiet input (compression, limiting or clipping); tone, relative to its overall level: −8.1 dB below 80 Hz, +4.2 dB 0.8–2.5 kHz, −4.2 dB above 8 kHz, −2.6 dB 80–250 Hz; 0.13 % harmonic distortion on the 1 kHz sine; drum hits' peak-to-average −4.1 dB (peaks reduced or body raised); output no longer lines up with the input (pitch, time or heavy processing); adds its own noise or signal with no input (−94 dBFS).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Guitar Type, Clean → Soft Flange: level +14.1 → +3.9 dB; loud-against-quiet gain −9.7 → −5.8 dB; distortion 0.13 → 0.013 %; above 8 kHz −4.2 → +1.0 dB; below 80 Hz −8.1 → −3.4 dB; hits' peak-to-average −4.1 → +5.4 dB
+- Sensitivity, -50.0 → 50.0: level −13.0 → +16.9 dB; loud-against-quiet gain +11.1 → −11.3 dB; distortion 0.11 → 0.26 %; hits' peak-to-average −0.3 → −7.9 dB
+- Presence 1, -50.0 → 50.0: level +10.3 → +15.7 dB; loud-against-quiet gain −6.6 → −10.5 dB; distortion 0.002 → 0.19 %; below 80 Hz −2.4 → −13.6 dB; above 8 kHz +1.0 → −9.3 dB
+- Output 1, Min → Max: level +7.6 → +19.3 dB; loud-against-quiet gain −9.6 → −12.1 dB; below 80 Hz −8.1 → −4.2 dB; 80–250 Hz −2.6 → −0.1 dB; hits' peak-to-average +2.2 → −9.4 dB; noise with no input -100 → -82 dBFS
+- Tame, Min → Max: level +14.4 → +13.9 dB; loud-against-quiet gain −8.6 → −10.0 dB; distortion 0.059 → 0.15 %; hits' peak-to-average −5.2 → −3.7 dB
+- No measurable change on this signal: Presence 2, Delay, Mix, Press, Width, Depth, Range, Rate, Output 2, FX, Vibro, Chorus
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Maserati GTi Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/maserati-hmx
@@ -1611,7 +2508,27 @@ Tony Maserati keyboard and string enhancement with Modal harmonic/chorus charact
 - Tempo Sync: Manual to Auto (default Auto)
 - Meter Switch: Out to In (default Out)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Maserati HMX Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level +3.9 dB on the quiet noise and −1.9 dB on the loud noise; so it turns loud input down by 5.8 dB more than quiet input (compression, limiting or clipping); tone, relative to its overall level: −8.7 dB below 80 Hz, −4.3 dB 250–800 Hz, −3.6 dB 80–250 Hz, +2.6 dB 2.5–8 kHz; 0.14 % harmonic distortion on the 1 kHz sine; drum hits' peak-to-average +1.8 dB (peaks sharper or body reduced); rings on for about 1030 ms after the input stops; stereo side level +4.1 dB against the middle (wider).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Harmonic Type, Modal → Bounce: level +3.9 → +1.6 dB; loud-against-quiet gain −5.8 → −0.0 dB; distortion 0.14 → 1.8 %; below 80 Hz −8.7 → −1.6 dB; 250–800 Hz −4.3 → −1.5 dB; stereo side +4.1 → +0.8 dB
+- Sensitivity, -50.0 → 50.0: level −13.5 → +11.7 dB; loud-against-quiet gain −0.0 → −9.5 dB; hits' peak-to-average +0.6 → +4.6 dB; tail 1070 → 890 ms
+- Size Modal, Min → Max: distortion 0.11 → 0.24 %
+- Amount, 0.0 → 100.0: level +3.6 → +5.3 dB; distortion 0.032 → 0.36 %; below 80 Hz −9.3 → −7.2 dB; tail 630 → 1290 ms
+- Output 1, -12.0 dB → 12.0 dB: level −10.1 → +13.9 dB; noise with no input -122 → -100 dBFS
+- Output 2, -24.0 → 0.0: silent at its lowest setting
+- Spread, Min → Max: level +2.8 → +5.8 dB; below 80 Hz −7.5 → −9.3 dB; above 8 kHz +1.7 → 0.0 dB; hits' peak-to-average +3.6 → +0.0 dB; stereo side +2.4 → +5.7 dB
+- FX, -Inf → 0.0: silent at its lowest setting
+- No measurable change on this signal: Presence, Size Bounce, Dly Mix, Tempo, Tempo Sync
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Maserati HMX Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/maserati-vx1
@@ -1653,7 +2570,27 @@ Tony Maserati vocal enhancement with three contour treatments combining vocal co
 - Meter Switch: Out to In (default Out)
 - Insert/Send: Insert to Send (default Insert)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Maserati VX1 Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level +3.1 dB on the quiet noise and −1.5 dB on the loud noise; so it turns loud input down by 4.6 dB more than quiet input (compression, limiting or clipping); tone, relative to its overall level: −15.8 dB below 80 Hz, −5.8 dB 80–250 Hz, +3.7 dB 2.5–8 kHz, −2.9 dB 250–800 Hz; no harmonic distortion on the 1 kHz sine (below 0.01 %); drum hits' peak-to-average +8.1 dB (peaks sharper or body reduced).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Sensitivity, -50.0 → 50.0: level −5.2 → +11.3 dB; loud-against-quiet gain −1.6 → −7.2 dB; distortion 0.000 → 23 %; below 80 Hz −15.8 → −13.8 dB; 80–250 Hz −5.8 → −3.8 dB; hits' peak-to-average +10.6 → −2.5 dB
+- Bass, -50.0 → 50.0: level +3.2 → +6.2 dB; below 80 Hz −24.8 → −9.9 dB; 80–250 Hz −14.8 → +0.1 dB; hits' peak-to-average +13.3 → −0.5 dB
+- Compress, Min → Max: level −2.5 → +9.7 dB; loud-against-quiet gain −1.2 → −10.9 dB; hits' peak-to-average +13.1 → −1.7 dB
+- Treble, -50.0 → 50.0: level −0.1 → +10.1 dB; 250–800 Hz +1.5 → −11.0 dB; 80–250 Hz −2.5 → −12.9 dB; hits' peak-to-average +1.3 → +13.3 dB
+- Output, -12.0 dB → 12.0 dB: level −4.9 → +19.1 dB
+- Vocal Type, Contour 1 → Contour 3: level +3.1 → +7.3 dB; loud-against-quiet gain −4.6 → −10.7 dB; distortion 0.000 → 0.10 %; below 80 Hz −15.8 → −5.5 dB; 80–250 Hz −5.8 → −3.6 dB; noise with no input -216 → -79 dBFS
+- FX, -Inf → 0.0: distortion 0.000 → 0.46 %; tail 0 → 1800 ms
+- Insert/Send, Insert → Send: level +3.1 → −2.9 dB; loud-against-quiet gain −4.6 → −0.4 dB; distortion 0.000 → 4.6 %; below 80 Hz −15.8 → −2.1 dB; above 8 kHz +2.2 → −9.7 dB; hits' peak-to-average +8.1 → −5.4 dB; tail 0 → over 1900 ms; stereo side 0.0 → +9.3 dB
+- No measurable change on this signal: Air, Dly Mix, Decay, Vrb Tone, Dly
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: Maserati VX1 Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/maxxbass
@@ -1690,7 +2627,22 @@ Bass enhancement that generates upper harmonics of low-frequency material to str
 - Highpass: 6dB/Octave to 24dB/Octave (default 12dB/Octave)
 - Frequency: 32 Hz to 256 Hz (default 80 Hz)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: MaxxBass Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level unchanged; tone flat within 1 dB in every band; no harmonic distortion on the 1 kHz sine (below 0.01 %).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Input gain, -inf dB → 12.0 dB: silent at its lowest setting
+- Orig Bass gain, -inf dB → 12.0 dB: level −0.9 → +5.7 dB; below 80 Hz −9.3 → +5.9 dB; 250–800 Hz +0.9 → −5.7 dB; hits' peak-to-average +6.8 → −5.0 dB; delay 0 → 199 samples
+- Harmonics gain, -inf dB → 12.0 dB: level 0.0 → +4.3 dB; loud-against-quiet gain 0.0 → −1.0 dB; 0.8–2.5 kHz 0.0 → −4.3 dB; 2.5–8 kHz 0.0 → −4.3 dB; hits' peak-to-average −0.7 → −3.9 dB; delay 0 → 283 samples
+- No measurable change on this signal: Ratio, Harmonics Decay, Response, Highpass, Frequency
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: MaxxBass Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/maxxvolume
@@ -1729,7 +2681,27 @@ Dynamics processor combining low-level upward compression, high-level compressio
 - Low Level Thresh On: Off to On (default Off)
 - ARC Type: Soft to Loud (default Soft)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: MaxxVolume Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** passes the signal unchanged (difference below −80 dB).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- High Level Gain, -48.0 dB → 0.0 dB: level −48.0 → 0.0 dB
+- Leveler On, Off → On: level 0.0 → −5.3 dB; loud-against-quiet gain 0.0 → −6.3 dB
+- No measurable change on this signal: Low Level Thresh, Low Level Gain, Leveler, High Level Thresh, High Level Thresh On, Low Level Thresh On, ARC Type, Gate, Gate On
+
+**With Low Level Thresh at -24.3 dB, High Level Thresh at -23.9 dB, High Level Thresh On at about a third of its travel, Low Level Thresh On at about a third of its travel** (so it works on this signal): passes the signal unchanged (difference below −80 dB).
+
+- High Level Gain, -48.0 dB → 0.0 dB: level −48.0 → 0.0 dB
+- Leveler On, Off → On: level 0.0 → −5.3 dB; loud-against-quiet gain 0.0 → −6.3 dB
+- No measurable change on this signal: Low Level Gain, Leveler, ARC Type
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: MaxxVolume Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/mdmx-fuzz
@@ -1773,7 +2745,31 @@ Aggressive MDMX distortion with octave tracking, dynamics processing, and distor
 - High-Mid Freq: A to C (default A)
 - Punch/Rider: Punch to Rider (default Punch)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: MDMX Fuzz Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level +21.0 dB on the quiet noise and +16.8 dB on the loud noise; so it turns loud input down by 4.1 dB more than quiet input (compression, limiting or clipping); tone flat within 1 dB in every band; 23 % harmonic distortion on the 1 kHz sine; drum hits' peak-to-average −8.5 dB (peaks reduced or body raised); rings on for about 330 ms after the input stops.
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Input, -24.0 dB → 24.0 dB: level −3.0 → +30.5 dB; loud-against-quiet gain 0.0 → −11.6 dB; distortion 0.000 → 45 %; hits' peak-to-average −0.0 → −13.4 dB; tail 110 → 460 ms; stereo side 0.0 → +2.4 dB
+- Output, -24.0 dB → 24.0 dB: level −3.0 → +44.8 dB; loud-against-quiet gain −4.1 → −6.2 dB; clipped the test at one end (over +24 dBFS)
+- Mix, 0.0 → 100.0: level 0.0 → +21.0 dB; loud-against-quiet gain 0.0 → −4.1 dB; distortion 0.000 → 23 %; hits' peak-to-average 0.0 → −8.5 dB; tail 0 → 330 ms
+- Stereo Mode, Stereo → Sides: level +21.0 → +12.7 dB; loud-against-quiet gain −4.1 → −0.5 dB; distortion 23 → 0.000 %; below 80 Hz 0.0 → −12.7 dB; 80–250 Hz 0.0 → −12.7 dB; hits' peak-to-average −8.5 → 0.0 dB; tail 330 → 0 ms; stereo side 0.0 → +21.0 dB
+- Gain, -24.0 dB → 16.0 dB: level +21.0 → +25.4 dB; loud-against-quiet gain −4.1 → −7.5 dB; hits' peak-to-average −8.5 → −10.2 dB
+- No measurable change on this signal: M/S Input, Blend, Threshold, Low Gain, Low-Mid Gain, High-Mid Gain, High Gain, Low Cut, Punch Mode, Type, Low-Mid Freq, High-Mid Freq
+
+**With Threshold at 0.4** (so it works on this signal): level +21.0 dB on the quiet noise and +16.8 dB on the loud noise; so it turns loud input down by 4.1 dB more than quiet input (compression, limiting or clipping); tone flat within 1 dB in every band; 23 % harmonic distortion on the 1 kHz sine; drum hits' peak-to-average −8.5 dB (peaks reduced or body raised); rings on for about 330 ms after the input stops.
+
+- Output, -24.0 dB → 24.0 dB: level −3.0 → +44.8 dB; loud-against-quiet gain −4.1 → −6.2 dB; clipped the test at one end (over +24 dBFS)
+- Mix, 0.0 → 100.0: level 0.0 → +21.0 dB; loud-against-quiet gain 0.0 → −4.1 dB; distortion 0.000 → 23 %; hits' peak-to-average 0.0 → −8.5 dB; tail 0 → 330 ms
+- Gain, -24.0 dB → 16.0 dB: level +21.0 → +25.4 dB; loud-against-quiet gain −4.1 → −7.5 dB; hits' peak-to-average −8.5 → −10.2 dB
+- No measurable change on this signal: Low Gain, Low-Mid Gain
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: MDMX Fuzz Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/mdmx-overdrive
@@ -1817,7 +2813,31 @@ MDMX overdrive module offering distortion and dynamics with less coloration than
 - High-Mid Freq: A to C (default A)
 - Punch/Rider: Punch to Rider (default Punch)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: MDMX OverDrive Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level +22.3 dB on the quiet noise and +17.2 dB on the loud noise; so it turns loud input down by 5.1 dB more than quiet input (compression, limiting or clipping); tone flat within 1 dB in every band; 27 % harmonic distortion on the 1 kHz sine; drum hits' peak-to-average −9.0 dB (peaks reduced or body raised); rings on for about 350 ms after the input stops.
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Input, -24.0 dB → 24.0 dB: level −1.6 → +30.6 dB; loud-against-quiet gain 0.0 → −11.6 dB; distortion 0.000 → 45 %; below 80 Hz 0.0 → −1.5 dB; 80–250 Hz 0.0 → −1.5 dB; hits' peak-to-average −0.0 → −13.4 dB; stereo side 0.0 → +2.5 dB
+- Output, -24.0 dB → 24.0 dB: level −1.7 → +46.0 dB; loud-against-quiet gain −5.1 → −7.1 dB; clipped the test at one end (over +24 dBFS)
+- Mix, 0.0 → 100.0: level 0.0 → +22.3 dB; loud-against-quiet gain 0.0 → −5.1 dB; distortion 0.000 → 27 %; hits' peak-to-average 0.0 → −9.0 dB; tail 0 → 350 ms
+- Stereo Mode, Stereo → Sides: level +22.3 → +14.0 dB; loud-against-quiet gain −5.1 → −0.7 dB; distortion 27 → 0.000 %; below 80 Hz 0.0 → −14.0 dB; 80–250 Hz 0.0 → −14.0 dB; hits' peak-to-average −9.0 → 0.0 dB; tail 350 → 0 ms; stereo side 0.0 → +22.4 dB
+- Gain, 0.0 dB → 16.0 dB: level +21.0 → +25.4 dB; loud-against-quiet gain −4.1 → −7.5 dB; hits' peak-to-average −8.5 → −10.2 dB
+- No measurable change on this signal: M/S Input, Blend, Threshold, Low Gain, Low-Mid Gain, High-Mid Gain, High Gain, Low Cut, Punch Mode, Type, Low-Mid Freq, High-Mid Freq
+
+**With Threshold at 0.4** (so it works on this signal): level +22.3 dB on the quiet noise and +17.2 dB on the loud noise; so it turns loud input down by 5.1 dB more than quiet input (compression, limiting or clipping); tone flat within 1 dB in every band; 27 % harmonic distortion on the 1 kHz sine; drum hits' peak-to-average −9.0 dB (peaks reduced or body raised); rings on for about 350 ms after the input stops.
+
+- Output, -24.0 dB → 24.0 dB: level −1.7 → +46.0 dB; loud-against-quiet gain −5.1 → −7.1 dB; clipped the test at one end (over +24 dBFS)
+- Mix, 0.0 → 100.0: level 0.0 → +22.3 dB; loud-against-quiet gain 0.0 → −5.1 dB; distortion 0.000 → 27 %; hits' peak-to-average 0.0 → −9.0 dB; tail 0 → 350 ms
+- Gain, 0.0 dB → 16.0 dB: level +21.0 → +25.4 dB; loud-against-quiet gain −4.1 → −7.5 dB; hits' peak-to-average −8.5 → −10.2 dB
+- No measurable change on this signal: Low Gain, Low-Mid Gain
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: MDMX OverDrive Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/mdmx-screamer
@@ -1851,7 +2871,26 @@ Straightforward MDMX overdrive ranging from subtle drive to stronger distortion 
 - Tone: 0.0 to 100.0 (default 50.0)
 - Boost: Off to On (default Off)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: MDMX Screamer Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level +6.4 dB on the quiet noise and +6.4 dB on the loud noise; tone flat within 1 dB in every band; no harmonic distortion on the 1 kHz sine (below 0.01 %); rings on for about 110 ms after the input stops.
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Input, -24.0 dB → 24.0 dB: level −17.6 → +27.9 dB; loud-against-quiet gain 0.0 → −9.5 dB; distortion 0.000 → 39 %; hits' peak-to-average −0.0 → −11.3 dB; tail 120 → 350 ms
+- Output, -24.0 dB → 24.0 dB: level −17.6 → +30.4 dB; clipped the test at one end (over +24 dBFS)
+- Mix, 0.0 → 100.0: level 0.0 → +6.4 dB
+- Stereo Mode, Stereo → Sides: level +6.4 → +1.7 dB; below 80 Hz 0.0 → −1.7 dB; 80–250 Hz 0.0 → −1.7 dB; stereo side 0.0 → +6.4 dB
+- Gain, 0.0 dB → 16.0 dB: level +5.0 → +10.0 dB
+- Boost, Off → On: level +6.4 → +14.1 dB; hits' peak-to-average −0.0 → −4.7 dB
+- Temperature, 0.0 → 100.0: level −3.6 → +13.4 dB; hits' peak-to-average −0.0 → −4.1 dB
+- No measurable change on this signal: M/S Input, Tone, HD
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: MDMX Screamer Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/metafilter
@@ -1902,7 +2941,24 @@ Creative filter with sequencer, LFO, and envelope modulation plus a dedicated de
 - Lfo Sync Rate: 4/1 to 1/32 (default 1/12)
 - Delay Rate: 50.0 to 1000.0 (default 415.2)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: MetaFilter Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level unchanged; tone, relative to its overall level: −1.0 dB below 80 Hz; 0.15 % harmonic distortion on the 1 kHz sine.
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Delay Mix, -100.0 → 100.0: level −0.1 → −6.3 dB; distortion 0.15 → 1.7 %; tail 0 → 1250 ms
+- Mix, -100.0 → 100.0: distortion 0.001 → 0.15 %
+- Lfo Freq, -100.0 → 100.0: hits' peak-to-average +1.0 → −1.3 dB
+- Follow Freq, -100.0 → 100.0: level −0.8 → −0.1 dB; loud-against-quiet gain −11.6 → −0.1 dB; distortion 57 → 0.15 %; above 8 kHz −17.2 → −0.7 dB; 2.5–8 kHz −1.2 → +0.4 dB; hits' peak-to-average +3.7 → +1.0 dB
+- Vcf Freq, 30.0 → 18000.0: level −11.3 → −0.1 dB; distortion 1.1 → 0.15 %; 2.5–8 kHz −60.0 → +0.4 dB; above 8 kHz −55.8 → −0.7 dB; hits' peak-to-average −0.7 → +1.0 dB; delay 164 → 0 samples
+- No measurable change on this signal: Follow Mode, Follow Del, Right Rate, Delay Fb, Seq Freq, Vcf Gain, Delay Sync, Lfo Shape, Lfo Rate, Lfo Sync Rate, Delay Rate, Delay Sync Rate
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: MetaFilter Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
 
 <!-- lorekit-record
 key: plugins::waves/metaflanger
@@ -1947,4 +3003,30 @@ LFO-driven short-delay modulation for flanging, phaser-like movement, and chorus
 - Stop: Off to On (default Off)
 - Sync On/Off: Off to On (default Off)
 
-**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: MetaFlanger Stereo (Waves)`), with every control set to its lowest and then its highest position. No audio was passed through it, so its sound is not measured.
+## Measured in REAPER
+
+One instance on a track playing a test signal (pink noise at −28 and −16 dBFS RMS, a 1 kHz sine at −12 dBFS, four drum-like hits peaking at −6 dBFS, then silence), rendered at 44.1 kHz and compared with the unprocessed signal.
+
+**At its defaults:** level +0.3 dB on the quiet noise and +2.1 dB on the loud noise; so it turns loud input up by 1.8 dB more than quiet input (expansion or gating); tone, relative to its overall level: −2.1 dB 80–250 Hz, +1.5 dB below 80 Hz; no harmonic distortion on the 1 kHz sine (below 0.01 %); drum hits' peak-to-average +1.5 dB (peaks sharper or body reduced).
+
+**One control at a time, lowest → highest, the rest at their defaults:**
+
+- Delay, 0.1 ms → 50.0 ms: level +3.3 → +0.5 dB; loud-against-quiet gain +0.7 → −0.4 dB; 0.8–2.5 kHz −4.8 → +0.2 dB; 2.5–8 kHz −4.3 → −0.2 dB; tail 0 → 570 ms
+- Depth, 0 % → 100 %: level +1.1 → +0.3 dB; loud-against-quiet gain 0.0 → +1.8 dB; 80–250 Hz −5.3 → −2.1 dB; below 80 Hz +3.2 → +1.5 dB; delay 97 → 0 samples
+- Rate, 0.00 Hz → 20.0 Hz: distortion 0.000 → 4.5 %; 80–250 Hz −5.3 → −0.4 dB; above 8 kHz −0.4 → −2.3 dB; hits' peak-to-average +0.7 → −0.9 dB; delay 97 → 0 samples
+- Mix, 0 % → 100 %: level 0.0 → +0.7 dB; loud-against-quiet gain 0.0 → +1.4 dB; above 8 kHz 0.0 → −2.1 dB; delay 0 → 188 samples
+- Gain, -12.0 dB → 12.0 dB: level −11.7 → +12.3 dB
+- FeedBack, 0 % → 100 %: level −0.1 → +8.0 dB; loud-against-quiet gain +0.8 → −2.1 dB; below 80 Hz +1.7 → −11.4 dB; above 8 kHz −0.9 → −9.2 dB; hits' peak-to-average +0.2 → −8.1 dB; tail 0 → over 1900 ms
+- Inv Mix, Off → On: loud-against-quiet gain +1.8 → −0.5 dB; 80–250 Hz −2.1 → +0.6 dB; below 80 Hz +1.5 → −0.1 dB; hits' peak-to-average +1.5 → −0.9 dB
+- Inv Feedback, Off → On: loud-against-quiet gain +1.8 → +0.2 dB; 80–250 Hz −2.1 → −0.5 dB
+- Tape Delay, Off → On: level +0.3 → +0.9 dB; delay 0 → 97 samples
+- WaveForm, Sine → Triangle: 80–250 Hz −2.1 → −3.6 dB
+- Stereo, 0 → 180: level +0.3 → +1.8 dB; loud-against-quiet gain +1.8 → −0.5 dB; 0.8–2.5 kHz +0.5 → −3.1 dB; 2.5–8 kHz +0.2 → −2.9 dB; stereo side +0.2 → +4.7 dB; left/right balance −0.1 → −2.8 dB
+- Filter On/Off, Off → On: level +0.3 → −0.5 dB
+- Stop, Off → On: level +0.3 → +1.1 dB; loud-against-quiet gain +1.8 → 0.0 dB; 80–250 Hz −2.1 → −5.3 dB; below 80 Hz +1.5 → +3.2 dB; delay 0 → 97 samples
+- Sync On/Off, Off → On: level +0.3 → +1.9 dB; loud-against-quiet gain +1.8 → −1.5 dB; 80–250 Hz −2.1 → +1.3 dB; below 80 Hz +1.5 → +3.7 dB
+- No measurable change on this signal: Filter Type, Filter Freq
+
+Measured in REAPER 7.86 on Windows on 2026-12-18. Only each control's two ends were tried, one at a time; these are measurements on a test signal, not a listening test on music.
+
+**Source:** the official manual for what it does. Controls, ranges and defaults were read from the plugin loaded in REAPER 7.86 on Windows on 2026-12-18 (as `VST3: MetaFlanger Stereo (Waves)`), with every control set to its lowest and then its highest position. Its sound was then measured with a test signal (see Measured in REAPER).
