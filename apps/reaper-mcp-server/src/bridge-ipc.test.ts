@@ -433,6 +433,62 @@ describe('mcp_bridge.lua over file IPC', () => {
     expect(await bridge.lua('return reaper.tracks[139].fx[#reaper.tracks[139].fx].params[1]')).toBe(139);
   });
 
+  // The crest and correlation meters each publish a block of 8 values at gmem[slot * 8]
+  it.each([
+    ['read_track_crest', 2, ['crestFactor', 'peakLevel', 'rmsLevel']],
+    ['read_track_correlation', 1, ['correlation', 'stereoWidth', 'midLevel', 'sideLevel']],
+  ] as const)('%s gives each track its own slot, so two metered tracks do not read each other', async (command, slotParam, fields) => {
+    const bridge = await startBridge('{ tracks = { { name = "Drums" }, { name = "Pad" } } }');
+    await bridge.lua(`
+      reaper.TrackFX_GetParam = function(tr, fx, p) return tr.fx[fx + 1].params[p] or 0 end
+      reaper.TrackFX_GetParamName = function() return true, "gmem Slot" end
+      -- Every slot holds its own number: slot 1 reads 10, 11, 12..., slot 2 reads 20, 21, 22...
+      reaper.gmem_read = function(i) return (i // 8) * 10 + i % 8 end
+    `);
+    for (const trackIndex of [0, 1]) {
+      const slot = trackIndex + 1;
+      const res = await bridge.send(command, { trackIndex });
+      expect(res.success, res.error).toBe(true);
+      expect(res.data).toMatchObject(Object.fromEntries(fields.map((f, i) => [f, slot * 10 + i])));
+      expect(await bridge.lua(`local fx = reaper.tracks[${slot}].fx; return fx[#fx].params[${slotParam}]`)).toBe(slot);
+    }
+  });
+
+  it.each(['read_track_crest', 'read_track_correlation'])('%s leaves the slot alone once it is set, because writing it restarts the meter', async (command) => {
+    const bridge = await startBridge('{ tracks = { { name = "Drums" } } }');
+    await bridge.lua(`
+      reaper.TrackFX_GetParam = function(tr, fx, p) return tr.fx[fx + 1].params[p] or 0 end
+      reaper.TrackFX_GetParamName = function() return true, "gmem Slot" end
+      reaper.gmem_read = function() return 1 end
+      writes = 0
+      local set = reaper.TrackFX_SetParam
+      reaper.TrackFX_SetParam = function(...) writes = writes + 1; return set(...) end
+    `);
+    await bridge.send(command, { trackIndex: 0 });
+    await bridge.send(command, { trackIndex: 0 });
+    expect(await bridge.lua('return writes')).toBe(1);
+  });
+
+  // A meter from before the slot slider (an older ReaPack copy, or one still loaded) has
+  // REAPER's own Bypass parameter at that index, so writing the slot there would bypass it.
+  it.each([
+    ['read_track_crest', 'crestFactor'],
+    ['read_track_correlation', 'correlation'],
+  ])('%s reads the first block of an older meter and writes none of its parameters', async (command, field) => {
+    const bridge = await startBridge('{ tracks = { { name = "Drums" }, { name = "Pad" } } }');
+    await bridge.lua(`
+      reaper.TrackFX_GetParam = function() return 0 end
+      reaper.TrackFX_GetParamName = function() return true, "Bypass" end
+      reaper.gmem_read = function(i) return i == 0 and 7 or 0 end
+      writes = 0
+      reaper.TrackFX_SetParam = function() writes = writes + 1; return true end
+    `);
+    const res = await bridge.send(command, { trackIndex: 1 });
+    expect(res.success, res.error).toBe(true);
+    expect(res.data).toMatchObject({ [field]: 7 });
+    expect(await bridge.lua('return writes')).toBe(0);
+  });
+
   describe('create_track_envelope', () => {
     // REAPER's chunk names: VOLENV2/PANENV2/WIDTHENV2 are the normal envelopes,
     // VOLENV/PANENV/WIDTHENV their Pre-FX twins, VOLENV3 Trim Volume.
