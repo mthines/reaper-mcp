@@ -62,12 +62,18 @@ what it learns about your plugins and your corrections, in every project. With a
 2. Paste this in a terminal with your key, then restart Claude Code:
 
 ```bash
-claude mcp add --transport http --scope user lorekit https://pqokxlhvnosogizsjztg.supabase.co/functions/v1/mcp --header "Authorization: Bearer lk_rw_YOUR_KEY"
+claude mcp add --scope user --env LOREKIT_MODE=remote --env LOREKIT_CACHE=on --env LOREKIT_MCP_URL=https://pqokxlhvnosogizsjztg.supabase.co/functions/v1/mcp --env LOREKIT_TOKEN=lk_rw_YOUR_KEY lorekit -- npx -y @lorekit/cli mcp
 ```
 
 3. Type `/mcp` in Claude Code: `reaper` and `lorekit` should both be connected. Then teach it a plugin: `/learn-plugin Soothe2`.
 
-`--scope user` makes it work in every folder (LoreKit's own page shows a per-folder file). Step by step, with fixes:
+It runs LoreKit's command on your computer with a saved copy of your notes, so it can still answer from that copy when LoreKit is down. The key now sits in Claude Code's MCP config file instead of a header. `--scope user` makes it work in every folder (LoreKit's own page shows a per-folder file). Prefer a direct connection, without the outage fallback?
+
+```bash
+claude mcp add --transport http --scope user lorekit https://pqokxlhvnosogizsjztg.supabase.co/functions/v1/mcp --header "Authorization: Bearer lk_rw_YOUR_KEY"
+```
+
+Step by step, with fixes:
 **[Connect LoreKit](https://reaper-mcp.vercel.app/docs/connect-lorekit)** · **[Teach it your plugins](https://reaper-mcp.vercel.app/docs/teach-it-a-plugin)**
 
 **No account?** Keep the notes on your own computer instead, as plain files in `~/.lorekit`. One command, then restart your AI app:

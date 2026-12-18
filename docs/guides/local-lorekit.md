@@ -16,7 +16,7 @@ keywords: offline local memory no account lorekit
 | Sign-up | None | Free, at lorekit.io |
 | Setup | One command | A key and a command, about five minutes |
 | Where the notes live | The `~/.lorekit` folder | Your account |
-| Works offline | Yes | No |
+| Works offline | Yes | Partly: a saved copy covers outages |
 | Status window's Plugins tab lists them | No | Yes, with a read-only key |
 
 Everything else is the same: the same skills, the same kinds of notes, and the built-in plugin knowledge still comes along when you're online. Not sure? Start local. You can [switch later](#switch-between-local-and-an-account).

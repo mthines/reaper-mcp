@@ -20,7 +20,7 @@ Each thing it saves is a short note, called a record: one per plugin, one per le
 - **Built in.** Shared knowledge about common plugins and mixing lessons, curated and read-only. It comes with reaper-mcp and works without a LoreKit account. [The list](https://github.com/mthines/reaper-mcp/blob/main/docs/PLUGINS.md).
 - **Yours.** Everything it learns from you. When the two disagree, yours wins, so your taste never gets overwritten.
 
-Your layer isn't tied to one project folder. Whatever song you open, it brings what it knows. It lives either in your LoreKit account or, if you chose the local setup, in a `.lorekit` folder in your home folder.
+Your layer isn't tied to one project folder, and with the [saved-copy setup](connect-lorekit.md#when-lorekit-is-down) the assistant can still answer from a saved copy when LoreKit is down. Whatever song you open, it brings what it knows. It lives either in your LoreKit account or, if you chose the local setup, in a `.lorekit` folder in your home folder.
 
 ## What it doesn't do
 
