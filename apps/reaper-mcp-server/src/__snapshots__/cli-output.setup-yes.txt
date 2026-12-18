@@ -40,6 +40,7 @@ REAPER MCP — Connect your AI harness
 Try /mixer, /critique or /learn-plugin in your harness. (/learn-plugin saves what it learns to LoreKit, see the README.)
 
 Want it to remember plugins and your corrections? Connect LoreKit (free, about five minutes): https://reaper-mcp.vercel.app/docs/connect-lorekit
+Or keep the notes on this computer, no account: reaper-mcp init --lorekit local
 
 Try: /mixer "Please gain stage my tracks"  ·  /critique "Roast my mix"
 

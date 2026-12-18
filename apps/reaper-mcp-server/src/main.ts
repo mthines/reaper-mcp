@@ -20,6 +20,8 @@ import { exec as execCb, spawn } from 'node:child_process';
 import { promisify as promisifyUtil } from 'node:util';
 import { runUpdate, realUpdateDeps } from './update.js';
 import { installClaudeAssets } from './claude-assets.js';
+import { connectLocalLoreKit, harnessName, parseLoreKitFlag } from './lorekit-local.js';
+import { knowledgeCommand } from './knowledge-import.js';
 import { HARNESSES, connectHarness, detectHarnesses, isStale, parseHarnessFlag, realEnv, registeredServer, skillsHomes, type Harness, type HarnessId } from './harnesses.js';
 import { installExamplePlugins } from './jsfx/examples.js';
 import { loadToolkit, generatedDir, presetsDir } from './tools/jsfx.js';
@@ -319,8 +321,10 @@ function installHint(ui: ReturnType<typeof createUi>, hint: string): string {
 
 async function init(chained = false): Promise<void> {
   let chosen: HarnessId[] | null;
+  let lorekit: 'local' | null;
   try {
     chosen = parseHarnessFlag(process.argv);
+    lorekit = parseLoreKitFlag(process.argv);
   } catch (err) {
     console.error((err as Error).message);
     process.exit(1);
@@ -364,6 +368,21 @@ async function init(chained = false): Promise<void> {
     }
   }
 
+  if (lorekit) {
+    console.log('');
+    for (const id of ids) {
+      const r = connectLocalLoreKit(id, process.execPath, mainJs, env);
+      if (r.status === 'failed') {
+        console.log(`${ui.mark('fail')} Could not add local LoreKit memory to ${ui.bold(harnessName(id))}: ${r.detail}`);
+        console.log(`  ${ui.dim('To add it yourself:')} ${ui.cmd(r.manual ?? '')}`);
+      } else if (r.status === 'kept') {
+        console.log(`${ui.mark('info')} ${ui.bold(harnessName(id))} already has a "lorekit" server: left as it is`);
+      } else {
+        console.log(`${ui.mark('ok')} Local LoreKit memory added to ${ui.bold(harnessName(id))} ${ui.dim('(notes live in ~/.lorekit, no account)')}`);
+      }
+    }
+  }
+
   await askTelemetryOnce();
 
   if (inClone) {
@@ -379,7 +398,10 @@ async function init(chained = false): Promise<void> {
     console.log(`  ${ui.cmd('reaper-mcp setup')}           ${ui.dim('# Lua bridge + JSFX → REAPER')}`);
     console.log('then start (or restart) REAPER: the bridge starts with it.');
   }
-  if (!inClone) console.log(`\nWant it to remember plugins and your corrections? Connect LoreKit (free, about five minutes): ${ui.link('https://reaper-mcp.vercel.app/docs/connect-lorekit')}`);
+  if (!inClone) {
+    console.log(`\nWant it to remember plugins and your corrections? Connect LoreKit (free, about five minutes): ${ui.link('https://reaper-mcp.vercel.app/docs/connect-lorekit')}`);
+    if (!lorekit) console.log(`Or keep the notes on this computer, no account: ${ui.cmd('reaper-mcp init --lorekit local')}`);
+  }
   console.log(`\nTry: ${ui.cmd('/mixer "Please gain stage my tracks"')}  ·  ${ui.cmd('/critique "Roast my mix"')}`);
 }
 
@@ -884,6 +906,10 @@ switch (command) {
     });
     break;
 
+  case 'knowledge':
+    process.exit(knowledgeCommand(process.argv.slice(3)));
+    break;
+
   case 'flags':
     process.exit(flagsCommand(process.argv.slice(3)));
     break;
@@ -953,7 +979,10 @@ Usage:
   reaper-mcp instance         A second REAPER for the agent to work in while you work in yours: create <name> | start <name> [project.rpp] |
                               connect <name> | stop <name> | list | remove <name>
   reaper-mcp init             Connect the harnesses you have installed (Claude Code, Codex CLI, Gemini CLI, Cursor) and suggest the ones you don't;
-                              --harness claude,codex or --all to pick by hand. From npm it also installs the skills
+                              --harness claude,codex or --all to pick by hand. From npm it also installs the skills.
+                              --lorekit local also gives them a local LoreKit memory (notes in ~/.lorekit, no account)
+  reaper-mcp knowledge import <file|folder> [--local] [--yes]
+                              Move Markdown plugin notes into your LoreKit (a dry run without --yes; --local keeps them on this computer)
   reaper-mcp install-skills   Copy the mix skills, agents and knowledge into ~/.claude, and skills + agents into ~/.agents for the
                               other harnesses (npm install; --harness to pick, --dry-run to preview)
   reaper-mcp update           Update to the latest release (npm install: downloads it and installs it into REAPER; --force reinstalls)

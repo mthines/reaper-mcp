@@ -15,7 +15,7 @@ The assistant can use any plugin REAPER can load, but it uses the ones it knows 
 
 ## You'll need
 
-- **[LoreKit connected](connect-lorekit.md).** That's where the result is saved. Without it, the assistant offers to walk you through connecting, and stops if you'd rather not.
+- **[LoreKit connected](connect-lorekit.md)**, with an account or [on your own computer](connect-lorekit.md#no-account-keep-it-on-your-own-computer). That's where the result is saved. Without either, the assistant offers to walk you through it, and stops if you'd rather not.
 - **REAPER open with a project**, and a green light in the status window. Any project will do.
 - **The plugin installed**, so it shows up in REAPER's FX browser.
 
@@ -46,13 +46,18 @@ Changed your mind? Run it again, or just tell it: "I prefer Pro-C 2 over ReaComp
 
 To see what it knows, say `/mix-memory status`. What it saves never includes song or client names.
 
+## Bring notes you already have
+
+Kept plugin notes as Markdown files? `reaper-mcp knowledge import <folder>` lists what it would add, and `--yes` adds them as your own records, without overwriting any you already have. [The format and the options](connect-lorekit.md#no-account-keep-it-on-your-own-computer).
+
 ## Share it with everyone
 
-Proud of a record? Once you've [added a read-only key](connect-lorekit.md#optional-see-your-records-in-the-status-window), the status window's **Plugins** tab shows a **Contribute** button. It opens a page on GitHub with your record filled in. With a free GitHub account you press the green button to send it, and once the maintainer approves it, every reaper-mcp user gets that plugin built in.
+Proud of a record? This one needs a LoreKit account. Once you've [added a read-only key](connect-lorekit.md#optional-see-your-records-in-the-status-window), the status window's **Plugins** tab shows a **Contribute** button. It opens a page on GitHub with your record filled in. With a free GitHub account you press the green button to send it, and once the maintainer approves it, every reaper-mcp user gets that plugin built in.
 
 ## If something's off
 
-- **"I can't save that."** LoreKit isn't connected. [Connect it](connect-lorekit.md) and run it again.
+- **"I can't save that."** LoreKit isn't connected, hosted or local. [Connect it](connect-lorekit.md) and run it again.
+- **A record is saved but the Plugins tab doesn't show it.** The tab reads your account, so notes kept on your computer aren't listed there. `lorekit list --scope project::reaper-mcp` shows them.
 - **It can't find the plugin.** Use the name exactly as REAPER's FX browser shows it.
 - **A `[MCP] plugin-research …` track is left behind.** It couldn't remove it. Delete it yourself; nothing else depends on it.
 - **REAPER stutters for a moment.** That's a heavy plugin loading on the scratch track. It passes.

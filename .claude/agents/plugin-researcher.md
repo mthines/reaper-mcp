@@ -27,6 +27,9 @@ user gave and prefer them over your research.
    If you're not sure of the slug, look for the plugin's name in the `fx::` tags
    (`list_builtin_knowledge { kind: "plugins", limit: 100 }`,
    `memory.list { scope: "project::reaper-mcp", tags: ["plugin-knowledge"], view: "summary", limit: 100 }`).
+   No `memory.*` tools at all means neither the hosted nor the local LoreKit is
+   registered: you cannot save, so report that and the fix for the user
+   (`reaper-mcp init --lorekit local` needs no account, or the hosted setup).
 2. If a record already exists, you are **refining** it, not starting over. Keep
    its `## Learned notes`, its kept settings and anything the user wrote. Fill
    in the gaps and add what you verify.

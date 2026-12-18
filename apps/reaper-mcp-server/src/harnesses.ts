@@ -37,6 +37,8 @@ export const SERVER_NAME = 'reaper';
 export interface ServerSpec {
   name: string;
   env: Record<string, string>;
+  /** What the harness runs. Default: this package's `node <main.js> serve`; another MCP server (a local LoreKit) sets its own */
+  command?: { bin: string; args: string[] };
 }
 export const DEFAULT_SERVER: ServerSpec = { name: SERVER_NAME, env: {} };
 
@@ -96,6 +98,22 @@ export function registeredServer(id: HarnessId, env: HarnessEnv = realEnv(), nam
   }
 }
 
+/** True when a harness has any server of this name registered, whatever its shape (a hosted LoreKit is a URL, not a command) */
+export function serverExists(id: HarnessId, env: HarnessEnv = realEnv(), name = SERVER_NAME): boolean {
+  let text: string;
+  try {
+    text = readFileSync(configPath(id, env), 'utf-8');
+  } catch {
+    return false;
+  }
+  if (id === 'codex') return new RegExp(`^\\[mcp_servers\\.(?:${name}|"${name}")(?:\\.[^\\]]*)?\\]\\s*$`, 'm').test(text);
+  try {
+    return JSON.parse(text)?.mcpServers?.[name] !== undefined;
+  } catch {
+    return false;
+  }
+}
+
 /** Reads `[mcp_servers.reaper]` out of Codex's config.toml (only the command and args, which `codex mcp add` writes as plain strings) */
 function codexServer(toml: string, name: string): ServerEntry | null {
   const header = new RegExp(`^\\[mcp_servers\\.(?:${name}|"${name}")\\]\\s*$`, 'm').exec(toml);
@@ -121,15 +139,23 @@ export function isStale(server: ServerEntry): boolean {
 /** `--env K=V` flags for the harnesses that take them on their `mcp add` line */
 const envFlags = (env: Record<string, string>, flag: string): string[] => Object.entries(env).flatMap(([k, v]) => [flag, `${k}=${v}`]);
 
+/** The command and arguments a harness runs to start the server */
+function serverCommand(node: string, mainJs: string, server: ServerSpec): { bin: string; args: string[] } {
+  return server.command ?? { bin: node, args: [mainJs, 'serve'] };
+}
+
 /** The harness's own command that registers the server (null: written to a file instead) */
 export function addCommand(id: HarnessId, node: string, mainJs: string, server: ServerSpec = DEFAULT_SERVER): { bin: string; args: string[] } | null {
+  const run = serverCommand(node, mainJs, server);
+  const start = [run.bin, ...run.args];
   switch (id) {
     case 'claude':
-      return { bin: 'claude', args: ['mcp', 'add', '--scope', 'user', ...envFlags(server.env, '--env'), server.name, '--', node, mainJs, 'serve'] };
+      return { bin: 'claude', args: ['mcp', 'add', '--scope', 'user', ...envFlags(server.env, '--env'), server.name, '--', ...start] };
     case 'codex':
-      return { bin: 'codex', args: ['mcp', 'add', server.name, ...envFlags(server.env, '--env'), '--', node, mainJs, 'serve'] };
+      return { bin: 'codex', args: ['mcp', 'add', server.name, ...envFlags(server.env, '--env'), '--', ...start] };
     case 'gemini':
-      return { bin: 'gemini', args: ['mcp', 'add', '--scope', 'user', ...envFlags(server.env, '-e'), server.name, node, mainJs, 'serve'] };
+      // `--` keeps a flag of the server's own (npx -y) from being read as Gemini's
+      return { bin: 'gemini', args: ['mcp', 'add', '--scope', 'user', ...envFlags(server.env, '-e'), server.name, ...(server.command ? ['--'] : []), ...start] };
     case 'cursor':
       return null;
   }
@@ -153,7 +179,8 @@ export function manualCommand(id: HarnessId, node: string, mainJs: string, env: 
   const add = addCommand(id, node, mainJs, server);
   if (add) return [add.bin, ...add.args].join(' ');
   const envPart = Object.keys(server.env).length ? `, "env": ${JSON.stringify(server.env)}` : '';
-  return `add "${server.name}": { "command": "${node}", "args": ["${mainJs}", "serve"]${envPart} } under "mcpServers" in ${configPath(id, env)}`;
+  const run = serverCommand(node, mainJs, server);
+  return `add "${server.name}": { "command": "${run.bin}", "args": ${JSON.stringify(run.args)}${envPart} } under "mcpServers" in ${configPath(id, env)}`;
 }
 
 export type ConnectStatus = 'connected' | 'replaced' | 'already' | 'failed';
@@ -193,7 +220,8 @@ function writeJsonServer(path: string, node: string, mainJs: string, server: Ser
   let config: Record<string, unknown> = {};
   if (existsSync(path)) config = JSON.parse(readFileSync(path, 'utf-8'));
   const servers = (config.mcpServers && typeof config.mcpServers === 'object' ? config.mcpServers : {}) as Record<string, unknown>;
-  servers[server.name] = { command: node, args: [mainJs, 'serve'], ...(Object.keys(server.env).length ? { env: server.env } : {}) };
+  const run = serverCommand(node, mainJs, server);
+  servers[server.name] = { command: run.bin, args: run.args, ...(Object.keys(server.env).length ? { env: server.env } : {}) };
   config.mcpServers = servers;
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, JSON.stringify(config, null, 2) + '\n', 'utf-8');
