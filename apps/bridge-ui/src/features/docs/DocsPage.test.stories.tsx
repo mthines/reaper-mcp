@@ -176,3 +176,77 @@ export const SwitchesBetweenSimpleAndSpecifics: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Simple' })); // leave the address as it was
   },
 };
+
+/** jsdom has no modal <dialog>: give it the two methods the drawer calls, so the stories run in the unit tests too */
+const modalDialog = () => {
+  const proto = HTMLDialogElement.prototype;
+  if (!proto.showModal) {
+    proto.showModal = function showModal(this: HTMLDialogElement) { this.setAttribute('open', ''); };
+    proto.close = function close(this: HTMLDialogElement) { this.removeAttribute('open'); };
+  }
+};
+
+/** The link texts of a nav, in order */
+const linkNames = (nav: HTMLElement) => within(nav).getAllByRole('link').map((a) => a.textContent);
+
+/** The phone's header button opens the guide list as a dialog, the same links in the same order as the sidebar */
+export const BurgerOpensTheGuideListOnTheFrontPage: Story = {
+  beforeEach: modalDialog,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByRole('dialog', { name: 'Docs menu' })).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('button', { name: 'Open the docs menu' }));
+    const drawer = canvas.getByRole('dialog', { name: 'Docs menu' });
+    await expect(linkNames(within(drawer).getByRole('navigation', { name: 'Guides' }))).toEqual(linkNames(canvas.getByRole('navigation', { name: 'Docs' })));
+    await userEvent.click(within(drawer).getByRole('button', { name: 'Close the docs menu' }));
+  },
+};
+
+/** On a guide the drawer marks the open one; choosing another opens it and closes the drawer */
+export const BurgerOpensAnotherGuideAndCloses: Story = {
+  beforeEach: modalDialog,
+  args: { slug: 'install', guide: { status: 'ready', guide: EXAMPLE_GUIDES[0] } },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: 'Open the docs menu' }));
+    const drawer = within(canvas.getByRole('dialog', { name: 'Docs menu' }));
+    await expect(drawer.getByRole('link', { name: 'Install and connect', current: 'page' })).toBeInTheDocument();
+    await userEvent.click(drawer.getByRole('link', { name: 'Words you will hear' }));
+    await expect(args.onNavigate).toHaveBeenCalledWith('glossary', undefined);
+    await expect(canvas.queryByRole('dialog', { name: 'Docs menu' })).not.toBeInTheDocument();
+  },
+};
+
+/** Pressing the button again while the drawer is open leaves one drawer; the close button, Escape and the dim area each close it */
+export const BurgerDrawerClosesThreeWays: Story = {
+  beforeEach: modalDialog,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const burger = canvas.getByRole('button', { name: 'Open the docs menu' });
+    const gone = () => expect(canvas.queryByRole('dialog', { name: 'Docs menu' })).not.toBeInTheDocument();
+    await userEvent.click(burger);
+    await userEvent.click(burger);
+    await expect(canvas.getAllByRole('dialog', { name: 'Docs menu' })).toHaveLength(1);
+    await userEvent.click(canvas.getByRole('button', { name: 'Close the docs menu' }));
+    await gone();
+    await userEvent.click(burger);
+    await userEvent.keyboard('{Escape}');
+    await gone();
+    await userEvent.click(burger);
+    // The dialog itself, not its panel, is the dim area beside the drawer
+    await userEvent.click(canvas.getByRole('dialog', { name: 'Docs menu' }));
+    await gone();
+  },
+};
+
+/** While the index loads the drawer says so, instead of an empty panel */
+export const BurgerDrawerSaysItIsLoading: Story = {
+  beforeEach: modalDialog,
+  args: { index: { status: 'loading' } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: 'Open the docs menu' }));
+    await expect(within(canvas.getByRole('dialog', { name: 'Docs menu' })).getByText('Loading…')).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+  },
+};
