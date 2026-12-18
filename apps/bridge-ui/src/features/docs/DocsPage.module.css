@@ -5,9 +5,10 @@
 
 /* Header: the name, then the way out. Quiet, so the page's own content is the loudest thing */
 .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
-.headStart { display: inline-flex; align-items: center; gap: 12px; }
-.burger { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line-2); border-radius: 10px; background: transparent; color: var(--text); cursor: pointer; }
-.burger:hover { border-color: var(--accent); }
+.headStart { display: inline-flex; align-items: center; }
+.burger { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; margin: 0 4px 0 -15px; border: 0; border-radius: 10px; background: transparent; color: var(--text); cursor: pointer; }
+/* Only the three lines show: the 44 px tap target is pulled back 15 px (half of 44 minus the 18 px icon, plus the 2 px the lines sit inside it) so the lines start where the page text does */
+.burger:hover { background: rgba(255, 255, 255, 0.05); }
 /* The sidebar is on the page from here up, so the burger and its drawer are for phones only */
 @media (width > 720px) { .burger { display: none; } }
 .brand { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; color: var(--text); text-decoration: none; }
