@@ -31,7 +31,7 @@ Then restart the harness and check `/mcp`. Notes they already have as Markdown f
 `reaper-mcp knowledge import <folder>` (a dry run; `--yes` writes). To look at what is stored:
 `lorekit list --scope project::reaper-mcp`, `lorekit show project::reaper-mcp::user::plugins::<vendor>/<plugin>`.
 Tell them the status window's Plugins tab does not list local notes. The user-facing page is
-https://reaper-mcp.vercel.app/docs/connect-lorekit#no-account-keep-it-on-your-own-computer.
+https://reaper-mcp.vercel.app/docs/local-lorekit.
 
 ## Walk the user through the hosted one
 
