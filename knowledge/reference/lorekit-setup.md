@@ -43,19 +43,32 @@ The user-facing version of these steps is https://reaper-mcp.vercel.app/docs/con
    `reaper-mcp`, permission **read + write** (starts with `lk_rw_`). It is shown once, so
    they copy it now.
 3. **Add it to Claude Code at user scope**, in a terminal (not inside this chat), with their
-   key in place of `lk_rw_YOUR_KEY`:
+   key in place of `lk_rw_YOUR_KEY`. This runs LoreKit's CLI as a local stdio server with an
+   outage cache (`LOREKIT_CACHE=on`), so the memory keeps working when LoreKit is down:
 
    ```bash
-   claude mcp add --transport http --scope user lorekit https://pqokxlhvnosogizsjztg.supabase.co/functions/v1/mcp --header "Authorization: Bearer lk_rw_YOUR_KEY"
+   claude mcp add --scope user --env LOREKIT_MODE=remote --env LOREKIT_CACHE=on --env LOREKIT_MCP_URL=https://pqokxlhvnosogizsjztg.supabase.co/functions/v1/mcp --env LOREKIT_TOKEN=lk_rw_YOUR_KEY lorekit -- npx -y @lorekit/cli mcp
    ```
 
    `--scope user` is the point: the mix skills run from whatever folder Claude Code was
    opened in, so a per-folder `.mcp.json` (what LoreKit's own setup page shows) only works
-   in that folder. Other apps (Cursor, Codex CLI, Gemini CLI): the snippet from LoreKit's
-   site, in the app's **global** config.
+   in that folder. The key now sits in the app's MCP config file instead of a header. Other
+   apps (Cursor, Codex CLI, Gemini CLI): the same command and the same four variables in the
+   app's **global** config (`~/.cursor/mcp.json`, `codex mcp add --env`, `gemini mcp add -e`);
+   the page above has the exact shapes. If they would rather not run the CLI, the direct
+   connection still works, without the cache:
+
+   ```bash
+   claude mcp add --transport http --scope user lorekit https://pqokxlhvnosogizsjztg.supabase.co/functions/v1/mcp --header "Authorization: Bearer lk_rw_YOUR_KEY"
+   ```
 4. **Restart Claude Code.** `/mcp` should list `lorekit` as connected. The first memory call
    asks permission; "Yes, and don't ask again" is fine.
 5. **Run the original request again** (for example `/learn-plugin <plugin>`).
+
+When LoreKit is unreachable, the cache answers reads (marked `stale`) and queues writes
+(`queued`); a note that lost a conflict is saved in `~/.lorekit/cache/<account>/conflicts/`
+and the reply says so. Tell the user plainly when you see `stale` or `queued`. The status
+window's Plugins tab does not use the cache.
 
 Already connected but failing? `lorekit` missing from `/mcp` in this folder but present in
 another means it was added per folder: add it again with `--scope user`. Listed with an
