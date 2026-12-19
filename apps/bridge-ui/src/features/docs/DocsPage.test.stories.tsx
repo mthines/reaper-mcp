@@ -260,3 +260,21 @@ export const BurgerDrawerSaysWhenTheDocsCouldNotLoad: Story = {
     await userEvent.keyboard('{Escape}');
   },
 };
+
+/** From the top of the page Tab reaches "Skip to the page" first and the burger second: the skip link stays first, nothing sits between them */
+const expectBurgerIsTheSecondTabStop = async (canvasElement: HTMLElement) => {
+  const canvas = within(canvasElement);
+  await userEvent.tab();
+  await expect(canvas.getByRole('link', { name: 'Skip to the page' })).toHaveFocus();
+  await userEvent.tab();
+  await expect(canvas.getByRole('button', { name: 'Open the docs menu' })).toHaveFocus();
+};
+
+export const BurgerIsTheSecondTabStopOnTheFrontPage: Story = {
+  play: async ({ canvasElement }) => expectBurgerIsTheSecondTabStop(canvasElement),
+};
+
+export const BurgerIsTheSecondTabStopOnAGuide: Story = {
+  args: { slug: 'install', guide: { status: 'ready', guide: EXAMPLE_GUIDES[0] } },
+  play: async ({ canvasElement }) => expectBurgerIsTheSecondTabStop(canvasElement),
+};

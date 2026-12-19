@@ -26,6 +26,8 @@
 @media (max-width: 720px) {
   /* A phone: the page scrolls and the log gets a screenful of its own, instead of the leftovers under the banner */
   .footer { flex-wrap: wrap; justify-content: flex-start; gap: 4px 12px; }
+  /* The links and version are one nowrap row on a desktop; on a phone they would be wider than the window */
+  .footerMeta { flex: 0 1 auto; flex-wrap: wrap; }
   .shell { height: auto; min-height: 100%; padding: 14px 16px 12px; gap: 12px; }
 }
 
