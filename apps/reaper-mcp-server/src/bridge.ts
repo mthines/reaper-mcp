@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { appendFile, readFile, writeFile, readdir, unlink, mkdir, stat } from 'node:fs/promises';
+import { appendFile, readFile, rename, writeFile, readdir, unlink, mkdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { homedir, platform } from 'node:os';
 import type { BridgeCommand, CommandType } from '@reaper-mcp/protocol';
@@ -389,9 +389,11 @@ export async function sendCommand(
         // directly by io.open(), bypassing the directory cache entirely.
         const tWrite = now();
         const commandPath = join(dir, `command_${id}.json`);
-        await writeFile(commandPath, JSON.stringify(command, null, 2), 'utf-8');
+        await writeCommandFile(dir, id, JSON.stringify(command, null, 2), commandPath);
         const notifyPath = join(dir, '_notify');
-        await appendFile(notifyPath, id + '\n');
+        // Only a shortcut: without it the bridge finds the file by listing the folder. Windows refuses the open while the
+        // bridge is deleting the notify file, which must not fail the command.
+        await appendFile(notifyPath, id + '\n').catch(() => undefined);
         if (profiling) t['write'] = now() - tWrite;
 
         // Poll for response
@@ -412,7 +414,7 @@ export async function sendCommand(
 
             // Cleanup files
             const tCleanup = now();
-            await Promise.allSettled([unlink(commandPath), unlink(responsePath)]);
+            await Promise.allSettled([whileBusy(() => unlink(commandPath)), whileBusy(() => unlink(responsePath))]);
             if (profiling) t['cleanup'] = now() - tCleanup;
 
             // Extract bridge-side timing from response (piggybacked by Lua)
@@ -537,6 +539,34 @@ export async function sendCommand(
 }
 
 /**
+ * Put a command in the bridge's folder in one step. Written in place, the file is there but empty for a moment, and a
+ * bridge that looks right then takes it for an invalid command and deletes it.
+ */
+async function writeCommandFile(dir: string, id: string, content: string, commandPath: string): Promise<void> {
+  const draft = join(dir, `draft_${id}.json`);
+  try {
+    await writeFile(draft, content, 'utf-8');
+    await whileBusy(() => rename(draft, commandPath), 1000);
+  } catch (err) {
+    await unlink(draft).catch(() => undefined);
+    throw err;
+  }
+}
+
+/** Retry for `ms`: Windows refuses to rename or delete a file another program (the bridge, a virus scanner) has open. */
+async function whileBusy(action: () => Promise<void>, ms = 100): Promise<void> {
+  const deadline = Date.now() + ms;
+  for (;;) {
+    try {
+      return await action();
+    } catch (err) {
+      if (Date.now() >= deadline || !['EPERM', 'EACCES', 'EBUSY'].includes((err as NodeJS.ErrnoException).code ?? '')) throw err;
+      await sleep(POLL_INTERVAL_MS);
+    }
+  }
+}
+
+/**
  * Check if the bridge appears to be running by looking for a heartbeat file.
  */
 export async function isBridgeRunning(): Promise<boolean> {
@@ -554,7 +584,7 @@ export async function cleanupStaleFiles(maxAgeMs = 30_000): Promise<number> {
     const files = await readdir(dir);
     const now = Date.now();
     for (const file of files) {
-      if (!file.startsWith('command_') && !file.startsWith('response_')) continue;
+      if (!/^(command|response|draft)_/.test(file)) continue;
       const filePath = join(dir, file);
       const info = await stat(filePath);
       if (now - info.mtimeMs > maxAgeMs) {
