@@ -27,7 +27,7 @@ import { formatAgo } from '../lib/format.js';
 import { inSpan, type Span } from '../lib/timeline.js';
 import { labelSessions } from '../lib/sessions.js';
 import { Log, VIEW_KEY, isSpanOrNull, isView, loadView, type View } from '../features/log/index.js';
-import { useKnowledge, useLoreKitTokens } from '../features/plugins/index.js';
+import { NewPlugins, useKnowledge, useLoreKitTokens } from '../features/plugins/index.js';
 import { SETTING_NAME, Settings } from '../features/settings/index.js';
 import { Developer } from '../features/developer/index.js';
 import { InstallBanner } from '../components/index.js';
@@ -112,6 +112,8 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useUrlState('settings', false, { validate: isBoolean });
   // Developer tools (feature flags): developer mode only, so the param does nothing once that is off
   const [developerOpen, setDeveloperOpen] = useUrlState('developer', false, { validate: isBoolean });
+  // The new plugins list: the banner's drawer (in the URL, so the palette and a link reopen it)
+  const [newPluginsOpen, setNewPluginsOpen] = useUrlState('newplugins', false, { validate: isBoolean });
   // What's new: the drawer, and the releases it reads once it opens
   const [changelogOpen, setChangelogOpen] = useUrlState('changelog', false, { validate: isBoolean });
   const liveRelease = useLatestRelease(!DEMO && settings?.dev !== true, status?.control?.updateSource ?? 'clone');
@@ -132,6 +134,7 @@ export function App() {
     if (!changelogOpen) track({ name: 'changelog_opened', source, update_available: updateAvailable !== null });
     setSettingsOpen(false);
     setDeveloperOpen(false);
+    setNewPluginsOpen(false);
     setChangelogOpen(true);
   };
   useEffect(() => {
@@ -150,6 +153,16 @@ export function App() {
     tokens.setPublish(token);
   };
   const liveKnowledge = useKnowledge(!DEMO, loreToken, publishToken);
+  const knowledge = DEMO ? status?.knowledge : liveKnowledge;
+  // One drawer at a time on the right
+  const openNewPlugins = (open: boolean) => {
+    if (open) {
+      setSettingsOpen(false);
+      setDeveloperOpen(false);
+      setChangelogOpen(false);
+    }
+    setNewPluginsOpen(open);
+  };
   // The Snapshots tab: only a bridge that serves it (control.snapshots), read only while the view is open
   const snapshotsServed = Boolean(DEMO) || status?.control?.snapshots === true;
   const snapshots = useSnapshots(snapshotsServed && view === 'snapshots', status?.control?.token, Boolean(DEMO));
@@ -177,6 +190,7 @@ export function App() {
       if (changelogOpen) changelogClosedVia('settings');
       setChangelogOpen(false);
       setDeveloperOpen(false);
+      setNewPluginsOpen(false);
     }
     setSettingsOpen(next);
   };
@@ -184,6 +198,7 @@ export function App() {
     if (changelogOpen) changelogClosedVia('settings');
     setChangelogOpen(false);
     setSettingsOpen(false);
+    setNewPluginsOpen(false);
     setDeveloperOpen(true);
   };
 
@@ -241,6 +256,7 @@ export function App() {
       <BridgeBoundary resetKey={`${state}-${reachable}`}>
         {status ? (
           <>
+            {knowledge && <NewPlugins records={knowledge.records} open={newPluginsOpen} onOpenChange={openNewPlugins} />}
             <Notices status={status} settings={settings} onSet={changeSetting('notice')} request={request} release={updateAvailable} onSkip={skipUpdate} onWhatsNew={openChangelog('notice')} />
             <div className={styles.overview}>
               <Stats status={status} log={log} now={now} series={series} />
@@ -265,7 +281,7 @@ export function App() {
               onLoadOlder={loadOlder}
               onClearSelection={() => setSelection(null)}
               sessions={sessions}
-              knowledge={DEMO ? status.knowledge : liveKnowledge}
+              knowledge={knowledge}
               snapshots={snapshotsServed ? { ...snapshots, blocked: blockedBy(settings) } : undefined}
               onOpenSettings={settings ? openSettings(false) : undefined}
               view={view}

@@ -28,6 +28,7 @@ describe('parseRecord', () => {
       preference: 90,
       layer: 'built-in',
       matches: ['Pro-Q 3', 'VST3: Pro-Q3 (FabFilter)'],
+      contributors: [],
       notes: undefined,
       updatedAt: Date.parse('2026-10-27T08:38:12.350973+00:00'),
       preview: '## What it does\n\nSurgical parametric EQ.\nDynamic bands too.\n\n| a | b |\n\n## When to prefer this\n\nAlways.',
