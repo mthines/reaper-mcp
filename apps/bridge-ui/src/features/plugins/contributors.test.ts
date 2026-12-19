@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { contributions, newestContribution, unseen } from './contributors.js';
-import { DEMO_KNOWLEDGE } from '../../demo/demo-plugins.js';
+import { DEMO_KNOWLEDGE, demoKnowledge } from '../../demo/demo-plugins.js';
 import { parseRecord } from './lorekit.js';
 import type { PluginRecord } from './plugins.js';
 
@@ -44,9 +44,33 @@ describe('contributor tags', () => {
     expect(newestContribution([rec('plugins::v/e', [], 3)])).toBe(0);
   });
 
-  it('credits contributors in the ?demo feed, so the demo shows the banner', () => {
+  it('credits the real contributors in the ?demo feed without a snapshot, so the demo shows the banner', () => {
     const found = contributions(DEMO_KNOWLEDGE.records);
-    expect(found.length).toBeGreaterThanOrEqual(2);
-    expect(unseen(DEMO_KNOWLEDGE.records, 0).length).toBeGreaterThan(3);
+    expect(Object.fromEntries(found.map((c) => [c.login, c.records.map((r) => r.key).sort()]))).toEqual({
+      KristjanKruusPriv: ['plugins::waves/cla-76', 'plugins::waves/renaissance-axx', 'plugins::waves/z-noise'],
+      viNclinedv: ['plugins::chmaha/delay-zamdelay-port', 'plugins::cockos/js-delay'],
+    });
+    expect(unseen(DEMO_KNOWLEDGE.records, 0)).toHaveLength(5);
+  });
+
+  it('shows the live credits from a snapshot, on the fixture records it names and on the ones it adds', () => {
+    const live = [
+      { key: 'plugins::fabfilter/pro-q-3', name: 'FabFilter Pro-Q 3', vendor: 'FabFilter', category: 'eq', updatedAt: 5 * DAY, contributors: ['someone'] },
+      { key: 'plugins::acme/boxer', name: 'Boxer', vendor: 'Acme', category: 'saturator', updatedAt: 6 * DAY, contributors: ['someone', 'other'] },
+    ];
+    const feed = demoKnowledge(live);
+    expect(Object.fromEntries(contributions(feed.records).map((c) => [c.login, c.records.map((r) => r.key).sort()]))).toEqual({
+      someone: ['plugins::acme/boxer', 'plugins::fabfilter/pro-q-3'],
+      other: ['plugins::acme/boxer'],
+    });
+    // the snapshot is the whole truth: no fixture record keeps a credit the snapshot does not give it, and the fallback is not mixed in
+    expect(feed.records.filter((r) => r.contributors?.length).map((r) => r.key).sort()).toEqual(['plugins::acme/boxer', 'plugins::fabfilter/pro-q-3']);
+  });
+
+  it('falls back to the real credits when the snapshot is missing, empty or malformed', () => {
+    const fallback = contributions(demoKnowledge(null).records).map((c) => c.login);
+    for (const bad of [[], undefined, 'nope', [{ key: 'plugins::a/b' }], [{ key: 'plugins::a/b', name: 'B', vendor: 'A', category: 'eq', updatedAt: 1, contributors: [] }]]) {
+      expect(contributions(demoKnowledge(bad).records).map((c) => c.login)).toEqual(fallback);
+    }
   });
 });

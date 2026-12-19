@@ -38,3 +38,18 @@ export const FiltersToTheUnknownPlugins: Story = {
     await expect(canvas.getAllByRole('button', { name: /^Teach$/ })).toHaveLength(count);
   },
 };
+
+const many = Array.from({ length: 40 }, (_, i) => ({ ...DEMO_KNOWLEDGE.records[0], key: `plugins::acme/plug-${i}`, name: `Plug ${String(i).padStart(2, '0')}`, matches: [`Plug ${i}`], id: undefined }));
+
+export const NamesOnlyAFewKnownButNotInstalledPlugins: Story = {
+  args: { feed: { ...DEMO_KNOWLEDGE, records: many } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // The coverage tab lives in the URL and an earlier story may have left it on another one
+    await userEvent.click(canvas.getByRole('tab', { name: /^All/ }));
+    const line = canvas.getByText(/Also known but not installed here/);
+    await expect(line).toHaveTextContent('Plug 11');
+    await expect(line).not.toHaveTextContent('Plug 12');
+    await expect(line).toHaveTextContent('and 28 more');
+  },
+};
