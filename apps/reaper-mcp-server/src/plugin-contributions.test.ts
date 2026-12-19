@@ -10,14 +10,17 @@ mkdirSync(scratch, { recursive: true });
 const HEAD = 'a'.repeat(40);
 const ORIGINAL = 'b'.repeat(40);
 const changed = 'c'.repeat(40);
-const contribution = (slug = 'one') => `<!-- lorekit-record
+const contribution = (slug = 'one', body = 'Unverified: not tested in REAPER.', tags = '"plugin-knowledge","category::eq","fx::Example ' + slug + '"') => `<!-- lorekit-record
 key: plugins::vendor/${slug}
-tags: ["plugin-knowledge","category::eq","fx::Example ${slug}"]
+tags: [${tags}]
 -->
 # Example ${slug}
 
-Unverified: not tested in REAPER.
+${body}
 `;
+const BUILTIN = 'a603ffd4-514b-4834-b1a6-e18b5cac6d4d';
+// @ts-expect-error standalone .mjs maintainer script
+let applyResolutions: typeof import('../../../scripts/apply-plugin-resolutions.mjs').applyResolutions;
 // @ts-expect-error standalone .mjs maintainer script
 let migratePr: typeof import('../../../scripts/migrate-plugin-pr.mjs').migratePr;
 const dirs: string[] = [];
@@ -27,6 +30,7 @@ afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: tru
 beforeAll(async () => {
   expect(existsSync(resolve(root, 'scripts/migrate-plugin-pr.mjs')), 'The production PR migration entry point must exist').toBe(true);
   ({ migratePr } = await import(resolve(root, 'scripts/migrate-plugin-pr.mjs')));
+  ({ applyResolutions } = await import(resolve(root, 'scripts/apply-plugin-resolutions.mjs')).catch(() => ({ applyResolutions: async () => { throw new Error('apply-plugin-resolutions.mjs does not exist'); } })));
 });
 
 function harness(texts = [contribution()]) {
@@ -35,9 +39,11 @@ function harness(texts = [contribution()]) {
   type Memory = Record<string, unknown> & { key: string; value: string; tags: string[]; attributes?: Record<string, unknown> };
   const stored = new Map<string, Memory>();
   const writes: Record<string, unknown>[] = [];
+  let lists = 0;
+  const concurrent = new Set<string>();
   const pr = { number: 252, user: { login: 'contributor', html_url: 'https://github.com/contributor' }, head: { sha: HEAD, repo: { full_name: 'contributor/reaper-mcp' } } };
   let currentHead = HEAD;
-  let failWrite: 'before' | 'after' | 'rate' | 'always-rate' | 'corrupt' | undefined;
+  let failWrite: 'before' | 'after' | 'rate' | 'always-rate' | 'corrupt' | 'drop-attributes' | 'drop-origin' | undefined;
   let failed = false;
   const waits: number[] = [];
   const run = (command: string, args: string[]) => {
@@ -47,7 +53,11 @@ function harness(texts = [contribution()]) {
     return JSON.stringify([{ ...pr, head: { ...pr.head, sha: currentHead } }]);
   };
   const fetchFn = async (url: string | URL | Request, init?: RequestInit) => {
-    if (String(url).includes('/memories?')) return Response.json({ entries: [...stored.values()], hasMore: false });
+    if (String(url).includes('/memories?')) {
+      lists++;
+      const prefix = new URL(String(url)).searchParams.get('key_prefix') ?? '';
+      return Response.json({ entries: [...stored.values()].filter(m => m.key.startsWith(prefix)), hasMore: false });
+    }
     const body = JSON.parse(String(init?.body));
     const { name, arguments: args } = body.params;
     if (name === 'memory.read') {
@@ -60,13 +70,19 @@ function harness(texts = [contribution()]) {
       failed = true;
       return new Response('', { status: 429, headers: { 'Retry-After': '3' } });
     }
-    if (stored.has(args.key)) return Response.json({ error: { message: 'version_conflict' } });
-    stored.set(args.key, { ...args, id: args.key, org_id: 'a603ffd4-514b-4834-b1a6-e18b5cac6d4d', version: 1, expires_at: null, value: failWrite === 'corrupt' ? '# Wrong' : args.value });
+    const prior = stored.get(args.key);
+    if (prior && concurrent.has(args.key)) prior.version = Number(prior.version) + 1;
+    if (prior ? args.expected_version !== prior.version : args.expected_version !== 0) return Response.json({ error: { message: 'version_conflict' } });
+    stored.set(args.key, { ...(prior ?? {}), ...args, id: args.key, org_id: BUILTIN, version: Number(prior?.version ?? 0) + 1, expires_at: null, value: failWrite === 'corrupt' ? '# Wrong' : args.value });
+    if (failWrite === 'drop-attributes') delete stored.get(args.key)!.attributes;
+    if (failWrite === 'drop-origin') delete stored.get(args.key)!.origin_pr;
     if (failWrite === 'after') throw new Error('Disconnected after write');
     return Response.json({ result: { content: [{ type: 'text', text: '{}' }] } });
   };
   const options = { run, fetchFn, wait: async (ms: number) => { waits.push(ms); }, token: 'lk_rw_test', outDir: dir };
-  return { options, writes, stored, waits, moveHead: () => { currentHead = changed; }, fail: (mode: typeof failWrite) => { failWrite = mode; } };
+  const seed = (key: string, value: string, tags: string[], version = 3, attributes: Record<string, unknown> = { 'contribution.author': 'first' }) =>
+    stored.set(key, { key, value, tags: [...tags, 'layer::built-in'], version, attributes, scope: 'project::reaper-mcp', id: key, org_id: BUILTIN, expires_at: null });
+  return { options, writes, stored, waits, seed, concurrent, lists: () => lists, dir, moveHead: () => { currentHead = changed; }, fail: (mode: typeof failWrite) => { failWrite = mode; } };
 }
 
 describe('plugin contribution PR migration', () => {
@@ -103,14 +119,7 @@ describe('plugin contribution PR migration', () => {
     const resumed = await migratePr('252', { ...h.options, publish: true, expectedHead: HEAD });
     expect(resumed).toMatchObject({ published: 0, unchanged: 1 });
     expect(h.writes).toHaveLength(1);
-    expect(h.waits).toContain(2000);
-  });
-
-  it('finds a later conflict before writing an earlier new record', async () => {
-    const h = harness([contribution(), contribution('two')]);
-    h.stored.set('plugins::vendor/two', { key: 'plugins::vendor/two', scope: 'project::reaper-mcp', org_id: 'a603ffd4-514b-4834-b1a6-e18b5cac6d4d', value: '# Different knowledge', tags: ['plugin-knowledge', 'layer::built-in'] });
-    await expect(migratePr('252', { ...h.options, publish: true, expectedHead: HEAD })).rejects.toThrow(/conflict/i);
-    expect(h.writes).toHaveLength(0);
+    expect(h.waits).not.toContain(2000);
   });
 
   it.each(['before', 'after', 'rate', 'always-rate', 'corrupt'] as const)('reconciles %s write outcomes without blind retries', async mode => {
@@ -128,9 +137,20 @@ describe('plugin contribution PR migration', () => {
     }
   });
 
+  it.each(['drop-attributes', 'drop-origin'] as const)('fails the read-back when the stored record lost its attribution (%s)', async mode => {
+    const h = harness();
+    h.fail(mode);
+    await expect(migratePr('252', { ...h.options, publish: true, expectedHead: HEAD })).rejects.toThrow(/Read-back verification failed/);
+  });
+
   it('stops if the head moves between validation and a write', async () => {
     const h = harness();
-    const options = { ...h.options, publish: true, expectedHead: HEAD, wait: async () => { h.moveHead(); } };
+    const fetchFn = async (url: string | URL | Request, init?: RequestInit) => {
+      const res = await h.options.fetchFn(url, init);
+      if (String(url).includes('/memories?')) h.moveHead();
+      return res;
+    };
+    const options = { ...h.options, publish: true, expectedHead: HEAD, fetchFn };
     await expect(migratePr('252', options)).rejects.toThrow(/head/i);
     expect(h.writes).toHaveLength(0);
   });
@@ -164,7 +184,222 @@ esac
     const guide = readFileSync(resolve(root, 'knowledge/contributions/README.md'), 'utf8');
     expect(guide).toContain('/migrating-plugin-pr 252');
     expect(guide).toContain('/migrating-plugin-pr https://github.com/mthines/reaper-mcp/pull/252');
+    for (const text of [guide, skill]) {
+      expect(text).toContain('conflicts.json');
+      expect(text).toContain('apply-plugin-resolutions');
+      expect(text).not.toMatch(/refuses differing existing records|create-only writes/);
+    }
     const result = installClaudeAssets(resolve(root, '.claude'), temp(), { dryRun: true, include: ['skills'] });
     expect(result.installed.some(path => path.includes('migrating-plugin-pr'))).toBe(false);
+  });
+});
+
+const SETTINGS = (items: string[]) => `## Recommended settings\n\n${items.map(i => `- ${i}`).join('\n')}`;
+const STORED = `# Example one\n\n${SETTINGS(['Ratio 4:1', 'Attack 10 ms'])}\n\n## Learned notes\n\nExisting note.\n\n## Contribution provenance\n\nContributed by [@first](https://github.com/first) in [mthines/reaper-mcp#200](https://github.com/mthines/reaper-mcp/pull/200).`;
+const STORED_TAGS = ['plugin-knowledge', 'category::eq', 'fx::Example one', 'contributor::first'];
+const publish = (h: ReturnType<typeof harness>) => migratePr('252', { ...h.options, publish: true, expectedHead: HEAD });
+const readJson = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
+
+describe('plugin contribution merging', () => {
+  it('merges new items into an existing record with the stored version and skips identical records', async () => {
+    const h = harness([
+      contribution('one', `${SETTINGS(['Ratio 4:1', 'Release 100 ms'])}\n\n## Presets worth knowing\n\n- Warm`),
+      contribution('two'),
+    ]);
+    h.seed('plugins::vendor/one', STORED, STORED_TAGS);
+    const result = await publish(h);
+    expect(result).toMatchObject({ new: 1, merged: 1, conflicts: 0, published: 2 });
+    const merge = h.writes.find(w => w.key === 'plugins::vendor/one')!;
+    expect(merge.expected_version).toBe(3);
+    const value = String(merge.value);
+    expect(value.match(/Ratio 4:1/g)).toHaveLength(1);
+    for (const kept of ['- Attack 10 ms', '- Release 100 ms', '## Presets worth knowing', '- Warm', 'Existing note.', 'Contributed by [@first]', 'Contributed by [@contributor](https://github.com/contributor)']) expect(value).toContain(kept);
+    expect(merge.tags).toEqual(expect.arrayContaining([...STORED_TAGS, 'contributor::contributor', 'layer::built-in']));
+    expect(merge.attributes).toMatchObject({ 'contribution.author': 'first' });
+    const again = await publish(h);
+    expect(again).toMatchObject({ new: 0, merged: 0, unchanged: 2, published: 0 });
+    expect(h.writes).toHaveLength(2);
+  });
+
+  it('merges tables, subsections and extended prose, and flags a table row with other text (merges)', async () => {
+    const table = (rows: string[]) => `| Parameter | Range |\n| --- | --- |\n${rows.join('\n')}`;
+    const stored = `# Example one\n\n## What it does\n\nA compressor.\n\n## Key parameters by name\n\n${table(['| Ratio | 1-20 |', '| Attack | 1-100 ms |'])}\n\n## Presets worth knowing\n\n### Lead\n\nBright.`;
+    const incoming = `## What it does\n\nA compressor with a sidechain filter.\n\n## Key parameters by name\n\n${table(['| Ratio | 1-10 |', '| Release | 5-500 ms |'])}\n\n## Presets worth knowing\n\n### Lead\n\nBright.\n\n### Bass\n\nTight.`;
+    const h = harness([contribution('one', incoming)]);
+    h.seed('plugins::vendor/one', stored, ['plugin-knowledge', 'category::eq']);
+    expect(await publish(h)).toMatchObject({ merged: 0, conflicts: 1, published: 0 });
+    const [entry] = readJson(`${h.dir}/conflicts.json`);
+    expect(entry.conflicts).toEqual([{ field: 'section:Key parameters by name#row:ratio', existing: '| Ratio | 1-20 |', incoming: '| Ratio | 1-10 |' }]);
+    const base = String(entry.base.value);
+    for (const kept of ['A compressor with a sidechain filter.', '| Release | 5-500 ms |', '| Ratio | 1-20 |', '### Bass', 'Tight.']) expect(base).toContain(kept);
+    expect(base).not.toContain('| Ratio | 1-10 |');
+    expect(base.match(/### Lead/g)).toHaveLength(1);
+  });
+
+  it('ignores spacing around table pipes and never adds a second header row', async () => {
+    const stored = '# Example one\n\n## Key parameters by name\n\n| Parameter | Range |\n|---|---|\n| Ratio | 1-20 |';
+    const spaced = '## Key parameters by name\n\n| Parameter | Range |\n| --- | --- |\n|Ratio|1-20|\n| Release | 5-500 ms |';
+    const h = harness([contribution('one', spaced)]);
+    h.seed('plugins::vendor/one', stored, ['plugin-knowledge', 'category::eq']);
+    expect(await publish(h)).toMatchObject({ merged: 1, conflicts: 0, published: 1 });
+    const value = String(h.stored.get('plugins::vendor/one')!.value);
+    expect(value).toContain('| Release | 5-500 ms |');
+    expect(value.split('\n').filter(l => /^\|\s*-/.test(l))).toHaveLength(1);
+    expect(value.match(/\| Parameter \| Range \|/g)).toHaveLength(1);
+    const renamed = harness([contribution('one', '## Key parameters by name\n\n| Name | Range |\n| --- | --- |\n| Release | 5-500 ms |')]);
+    renamed.seed('plugins::vendor/one', stored, ['plugin-knowledge', 'category::eq']);
+    expect(await publish(renamed)).toMatchObject({ merged: 0, conflicts: 1 });
+    const [entry] = readJson(`${renamed.dir}/conflicts.json`);
+    expect(entry.conflicts).toEqual([{ field: 'section:Key parameters by name#header', existing: '| Parameter | Range |', incoming: '| Name | Range |' }]);
+    expect(entry.base.value).toContain('| Release | 5-500 ms |');
+    expect(entry.base.value).not.toContain('| Name | Range |');
+    expect(String(entry.base.value).split('\n').filter((l: string) => /^\|\s*-/.test(l))).toHaveLength(1);
+  });
+
+  it('keeps the stored record when its version moved under a merge (version guard)', async () => {
+    const h = harness([contribution('one', SETTINGS(['Release 100 ms'])), contribution('two')]);
+    h.seed('plugins::vendor/one', STORED, STORED_TAGS);
+    h.concurrent.add('plugins::vendor/one');
+    const result = await publish(h);
+    expect(result).toMatchObject({ stale: ['plugins::vendor/one'], published: 1 });
+    expect(h.writes.filter(w => w.key === 'plugins::vendor/one')).toHaveLength(1);
+    expect(h.stored.get('plugins::vendor/one')!.value).toBe(STORED);
+    expect(h.stored.has('plugins::vendor/two')).toBe(true);
+  });
+
+  it('merges from the same read the version comes from, so an edit between list and read is kept', async () => {
+    const h = harness([contribution('one', SETTINGS(['Ratio 4:1', 'Release 100 ms']))]);
+    h.seed('plugins::vendor/one', STORED, STORED_TAGS);
+    let edited = false;
+    const fetchFn = async (url: string | URL | Request, init?: RequestInit) => {
+      if (!edited && !String(url).includes('/memories?') && JSON.parse(String(init?.body)).params.name === 'memory.read') {
+        edited = true;
+        const memory = h.stored.get('plugins::vendor/one')!;
+        memory.value = memory.value.replace('- Attack 10 ms', '- Attack 10 ms\n- Knee 6 dB');
+        memory.version = 4;
+      }
+      return h.options.fetchFn(url, init);
+    };
+    expect(await migratePr('252', { ...h.options, fetchFn, publish: true, expectedHead: HEAD })).toMatchObject({ merged: 1, published: 1 });
+    expect(h.writes[0].expected_version).toBe(4);
+    const value = String(h.stored.get('plugins::vendor/one')!.value);
+    for (const kept of ['- Knee 6 dB', '- Attack 10 ms', '- Release 100 ms']) expect(value).toContain(kept);
+  });
+
+  it('writes nothing for a conflict, reports it in conflicts.json and still publishes the rest', async () => {
+    const h = harness([
+      contribution('one', '## What it does\n\nIt is an equalizer.', '"plugin-knowledge","category::compressor"'),
+      contribution('two'),
+    ]);
+    h.seed('plugins::vendor/one', `# Example one\n\n## What it does\n\nIt is a compressor.`, ['plugin-knowledge', 'category::eq'], 5);
+    const result = await publish(h);
+    expect(result).toMatchObject({ new: 1, merged: 0, conflicts: 1, published: 1 });
+    expect(h.writes.map(w => w.key)).toEqual(['plugins::vendor/two']);
+    const [entry] = readJson(`${h.dir}/conflicts.json`);
+    expect(entry).toMatchObject({ key: 'plugins::vendor/one', version: 5 });
+    expect(entry.conflicts).toEqual(expect.arrayContaining([
+      { field: 'section:What it does', existing: 'It is a compressor.', incoming: 'It is an equalizer.' },
+      { field: 'tag:category', existing: 'category::eq', incoming: 'category::compressor' },
+    ]));
+  });
+
+  it('applies resolutions with the recorded version, and refuses bad ones without writing', async () => {
+    const h = harness([contribution('one', '## What it does\n\nIt is an equalizer.\n\n## Presets worth knowing\n\n- Warm')]);
+    h.seed('plugins::vendor/one', '# Example one\n\n## What it does\n\nIt is a compressor.', ['plugin-knowledge', 'category::eq'], 5);
+    await publish(h);
+    const conflictsFile = `${h.dir}/conflicts.json`;
+    const resolutionsFile = `${h.dir}/resolutions.json`;
+    expect(readJson(conflictsFile)[0].conflicts.map((c: { field: string }) => c.field)).toEqual(['section:What it does']);
+    const decide = (resolutions: unknown) => { writeFileSync(resolutionsFile, JSON.stringify({ resolutions })); return applyResolutions(conflictsFile, resolutionsFile, { ...h.options, publish: true }); };
+    const good = { key: 'plugins::vendor/one', field: 'section:What it does', decision: 'merged', text: 'It is an equalizer with a compressor mode.', reason: 'both are true' };
+    for (const bad of [
+      [{ ...good, decision: 'maybe' }],
+      [{ ...good, field: 'section:Nope' }],
+      [{ ...good, key: 'plugins::vendor/zzz' }],
+      [{ ...good, text: '' }],
+      [{ ...good, reason: '' }],
+      [],
+    ]) await expect(decide(bad)).rejects.toThrow();
+    h.stored.get('plugins::vendor/one')!.version = 6;
+    await expect(decide([good])).rejects.toThrow(/version|stale/i);
+    expect(h.writes).toHaveLength(0);
+    h.stored.get('plugins::vendor/one')!.version = 5;
+    expect(await decide([good])).toMatchObject({ applied: 1 });
+    const stored = h.stored.get('plugins::vendor/one')!;
+    expect(h.writes[0].expected_version).toBe(5);
+    expect(stored.value).toContain('It is an equalizer with a compressor mode.');
+    expect(stored.value).not.toContain('It is a compressor.');
+    expect(stored.value).toContain('- Warm');
+    expect(stored.value).toContain('both are true');
+  });
+
+  it('resolves a conflict whose text also appears in another section, changing only the named one', async () => {
+    const table = (ratio: string) => `| Parameter | Range |\n| --- | --- |\n| Ratio | ${ratio} |`;
+    const stored = `# Example one\n\n## Key parameters by name\n\n${table('1-20')}\n\n## Sidechain parameters\n\n${table('1-20')}`;
+    const h = harness([contribution('one', `## Key parameters by name\n\n${table('1-10')}`)]);
+    h.seed('plugins::vendor/one', stored, ['plugin-knowledge', 'category::eq'], 2);
+    await publish(h);
+    const field = 'section:Key parameters by name#row:ratio';
+    expect(readJson(`${h.dir}/conflicts.json`)[0].conflicts.map((c: { field: string }) => c.field)).toEqual([field]);
+    writeFileSync(`${h.dir}/resolutions.json`, JSON.stringify({ resolutions: [{ key: 'plugins::vendor/one', field, decision: 'take_incoming', reason: 'newer range' }] }));
+    await applyResolutions(`${h.dir}/conflicts.json`, `${h.dir}/resolutions.json`, { ...h.options, publish: true });
+    const value = String(h.stored.get('plugins::vendor/one')!.value);
+    expect(value.match(/\| Ratio \| 1-10 \|/g)).toHaveLength(1);
+    expect(value.match(/\| Ratio \| 1-20 \|/g)).toHaveLength(1);
+    expect(value.indexOf('| Ratio | 1-10 |')).toBeLessThan(value.indexOf('## Sidechain parameters'));
+  });
+
+  it('resolves a header conflict whose stored header appears twice in its section', async () => {
+    const stored = '# Example one\n\n## Key parameters by name\n\n| Name | Range |\n| --- | --- |\n| Ratio | 1-20 |\n| Name | Range |';
+    const h = harness([contribution('one', '## Key parameters by name\n\n| Parameter | Value |\n| --- | --- |\n| Ratio | 1-20 |')]);
+    h.seed('plugins::vendor/one', stored, ['plugin-knowledge', 'category::eq'], 2);
+    await publish(h);
+    const field = 'section:Key parameters by name#header';
+    expect(readJson(`${h.dir}/conflicts.json`)[0].conflicts.map((c: { field: string }) => c.field)).toEqual([field]);
+    writeFileSync(`${h.dir}/resolutions.json`, JSON.stringify({ resolutions: [{ key: 'plugins::vendor/one', field, decision: 'take_incoming', reason: 'clearer names' }] }));
+    await applyResolutions(`${h.dir}/conflicts.json`, `${h.dir}/resolutions.json`, { ...h.options, publish: true });
+    const value = String(h.stored.get('plugins::vendor/one')!.value);
+    expect(value.match(/\| Parameter \| Value \|/g)).toHaveLength(2);
+    expect(value).not.toContain('| Name | Range |');
+  });
+
+  it('fails the apply read-back when the stored record lost its attributes', async () => {
+    const h = harness([contribution('one', '## What it does\n\nIt is an equalizer.')]);
+    h.seed('plugins::vendor/one', '# Example one\n\n## What it does\n\nIt is a compressor.', ['plugin-knowledge', 'category::eq'], 2);
+    await publish(h);
+    writeFileSync(`${h.dir}/resolutions.json`, JSON.stringify({ resolutions: [{ key: 'plugins::vendor/one', field: 'section:What it does', decision: 'take_incoming', reason: 'maintainer call' }] }));
+    h.fail('drop-attributes');
+    await expect(applyResolutions(`${h.dir}/conflicts.json`, `${h.dir}/resolutions.json`, { ...h.options, publish: true })).rejects.toThrow(/Read-back verification failed/);
+  });
+
+  it.each(['keep_existing', 'take_incoming'])('resolves a conflict with %s', async decision => {
+    const h = harness([contribution('one', '## What it does\n\nIt is an equalizer.')]);
+    h.seed('plugins::vendor/one', '# Example one\n\n## What it does\n\nIt is a compressor.', ['plugin-knowledge', 'category::eq'], 2);
+    await publish(h);
+    writeFileSync(`${h.dir}/resolutions.json`, JSON.stringify({ resolutions: [{ key: 'plugins::vendor/one', field: 'section:What it does', decision, reason: 'maintainer call' }] }));
+    await applyResolutions(`${h.dir}/conflicts.json`, `${h.dir}/resolutions.json`, { ...h.options, publish: true });
+    const value = String(h.stored.get('plugins::vendor/one')!.value);
+    expect(value).toContain(decision === 'keep_existing' ? 'It is a compressor.' : 'It is an equalizer.');
+    expect(value).not.toContain(decision === 'keep_existing' ? 'It is an equalizer.' : 'It is a compressor.');
+  });
+
+  it('tags new records with the contributor, and refuses a contributor tag inside a contribution file', async () => {
+    const h = harness([contribution('one')]);
+    await publish(h);
+    expect(h.stored.get('plugins::vendor/one')!.tags).toContain('contributor::contributor');
+    const bad = harness([contribution('one', 'Body.', '"plugin-knowledge","contributor::someone-else"')]);
+    await expect(publish(bad)).rejects.toThrow(/not allowed/);
+    expect(bad.writes).toHaveLength(0);
+  });
+
+  it('paces writes by Retry-After only and lists the layer a fixed number of times (pacing)', async () => {
+    const h = harness(['a', 'b', 'c', 'd'].map(slug => contribution(slug)));
+    await publish(h);
+    expect(h.waits).toEqual([]);
+    expect(h.lists()).toBeLessThanOrEqual(2);
+    const limited = harness(['a', 'b'].map(slug => contribution(slug)));
+    limited.fail('rate');
+    await publish(limited);
+    expect(limited.waits).toEqual([3000]);
   });
 });
