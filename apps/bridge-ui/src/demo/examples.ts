@@ -1047,6 +1047,7 @@ export function exampleReleaseJson(current: string): unknown[] {
       'feat(media): show and set take gain, pan, polarity, pitch, lock and loop (#198)',
       'feat(instance): a second REAPER the agent works in while you work in yours (#215)',
       'docs: recommend the cached LoreKit stdio route for hosted accounts (#297)',
+      'docs: document the no-account local LoreKit setup (#291)',
       'fix(bridge): quote the page link’s view as JSON so the page honours it (#100)',
       'perf(render): one stem pass for several tracks (#102)',
       'docs: README section for /make-plugin (#99)',
