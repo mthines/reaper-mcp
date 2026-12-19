@@ -61,6 +61,14 @@ try {
     const scrolls = () => page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     for (const found of await banner.evaluate(problems)) failures.push(`${width}px banner: ${found}`);
     if (await scrolls()) failures.push(`${width}px: the page scrolls sideways with the banner`);
+    const sparkOnFirstLine = await banner.evaluate((el) => {
+      const star = el.querySelector('svg')?.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(el.querySelector('b'));
+      const line = range.getClientRects()[0];
+      return !!star && !!line && star.bottom > line.top && star.top < line.bottom;
+    });
+    if (!sparkOnFirstLine) failures.push(`${width}px: the banner's star is not level with the first line of its text`);
     await page.getByRole('button', { name: 'See what’s new' }).click();
     const drawer = page.getByRole('complementary', { name: 'New plugins' });
     await drawer.waitFor({ timeout: 10_000 });
