@@ -40,6 +40,15 @@ export const TurnsUsageStatisticsOff: Story = {
   },
 };
 
+export const ExplainsWhyAnAutomatedBrowserSendsNothing: Story = {
+  args: { usageStats: { on: false, reason: 'automated' } },
+  play: async ({ canvasElement }) => {
+    const panel = within(canvasElement).getByRole('complementary', { name: 'Settings' });
+    await expect(within(panel).getByText(/automated browser/i)).toBeVisible();
+    await expect(within(panel).queryByText(/Global Privacy Control|Do Not Track/)).toBeNull();
+  },
+};
+
 export const OffersNoRestartWhenTheBridgeCannotRelaunch: Story = {
   play: async ({ canvasElement, args }) => {
     const panel = within(canvasElement).getByRole('complementary', { name: 'Settings' });

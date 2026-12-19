@@ -246,7 +246,7 @@ describe('automated browsers (navigator.webdriver)', () => {
   it('keeps the bridge page SDK off and sends nothing, without throwing', async () => {
     vi.stubGlobal('navigator', { webdriver: true });
     const a = await import('./analytics.js');
-    expect(a.startAnalytics(false, 'calls')).toEqual({ on: false, reason: 'browser' });
+    expect(a.startAnalytics(false, 'calls')).toEqual({ on: false, reason: 'automated' });
     expect(() => {
       a.track({ name: 'settings_opened' });
       a.trackView('tools');
@@ -262,7 +262,7 @@ describe('automated browsers (navigator.webdriver)', () => {
   it('keeps the hosted site SDK and session replay off and sends nothing, without throwing', async () => {
     vi.stubGlobal('navigator', { webdriver: true });
     const a = await import('./analytics.js');
-    expect(a.startSiteAnalytics('docs')).toEqual({ on: false, reason: 'browser' });
+    expect(a.startSiteAnalytics('docs')).toEqual({ on: false, reason: 'automated' });
     expect(() => a.trackSite({ name: 'prompt_copied' })).not.toThrow();
     await Promise.resolve();
     expect(sdk.init).not.toHaveBeenCalled();
@@ -286,9 +286,16 @@ describe('automated browsers (navigator.webdriver)', () => {
   });
 
   it('gates the pure state functions on webdriver', () => {
-    expect(usageStatsState({ demo: false, stored: null, nav: { webdriver: true }, configured: true })).toEqual({ on: false, reason: 'browser' });
-    expect(siteAnalyticsState({ hosted: true, configured: true, nav: { webdriver: true } })).toEqual({ on: false, reason: 'browser' });
+    expect(usageStatsState({ demo: false, stored: null, nav: { webdriver: true }, configured: true })).toEqual({ on: false, reason: 'automated' });
+    expect(siteAnalyticsState({ hosted: true, configured: true, nav: { webdriver: true } })).toEqual({ on: false, reason: 'automated' });
     expect(siteAnalyticsState({ hosted: true, configured: true, nav: { webdriver: false } })).toEqual({ on: true });
+  });
+
+  it('still names the browser setting when an automated browser also sends GPC or DNT', () => {
+    for (const nav of [{ webdriver: true, globalPrivacyControl: true }, { webdriver: true, doNotTrack: '1' }, { webdriver: false, globalPrivacyControl: true }]) {
+      expect(usageStatsState({ demo: false, stored: null, nav, configured: true })).toEqual({ on: false, reason: 'browser' });
+      expect(siteAnalyticsState({ hosted: true, configured: true, nav })).toEqual({ on: false, reason: 'browser' });
+    }
   });
 });
 
