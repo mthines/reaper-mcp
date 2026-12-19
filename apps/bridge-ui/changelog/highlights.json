@@ -18,12 +18,12 @@
       "pr": 291,
       "kind": "animation",
       "group": "new",
-      "title": "Keep the assistant’s notes on your computer",
-      "blurb": "One command keeps the assistant’s notes as plain Markdown files in your home folder. No account, nothing sent anywhere, and it works offline. Guide: Local LoreKit.",
+      "title": "Memories on your computer, with or without an account",
+      "blurb": "Keep the assistant’s memories on your computer as plain Markdown, with no account. Or use a LoreKit account and keep a saved copy here, so it still answers offline. Guides: Local LoreKit, Connect LoreKit.",
       "tryIt": "reaper-mcp init --lorekit local",
       "media": "media/lorekit-local.svg",
       "poster": "media/lorekit-local.webp",
-      "alt": "One command, reaper-mcp init --lorekit local, sets up a ~/.lorekit folder of plain Markdown notes that the assistant reads and writes, with no sign-up and offline."
+      "alt": "The assistant reads and writes its notes in ~/.lorekit on your computer as plain Markdown, working offline; a LoreKit account is optional."
     },
     {
       "id": "background-reaper",
