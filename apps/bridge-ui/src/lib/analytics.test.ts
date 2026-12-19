@@ -215,6 +215,82 @@ describe('sending', () => {
   });
 });
 
+describe('automated browsers (navigator.webdriver)', () => {
+  const store = new Map<string, string>();
+  beforeEach(() => {
+    vi.resetModules();
+    Object.values(sdk).forEach((f) => f.mockReset());
+    store.clear();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) });
+    vi.stubGlobal('location', { pathname: '/docs/install', search: '' });
+    vi.stubGlobal('window', { addEventListener: vi.fn(), scrollY: 0, innerHeight: 100 });
+    vi.stubGlobal('document', { documentElement: { scrollHeight: 1000 }, addEventListener: vi.fn() });
+    vi.stubGlobal('__HOSTED__', true);
+    vi.stubGlobal('__VERSION__', '0.0.0-test');
+    vi.stubGlobal('__DASH0_ENDPOINT__', 'https://ingress.test');
+    vi.stubGlobal('__DASH0_DATASET__', 'reaper-mcp');
+    vi.stubGlobal('__DASH0_TOKEN__', 'auth_test');
+    vi.stubGlobal('__SITE_ENV__', 'preview');
+    vi.stubGlobal('__SITE_VCS__', { refHeadName: 'main' });
+  });
+
+  it('is detected only for webdriver === true', async () => {
+    const a = await import('./analytics.js');
+    expect(a.isAutomated({ webdriver: true })).toBe(true);
+    expect(a.isAutomated({ webdriver: false })).toBe(false);
+    expect(a.isAutomated({})).toBe(false);
+    expect(a.isAutomated(undefined)).toBe(false);
+  });
+
+  it('keeps the bridge page SDK off and sends nothing, without throwing', async () => {
+    vi.stubGlobal('navigator', { webdriver: true });
+    const a = await import('./analytics.js');
+    expect(a.startAnalytics(false, 'calls')).toEqual({ on: false, reason: 'browser' });
+    expect(() => {
+      a.track({ name: 'settings_opened' });
+      a.trackView('tools');
+      a.trackPageError(new Error('x'), 'uncaught');
+      a.setUsageStats(true, false);
+    }).not.toThrow();
+    expect(sdk.init).not.toHaveBeenCalled();
+    expect(sdk.identify).not.toHaveBeenCalled();
+    expect(sdk.sendEvent).not.toHaveBeenCalled();
+    expect(sdk.startView).not.toHaveBeenCalled();
+  });
+
+  it('keeps the hosted site SDK and session replay off and sends nothing, without throwing', async () => {
+    vi.stubGlobal('navigator', { webdriver: true });
+    const a = await import('./analytics.js');
+    expect(a.startSiteAnalytics('docs')).toEqual({ on: false, reason: 'browser' });
+    expect(() => a.trackSite({ name: 'prompt_copied' })).not.toThrow();
+    await Promise.resolve();
+    expect(sdk.init).not.toHaveBeenCalled();
+    expect(sdk.sendEvent).not.toHaveBeenCalled();
+    expect(sdk.startSessionRecording).not.toHaveBeenCalled();
+  });
+
+  it('is unchanged when webdriver is false or absent', async () => {
+    for (const nav of [{ webdriver: false }, {}]) {
+      vi.resetModules();
+      Object.values(sdk).forEach((f) => f.mockReset());
+      vi.stubGlobal('navigator', nav);
+      const a = await import('./analytics.js');
+      expect(a.startAnalytics(false, 'calls')).toEqual({ on: true });
+      expect(sdk.init).toHaveBeenCalledTimes(1);
+      a.track({ name: 'settings_opened' });
+      expect(sdk.sendEvent).toHaveBeenCalledWith('bridge_ui.settings_opened', expect.anything());
+      expect(a.startSiteAnalytics('docs')).toEqual({ on: true });
+      expect(sdk.init).toHaveBeenCalledTimes(2);
+    }
+  });
+
+  it('gates the pure state functions on webdriver', () => {
+    expect(usageStatsState({ demo: false, stored: null, nav: { webdriver: true }, configured: true })).toEqual({ on: false, reason: 'browser' });
+    expect(siteAnalyticsState({ hosted: true, configured: true, nav: { webdriver: true } })).toEqual({ on: false, reason: 'browser' });
+    expect(siteAnalyticsState({ hosted: true, configured: true, nav: { webdriver: false } })).toEqual({ on: true });
+  });
+});
+
 describe('the hosted site', () => {
   it('is measured on the hosted build only, unless the browser asks not to be tracked', () => {
     const base = { hosted: true, configured: true, nav: {} };
