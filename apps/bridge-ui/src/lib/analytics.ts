@@ -49,6 +49,9 @@ export type TrackEvent =
   | { name: 'plugin_teach_copied'; scope: 'one' | 'many'; count: number }
   | { name: 'plugins_filtered'; filter: string; in_project: boolean }
   | { name: 'plugins_grouped'; grouped: boolean }
+  | { name: 'new_plugins_opened'; source: 'banner' | 'palette' }
+  | { name: 'new_plugins_banner_dismissed' }
+  | { name: 'new_plugins_banner_toggled'; enabled: boolean }
   | { name: 'plugin_contribute_clicked'; count: number; prefilled: boolean }
   | { name: 'plugin_publish_completed'; outcome: 'published' | 'refused' | 'failed'; removed_copy: boolean; replaced: boolean }
   | { name: 'bridge_state_changed'; state: Liveness }

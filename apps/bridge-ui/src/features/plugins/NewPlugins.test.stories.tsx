@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, spyOn, userEvent, waitFor, within } from 'storybook/test';
+import * as analytics from '../../lib/analytics.js';
 import { CommandProvider } from '../command/index.js';
 import { BANNER_KEY, SEEN_KEY } from './contributors.js';
 import { Harness, RECORDS } from './NewPlugins.stories.js';
@@ -228,5 +229,53 @@ export const EscapeClosesTheCommandPaletteBeforeTheDrawerUnderIt: Story = {
     // With the palette gone, the next Esc closes the drawer
     await userEvent.keyboard('{Escape}');
     await expect(canvas.queryByRole('complementary', { name: 'New plugins' })).toBeNull();
+  },
+};
+
+/** What a viewer's actions on the banner and the drawer send as usage events: one each, and closed values only */
+const sentEvents = () => spyOn(analytics, 'track');
+
+export const OpeningFromTheBannerSendsOneEventWithItsSource: Story = {
+  play: async ({ canvasElement }) => {
+    const spy = sentEvents();
+    await userEvent.click(within(canvasElement).getByRole('button', { name: /See what/ }));
+    await drawerOf(within(canvasElement));
+    await expect(spy.mock.calls.map(([e]) => e)).toEqual([{ name: 'new_plugins_opened', source: 'banner' }]);
+  },
+};
+
+export const OpeningFromThePaletteSendsOneEventWithItsSource: Story = {
+  loaders: [() => void localStorage.setItem(SEEN_KEY, String(NEWEST))],
+  play: async ({ canvasElement }) => {
+    const spy = sentEvents();
+    await userEvent.keyboard('{Control>}k{/Control}');
+    await userEvent.type(await body(canvasElement).findByRole('combobox', { name: 'Search commands' }), 'new plugins');
+    await userEvent.click(await body(canvasElement).findByRole('option', { name: /What.s new in plugins/ }));
+    await waitFor(() => expect(within(canvasElement).getByTestId('drawer-state')).toHaveTextContent('open'));
+    await expect(spy.mock.calls.map(([e]) => e)).toEqual([{ name: 'new_plugins_opened', source: 'palette' }]);
+  },
+};
+
+export const DismissingTheBannerSendsOneEvent: Story = {
+  play: async ({ canvasElement }) => {
+    const spy = sentEvents();
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Dismiss' }));
+    await expect(spy.mock.calls.map(([e]) => e)).toEqual([{ name: 'new_plugins_banner_dismissed' }]);
+  },
+};
+
+export const TheBannerSwitchSendsOneEventPerChange: Story = {
+  args: { startOpen: true },
+  play: async ({ canvasElement }) => {
+    const spy = sentEvents();
+    const drawer = await drawerOf(within(canvasElement));
+    const label = within(drawer).getByText('Show a banner when new plugins arrive');
+    await userEvent.click(label);
+    await expect(spy.mock.calls.map(([e]) => e)).toEqual([{ name: 'new_plugins_banner_toggled', enabled: false }]);
+    await userEvent.click(label);
+    await expect(spy.mock.calls.map(([e]) => e)).toEqual([
+      { name: 'new_plugins_banner_toggled', enabled: false },
+      { name: 'new_plugins_banner_toggled', enabled: true },
+    ]);
   },
 };

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Icon, Toggle, useDrawerWidth, ResizeHandle } from '../../components/index.js';
 import { useCommand } from '../command/index.js';
+import { track } from '../../lib/analytics.js';
 import { REPO_URL } from '../../lib/links.js';
 import { contributions, loadBannerOn, loadSeen, newestContribution, saveBannerOn, saveSeen, unseen, type Contribution } from './contributors.js';
 import { celebrate } from './confetti.js';
@@ -32,16 +33,34 @@ export function NewPlugins({ records, open, onOpenChange }: { records: PluginRec
     saveSeen(newest);
     setSeenThrough(newest);
   };
+  const dismiss = () => {
+    track({ name: 'new_plugins_banner_dismissed' });
+    markSeen();
+  };
   const chooseBanner = (on: boolean) => {
+    track({ name: 'new_plugins_banner_toggled', enabled: on });
     saveBannerOn(on);
     setBannerOn(on);
   };
   const openList = () => {
+    track({ name: 'new_plugins_opened', source: 'banner' });
     celebrate();
     onOpenChange(true);
   };
 
-  useCommand({ id: 'plugins-new', label: 'What’s new in plugins', group: 'Plugins', description: 'new plugins contributors thank you built-in list added', onSelect: () => onOpenChange(true) }, groups.length > 0);
+  useCommand(
+    {
+      id: 'plugins-new',
+      label: 'What’s new in plugins',
+      group: 'Plugins',
+      description: 'new plugins contributors thank you built-in list added',
+      onSelect: () => {
+        track({ name: 'new_plugins_opened', source: 'palette' });
+        onOpenChange(true);
+      },
+    },
+    groups.length > 0,
+  );
   useCommand(
     { id: 'plugins-new-banner', label: bannerOn ? 'Turn off the new plugins banner' : 'Turn on the new plugins banner', group: 'Plugins', description: 'new plugins contributors celebration notice', onSelect: () => chooseBanner(!bannerOn) },
     groups.length > 0,
@@ -49,7 +68,7 @@ export function NewPlugins({ records, open, onOpenChange }: { records: PluginRec
 
   return (
     <>
-      {bannerOn && !open && fresh.length > 0 && <Banner fresh={fresh} groups={groups} seenThrough={seenThrough} onOpen={openList} onDismiss={markSeen} />}
+      {bannerOn && !open && fresh.length > 0 && <Banner fresh={fresh} groups={groups} seenThrough={seenThrough} onOpen={openList} onDismiss={dismiss} />}
       {open && <Drawer groups={groups} fresh={new Set(fresh.map((r) => r.key))} bannerOn={bannerOn} onBanner={chooseBanner} onSeen={markSeen} onClose={() => onOpenChange(false)} />}
     </>
   );
