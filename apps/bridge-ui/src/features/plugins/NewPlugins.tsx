@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Icon, Toggle, useDrawerWidth, ResizeHandle } from '../../components/index.js';
 import { useCommand } from '../command/index.js';
-import { track } from '../../lib/analytics.js';
+import { track, type TrackEvent } from '../../lib/analytics.js';
 import { REPO_URL } from '../../lib/links.js';
 import { contributions, loadBannerOn, loadSeen, newestContribution, saveBannerOn, saveSeen, unseen, type Contribution } from './contributors.js';
 import { celebrate } from './confetti.js';
@@ -19,9 +19,10 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 /**
  * Thanks the people who added plugins to the built-in layer: a banner when something credited is new to the
  * viewer, and a drawer listing every credited plugin by contributor. What the viewer has seen is one timestamp
- * and the banner can be switched off, both in localStorage; the palette reopens the list at any time.
+ * and the banner can be switched off, both in localStorage; the palette reopens the list at any time. `onTrack`
+ * receives the usage events (the real `track` unless a story passes its own).
  */
-export function NewPlugins({ records, open, onOpenChange }: { records: PluginRecord[]; open: boolean; onOpenChange: (open: boolean) => void }) {
+export function NewPlugins({ records, open, onOpenChange, onTrack = track }: { records: PluginRecord[]; open: boolean; onOpenChange: (open: boolean) => void; onTrack?: (event: TrackEvent) => void }) {
   const [seenThrough, setSeenThrough] = useState(loadSeen);
   const [bannerOn, setBannerOn] = useState(loadBannerOn);
   const groups = contributions(records);
@@ -34,16 +35,16 @@ export function NewPlugins({ records, open, onOpenChange }: { records: PluginRec
     setSeenThrough(newest);
   };
   const dismiss = () => {
-    track({ name: 'new_plugins_banner_dismissed' });
+    onTrack({ name: 'new_plugins_banner_dismissed' });
     markSeen();
   };
   const chooseBanner = (on: boolean) => {
-    track({ name: 'new_plugins_banner_toggled', enabled: on });
+    onTrack({ name: 'new_plugins_banner_toggled', enabled: on });
     saveBannerOn(on);
     setBannerOn(on);
   };
   const openList = () => {
-    track({ name: 'new_plugins_opened', source: 'banner' });
+    onTrack({ name: 'new_plugins_opened', source: 'banner' });
     celebrate();
     onOpenChange(true);
   };
@@ -55,7 +56,7 @@ export function NewPlugins({ records, open, onOpenChange }: { records: PluginRec
       group: 'Plugins',
       description: 'new plugins contributors thank you built-in list added',
       onSelect: () => {
-        track({ name: 'new_plugins_opened', source: 'palette' });
+        onTrack({ name: 'new_plugins_opened', source: 'palette' });
         onOpenChange(true);
       },
     },

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
+import type { TrackEvent } from '../../lib/analytics.js';
 import { CommandProvider } from '../command/index.js';
 import { NewPlugins } from './NewPlugins.js';
 import type { PluginRecord } from './plugins.js';
@@ -23,13 +24,13 @@ export const RECORDS: PluginRecord[] = [
 ];
 
 /** The page's part: the banner when something is new, the drawer when it is open, and a line saying what `open` is */
-export function Harness({ records = RECORDS, startOpen = false }: { records?: PluginRecord[]; startOpen?: boolean }) {
+export function Harness({ records = RECORDS, startOpen = false, onTrack }: { records?: PluginRecord[]; startOpen?: boolean; onTrack?: (event: TrackEvent) => void }) {
   const [open, setOpen] = useState(startOpen);
   // A reload of the page: the component mounts again and reads what is in storage
   const [mount, setMount] = useState(0);
   return (
     <div>
-      <NewPlugins key={mount} records={records} open={open} onOpenChange={setOpen} />
+      <NewPlugins key={mount} records={records} open={open} onOpenChange={setOpen} onTrack={onTrack} />
       <button onClick={() => setMount(mount + 1)}>Reload page</button>
       <p>
         Drawer: <span data-testid="drawer-state">{open ? 'open' : 'closed'}</span>
