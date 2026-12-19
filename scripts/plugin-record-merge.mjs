@@ -107,14 +107,14 @@ function mergeTags(existing, incoming, conflicts) {
 /**
  * Replace `from` by `to` inside the section a conflict's `field` names (`section:<heading>[/<subsection>][#row:…|#header]`),
  * so text repeated elsewhere in the record is left alone. Returns the new value, or `undefined` when the place
- * cannot be found or `from` is ambiguous inside it (a repeated table row is one decision, so every copy changes).
+ * cannot be found or `from` is ambiguous inside it (a repeated table row or header is one decision, so every copy changes).
  */
 export function replaceInField(value, field, from, to) {
   const path = norm(field.replace(/#(row|header).*$/s, '').replace(/^section:/, ''));
-  const rows = field.includes('#row:');
+  const table = /#(row:|header$)/.test(field);
   const swap = (text) => {
     const count = text.split(from).length - 1;
-    return count === 0 || (count > 1 && !rows) ? undefined : text.split(from).join(to);
+    return count === 0 || (count > 1 && !table) ? undefined : text.split(from).join(to);
   };
   const doc = split(value, '##');
   const at = doc.sections.findIndex((s) => norm(s.heading) === path);
