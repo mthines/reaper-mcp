@@ -35,6 +35,11 @@ const lines = (text) => text.split('\n').map((l) => l.trimEnd()).filter((l) => l
 const isList = (text) => lines(text).length > 0 && lines(text).every((l) => /^\s*([-*+]\s|\d+[.)]\s|\|)/.test(l));
 const isTable = (text) => lines(text).every((l) => l.trim().startsWith('|'));
 const firstCell = (row) => norm(row.trim().replace(/^\|/, '').split('|')[0] ?? '');
+const cells = (row) => row.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+const isSeparator = (row) => row.trim().startsWith('|') && cells(row).every((c) => /^:?-+:?$/.test(c));
+/** A line's identity: a table row ignores the spacing around its pipes and the length of a separator's dashes. */
+const lineKey = (line) =>
+  line.trim().startsWith('|') ? `|${cells(line).map((c) => (/^:?-+:?$/.test(c) ? `${c.startsWith(':') ? ':' : ''}---${c.endsWith(':') ? ':' : ''}` : norm(c))).join('|')}|` : norm(line);
 
 /** Merge two texts of one unit; the second returned value lists conflicts `{ field, existing, incoming }`. */
 function mergeText(existing, incoming, field, conflicts) {
@@ -45,15 +50,22 @@ function mergeText(existing, incoming, field, conflicts) {
   if (isList(a) && isList(b)) {
     const table = isTable(a) && isTable(b);
     const out = lines(a);
-    const seen = new Set(out.map(norm));
+    const seen = new Set(out.map(lineKey));
     const rows = new Map(table ? out.map((row) => [firstCell(row), row]) : []);
+    const [storedHeader, incomingHeader] = [out, lines(b)].map((ls) => (table && ls.length > 1 && isSeparator(ls[1]) ? ls[0] : undefined));
     for (const line of lines(b)) {
-      if (seen.has(norm(line))) continue;
+      if (seen.has(lineKey(line))) continue;
+      // a separator is layout, not content; a second header would land inside the table
+      if (table && storedHeader && isSeparator(line)) continue;
+      if (table && storedHeader && line === incomingHeader && firstCell(line) !== firstCell(storedHeader)) {
+        conflicts.push({ field: `${field}#header`, existing: storedHeader.trim(), incoming: line.trim() });
+        continue;
+      }
       const stored = table ? rows.get(firstCell(line)) : undefined;
       if (stored) conflicts.push({ field: `${field}#row:${firstCell(line)}`, existing: stored.trim(), incoming: line.trim() });
       else {
         out.push(line);
-        seen.add(norm(line));
+        seen.add(lineKey(line));
       }
     }
     return out.join('\n');

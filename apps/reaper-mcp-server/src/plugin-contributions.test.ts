@@ -228,6 +228,26 @@ describe('plugin contribution merging', () => {
     expect(base.match(/### Lead/g)).toHaveLength(1);
   });
 
+  it('ignores spacing around table pipes and never adds a second header row', async () => {
+    const stored = '# Example one\n\n## Key parameters by name\n\n| Parameter | Range |\n|---|---|\n| Ratio | 1-20 |';
+    const spaced = '## Key parameters by name\n\n| Parameter | Range |\n| --- | --- |\n|Ratio|1-20|\n| Release | 5-500 ms |';
+    const h = harness([contribution('one', spaced)]);
+    h.seed('plugins::vendor/one', stored, ['plugin-knowledge', 'category::eq']);
+    expect(await publish(h)).toMatchObject({ merged: 1, conflicts: 0, published: 1 });
+    const value = String(h.stored.get('plugins::vendor/one')!.value);
+    expect(value).toContain('| Release | 5-500 ms |');
+    expect(value.split('\n').filter(l => /^\|\s*-/.test(l))).toHaveLength(1);
+    expect(value.match(/\| Parameter \| Range \|/g)).toHaveLength(1);
+    const renamed = harness([contribution('one', '## Key parameters by name\n\n| Name | Range |\n| --- | --- |\n| Release | 5-500 ms |')]);
+    renamed.seed('plugins::vendor/one', stored, ['plugin-knowledge', 'category::eq']);
+    expect(await publish(renamed)).toMatchObject({ merged: 0, conflicts: 1 });
+    const [entry] = readJson(`${renamed.dir}/conflicts.json`);
+    expect(entry.conflicts).toEqual([{ field: 'section:Key parameters by name#header', existing: '| Parameter | Range |', incoming: '| Name | Range |' }]);
+    expect(entry.base.value).toContain('| Release | 5-500 ms |');
+    expect(entry.base.value).not.toContain('| Name | Range |');
+    expect(String(entry.base.value).split('\n').filter((l: string) => /^\|\s*-/.test(l))).toHaveLength(1);
+  });
+
   it('keeps the stored record when its version moved under a merge (version guard)', async () => {
     const h = harness([contribution('one', SETTINGS(['Release 100 ms'])), contribution('two')]);
     h.seed('plugins::vendor/one', STORED, STORED_TAGS);
