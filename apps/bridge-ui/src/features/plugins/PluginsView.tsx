@@ -39,6 +39,9 @@ function loadGrouped(): boolean {
  * Which installed plugins the mix skills know, and from where: your own LoreKit records win over the
  * built-in ones. Plugins in the open project are marked and listed first; unknown ones point at /learn-plugin.
  */
+/** How many not-installed plugins the line names; the built-in layer lists about a thousand */
+const ELSEWHERE_SHOWN = 12;
+
 export function PluginsView({ feed, query, now, onOpenSettings }: { feed: KnowledgeFeed | undefined; query: string; now: number; onOpenSettings?: () => void }) {
   const [filter, setFilter] = useUrlState<Filter>('coverage', 'all', { validate: isFilter });
   const [inProject, setInProject] = useUrlState('inProject', false, { validate: isBoolean });
@@ -318,7 +321,8 @@ export function PluginsView({ feed, query, now, onOpenSettings }: { feed: Knowle
 
       {elsewhere.length > 0 && filter === 'all' && !inProject && !q && (
         <div className={styles.knElsewhere}>
-          Also known but not installed here: {elsewhere.map((r) => r.name).join(', ')}
+          Also known but not installed here: {elsewhere.slice(0, ELSEWHERE_SHOWN).map((r) => r.name).join(', ')}
+          {elsewhere.length > ELSEWHERE_SHOWN && ` and ${(elsewhere.length - ELSEWHERE_SHOWN).toLocaleString('en')} more`}
         </div>
       )}
 
