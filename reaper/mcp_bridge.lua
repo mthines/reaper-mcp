@@ -70,6 +70,12 @@ ext.fxstate = (function()
   if ok then return lib end
   return { load_error = tostring(lib) }
 end)()
+-- Where the project's snapshots are, the same for the bridge and the snapshot actions
+ext.snapshots = (function()
+  local ok, lib = pcall(dofile, script_dir .. "mcp_snapshot_lib.lua")
+  if ok then return lib end
+  return { load_error = tostring(lib) }
+end)()
 ext.extensions = (function()
   local ok, lib = pcall(dofile, script_dir .. "mcp_extensions_lib.lua")
   if ok then return lib end
@@ -1376,32 +1382,7 @@ end
 -- Snapshot handlers
 -- =============================================================================
 
-local function get_snapshot_dir()
-  local proj_path = reaper.GetProjectPath()
-  if proj_path and proj_path ~= "" then
-    return proj_path .. "/.reaper-mcp/snapshots/"
-  end
-  -- Fallback for unsaved projects
-  return bridge_dir .. "snapshots/"
-end
-
-local function get_snapshot_storage_location()
-  local proj_path = reaper.GetProjectPath()
-  if proj_path and proj_path ~= "" then
-    return "project"
-  end
-  return "global"
-end
-
-local function ensure_snapshot_dir()
-  reaper.RecursiveCreateDirectory(get_snapshot_dir(), 0)
-end
-
-local function snapshot_path(name)
-  -- Sanitize name for filesystem
-  local safe = name:gsub("[^%w%-_%.%s]", "_"):gsub("%s+", "_")
-  return get_snapshot_dir() .. safe .. ".json"
-end
+-- Where snapshots live is decided in mcp_snapshot_lib.lua, shared with the actions bound to keys
 
 -- Base64 (standard alphabet). Used to store REAPER track state chunks inside the
 -- snapshot JSON: chunks contain quotes, newlines and {GUID} braces that would
@@ -1592,8 +1573,6 @@ function handlers.snapshot_save(params)
     return nil, "name required"
   end
 
-  ensure_snapshot_dir()
-
   local timestamp = os.time() * 1000
   local mixer_state = capture_mixer_state({
     includeFxParams = params.includeFxParams ~= false,
@@ -1624,7 +1603,7 @@ function handlers.snapshot_save(params)
     '"mixerState":' .. json_encode(mixer_state),
   }, ",") .. "}"
 
-  local path = snapshot_path(name)
+  local path = ext.snapshots.save_path(name)
   local ok = write_file(path, content)
   if not ok then
     return nil, "Failed to write snapshot file: " .. path
@@ -1635,7 +1614,7 @@ function handlers.snapshot_save(params)
     name = name,
     timestamp = timestamp,
     path = path,
-    storageLocation = get_snapshot_storage_location(),
+    storageLocation = ext.snapshots.storage_location(),
     scoped = mixer_state.scoped == true,
     fullChunk = mixer_state.fullChunk == true,
     tracksCaptured = #mixer_state.tracks,
@@ -1649,8 +1628,8 @@ function handlers.snapshot_restore(params)
     return nil, "name required"
   end
 
-  local path = snapshot_path(name)
-  local content = read_file(path)
+  local path = ext.snapshots.find_snapshot(name)
+  local content = path and read_file(path)
   if not content then
     return nil, "Snapshot not found: " .. name
   end
@@ -1820,34 +1799,23 @@ function handlers.snapshot_restore(params)
 end
 
 function handlers.snapshot_list(params)
-  ensure_snapshot_dir()
-  local snap_dir = get_snapshot_dir()
   local snapshots = {}
-
-  local i = 0
-  while true do
-    local fn = reaper.EnumerateFiles(snap_dir, i)
-    if not fn then break end
-    if fn:match("%.json$") then
-      local content = read_file(snap_dir .. fn)
-      if content then
-        local snap = json_decode(content)
-        if snap and snap.name then
-          snapshots[#snapshots + 1] = {
-            name = snap.name,
-            description = snap.description or "",
-            timestamp = snap.timestamp or 0,
-          }
-        end
-      end
+  for _, path in ipairs(ext.snapshots.snapshot_files()) do
+    local content = read_file(path)
+    local snap = content and json_decode(content)
+    if snap and snap.name then
+      snapshots[#snapshots + 1] = {
+        name = snap.name,
+        description = snap.description or "",
+        timestamp = snap.timestamp or 0,
+      }
     end
-    i = i + 1
   end
 
   -- Sort by timestamp descending (newest first)
   table.sort(snapshots, function(a, b) return a.timestamp > b.timestamp end)
 
-  return { snapshots = snapshots, total = #snapshots, storageLocation = get_snapshot_storage_location() }
+  return { snapshots = snapshots, total = #snapshots, storageLocation = ext.snapshots.storage_location() }
 end
 
 function handlers.snapshot_delete(params)
@@ -1856,8 +1824,9 @@ function handlers.snapshot_delete(params)
     return nil, "name required"
   end
 
-  local path = snapshot_path(name)
-  local content = read_file(path)
+  local path, locked = ext.snapshots.find_snapshot(name)
+  if locked then return nil, "Not changed: " .. locked end
+  local content = path and read_file(path)
   if not content then
     return nil, "Snapshot not found: " .. name
   end
@@ -1885,8 +1854,9 @@ function handlers.snapshot_edit(params)
     new_name = name
   end
 
-  local path = snapshot_path(name)
-  local content = read_file(path)
+  local path, locked = ext.snapshots.find_snapshot(name)
+  if locked then return nil, "Not changed: " .. locked end
+  local content = path and read_file(path)
   if not content then
     return nil, "Snapshot not found: " .. name
   end
@@ -1913,10 +1883,10 @@ function handlers.snapshot_edit(params)
   if not snapshot or not raw_state then
     return nil, "Invalid snapshot file for: " .. name
   end
-  local new_path = snapshot_path(new_name)
+  local new_path = ext.snapshots.renamed_path(path, new_name)
   -- A case-only rename is the same file on macOS and Windows: never remove it after writing
   local same_file = new_path:lower() == path:lower()
-  if not same_file and read_file(new_path) then
+  if not same_file and ext.snapshots.find_snapshot(new_name) then
     return nil, "A snapshot already saves to that name's file: " .. new_name
   end
 
@@ -1942,6 +1912,15 @@ function handlers.snapshot_edit(params)
     reaper.SetExtState("MCP_Snapshots", "current_name", new_name, false)
   end
   return { name = new_name, previousName = name, description = tostring(description), path = new_path }
+end
+
+if ext.snapshots.load_error then
+  snaps_lib_ok = false -- no Snapshots view either
+  for _, op in ipairs({ "save", "restore", "list", "delete", "edit" }) do
+    handlers["snapshot_" .. op] = function()
+      return nil, "mcp_snapshot_lib.lua is not installed next to mcp_bridge.lua — run `reaper-mcp setup` and restart the bridge (" .. ext.snapshots.load_error .. ")"
+    end
+  end
 end
 
 -- =============================================================================
@@ -5847,7 +5826,7 @@ end
 
 if snaps_lib_ok then
   snaps_lib.init({
-    api = reaper, section = STATUS_SECTION, dir = get_snapshot_dir, storage = get_snapshot_storage_location,
+    api = reaper, section = STATUS_SECTION, files = ext.snapshots.snapshot_files, storage = ext.snapshots.storage_location,
     decode = plan_lib_ok and plan_lib.json_decode or json_decode, encode = json_encode, read_file = read_file,
     token = function() return control_token end, run = run_command,
   })

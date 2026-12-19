@@ -11,10 +11,12 @@ import { LuaFactory, type LuaEngine } from 'wasmoon';
 const REAPER_DIR = join(__dirname, '../../../reaper');
 const FAKE_SRC = readFileSync(join(__dirname, '__fixtures__/fake_reaper.lua'), 'utf8');
 const SCRIPTS = '/reaper/Scripts/';
+const MEDIA = '/reaper/media';
 const SNAP_DIR = '/reaper/projects/.reaper-mcp/snapshots/';
 const LIBS = [
   'mcp_plan_lib.lua', 'mcp_actions_lib.lua', 'mcp_tracks_lib.lua', 'mcp_project_lib.lua',
   'mcp_items_lib.lua', 'mcp_mixing_lib.lua', 'mcp_envelopes_lib.lua', 'mcp_edit_views_lib.lua', 'mcp_snapshots_ui_lib.lua',
+  'mcp_snapshot_lib.lua', 'mcp_snapshot_next.lua', 'mcp_snapshot_quick_save.lua',
 ];
 
 interface Listed { name: string; description: string; timestamp: number; trackCount?: number; scoped: boolean; fullChunk: boolean }
@@ -51,19 +53,36 @@ const PARAMS_B = JSON.stringify({
   mixerState: { version: 2, fullChunk: false, tracks: [{ index: 0, name: 'Kick', volume: 0.5, pan: 0, mute: false, solo: false, fx: [], sends: [] }] },
 });
 
-async function startBridge(files: Record<string, string> = {}, before = '') {
+async function startBridge(files: Record<string, string> = {}, before = '', libs = LIBS) {
   const factory = new LuaFactory();
   await factory.mountFile(`${SCRIPTS}mcp_bridge.lua`, readFileSync(join(REAPER_DIR, 'mcp_bridge.lua'), 'utf8'));
-  for (const lib of LIBS) await factory.mountFile(SCRIPTS + lib, readFileSync(join(REAPER_DIR, lib), 'utf8'));
+  for (const lib of libs) await factory.mountFile(SCRIPTS + lib, readFileSync(join(REAPER_DIR, lib), 'utf8'));
   await factory.mountFile(`${SCRIPTS}mcp_bridge_data/.keep`, '');
   await factory.mountFile(`${SNAP_DIR}.keep`, '');
-  for (const [name, content] of Object.entries(files)) await factory.mountFile(SNAP_DIR + name, content);
+  for (const [name, content] of Object.entries(files)) await factory.mountFile(name.startsWith('/') ? name : SNAP_DIR + name, content);
   const lua = await factory.createEngine();
   engine = lua;
   await lua.doString(FAKE_SRC);
-  lua.global.set('SEEDED', Object.keys(files).map((n) => SNAP_DIR + n));
+  lua.global.set('SEEDED', Object.keys(files).map((n) => (n.startsWith('/') ? n : SNAP_DIR + n)));
+  const { FS } = (await factory.getLuaModule()).module as unknown as { FS: { mkdir(path: string): void } };
+  lua.global.set('mkdir', (path: string) => {
+    const parts = path.split('/').filter(Boolean);
+    parts.forEach((_, i) => {
+      try {
+        FS.mkdir(`/${parts.slice(0, i + 1).join('/')}`);
+      } catch {
+        // already there
+      }
+    });
+  });
   await lua.doString(`
     local api = new_fake({ tracks = { { name = "Kick" } } })
+    -- The open project: its file ("" until the first Save) and what it keeps itself (SetProjExtState)
+    project = { file = "/reaper/projects/song.rpp", ext = {} }
+    api.EnumProjects = function() return "proj", project.file end
+    api.GetProjExtState = function(_, s, k) local v = project.ext[s .. "/" .. k]; return v and 1 or 0, v or "" end
+    api.SetProjExtState = function(_, s, k, v) project.ext[s .. "/" .. k] = v; return #v end
+    api.RecursiveCreateDirectory = function(dir) mkdir(dir); return 1 end
     ext, clock = {}, 100
     -- Files the snapshot folder holds: seeded ones plus any the bridge writes (wasmoon has no directory listing)
     known = {}
@@ -74,19 +93,23 @@ async function startBridge(files: Record<string, string> = {}, before = '') {
       if f and mode and mode:find("[wa]") then known[path] = true end
       return f, err
     end
+    local real_rename = os.rename
+    -- The virtual disk keeps a file that is renamed over, and shows it again once the new one is deleted
+    os.rename = function(from, to) known[to] = true; os.remove(to); return real_rename(from, to) end
     api.EnumerateFiles = function(dir, i)
-      if dir ~= "${SNAP_DIR}" or i < 0 then return nil end
+      if i < 0 then return nil end
       local names = {}
       for path in pairs(known) do
         local f = real_open(path, "r")
-        if f then f:close(); if path:sub(1, #dir) == dir then names[#names + 1] = path:sub(#dir + 1) end end
+        if f then f:close(); if path:sub(1, #dir) == dir and not path:find("/", #dir + 1, true) then names[#names + 1] = path:sub(#dir + 1) end end
       end
       table.sort(names)
       return names[i + 1]
     end
     api.GetResourcePath = function() return "/reaper" end
     api.GetPlayState = function() return 0 end
-    api.GetProjectPath = function() return "/reaper/projects" end
+    -- Seen live: a project that was never saved gets REAPER's default media folder here, not an empty path
+    api.GetProjectPath = function() return project.file == "" and "${MEDIA}" or project.file:match("^(.*)/") end
     api.get_ini_file = function() return "/reaper/reaper.ini" end
     api.time_precise = function() return clock end
     api.defer = function(fn) next_tick = fn end
@@ -173,6 +196,7 @@ async function startBridge(files: Record<string, string> = {}, before = '') {
     async kickVolume(): Promise<number> {
       return (await lua.doString('return reaper.GetMediaTrackInfo_Value(reaper.GetTrack(0, 0), "D_VOL")')) as number;
     },
+    lua: (code: string): Promise<unknown> => lua.doString(code),
     async undo(): Promise<string[]> {
       return (await lua.doString('return table.concat(reaper.undo, "|")')).split('|').filter(Boolean);
     },
@@ -181,6 +205,270 @@ async function startBridge(files: Record<string, string> = {}, before = '') {
     },
   };
 }
+
+describe('snapshots of a project that was never saved', () => {
+  const LEGACY_DIR = `${MEDIA}/.reaper-mcp/snapshots/`;
+  const GLOBAL_DIR = `${SCRIPTS}mcp_bridge_data/snapshots/`;
+  const snapshot = (name: string, volume = 0.5) => JSON.stringify({
+    name, description: '', timestamp: 1761800100000,
+    mixerState: { version: 2, fullChunk: false, tracks: [{ index: 0, name: 'Kick', volume, pan: 0, mute: false, solo: false, fx: [], sends: [] }] },
+  });
+  type Bridge = Awaited<ReturnType<typeof startBridge>>;
+  const unsaved = (files: Record<string, string> = {}) => startBridge(files, 'project.file = ""');
+  const firstSave = (b: Bridge, file = '/reaper/projects/song.rpp') => b.lua(`project.file = "${file}"`);
+  const setKick = (b: Bridge, volume: number) => b.lua(`reaper.SetMediaTrackInfo_Value(reaper.GetTrack(0, 0), "D_VOL", ${volume})`);
+
+  async function call(b: Bridge, type: string, params: Record<string, unknown> = {}) {
+    const reply = await b.response(await b.send(type, params));
+    expect(reply, type).toMatchObject({ success: true });
+    return reply?.data as Record<string, unknown>;
+  }
+  const listed = async (b: Bridge) => ((await call(b, 'snapshot_list'))['snapshots'] as Listed[]).map((s) => s.name).sort();
+  /** The same, as the next, previous and quick-save actions see it */
+  const inActions = async (b: Bridge) => ((await b.lua(`
+    local names = {}
+    for _, s in ipairs(dofile("${SCRIPTS}mcp_snapshot_lib.lua").load_snapshots()) do names[#names + 1] = s.name end
+    table.sort(names)
+    return table.concat(names, "|")
+  `)) as string).split('|').filter(Boolean);
+  const runAction = (b: Bridge, action: string) => b.lua(`
+    reaper.Help_Set = function(msg) toast = msg end
+    dofile("${SCRIPTS}mcp_snapshot_${action}.lua")
+    return toast
+  `);
+  const onPage = async (b: Bridge) => { await b.ping(2); return (await b.published())?.snapshots.map((s) => s.name).sort(); };
+
+  it('are saved in the bridge folder, as the tools say, not in the default media folder', async () => {
+    const bridge = await unsaved();
+    const saved = await call(bridge, 'snapshot_save', { name: 'draft' });
+    expect(saved).toMatchObject({ storageLocation: 'global', path: expect.stringContaining(GLOBAL_DIR) });
+    expect(await call(bridge, 'snapshot_list')).toMatchObject({ storageLocation: 'global', total: 1 });
+  });
+
+  it('stay in the list and can be restored after the first Save of the project', async () => {
+    const bridge = await unsaved();
+    await setKick(bridge, 0.25);
+    await call(bridge, 'snapshot_save', { name: 'draft' });
+    await setKick(bridge, 1);
+    await firstSave(bridge);
+
+    expect(await call(bridge, 'snapshot_list')).toMatchObject({ storageLocation: 'project', total: 1 });
+    expect(await inActions(bridge)).toEqual(['draft']);
+    expect(await onPage(bridge)).toEqual(['draft']);
+    await call(bridge, 'snapshot_restore', { name: 'draft' });
+    expect(await bridge.kickVolume()).toBe(0.25);
+  });
+
+  it('are kept by the quick-save action and found by the next action after the first Save', async () => {
+    const bridge = await unsaved();
+    const saved = String(await runAction(bridge, 'quick_save'));
+    expect(saved).toMatch(/^Saved: .+ \(1 tracks\)$/);
+    await firstSave(bridge);
+
+    const name = saved.slice('Saved: '.length, -' (1 tracks)'.length);
+    expect(await runAction(bridge, 'next')).toBe(`Snapshot 1/1: ${name}`); // "Restore failed: …" otherwise
+    expect(await listed(bridge)).toHaveLength(1);
+  });
+
+  it('do not show up in another project, saved or not, and cannot be overwritten from there', async () => {
+    const bridge = await unsaved();
+    await setKick(bridge, 0.25);
+    await call(bridge, 'snapshot_save', { name: 'draft' });
+
+    await bridge.lua('first = project; project = { file = "", ext = {} }');
+    expect(await listed(bridge)).toEqual([]);
+    await setKick(bridge, 0.75);
+    await call(bridge, 'snapshot_save', { name: 'draft' });
+    await firstSave(bridge, '/reaper/other/b.rpp');
+    expect(await listed(bridge)).toEqual(['draft']);
+
+    await bridge.lua('project = first');
+    await call(bridge, 'snapshot_restore', { name: 'draft' });
+    expect(await bridge.kickVolume()).toBe(0.25);
+  });
+
+  it.each([['the default media folder', LEGACY_DIR], ['the bridge folder', GLOBAL_DIR]])('from earlier releases in %s are listed and restored while the project is unsaved', async (_where, dir) => {
+    const bridge = await unsaved({ [`${dir}old.json`]: snapshot('old') });
+    expect(await listed(bridge)).toEqual(['old']);
+    expect(await inActions(bridge)).toEqual(['old']);
+    expect(await onPage(bridge)).toEqual(['old']);
+    await call(bridge, 'snapshot_restore', { name: 'old' });
+    expect(await bridge.kickVolume()).toBe(0.5);
+
+    // Nothing says which project they belong to, so a saved project does not take them over
+    await firstSave(bridge);
+    expect(await listed(bridge)).toEqual([]);
+    expect(await bridge.lua(`local f = io.open("${dir}old.json"); if f then f:close() end; return f ~= nil`)).toBe(true);
+  });
+
+  it('keep their own name apart from one another project left in the folder of the first Save', async () => {
+    const bridge = await unsaved({ 'draft.json': snapshot('draft', 0.75) });
+    await setKick(bridge, 0.25);
+    await call(bridge, 'snapshot_save', { name: 'draft' });
+    await firstSave(bridge);
+    expect(await listed(bridge)).toEqual(['draft', 'draft (2)']);
+    expect(await inActions(bridge)).toEqual(['draft', 'draft (2)']);
+    await call(bridge, 'snapshot_restore', { name: 'draft (2)' });
+    expect(await bridge.kickVolume()).toBe(0.25);
+    await call(bridge, 'snapshot_restore', { name: 'draft' });
+    expect(await bridge.kickVolume()).toBe(0.75);
+  });
+
+  // REAPER keeps what a project stores when it is saved under another name, so both files have the same id
+  it('are not touched by what a copy made with Save As does with the same name', async () => {
+    const bridge = await unsaved();
+    await setKick(bridge, 0.25);
+    for (const name of ['a', 'b', 'c']) await call(bridge, 'snapshot_save', { name });
+    await firstSave(bridge);
+    await firstSave(bridge, '/reaper/v2/song_v2.rpp');
+    await setKick(bridge, 0.75);
+    await call(bridge, 'snapshot_save', { name: 'a' });
+    await call(bridge, 'snapshot_edit', { name: 'b', newName: 'b2' });
+    await call(bridge, 'snapshot_delete', { name: 'c' });
+    expect(await listed(bridge)).toEqual(['a', 'b2']);
+
+    await firstSave(bridge);
+    expect(await listed(bridge)).toEqual(['a', 'b', 'c']);
+    for (const name of ['a', 'b', 'c']) {
+      await setKick(bridge, 1);
+      await call(bridge, 'snapshot_restore', { name });
+      expect(await bridge.kickVolume(), name).toBe(0.25);
+    }
+  });
+
+  it('are not shared with a project made from a template of the saved project', async () => {
+    const bridge = await unsaved();
+    await setKick(bridge, 0.25);
+    await call(bridge, 'snapshot_save', { name: 'draft' });
+    await firstSave(bridge);
+    expect(await listed(bridge)).toEqual(['draft']);
+
+    await bridge.lua('song = project; project = { file = "", ext = {} }; for k, v in pairs(song.ext) do project.ext[k] = v end');
+    expect(await listed(bridge)).toEqual([]);
+    await setKick(bridge, 0.75);
+    await call(bridge, 'snapshot_save', { name: 'draft' });
+    expect(await listed(bridge)).toEqual(['draft']);
+    await firstSave(bridge, '/reaper/other/b.rpp');
+    await call(bridge, 'snapshot_restore', { name: 'draft' });
+    expect(await bridge.kickVolume()).toBe(0.75);
+  });
+
+  it('do not come back once deleted from the saved project', async () => {
+    const bridge = await unsaved();
+    for (const name of ['a', 'b']) await call(bridge, 'snapshot_save', { name });
+    await firstSave(bridge);
+    for (const name of ['a', 'b']) await call(bridge, 'snapshot_delete', { name });
+    expect(await listed(bridge)).toEqual([]);
+    expect(await onPage(bridge)).toEqual([]);
+  });
+
+  it('can still be listed and restored when the project folder cannot be written', async () => {
+    const bridge = await unsaved();
+    await setKick(bridge, 0.25);
+    await call(bridge, 'snapshot_save', { name: 'draft' });
+    await firstSave(bridge);
+    await setKick(bridge, 1);
+    await bridge.lua(`
+      local open = io.open
+      io.open = function(path, mode)
+        if mode and mode:find("w") and path:sub(1, 17) == "/reaper/projects/" then return nil, "Permission denied" end
+        return open(path, mode)
+      end
+    `);
+    expect(await listed(bridge)).toEqual(['draft']);
+    await call(bridge, 'snapshot_restore', { name: 'draft' });
+    expect(await bridge.kickVolume()).toBe(0.25);
+
+    // The files are still the ones a Save As copy of this project would need
+    for (const [type, params] of [['snapshot_delete', {}], ['snapshot_edit', { newName: 'other' }]] as const) {
+      expect(await bridge.response(await bridge.send(type, { name: 'draft', ...params }))).toMatchObject({ success: false, error: expect.stringContaining('could not be copied') });
+    }
+    await firstSave(bridge, '/reaper/v2/song_v2.rpp');
+    expect(await listed(bridge)).toEqual(['draft']);
+  });
+
+  it('do not read every file again each second while they cannot be copied', async () => {
+    const bridge = await unsaved();
+    await call(bridge, 'snapshot_save', { name: 'draft' });
+    await firstSave(bridge);
+    await bridge.lua(`
+      local open = io.open
+      tries = 0
+      io.open = function(path, mode)
+        if mode and mode:find("w") and path:sub(1, 17) == "/reaper/projects/" then tries = tries + 1; return nil, "Permission denied" end
+        return open(path, mode)
+      end
+    `);
+    await onPage(bridge);
+    const first = await bridge.lua('return tries');
+    expect(first).toBeGreaterThan(0);
+    for (let i = 0; i < 5; i++) expect(await listed(bridge)).toEqual(['draft']);
+    expect(await bridge.lua('return tries')).toBe(first);
+  });
+
+  it('are replaced by a save under the same name after the first Save, also from the action scripts', async () => {
+    const bridge = await unsaved();
+    await setKick(bridge, 0.25);
+    for (const name of ['a', 'b']) await call(bridge, 'snapshot_save', { name });
+    await firstSave(bridge);
+    await setKick(bridge, 0.75);
+    await call(bridge, 'snapshot_save', { name: 'a' });
+    expect(await bridge.lua(`return dofile("${SCRIPTS}mcp_snapshot_lib.lua").save_snapshot("b", "")`)).toBe(true);
+    await setKick(bridge, 1);
+    for (const name of ['a', 'b']) {
+      await call(bridge, 'snapshot_restore', { name });
+      expect(await bridge.kickVolume()).toBe(0.75);
+      await call(bridge, 'snapshot_delete', { name });
+    }
+    expect(await listed(bridge)).toEqual([]);
+  });
+
+  it('can be renamed and deleted after the first Save', async () => {
+    const bridge = await unsaved();
+    await call(bridge, 'snapshot_save', { name: 'draft' });
+    await call(bridge, 'snapshot_save', { name: 'second' });
+    await firstSave(bridge);
+    const refused = await bridge.response(await bridge.send('snapshot_edit', { name: 'draft', newName: 'second' }));
+    expect(refused).toMatchObject({ success: false, error: expect.stringContaining('already saves') });
+    await call(bridge, 'snapshot_edit', { name: 'draft', newName: 'rough mix' });
+    expect(await listed(bridge)).toEqual(['rough mix', 'second']);
+    await call(bridge, 'snapshot_delete', { name: 'rough mix' });
+    expect(await listed(bridge)).toEqual(['second']);
+  });
+
+  it('are all gone after clearing the list, also two of the same name', async () => {
+    const bridge = await unsaved({ 'draft.json': snapshot('draft', 0.75) });
+    await call(bridge, 'snapshot_save', { name: 'draft' });
+    await firstSave(bridge);
+    await bridge.request('clear', 'all');
+    expect((await bridge.published())?.result).toMatchObject({ op: 'clear', name: '2 snapshots', ok: true });
+    expect(await listed(bridge)).toEqual([]);
+  });
+
+  it('keep names apart that differ only in case, where the disk does', async () => {
+    const bridge = await startBridge({ 'Mix.json': snapshot('Mix'), 'mix.json': snapshot('mix') });
+    expect(await listed(bridge)).toEqual(['Mix', 'mix']);
+  });
+
+  it('ignore a project whose stored id is not one, so a project file cannot point elsewhere', async () => {
+    const bridge = await unsaved();
+    await bridge.lua('project.ext["reaper-mcp/snapshots"] = "../../../projects"');
+    const saved = await call(bridge, 'snapshot_save', { name: 'draft' });
+    expect(saved['path']).not.toContain('..');
+    expect(await listed(bridge)).toEqual(['draft']);
+  });
+});
+
+describe('snapshots without mcp_snapshot_lib.lua next to the bridge', () => {
+  it('say how to install it, and the rest of the bridge works', async () => {
+    const bridge = await startBridge({}, '', LIBS.filter((lib) => lib !== 'mcp_snapshot_lib.lua'));
+    for (const type of ['snapshot_list', 'snapshot_save', 'snapshot_restore', 'snapshot_delete', 'snapshot_edit']) {
+      expect(await bridge.response(await bridge.send(type, { name: 'a' }))).toMatchObject({ success: false, error: expect.stringContaining('reaper-mcp setup') });
+    }
+    expect(await bridge.response(await bridge.send('list_tracks', {}))).toMatchObject({ success: true });
+    expect((await bridge.status()).control.snapshots).toBeFalsy();
+  });
+});
 
 describe('snapshot list for the status page', () => {
   it('lists each snapshot once the page asks, reading description and track count after mixerState too', async () => {
