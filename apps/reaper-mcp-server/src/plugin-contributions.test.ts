@@ -446,6 +446,26 @@ describe('contributor backfill', () => {
     await expect(backfillContributors({ ...setup().options, publish: true, token: '' })).rejects.toThrow(/LOREKIT_PUBLISH_TOKEN/);
   });
 
+  it('writes the text it reads, not the list entry, when a record is edited between the two (backfill guards)', async () => {
+    const h = setup();
+    const edited = `${credited('A', 'first')}\n\nEdited meanwhile.`;
+    let edits = 0;
+    const fetchFn = async (url: string | URL | Request, init?: RequestInit) => {
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      if (body?.params?.name === 'memory.read' && body.params.arguments.key === 'plugins::vendor/a' && !edits++) {
+        Object.assign(h.stored.get('plugins::vendor/a')!, { value: edited, version: 2 });
+      }
+      if (body?.params?.name === 'memory.read' && body.params.arguments.key === 'plugins::vendor/b') {
+        Object.assign(h.stored.get('plugins::vendor/b')!, { tags: ['plugin-knowledge', 'layer::built-in', 'contributor::first', 'contributor::second'], version: 5 });
+      }
+      return h.options.fetchFn(url, init);
+    };
+    expect(await backfillContributors({ ...h.options, fetchFn, publish: true })).toMatchObject({ tagged: 1, alreadyTagged: 2, stale: [], published: 1 });
+    expect(h.stored.get('plugins::vendor/a')).toMatchObject({ value: edited, version: 3 });
+    expect(h.stored.get('plugins::vendor/a')!.tags).toContain('contributor::first');
+    expect(h.writes.map(w => w.key)).toEqual(['plugins::vendor/a']);
+  });
+
   it('keeps the origin fields of a record a merge rewrites (origin fields)', async () => {
     const h = harness([contribution('one', '## Presets worth knowing\n\n- Warm')]);
     h.seed('plugins::vendor/one', '# Example one\n\n## What it does\n\nIt does things.', ['plugin-knowledge', 'category::eq'], 3);
