@@ -7,7 +7,7 @@
       "kind": "animation",
       "group": "new",
       "title": "Memory with no account, and through LoreKit outages",
-      "blurb": "No account needed: the assistant’s notes can stay on your computer. With a LoreKit account, a saved copy answers while LoreKit is down and syncs when it’s back. Guides: Local LoreKit, Connect LoreKit.",
+      "blurb": "No account needed: the assistant’s notes can stay on your computer. With a LoreKit account set up the cached way, a saved copy answers while LoreKit is down, then syncs. Guides: Local LoreKit, Connect LoreKit.",
       "tryIt": "reaper-mcp init --lorekit local",
       "media": "media/lorekit-offline.svg",
       "poster": "media/lorekit-offline.webp",
