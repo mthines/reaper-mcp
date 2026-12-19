@@ -324,6 +324,18 @@ describe('render cache', () => {
     `);
   });
 
+  it('keeps the files a call got from the cache when its new render fills the cache', async () => {
+    await runWorld(`
+      lib.MAX_ENTRIES = 2
+      assert(render({ 0 })); assert(render({ 1 }))
+      local r = assert(render({ 0, 1, 2 }))
+      assert(r.cached == 2 and r.rendered == 1, "two from the cache, one new")
+      for i, t in ipairs(r.tracks) do
+        assert(w.files[t.wavPath] ~= nil, "file " .. i .. " of the call is still on disk")
+      end
+    `);
+  });
+
   it('deletes every cached render on purge and the leftovers of an earlier run on sweep', async () => {
     await runWorld(`
       assert(render({ 0 })); assert(render({ 1 }))
@@ -961,6 +973,18 @@ describe('fixed lanes', () => {
         assert(again.tracks[1].cached == true and again.tracks[1].warnings and #again.tracks[1].warnings == 1, "kept in the cache")
         -- the lane track's own render warns too, and the project settings are back as they were
         assert(w.settings.RENDER_PATTERN == "mix" and w.settings.RENDER_SETTINGS == 1)
+      `);
+    });
+
+    it('keeps the master file when checking the lane tracks that feed it fills the cache', async () => {
+      await runWorld(`${FEED}
+        lib.MAX_ENTRIES = 1
+        local res = assert(render({ -1 }))
+        assert(#w.renders == 2, "the master, then Kick on its own")
+        assert(w.files[res.tracks[1].wavPath] ~= nil, "the master file is still on disk")
+        -- the next call brings the cache back under its limit
+        assert(render({ 3 }))
+        assert(lib.cached_count() == 1)
       `);
     });
 
