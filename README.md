@@ -242,19 +242,33 @@ breakdown is in [docs/REFERENCE.md](docs/REFERENCE.md#installation).
 ### Then: give it a memory *(optional, about five minutes)*
 
 Out of the box it starts every conversation from scratch. Connect [LoreKit](https://lorekit.io) and it keeps
-what it learns about your plugins and your corrections, in every project:
+what it learns about your plugins and your corrections, in every project. With a free account:
 
 1. Sign in at [lorekit.io](https://lorekit.io), then **Settings → API keys → Generate new token** (read + write, starts with `lk_rw_`).
 2. Paste this in a terminal with your key, then restart Claude Code:
 
 ```bash
-claude mcp add --transport http --scope user lorekit https://pqokxlhvnosogizsjztg.supabase.co/functions/v1/mcp --header "Authorization: Bearer lk_rw_YOUR_KEY"
+claude mcp add --scope user --env LOREKIT_MODE=remote --env LOREKIT_CACHE=on --env LOREKIT_MCP_URL=https://pqokxlhvnosogizsjztg.supabase.co/functions/v1/mcp --env LOREKIT_TOKEN=lk_rw_YOUR_KEY lorekit -- npx -y @lorekit/cli mcp
 ```
 
 3. Type `/mcp` in Claude Code: `reaper` and `lorekit` should both be connected. Then teach it a plugin: `/learn-plugin Soothe2`.
 
-`--scope user` makes it work in every folder (LoreKit's own page shows a per-folder file). Step by step, with fixes:
+It runs LoreKit's command on your computer with a saved copy of your notes, so it can still answer from that copy when LoreKit is down. The key now sits in Claude Code's MCP config file instead of a header. `--scope user` makes it work in every folder (LoreKit's own page shows a per-folder file). Prefer a direct connection, without the outage fallback?
+
+```bash
+claude mcp add --transport http --scope user lorekit https://pqokxlhvnosogizsjztg.supabase.co/functions/v1/mcp --header "Authorization: Bearer lk_rw_YOUR_KEY"
+```
+
+Step by step, with fixes:
 **[Connect LoreKit](https://reaper-mcp.vercel.app/docs/connect-lorekit)** · **[Teach it your plugins](https://reaper-mcp.vercel.app/docs/teach-it-a-plugin)**
+
+**No account?** Keep the notes on your own computer instead, as plain files in `~/.lorekit`. One command, then restart your AI app:
+
+```bash
+reaper-mcp init --lorekit local
+```
+
+It adds a `lorekit` server to every app `init` finds, and leaves any `lorekit` server an app already has alone. Check, inspect and switch: **[Keep LoreKit on your computer](https://reaper-mcp.vercel.app/docs/local-lorekit)**
 
 <details>
 <summary><b>Something not working?</b></summary>

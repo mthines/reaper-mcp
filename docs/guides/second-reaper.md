@@ -3,7 +3,7 @@ title: Let it work in a second REAPER
 nav: A second REAPER
 summary: Run a second REAPER for the assistant, so it can edit, render and measure one project while you keep working in another.
 section: yours
-order: 4
+order: 5
 duration: 5 min
 keywords: background instance parallel two projects renders freeze interrupt
 ---

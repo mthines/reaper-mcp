@@ -50,7 +50,11 @@ Claude Code is the one it's built and tested around. Codex CLI, Gemini CLI and C
 
 ### Do I need LoreKit?
 
-No. Without it, everything works but it starts fresh each conversation, and `/learn-plugin` can't save. [Connect it](connect-lorekit.md) when you want it to remember.
+No. Without it, everything works but it starts fresh each conversation, and `/learn-plugin` can't save. [Connect it](connect-lorekit.md) when you want it to remember, with an account or with no account at all: `reaper-mcp init --lorekit local` keeps the notes on your computer ([how](local-lorekit.md)).
+
+### What if LoreKit is down?
+
+With an account connected [the recommended way](connect-lorekit.md#3-add-it-to-claude-code), the assistant keeps a saved copy of your notes. When LoreKit can't be reached it answers from that copy, and what it writes waits until LoreKit is back ([what you'll see](connect-lorekit.md#when-lorekit-is-down)). The no-account route never needed LoreKit.
 
 ### What does it collect?
 
@@ -81,7 +85,7 @@ Run `reaper-mcp install-skills`.
 
 ### The assistant says memory isn't connected.
 
-In Claude Code, type `/mcp`. If `lorekit` isn't there, follow [Connect LoreKit](connect-lorekit.md). If it works in one folder but not another, it was added for that folder only: add it again with `--scope user`.
+In Claude Code, type `/mcp`. If `lorekit` isn't there, follow [Connect LoreKit](connect-lorekit.md), or run `reaper-mcp init --lorekit local` for the no-account version ([fixes](local-lorekit.md#somethings-off)). If it works in one folder but not another, it was added for that folder only: add it again with `--scope user`.
 
 ### Loudness, masking or stem tools fail.
 

@@ -5,6 +5,12 @@
 
 /* Header: the name, then the way out. Quiet, so the page's own content is the loudest thing */
 .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.headStart { display: inline-flex; align-items: center; }
+.burger { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; margin: 0 4px 0 -15px; border: 0; border-radius: 10px; background: transparent; color: var(--text); cursor: pointer; }
+/* Only the three lines show: the 44 px tap target is pulled back 15 px (half of 44 minus the 18 px icon, plus the 2 px the lines sit inside it) so the lines start where the page text does */
+.burger:hover { background: rgba(255, 255, 255, 0.05); }
+/* The sidebar is on the page from here up, so the burger and its drawer are for phones only */
+@media (width > 720px) { .burger { display: none; } }
 .brand { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; color: var(--text); text-decoration: none; }
 .brandSub { color: var(--muted); font-weight: 400; }
 .headLinks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
@@ -22,21 +28,20 @@
 .head .secondary { min-height: 36px; padding: 0 14px; font-size: 14px; }
 
 .body { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 8px 48px; padding-top: 28px; align-items: start; }
-.navToggle { display: none; }
 .nav { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 26px; max-height: calc(100vh - 32px); overflow-y: auto; font-size: 14px; padding-right: 4px; }
 .navSection { margin: 0 0 8px; font-size: 13px; line-height: 1.3; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text); font-weight: 700; }
 .navTitle { margin: 0 0 6px 14px; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 .navList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
-.nav .navList, .toc .navList { border-left: 1px solid var(--line-2); }
+.nav .navList, .drawerNav .navList, .toc .navList { border-left: 1px solid var(--line-2); }
 .navList a[aria-current='location'] { color: var(--text); }
 .navList a { display: block; padding: 6px 8px 6px 14px; border-radius: 6px; color: var(--muted); text-decoration: none; line-height: 1.35; }
 .navList a:hover { color: var(--text); background: rgba(255, 255, 255, 0.05); }
 .navList a[aria-current='page'] { color: var(--text); }
 /* One accent line that slides to the open guide (placed by the effect in DocsPage); transform only, so it stays on the compositor */
 .rail { position: absolute; left: 0; top: 0; width: 2px; height: 1px; background: var(--accent); opacity: 0; transform-origin: top; transform: translateY(var(--rail-y, 0px)) scaleY(var(--rail-h, 1)); pointer-events: none; }
-.nav:where([data-rail='set'], [data-rail='on']) .rail, .toc:where([data-rail='set'], [data-rail='on']) .rail { opacity: 1; }
-.nav:where([data-rail='on']) .rail, .toc:where([data-rail='on']) .rail { transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms; }
-@media (prefers-reduced-motion: reduce) { .nav:where([data-rail='on']) .rail, .toc:where([data-rail='on']) .rail { transition: opacity 150ms; } }
+.nav:where([data-rail='set'], [data-rail='on']) .rail, .drawerNav:where([data-rail='set'], [data-rail='on']) .rail, .toc:where([data-rail='set'], [data-rail='on']) .rail { opacity: 1; }
+.nav:where([data-rail='on']) .rail, .drawerNav:where([data-rail='on']) .rail, .toc:where([data-rail='on']) .rail { transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms; }
+@media (prefers-reduced-motion: reduce) { .nav:where([data-rail='on']) .rail, .drawerNav:where([data-rail='on']) .rail, .toc:where([data-rail='on']) .rail { transition: opacity 150ms; } }
 
 /* Keep the column from collapsing while a guide loads, so the scrollbar and the sticky nav stay put */
 .main { min-width: 0; min-height: 80vh; outline: none; }
@@ -150,16 +155,12 @@
   .steps { grid-template-columns: minmax(0, 1fr); }
   .reassure { grid-template-columns: minmax(0, 1fr); }
 }
-/* Phones and narrow windows: the nav folds under a button (and goes away on the front page, which is its own index) */
+/* Phones and narrow windows: the sidebar is replaced by the burger in the header */
 @media (max-width: 720px) {
+  /* The hero's glow reaches past the column; on a phone that would be a sideways scroll */
+  .page { overflow-x: clip; }
   .body { grid-template-columns: minmax(0, 1fr); padding-top: 16px; }
-  /* .btn's fixed 30px height and stretch alignment pinned the label to the top of the 44px tap target */
-  .navToggle { display: inline-flex; align-items: center; gap: 10px; justify-self: start; height: auto; min-height: 44px; padding: 0 14px; border-radius: 10px; font-size: 14px; }
-  .navToggle::after { content: ''; width: 7px; height: 7px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: translateY(-2px) rotate(45deg); }
-  .navToggle[aria-expanded='true']::after { transform: translateY(2px) rotate(-135deg); }
-  .body[data-landing='true'] .navToggle, .body[data-landing='true'] .nav { display: none; }
-  .nav { position: relative; max-height: none; display: none; padding: 10px 0 24px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }
-  .nav[data-open='true'] { display: flex; }
+  .nav { display: none; }
   .heroTitle { font-size: 32px; }
   .heroLead { font-size: 17px; }
   .title { font-size: 28px; }
@@ -178,3 +179,19 @@
 .levels button { font: inherit; font-size: 14px; padding: 6px 16px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer; }
 .levels button[aria-pressed='true'] { background: var(--accent, #22d3a6); color: #08060f; font-weight: 600; }
 .levels button:focus-visible { outline: 2px solid var(--accent, #22d3a6); outline-offset: 2px; }
+
+/* The drawer: a modal <dialog> on the left edge, the dim area on its ::backdrop. Mounted only while open and only on phones;
+   it slides in from the left (and fades the dim area in) through @starting-style, and cuts to 1ms under reduced motion */
+.drawer { position: fixed; inset: 0 auto 0 0; width: min(86vw, 340px); height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-right: 1px solid var(--line-2); background: var(--bg); color: var(--text); overflow: hidden; transform: none; transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.drawer::backdrop { background: rgba(7, 9, 12, 0.58); opacity: 1; transition: opacity 240ms ease-out; }
+@starting-style {
+  .drawer[open] { transform: translateX(-100%); }
+  .drawer[open]::backdrop { opacity: 0; }
+}
+.drawerBody { display: flex; flex-direction: column; height: 100%; padding-inline: max(20px, env(safe-area-inset-left)) 20px; }
+.drawerHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: max(12px, env(safe-area-inset-top)) 0 12px; }
+.drawerTitle { font-size: 13px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.drawerClose { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-right: -10px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--muted); cursor: pointer; }
+.drawerClose:hover { color: var(--text); background: rgba(255, 255, 255, 0.05); }
+.drawerNav { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 26px; overflow-y: auto; overscroll-behavior: contain; padding: 4px 4px max(28px, env(safe-area-inset-bottom)) 0; font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { .drawer, .drawer::backdrop { transition-duration: 1ms; } }

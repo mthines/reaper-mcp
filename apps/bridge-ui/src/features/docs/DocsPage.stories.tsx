@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { fn } from 'storybook/test';
+import { fn, userEvent, within } from 'storybook/test';
 import { Docs } from './index.js';
 import { EXAMPLE_GUIDES } from './docs-examples.js';
 
@@ -34,3 +34,12 @@ export const Loading: Story = { args: { index: { status: 'loading' } } };
 export const Unreachable: Story = { args: { index: { status: 'error' } } };
 
 export const UnknownGuide: Story = { args: { slug: 'nope', guide: { status: 'missing' } } };
+
+/** On a phone the header has a burger; the guide list opens in a drawer from the left */
+export const MenuOpenOnAPhone: Story = {
+  args: { slug: 'install', guide: { status: 'ready', guide: EXAMPLE_GUIDES[0] } },
+  parameters: { viewport: { defaultViewport: 'mobile1' } },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Open the docs menu' }));
+  },
+};

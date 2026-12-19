@@ -1,6 +1,6 @@
 {
   "name": "@reaper-mcp/protocol",
-  "version": "0.114.1",
+  "version": "0.115.1",
   "private": true,
   "type": "module",
   "main": "src/index.ts",

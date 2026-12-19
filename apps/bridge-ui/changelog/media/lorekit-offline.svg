@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000">
+  <!-- LoreKit memory: the assistant keeps reading and writing its notes on your computer (the flow is the one moving thing) while LoreKit is down; its saved copy waits to sync -->
+  <defs>
+    <linearGradient id="accent" gradientUnits="userSpaceOnUse" x1="120" y1="0" x2="1000" y2="0">
+      <stop offset="0" stop-color="#7cc4ff" />
+      <stop offset="1" stop-color="#c4a5ff" />
+    </linearGradient>
+    <radialGradient id="stage" cx="50%" cy="0%" r="90%">
+      <stop offset="0" stop-color="#7cc4ff" stop-opacity="0.12" />
+      <stop offset="1" stop-color="#7cc4ff" stop-opacity="0" />
+    </radialGradient>
+    <filter id="glow" x="-20%" y="-50%" width="140%" height="200%">
+      <feGaussianBlur stdDeviation="14" />
+    </filter>
+  </defs>
+
+  <rect width="1600" height="1000" fill="#0e0f11" />
+  <rect width="1600" height="1000" fill="url(#stage)" />
+
+  <!-- The wire the assistant writes and reads on: a soft glow under it, then the flow (1.2 s loop) -->
+  <path d="M470 500 H620" fill="none" stroke="url(#accent)" stroke-width="18" stroke-linecap="round" opacity="0.35" filter="url(#glow)" />
+  <path d="M470 500 H620" fill="none" stroke="url(#accent)" stroke-width="8" stroke-linecap="round" stroke-dasharray="26 22">
+    <animate attributeName="stroke-dashoffset" from="96" to="0" dur="1.2s" repeatCount="indefinite" />
+  </path>
+
+  <!-- The wire to LoreKit: broken, so hollow and dashed like every "before" -->
+  <path d="M980 500 H1130" fill="none" stroke="#f87171" stroke-width="6" stroke-linecap="round" stroke-dasharray="4 18" opacity="0.8" />
+
+  <g font-family="-apple-system, Inter, 'Segoe UI', sans-serif" text-anchor="middle">
+    <!-- The assistant: quiet -->
+    <rect x="120" y="390" width="340" height="220" rx="28" fill="#1b1d21" stroke="#2f333a" stroke-width="3" />
+    <text x="290" y="498" font-size="44" fill="#e7e9ec">Assistant</text>
+    <text x="290" y="552" font-size="32" fill="#8a909a">reads and writes</text>
+
+    <!-- Its notes, on your computer: the thing that keeps working -->
+    <rect x="630" y="390" width="340" height="220" rx="28" fill="#1b1d21" stroke="url(#accent)" stroke-width="5" />
+    <text x="800" y="498" font-size="44" fill="#e7e9ec">Your notes</text>
+    <text x="800" y="552" font-size="32" fill="#8a909a" font-family="ui-monospace, 'SF Mono', Menlo, monospace">~/.lorekit</text>
+
+    <!-- LoreKit: optional, and down right now -->
+    <rect x="1140" y="390" width="340" height="220" rx="28" fill="none" stroke="#f87171" stroke-width="3" stroke-dasharray="14 14" />
+    <text x="1310" y="498" font-size="44" fill="#e7e9ec">LoreKit</text>
+    <text x="1310" y="552" font-size="32" fill="#f87171">down right now</text>
+
+    <!-- What each end means -->
+    <rect x="630" y="660" width="340" height="72" rx="36" fill="none" stroke="#2f333a" stroke-width="3" />
+    <text x="800" y="708" font-size="32" fill="#7cc4ff">no account needed</text>
+    <rect x="1150" y="660" width="320" height="72" rx="36" fill="none" stroke="#2f333a" stroke-width="3" />
+    <text x="1310" y="708" font-size="32" fill="#8a909a">syncs when back</text>
+  </g>
+</svg>
