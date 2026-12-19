@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const sdk = vi.hoisted(() => ({ init: vi.fn(), sendEvent: vi.fn(), startView: vi.fn(), identify: vi.fn(), addSignalAttribute: vi.fn(), startSessionRecording: vi.fn() }));
@@ -5,7 +6,7 @@ vi.mock('@dash0/sdk-web', () => sdk);
 const rrweb = vi.hoisted(() => ({ recorder: vi.fn() }));
 vi.mock('@dash0/sdk-web/session-recording', () => rrweb);
 
-import { bridgePagePath, clickCapture, type ClickNode, domOperation, errorType, eventAttributes, isTranslated, pageErrorEvent, scrollMilestone, scrubSiteUrl, scrubUrl, siteAnalyticsState, siteCtaOf, siteEventAttributes, usageStatsState } from './analytics.js';
+import { bridgePagePath, clickCapture, type ClickNode, type TrackEvent, domOperation, errorType, eventAttributes, isTranslated, pageErrorEvent, scrollMilestone, scrubSiteUrl, scrubUrl, siteAnalyticsState, siteCtaOf, siteEventAttributes, usageStatsState } from './analytics.js';
 
 /** A fake element: its own attributes, its parent, and `closest` as the browser answers it for the selectors the listener uses. */
 function el(tag: string, text: string, attrs: Record<string, string> = {}, parent: ClickNode | null = null): ClickNode {
@@ -457,5 +458,43 @@ describe('the hosted site', () => {
       expect(b.startSiteAnalytics('docs').on).toBe(false);
       expect(sdk.init).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('new plugins events', () => {
+  /** The attribute names the tracking plan declares for one event (its indented lines up to the next event) */
+  function planAttributes(name: string): string[] | null {
+    const lines = readFileSync(new URL('../../tracking-plan.yaml', import.meta.url), 'utf8').split('\n');
+    const start = lines.findIndex((l) => l.startsWith(`  ${name}:`));
+    if (start < 0) return null;
+    const attrs: string[] = [];
+    if (!/\{\}/.test(lines[start])) {
+      for (const l of lines.slice(start + 1)) {
+        const m = /^ {4}(\w+):/.exec(l);
+        if (m) attrs.push(m[1]);
+        else if (/^ {2}\S/.test(l) || /^\S/.test(l)) break;
+      }
+    }
+    return attrs;
+  }
+
+  const sent = [
+    { name: 'new_plugins_opened', source: 'banner' },
+    { name: 'new_plugins_opened', source: 'palette' },
+    { name: 'new_plugins_banner_dismissed' },
+    { name: 'new_plugins_banner_toggled', enabled: false },
+  ] as const satisfies readonly TrackEvent[];
+
+  it('declares every new plugins event in the tracking plan with exactly the attributes it sends', () => {
+    for (const event of sent) {
+      const declared = planAttributes(event.name);
+      expect(declared, event.name).not.toBeNull();
+      const attrs = Object.keys(eventAttributes(event)).map((k) => k.replace('bridge_ui.', ''));
+      expect(attrs.sort(), event.name).toEqual([...(declared ?? [])].sort());
+    }
+  });
+
+  it('sends only closed values: no plugin or contributor name and no count of names', () => {
+    for (const event of sent) for (const v of Object.values(eventAttributes(event))) expect(typeof v === 'boolean' || ['banner', 'palette'].includes(String(v))).toBe(true);
   });
 });

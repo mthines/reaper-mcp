@@ -103,9 +103,19 @@ const IDS: Record<string, string> = {
   'plugins::fabfilter/pro-c-2': 'a583716f-b5b4-40cc-be25-bb010c79e3ee',
 };
 
+// Who taught the mixer what, as the `contributor::` tags carry it: the ?demo banner thanks them
+const CREDITS: Record<string, string[]> = {
+  'plugins::fabfilter/pro-c-2': ['KristjanKruusPriv'],
+  'plugins::fabfilter/pro-l-2': ['KristjanKruusPriv'],
+  'plugins::joey-sturgis-tones/jst-heat': ['KristjanKruusPriv', 'viNclinedv'],
+  'plugins::stock-reaper/rea-verb': ['viNclinedv'],
+  'plugins::stock-reaper/rea-delay': ['viNclinedv'],
+  'plugins::stock-reaper/js-1175-compressor': ['viNclinedv'],
+};
+
 export const DEMO_KNOWLEDGE: KnowledgeFeed = {
   installed: INSTALLED.map((name) => ({ name, type: name.split(':')[0] })),
-  records: RECORDS.map((r) => (IDS[r.key] ? { ...r, id: IDS[r.key] } : r)),
+  records: RECORDS.map((r) => ({ ...r, ...(IDS[r.key] ? { id: IDS[r.key] } : {}), ...(CREDITS[r.key] ? { contributors: CREDITS[r.key] } : {}) })),
   // What the demo project has loaded
   used: [
     { name: 'VST3: Pro-Q3 (FabFilter)', count: 4 },

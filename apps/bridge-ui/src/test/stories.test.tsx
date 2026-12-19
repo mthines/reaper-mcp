@@ -15,6 +15,8 @@ Element.prototype.hasPointerCapture = () => false;
 // ...nor a modal <dialog>: the two methods a drawer or overlay calls are enough for its stories to run
 HTMLDialogElement.prototype.showModal ??= function showModal(this: HTMLDialogElement) { this.setAttribute('open', ''); };
 HTMLDialogElement.prototype.close ??= function close(this: HTMLDialogElement) { this.removeAttribute('open'); };
+// ...nor a canvas: the celebration then has nothing to draw on and only comes and goes
+HTMLCanvasElement.prototype.getContext = () => null;
 window.matchMedia ??= (query: string) =>
   ({ matches: false, media: query, onchange: null, addListener: nothing, removeListener: nothing, addEventListener: nothing, removeEventListener: nothing, dispatchEvent: () => false }) as MediaQueryList;
 globalThis.ResizeObserver ??= class {
