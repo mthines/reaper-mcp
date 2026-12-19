@@ -82,11 +82,13 @@ function Banner({ fresh, groups, seenThrough, onOpen, onDismiss }: { fresh: Plug
   const names = thanks.length > NAMED ? `${thanks.slice(0, NAMED).join(', ')} and ${thanks.length - NAMED} more` : thanks.length > 1 ? `${thanks.slice(0, -1).join(', ')} and ${thanks.at(-1)}` : thanks[0];
   return (
     <div className={styles.banner} role="status">
-      <span className={styles.spark} aria-hidden>
-        <Icon.Spark />
-      </span>
-      <span className={styles.text}>
-        <b>{plural(fresh.length, 'new plugin is', 'new plugins are')} built in</b> · thank you {names} for teaching the mixer.
+      <span className={styles.lead}>
+        <span className={styles.spark} aria-hidden>
+          <Icon.Spark />
+        </span>
+        <span className={styles.text}>
+          <b>{plural(fresh.length, 'new plugin is', 'new plugins are')} built in</b> · thank you {names} for teaching the mixer.
+        </span>
       </span>
       <button className={styles.action} onClick={onOpen}>
         See what’s new
