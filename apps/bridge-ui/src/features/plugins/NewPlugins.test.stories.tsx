@@ -213,3 +213,20 @@ export const ReachesTheBannerControlsWithTheKeyboardAndNamesEveryControl: Story 
     await expect(canvas.queryByRole('complementary', { name: 'New plugins' })).toBeNull();
   },
 };
+
+export const EscapeClosesTheCommandPaletteBeforeTheDrawerUnderIt: Story = {
+  args: { startOpen: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await drawerOf(canvas);
+    await userEvent.keyboard('{Control>}k{/Control}');
+    await body(canvasElement).findByRole('dialog', { name: 'Command palette' });
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(body(canvasElement).queryByRole('dialog', { name: 'Command palette' })).toBeNull());
+    await expect(canvas.getByRole('complementary', { name: 'New plugins' })).toBeVisible();
+    await expect(canvas.getByTestId('drawer-state')).toHaveTextContent('open');
+    // With the palette gone, the next Esc closes the drawer
+    await userEvent.keyboard('{Escape}');
+    await expect(canvas.queryByRole('complementary', { name: 'New plugins' })).toBeNull();
+  },
+};

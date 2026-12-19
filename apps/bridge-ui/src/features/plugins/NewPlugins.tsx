@@ -87,14 +87,10 @@ function Drawer({ groups, fresh, bannerOn, onBanner, onSeen, onClose }: { groups
   // Opening it is looking at it
   useEffect(onSeen, [onSeen]);
   useEffect(() => {
-    // Capture phase on window, so a list's Esc (clear the filter) doesn't also run
-    const onKey = (ev: KeyboardEvent) => {
-      if (ev.key !== 'Escape') return;
-      ev.stopPropagation();
-      onClose();
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
+    // Bubble phase like the other drawers, so the command palette (which stops its own Esc) closes first
+    const onKey = (ev: KeyboardEvent) => ev.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
   const q = query.trim().toLowerCase();
