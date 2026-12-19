@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useState } from 'react';
 import { expect, spyOn, userEvent, waitFor, within } from 'storybook/test';
 import * as analytics from '../../lib/analytics.js';
 import { CommandProvider } from '../command/index.js';
@@ -277,5 +278,23 @@ export const TheBannerSwitchSendsOneEventPerChange: Story = {
       { name: 'new_plugins_banner_toggled', enabled: false },
       { name: 'new_plugins_banner_toggled', enabled: true },
     ]);
+  },
+};
+
+export const MarksTheNewOnesWhenTheRecordsLoadAfterTheDrawerOpened: Story = {
+  render: function Render() {
+    const [records, setRecords] = useState<typeof RECORDS>([]);
+    return (
+      <>
+        <button onClick={() => setRecords(RECORDS)}>Load the records</button>
+        <Harness records={records} startOpen />
+      </>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: 'Load the records' }));
+    const drawer = await drawerOf(canvas);
+    await expect(within(drawer).getAllByText('New')).toHaveLength(7); // six plugins, one listed under both its contributors
   },
 };

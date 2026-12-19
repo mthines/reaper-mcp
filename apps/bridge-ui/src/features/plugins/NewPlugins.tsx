@@ -98,8 +98,10 @@ function Banner({ fresh, groups, seenThrough, onOpen, onDismiss }: { fresh: Plug
 }
 
 function Drawer({ groups, fresh, bannerOn, onBanner, onSeen, onClose }: { groups: Contribution[]; fresh: Set<string>; bannerOn: boolean; onBanner: (on: boolean) => void; onSeen: () => void; onClose: () => void }) {
-  // What was new when it opened stays marked, though opening it is what marks it seen
-  const [marked] = useState(fresh);
+  // What was new when it opened stays marked, though opening it is what marks it seen; a drawer opened by a link
+  // before the records load waits for them, or the marks would be lost
+  const [marked, setMarked] = useState<Set<string> | null>(fresh.size > 0 ? fresh : null);
+  if (marked === null && fresh.size > 0) setMarked(fresh);
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const width = useDrawerWidth();
@@ -158,7 +160,7 @@ function Drawer({ groups, fresh, bannerOn, onBanner, onSeen, onClose }: { groups
                 {list.map((r) => (
                   <li key={r.key} className={styles.plugin}>
                     <span className={styles.name}>{r.name}</span>
-                    {marked.has(r.key) && <span className={styles.fresh}>New</span>}
+                    {marked?.has(r.key) && <span className={styles.fresh}>New</span>}
                     <span className={styles.vendor}>{r.vendor}</span>
                     <span className={styles.category}>{r.category}</span>
                   </li>
