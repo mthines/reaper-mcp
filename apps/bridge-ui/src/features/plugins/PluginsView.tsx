@@ -35,13 +35,13 @@ function loadGrouped(): boolean {
   }
 }
 
+/** How many not-installed plugins the line names; the built-in layer lists about a thousand */
+const ELSEWHERE_SHOWN = 12;
+
 /**
  * Which installed plugins the mix skills know, and from where: your own LoreKit records win over the
  * built-in ones. Plugins in the open project are marked and listed first; unknown ones point at /learn-plugin.
  */
-/** How many not-installed plugins the line names; the built-in layer lists about a thousand */
-const ELSEWHERE_SHOWN = 12;
-
 export function PluginsView({ feed, query, now, onOpenSettings }: { feed: KnowledgeFeed | undefined; query: string; now: number; onOpenSettings?: () => void }) {
   const [filter, setFilter] = useUrlState<Filter>('coverage', 'all', { validate: isFilter });
   const [inProject, setInProject] = useUrlState('inProject', false, { validate: isBoolean });
