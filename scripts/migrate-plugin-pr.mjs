@@ -37,9 +37,10 @@ export async function migratePr(reference, { publish = false, expectedHead, run 
     repo: REPO, pr, head, author: sourcePr.user.login, authorUrl: sourcePr.user.html_url,
     originalCommit: commits[0].sha, originalRepo: sourcePr.head.repo.full_name,
   });
-  const result = await publishContributions(records, { ...options, publish, beforeWrite: assertHead });
+  const conflictsFile = join(outDir, 'conflicts.json');
+  const result = await publishContributions(records, { ...options, publish, beforeWrite: assertHead, conflictsFile });
   await assertHead();
-  return { pr, head, author: sourcePr.user.login, ...result };
+  return { pr, head, author: sourcePr.user.login, ...result, ...(result.conflicts ? { conflictsFile } : {}) };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -59,6 +60,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       }
       const result = await migratePr(reference, { publish, expectedHead });
       console.log(`${publish ? 'Published and verified' : 'Validation only'}: ${JSON.stringify(result)}`);
+      // 3: done, but conflicts or stale records are waiting for a decision (see conflicts.json)
+      if (result.conflicts || result.stale.length) process.exitCode = 3;
     } catch (error) {
       console.error(`Migration stopped: ${error.message}${error.stderr ? `\n${String(error.stderr).trim()}` : ''}`);
       process.exitCode = 1;

@@ -1,13 +1,12 @@
 #!/usr/bin/env node
 // Shared contribution validator/publisher. PR files are data, never executable code.
-import { appendFileSync, readFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout } from 'node:timers/promises';
 import { MAX_VALUE_CHARS, parseContribution } from '../apps/bridge-ui/src/features/plugins/plugin-contributions.mjs';
+import { mergeRecord } from './plugin-record-merge.mjs';
 
-const SCOPE = 'project::reaper-mcp';
-const ORG = 'reaper-mcp';
 const ORG_ID = 'a603ffd4-514b-4834-b1a6-e18b5cac6d4d';
 const here = dirname(fileURLToPath(import.meta.url));
 const knowledge = readFileSync(join(here, '../apps/reaper-mcp-server/src/tools/knowledge.ts'), 'utf8');
@@ -32,6 +31,8 @@ export function readContributions(files, source) {
       // A contributor may already have included the same credit when splitting a large PR.
       if (!record.value.endsWith(credit)) record.value += credit;
       if (record.value.length > MAX_VALUE_CHARS) throw new Error(`${record.key}: credit exceeds ${MAX_VALUE_CHARS} characters`);
+      record.contributor = source.author;
+      record.tags = [...new Set([...record.tags, `contributor::${source.author}`])];
       Object.assign(record, {
         origin_repo: source.repo, origin_pr: source.pr, origin_commit: source.head,
         attributes: { 'contribution.author': source.author, 'contribution.author.url': source.authorUrl, 'contribution.original.commit': source.originalCommit },
@@ -41,8 +42,15 @@ export function readContributions(files, source) {
   return records;
 }
 
-export async function publishContributions(records, { publish = false, token = process.env.LOREKIT_PUBLISH_TOKEN, fetchFn = fetch, wait = setTimeout, beforeWrite = async () => {} } = {}) {
-  if (publish && !token?.startsWith('lk_rw_')) throw new Error('--publish needs LOREKIT_PUBLISH_TOKEN (an lk_rw_ token)');
+export const SCOPE = 'project::reaper-mcp';
+export const ORG = 'reaper-mcp';
+
+const sameTags = (a = [], b = []) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
+const matches = (prior, want) => Boolean(prior) && prior.value === want.value && sameTags(prior.tags, want.tags);
+const contributors = (tags) => tags.filter((t) => t.startsWith('contributor::')).map((t) => t.slice('contributor::'.length));
+
+/** LoreKit over HTTP: `rpc` for tool calls, `list` for one scope's built-in records, `read` for one record in full. */
+export function createLoreKit({ fetchFn = fetch } = {}) {
   const rpc = async (name, args, auth = READ_TOKEN) => {
     const res = await fetchFn(MCP_URL, {
       method: 'POST', signal: AbortSignal.timeout(30000),
@@ -76,50 +84,81 @@ export async function publishContributions(records, { publish = false, token = p
     } while (cursor);
     return found;
   };
-  const matches = async (prior, record) => {
-    if (!prior || prior.value !== record.value || prior.expires_at != null || JSON.stringify([...prior.tags].sort()) !== JSON.stringify([...record.tags].sort())) return false;
-    for (const field of ['origin_repo', 'origin_pr', 'origin_commit']) if (record[field] !== undefined && prior[field] !== record[field]) return false;
-    if (record.attributes) {
-      const details = await rpc('memory.read', { scope: SCOPE, key: record.key });
-      if (details?.id !== prior.id) return false;
-      for (const [key, value] of Object.entries(record.attributes)) if (details.attributes?.[key] !== value) return false;
+  const read = (key) => rpc('memory.read', { scope: SCOPE, key });
+  return { rpc, list, read };
+}
+
+/**
+ * Write one record and reconcile an unclear outcome by reading it back: `ok`, or `stale` when the
+ * stored version moved past `expected_version` (never overwritten, never retried).
+ */
+export async function writeRecord(lore, args, want, { token, wait = setTimeout, beforeWrite = async () => {} }) {
+  for (let attempt = 0; ; attempt++) {
+    await beforeWrite();
+    try {
+      await lore.rpc('memory.write', { ...args, scope: SCOPE, org: ORG, trigger: 'manual', source_agent: 'plugin-contributions' }, token);
+      return 'ok';
+    } catch (error) {
+      // The write may have succeeded without a reply. Read before any bounded retry.
+      const prior = (await lore.list(args.key)).get(args.key);
+      if (matches(prior, want)) return 'ok';
+      if (args.expected_version > 0 && prior && ((prior.version !== undefined && prior.version !== args.expected_version) || /version/i.test(error.message))) return 'stale';
+      if ((args.expected_version === 0 && prior) || !error.retryAfter || attempt >= 2) throw error;
+      await wait(error.retryAfter);
     }
-    return true;
-  };
-  const existing = await list();
-  const pending = [];
+  }
+}
+
+export async function publishContributions(records, { publish = false, token = process.env.LOREKIT_PUBLISH_TOKEN, fetchFn = fetch, wait = setTimeout, beforeWrite = async () => {}, conflictsFile } = {}) {
+  if (publish && !token?.startsWith('lk_rw_')) throw new Error('--publish needs LOREKIT_PUBLISH_TOKEN (an lk_rw_ token)');
+  const lore = createLoreKit({ fetchFn });
+  const existing = await lore.list();
+  const created = [];
+  const merges = [];
   const conflicts = [];
+  let unchanged = 0;
   for (const record of records) {
     const prior = existing.get(record.key);
-    if (!prior) pending.push(record);
-    else if (!await matches(prior, record)) conflicts.push(record.key);
-  }
-  if (conflicts.length) throw new Error(`Conflicting built-in records; nothing published: ${conflicts.join(', ')}`);
-  const result = { new: pending.length, unchanged: records.length - pending.length, published: 0 };
-  if (!publish) return result;
-  for (const record of pending) {
-    await wait(2000);
-    for (let attempt = 0; ; attempt++) {
-      await beforeWrite();
-      try {
-        await rpc('memory.write', {
-          ...record, scope: SCOPE, org: ORG, expected_version: 0,
-          trigger: 'manual', source_agent: 'plugin-contributions',
-        }, token);
-      } catch (error) {
-        // The write may have succeeded without a reply. Read before any bounded retry.
-        const prior = (await list(record.key)).get(record.key);
-        if (!await matches(prior, record)) {
-          if (prior || !error.retryAfter || attempt >= 2) throw error;
-          await wait(error.retryAfter);
-          continue;
-        }
-      }
-      const prior = (await list(record.key)).get(record.key);
-      if (!await matches(prior, record)) throw new Error(`Read-back verification failed: ${record.key}. Stop and validate again before resuming.`);
-      result.published++;
-      break;
+    if (!prior) {
+      created.push(record);
+      continue;
     }
+    if (prior.expires_at != null) throw new Error(`${record.key} has an expiry in the built-in layer; remove it before publishing`);
+    const merged = mergeRecord({ value: prior.value, tags: prior.tags }, record);
+    if (merged.status === 'identical') {
+      unchanged++;
+      continue;
+    }
+    if (merged.value.length > MAX_VALUE_CHARS) throw new Error(`${record.key}: the merged record would be over ${MAX_VALUE_CHARS} characters; shorten the contribution`);
+    const details = await lore.read(record.key);
+    const version = details?.version ?? prior.version;
+    if (details?.id !== prior.id || !Number.isInteger(version)) throw new Error(`${record.key}: could not read its stored version`);
+    const attributes = { ...details.attributes, 'contribution.contributors': contributors(merged.tags).join(',') };
+    if (record.origin_pr) attributes['contribution.merged_from'] = [...new Set([...String(details.attributes?.['contribution.merged_from'] ?? '').split(',').filter(Boolean), `${record.origin_repo}#${record.origin_pr}`])].join(',');
+    if (merged.status === 'merged') merges.push({ key: record.key, value: merged.value, tags: merged.tags, attributes, expected_version: version });
+    else conflicts.push({
+      key: record.key, version, attributes, contributor: record.contributor,
+      origin: { repo: record.origin_repo, pr: record.origin_pr, commit: record.origin_commit },
+      existing: { value: prior.value, tags: prior.tags }, incoming: { value: record.value, tags: record.tags },
+      base: { value: merged.value, tags: merged.tags }, conflicts: merged.conflicts,
+    });
+  }
+  const result = { new: created.length, merged: merges.length, unchanged, conflicts: conflicts.length, stale: [], published: 0 };
+  if (conflicts.length && conflictsFile) writeFileSync(conflictsFile, `${JSON.stringify(conflicts, null, 2)}\n`);
+  if (!publish) return result;
+  const writes = [
+    ...created.map((r) => ({ args: { ...r, expected_version: 0 }, want: r })),
+    ...merges.map((m) => ({ args: m, want: m })),
+  ];
+  const done = [];
+  for (const { args, want } of writes) {
+    if (await writeRecord(lore, args, want, { token, wait, beforeWrite }) === 'stale') result.stale.push(args.key);
+    else done.push(want);
+  }
+  const stored = done.length ? await lore.list() : new Map();
+  for (const want of done) {
+    if (!matches(stored.get(want.key), want)) throw new Error(`Read-back verification failed: ${want.key}. Stop and validate again before resuming.`);
+    result.published++;
   }
   return result;
 }
@@ -129,7 +168,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const publish = args.includes('--publish');
   const at = args.indexOf('--summary');
   const summary = at < 0 ? undefined : args[at + 1];
-  const files = args.filter((arg, i) => !arg.startsWith('--') && (at < 0 || i !== at + 1));
+  const cat = args.indexOf('--conflicts-out');
+  const conflictsFile = cat < 0 ? undefined : args[cat + 1];
+  const files = args.filter((arg, i) => !arg.startsWith('--') && (at < 0 || i !== at + 1) && (cat < 0 || i !== cat + 1));
   let out;
   try {
     const records = readContributions(files);
@@ -137,8 +178,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       if (process.env.GITHUB_REPOSITORY) record.origin_repo = process.env.GITHUB_REPOSITORY;
       if (Number(process.env.PR_NUMBER)) record.origin_pr = Number(process.env.PR_NUMBER);
     }
-    const result = await publishContributions(records, { publish });
-    out = `${publish ? 'Published and verified' : 'Validation only'}: ${result.new} new, ${result.unchanged} unchanged, ${result.published} published.\n`;
+    const result = await publishContributions(records, { publish, conflictsFile });
+    out = `${publish ? 'Published and verified' : 'Validation only'}: ${result.new} new, ${result.merged} merged, ${result.unchanged} unchanged, ${result.conflicts} conflicts, ${result.stale.length} stale, ${result.published} published.\n`;
+    if (result.conflicts || result.stale.length) process.exitCode = 3;
   } catch (error) {
     out = `Contribution check failed: ${error.message}\n`;
     process.exitCode = 1;

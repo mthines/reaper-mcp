@@ -63,12 +63,55 @@ the contributor's fork. Structured metadata retains `origin_repo`, `origin_pr` a
 `origin_commit` (the validated head), plus attributes `contribution.author`,
 `contribution.author.url` and `contribution.original.commit`, for later attribution.
 
-The shared publisher refuses differing existing records rather than replacing them.
-It checks the whole batch for conflicts before writing, uses create-only writes,
-paces publication, reconciles uncertain replies and reads each stored record back.
-Rerunning skips exact verified records, so a partially completed batch can resume.
-If the head changes, validate again and review the new revision before publishing.
-A failed read-back stops the run; do not infer success from an interrupted command.
+A key that is not in the built-in layer yet is created. A key that is, is merged by
+`scripts/plugin-record-merge.mjs`, with no AI involved:
+
+- Tags are unioned, and the PR author is added as `contributor::<github-login>`. The
+  single-valued tags (`category`, `vendor`, `preference`, `style`) conflict when they differ.
+- A section both records have is unioned line by line when it is a bullet list or a table
+  (a table row with the same first cell but other text is a conflict). Prose is kept when
+  one text contains the other, and two different texts are a conflict.
+- Sections only the contribution has are appended, and the credit is added to the record's
+  provenance section, so several contributors can sit on one record.
+
+The merged record is written with `expected_version` set to the version just read, so a
+concurrent edit makes the write fail instead of being overwritten. Such a key is reported as
+`stale` and left alone. A record that already holds everything the contribution brings is
+skipped, which makes a rerun safe.
+
+**Conflicts do not stop the batch.** The conflicting record is not written. Every other record
+is, and the run writes `conflicts.json` next to the downloaded files (its path is in the result)
+with each conflict's `key`, `field`, the stored text and version, and the incoming text. The
+command then exits with status 3: done, with conflicts or stale records pending. An agent (or
+you) decides each one in a `resolutions.json`:
+
+```json
+{ "resolutions": [{ "key": "plugins::fabfilter/pro-q-4", "field": "section:What it does",
+  "decision": "merged", "text": "The merged text.", "reason": "Both descriptions are true." }] }
+```
+
+`decision` is `keep_existing`, `take_incoming` or `merged` (which needs `text`; for a
+`tag:<name>` conflict the text is the tag to keep). Every conflict of a record needs a
+decision, and a decision needs a reason. Then:
+
+```bash
+node scripts/apply-plugin-resolutions.mjs conflicts.json resolutions.json            # checks only
+node scripts/apply-plugin-resolutions.mjs conflicts.json resolutions.json --publish
+```
+
+This validates every decision, refuses a record whose stored version moved since
+`conflicts.json` was made, writes with the recorded `expected_version`, adds the reasons to the
+provenance section and reads each record back. The agent only decides; the script writes.
+
+Publication reads the built-in layer once, writes, and verifies with one more read, waiting
+only when LoreKit answers 429. A reply that does not arrive is reconciled by reading the
+record before any bounded retry. If the head changes, validate again and review the new
+revision before publishing. A failed read-back stops the run; do not infer success from an
+interrupted command.
+
+The label-driven workflow uses the same publisher: it writes what merges cleanly, but it keeps
+no `conflicts.json`, so a PR with conflicts ends as a failed run after publishing the rest. Resolve
+those with `/migrating-plugin-pr`.
 
 The slash command never comments on, labels, closes or merges the source PR. Those
 actions are separate from migration. The label-driven Actions workflow above still
