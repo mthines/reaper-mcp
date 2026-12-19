@@ -302,6 +302,7 @@ describe('plugin contribution merging', () => {
     expect(h.writes.map(w => w.key)).toEqual(['plugins::vendor/two']);
     const [entry] = readJson(`${h.dir}/conflicts.json`);
     expect(entry).toMatchObject({ key: 'plugins::vendor/one', version: 5 });
+    expect(entry.existing.tags).toEqual(['plugin-knowledge', 'category::eq', 'layer::built-in']);
     expect(entry.conflicts).toEqual(expect.arrayContaining([
       { field: 'section:What it does', existing: 'It is a compressor.', incoming: 'It is an equalizer.' },
       { field: 'tag:category', existing: 'category::eq', incoming: 'category::compressor' },

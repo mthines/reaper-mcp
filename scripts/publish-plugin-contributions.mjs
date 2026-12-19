@@ -155,7 +155,7 @@ export async function publishContributions(records, { publish = false, token = p
     else conflicts.push({
       key: record.key, version, attributes, storedOrigin: { origin_repo: prior.origin_repo, origin_pr: prior.origin_pr, origin_commit: prior.origin_commit }, contributor: record.contributor,
       origin: { repo: record.origin_repo, pr: record.origin_pr, commit: record.origin_commit },
-      existing: { value: details.value, tags: details.tags }, incoming: { value: record.value, tags: record.tags },
+      existing: { value: prior.value, tags: prior.tags }, incoming: { value: record.value, tags: record.tags },
       base: { value: merged.value, tags: merged.tags }, conflicts: merged.conflicts,
     });
   }
