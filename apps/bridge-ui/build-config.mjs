@@ -33,6 +33,7 @@ export function buildConstants() {
   const readJson = (name) => JSON.parse(readFileSync(join(here, 'changelog', name), 'utf-8'));
   let releasesSnapshot = null;
   let highlightsSnapshot = null;
+  let contributorsSnapshot = null;
   if (hosted) {
     try {
       releasesSnapshot = readJson('releases.snapshot.json');
@@ -40,6 +41,12 @@ export function buildConstants() {
       throw new Error('bridge-ui: BRIDGE_HOSTED=1 needs apps/bridge-ui/changelog/releases.snapshot.json (node apps/bridge-ui/scripts/snapshot-releases.mjs)');
     }
     highlightsSnapshot = readJson('highlights.json');
+    // Optional: written by scripts/snapshot-contributors.mjs, absent when LoreKit was unreachable at build time
+    try {
+      contributorsSnapshot = readJson('contributors.snapshot.json');
+    } catch {
+      contributorsSnapshot = null;
+    }
   }
 
   return {
@@ -48,6 +55,7 @@ export function buildConstants() {
     __SITE_VCS__: JSON.stringify(siteVcs()),
     __RELEASES_SNAPSHOT__: JSON.stringify(releasesSnapshot),
     __HIGHLIGHTS_SNAPSHOT__: JSON.stringify(highlightsSnapshot),
+    __CONTRIBUTORS_SNAPSHOT__: JSON.stringify(contributorsSnapshot),
     __VERSION__: JSON.stringify(version),
     __LOREKIT_TOKEN__: JSON.stringify(lorekitToken),
     __LOREKIT_API__: JSON.stringify(lorekitMcpUrl),
