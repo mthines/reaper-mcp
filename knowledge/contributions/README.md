@@ -113,6 +113,22 @@ The label-driven workflow uses the same publisher: it writes what merges cleanly
 no `conflicts.json`, so a PR with conflicts ends as a failed run after publishing the rest. Resolve
 those with `/migrating-plugin-pr`.
 
+### Backfilling contributor tags
+
+Records published before the `contributor::<login>` tag existed carry the credit only in their
+provenance section. `scripts/backfill-plugin-contributors.mjs` reads each record's "Contributed
+by [@login](…)" lines and adds one `contributor::<login>` tag per login, so the bridge page can
+name contributors from a single list call. It guesses nothing: a record with no such line is left
+alone, and the value, other tags, attributes and origin fields are written back unchanged.
+
+```bash
+node scripts/backfill-plugin-contributors.mjs             # dry run: counts only, no token needed
+LOREKIT_PUBLISH_TOKEN=lk_rw_… node scripts/backfill-plugin-contributors.mjs --publish
+```
+
+Writes use the version just read as `expected_version`, so a record edited meanwhile is reported
+as stale and skipped, and a rerun writes nothing for records already tagged.
+
 The slash command never comments on, labels, closes or merges the source PR. Those
 actions are separate from migration. The label-driven Actions workflow above still
 comments and closes after publication. Both paths use the shared publisher; the slash

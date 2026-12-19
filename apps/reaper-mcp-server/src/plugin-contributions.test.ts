@@ -20,6 +20,8 @@ ${body}
 `;
 const BUILTIN = 'a603ffd4-514b-4834-b1a6-e18b5cac6d4d';
 // @ts-expect-error standalone .mjs maintainer script
+let backfillContributors: typeof import('../../../scripts/backfill-plugin-contributors.mjs').backfillContributors;
+// @ts-expect-error standalone .mjs maintainer script
 let applyResolutions: typeof import('../../../scripts/apply-plugin-resolutions.mjs').applyResolutions;
 // @ts-expect-error standalone .mjs maintainer script
 let migratePr: typeof import('../../../scripts/migrate-plugin-pr.mjs').migratePr;
@@ -30,6 +32,7 @@ afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: tru
 beforeAll(async () => {
   expect(existsSync(resolve(root, 'scripts/migrate-plugin-pr.mjs')), 'The production PR migration entry point must exist').toBe(true);
   ({ migratePr } = await import(resolve(root, 'scripts/migrate-plugin-pr.mjs')));
+  ({ backfillContributors } = await import(resolve(root, 'scripts/backfill-plugin-contributors.mjs')).catch(() => ({ backfillContributors: async () => { throw new Error('backfill-plugin-contributors.mjs does not exist'); } })));
   ({ applyResolutions } = await import(resolve(root, 'scripts/apply-plugin-resolutions.mjs')).catch(() => ({ applyResolutions: async () => { throw new Error('apply-plugin-resolutions.mjs does not exist'); } })));
 });
 
@@ -73,7 +76,7 @@ function harness(texts = [contribution()]) {
     const prior = stored.get(args.key);
     if (prior && concurrent.has(args.key)) prior.version = Number(prior.version) + 1;
     if (prior ? args.expected_version !== prior.version : args.expected_version !== 0) return Response.json({ error: { message: 'version_conflict' } });
-    stored.set(args.key, { ...(prior ?? {}), ...args, id: args.key, org_id: BUILTIN, version: Number(prior?.version ?? 0) + 1, expires_at: null, value: failWrite === 'corrupt' ? '# Wrong' : args.value });
+    stored.set(args.key, { ...args, id: args.key, org_id: BUILTIN, version: Number(prior?.version ?? 0) + 1, expires_at: null, value: failWrite === 'corrupt' ? '# Wrong' : args.value });
     if (failWrite === 'drop-attributes') delete stored.get(args.key)!.attributes;
     if (failWrite === 'drop-origin') delete stored.get(args.key)!.origin_pr;
     if (failWrite === 'after') throw new Error('Disconnected after write');
@@ -81,7 +84,7 @@ function harness(texts = [contribution()]) {
   };
   const options = { run, fetchFn, wait: async (ms: number) => { waits.push(ms); }, token: 'lk_rw_test', outDir: dir };
   const seed = (key: string, value: string, tags: string[], version = 3, attributes: Record<string, unknown> = { 'contribution.author': 'first' }) =>
-    stored.set(key, { key, value, tags: [...tags, 'layer::built-in'], version, attributes, scope: 'project::reaper-mcp', id: key, org_id: BUILTIN, expires_at: null });
+    stored.set(key, { key, value, tags: [...tags, 'layer::built-in'], version, attributes, origin_repo: 'mthines/reaper-mcp', origin_pr: 200, origin_commit: 'd'.repeat(40), scope: 'project::reaper-mcp', id: key, org_id: BUILTIN, expires_at: null });
   return { options, writes, stored, waits, seed, concurrent, lists: () => lists, dir, moveHead: () => { currentHead = changed; }, fail: (mode: typeof failWrite) => { failWrite = mode; } };
 }
 
@@ -187,6 +190,7 @@ esac
     for (const text of [guide, skill]) {
       expect(text).toContain('conflicts.json');
       expect(text).toContain('apply-plugin-resolutions');
+      expect(text).toContain('backfill-plugin-contributors');
       expect(text).not.toMatch(/refuses differing existing records|create-only writes/);
     }
     const result = installClaudeAssets(resolve(root, '.claude'), temp(), { dryRun: true, include: ['skills'] });
@@ -401,5 +405,51 @@ describe('plugin contribution merging', () => {
     limited.fail('rate');
     await publish(limited);
     expect(limited.waits).toEqual([3000]);
+  });
+});
+
+const credit = (login: string, pr = 200) => `Contributed by [@${login}](https://github.com/${login}) in [mthines/reaper-mcp#${pr}](https://github.com/mthines/reaper-mcp/pull/${pr}).\nOriginal contribution: [abc1234](https://github.com/${login}/reaper-mcp/commit/abc1234).`;
+const credited = (title: string, ...logins: string[]) => `# ${title}\n\n## What it does\n\nIt does things.\n\n## Contribution provenance\n\n${logins.map((l, i) => credit(l, 200 + i)).join('\n\n')}`;
+
+describe('contributor backfill', () => {
+  const setup = () => {
+    const h = harness([]);
+    h.seed('plugins::vendor/a', credited('A', 'first'), ['plugin-knowledge'], 1);
+    h.seed('plugins::vendor/b', credited('B', 'first', 'second'), ['plugin-knowledge', 'category::eq'], 4, { 'contribution.author': 'first', extra: 'kept' });
+    h.seed('plugins::vendor/c', '# C\n\n## What it does\n\nA maintainer record without credit.', ['plugin-knowledge'], 2);
+    h.seed('plugins::vendor/d', credited('D', 'first'), ['plugin-knowledge', 'contributor::first'], 2);
+    return h;
+  };
+
+  it('reports a dry run without writing, then tags each credited login and skips the rest (backfill)', async () => {
+    const h = setup();
+    expect(await backfillContributors({ ...h.options, publish: false })).toMatchObject({ tagged: 2, alreadyTagged: 1, noCredit: 1, published: 0 });
+    expect(h.writes).toHaveLength(0);
+    expect(await backfillContributors({ ...h.options, publish: true })).toMatchObject({ tagged: 2, alreadyTagged: 1, noCredit: 1, stale: [], published: 2 });
+    const [a, b] = [h.stored.get('plugins::vendor/a')!, h.stored.get('plugins::vendor/b')!];
+    expect(a.tags).toEqual(expect.arrayContaining(['plugin-knowledge', 'layer::built-in', 'contributor::first']));
+    expect(b.tags).toEqual(expect.arrayContaining(['plugin-knowledge', 'category::eq', 'contributor::first', 'contributor::second']));
+    expect(h.writes.map(w => [w.key, w.expected_version])).toEqual([['plugins::vendor/a', 1], ['plugins::vendor/b', 4]]);
+    expect(b.value).toBe(credited('B', 'first', 'second'));
+    expect(b.attributes).toMatchObject({ 'contribution.author': 'first', extra: 'kept' });
+    expect(b).toMatchObject({ origin_repo: 'mthines/reaper-mcp', origin_pr: 200, origin_commit: 'd'.repeat(40) });
+    expect(h.stored.get('plugins::vendor/c')!.tags).not.toContain('contributor::first');
+    expect(await backfillContributors({ ...h.options, publish: true })).toMatchObject({ tagged: 0, alreadyTagged: 3, noCredit: 1, published: 0 });
+    expect(h.writes).toHaveLength(2);
+  });
+
+  it('reports a record whose version moved as stale, and refuses to write without a write token (backfill guards)', async () => {
+    const h = setup();
+    h.concurrent.add('plugins::vendor/a');
+    expect(await backfillContributors({ ...h.options, publish: true })).toMatchObject({ stale: ['plugins::vendor/a'], published: 1 });
+    expect(h.stored.get('plugins::vendor/a')!.tags).not.toContain('contributor::first');
+    await expect(backfillContributors({ ...setup().options, publish: true, token: '' })).rejects.toThrow(/LOREKIT_PUBLISH_TOKEN/);
+  });
+
+  it('keeps the origin fields of a record a merge rewrites (origin fields)', async () => {
+    const h = harness([contribution('one', '## Presets worth knowing\n\n- Warm')]);
+    h.seed('plugins::vendor/one', '# Example one\n\n## What it does\n\nIt does things.', ['plugin-knowledge', 'category::eq'], 3);
+    await migratePr('252', { ...h.options, publish: true, expectedHead: HEAD });
+    expect(h.stored.get('plugins::vendor/one')).toMatchObject({ version: 4, origin_repo: 'mthines/reaper-mcp', origin_pr: 200, origin_commit: 'd'.repeat(40) });
   });
 });

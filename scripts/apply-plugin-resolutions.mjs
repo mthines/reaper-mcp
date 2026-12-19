@@ -71,7 +71,7 @@ export async function applyResolutions(conflictsFile, resolutionsFile, { publish
   const stale = [];
   const done = [];
   for (const { entry, want } of resolved) {
-    const args = { key: entry.key, ...want, attributes: entry.attributes, expected_version: entry.version };
+    const args = { key: entry.key, ...want, attributes: entry.attributes, ...entry.storedOrigin, expected_version: entry.version };
     if (await writeRecord(lore, args, { key: entry.key, ...want }, { token, wait }) === 'stale') stale.push(entry.key);
     else done.push({ key: entry.key, ...want, attributes: entry.attributes });
   }
