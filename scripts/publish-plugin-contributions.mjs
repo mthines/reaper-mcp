@@ -126,6 +126,7 @@ export async function publishContributions(records, { publish = false, token = p
   const merges = [];
   const conflicts = [];
   let unchanged = 0;
+  const stale = [];
   for (const record of records) {
     const prior = existing.get(record.key);
     if (!prior) {
@@ -133,20 +134,20 @@ export async function publishContributions(records, { publish = false, token = p
       continue;
     }
     if (prior.expires_at != null) throw new Error(`${record.key} has an expiry in the built-in layer; remove it before publishing`);
-    // Cheap check on the listed copy: an identical record needs no read at all.
-    if (mergeRecord({ value: prior.value, tags: prior.tags }, record).status === 'identical') {
-      unchanged++;
-      continue;
-    }
-    // The text we merge into and the version we write against must come from the same read.
-    const details = await lore.read(record.key);
-    const version = details?.version;
-    if (details?.id !== prior.id || !Number.isInteger(version) || typeof details.value !== 'string' || !Array.isArray(details.tags)) throw new Error(`${record.key}: could not read its stored version`);
-    const merged = mergeRecord({ value: details.value, tags: details.tags }, record);
+    // Everything merged comes from the listed copy (memory.read returns no tags or origin fields). The read only
+    // proves nothing moved since the list: a changed record is left for a rerun, never merged from a stale copy.
+    const merged = mergeRecord({ value: prior.value, tags: prior.tags }, record);
     if (merged.status === 'identical') {
       unchanged++;
       continue;
     }
+    const details = await lore.read(record.key);
+    if (details?.id !== prior.id || !Number.isInteger(prior.version) || !Number.isInteger(details.version)) throw new Error(`${record.key}: could not read its stored version`);
+    if (details.version !== prior.version || details.value !== prior.value) {
+      stale.push(record.key);
+      continue;
+    }
+    const version = prior.version;
     if (merged.value.length > MAX_VALUE_CHARS) throw new Error(`${record.key}: the merged record would be over ${MAX_VALUE_CHARS} characters; shorten the contribution`);
     const attributes = { ...details.attributes, 'contribution.contributors': contributors(merged.tags).join(',') };
     if (record.origin_pr) attributes['contribution.merged_from'] = [...new Set([...String(details.attributes?.['contribution.merged_from'] ?? '').split(',').filter(Boolean), `${record.origin_repo}#${record.origin_pr}`])].join(',');
@@ -158,7 +159,7 @@ export async function publishContributions(records, { publish = false, token = p
       base: { value: merged.value, tags: merged.tags }, conflicts: merged.conflicts,
     });
   }
-  const result = { new: created.length, merged: merges.length, unchanged, conflicts: conflicts.length, stale: [], published: 0 };
+  const result = { new: created.length, merged: merges.length, unchanged, conflicts: conflicts.length, stale, published: 0 };
   if (conflicts.length && conflictsFile) writeFileSync(conflictsFile, `${JSON.stringify(conflicts, null, 2)}\n`);
   if (!publish) return result;
   const writes = [
