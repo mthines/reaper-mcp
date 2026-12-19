@@ -64,8 +64,10 @@ function harness(texts = [contribution()]) {
     const body = JSON.parse(String(init?.body));
     const { name, arguments: args } = body.params;
     if (name === 'memory.read') {
+      // What LoreKit's memory.read really returns: no key, tags or origin fields (those come from the list)
       const memory = stored.get(args.key);
-      return Response.json({ result: { content: [{ type: 'text', text: JSON.stringify(memory ?? null) }] } });
+      const read = memory && { id: memory.id, scope: memory.scope, value: memory.value, updated_at: '2026-12-19T00:00:00Z', version: memory.version, attributes: memory.attributes };
+      return Response.json({ result: { content: [{ type: 'text', text: JSON.stringify(read ?? null) }] } });
     }
     writes.push(args);
     if (failWrite === 'before') throw new Error('Disconnected before response');
@@ -271,8 +273,8 @@ describe('plugin contribution merging', () => {
     expect(h.stored.has('plugins::vendor/two')).toBe(true);
   });
 
-  it('merges from the same read the version comes from, so an edit between list and read is kept', async () => {
-    const h = harness([contribution('one', SETTINGS(['Ratio 4:1', 'Release 100 ms']))]);
+  it('leaves a record that moved between the list and the read for a rerun, never reverting the edit (real read shape)', async () => {
+    const h = harness([contribution('one', SETTINGS(['Ratio 4:1', 'Release 100 ms'])), contribution('two')]);
     h.seed('plugins::vendor/one', STORED, STORED_TAGS);
     let edited = false;
     const fetchFn = async (url: string | URL | Request, init?: RequestInit) => {
@@ -284,10 +286,9 @@ describe('plugin contribution merging', () => {
       }
       return h.options.fetchFn(url, init);
     };
-    expect(await migratePr('252', { ...h.options, fetchFn, publish: true, expectedHead: HEAD })).toMatchObject({ merged: 1, published: 1 });
-    expect(h.writes[0].expected_version).toBe(4);
-    const value = String(h.stored.get('plugins::vendor/one')!.value);
-    for (const kept of ['- Knee 6 dB', '- Attack 10 ms', '- Release 100 ms']) expect(value).toContain(kept);
+    expect(await migratePr('252', { ...h.options, fetchFn, publish: true, expectedHead: HEAD })).toMatchObject({ stale: ['plugins::vendor/one'], published: 1 });
+    expect(h.writes.map(w => w.key)).toEqual(['plugins::vendor/two']);
+    expect(String(h.stored.get('plugins::vendor/one')!.value)).toContain('- Knee 6 dB');
   });
 
   it('writes nothing for a conflict, reports it in conflicts.json and still publishes the rest', async () => {
@@ -301,6 +302,7 @@ describe('plugin contribution merging', () => {
     expect(h.writes.map(w => w.key)).toEqual(['plugins::vendor/two']);
     const [entry] = readJson(`${h.dir}/conflicts.json`);
     expect(entry).toMatchObject({ key: 'plugins::vendor/one', version: 5 });
+    expect(entry.existing.tags).toEqual(['plugin-knowledge', 'category::eq', 'layer::built-in']);
     expect(entry.conflicts).toEqual(expect.arrayContaining([
       { field: 'section:What it does', existing: 'It is a compressor.', incoming: 'It is an equalizer.' },
       { field: 'tag:category', existing: 'category::eq', incoming: 'category::compressor' },
@@ -446,24 +448,18 @@ describe('contributor backfill', () => {
     await expect(backfillContributors({ ...setup().options, publish: true, token: '' })).rejects.toThrow(/LOREKIT_PUBLISH_TOKEN/);
   });
 
-  it('writes the text it reads, not the list entry, when a record is edited between the two (backfill guards)', async () => {
+  it('leaves records that moved between the list and the read untouched and reports them as stale (real read shape)', async () => {
     const h = setup();
     const edited = `${credited('A', 'first')}\n\nEdited meanwhile.`;
-    let edits = 0;
     const fetchFn = async (url: string | URL | Request, init?: RequestInit) => {
       const body = init?.body ? JSON.parse(String(init.body)) : undefined;
-      if (body?.params?.name === 'memory.read' && body.params.arguments.key === 'plugins::vendor/a' && !edits++) {
-        Object.assign(h.stored.get('plugins::vendor/a')!, { value: edited, version: 2 });
-      }
-      if (body?.params?.name === 'memory.read' && body.params.arguments.key === 'plugins::vendor/b') {
-        Object.assign(h.stored.get('plugins::vendor/b')!, { tags: ['plugin-knowledge', 'layer::built-in', 'contributor::first', 'contributor::second'], version: 5 });
-      }
+      if (body?.params?.name === 'memory.read' && body.params.arguments.key === 'plugins::vendor/a') Object.assign(h.stored.get('plugins::vendor/a')!, { value: edited, version: 2 });
+      if (body?.params?.name === 'memory.read' && body.params.arguments.key === 'plugins::vendor/b') Object.assign(h.stored.get('plugins::vendor/b')!, { tags: ['plugin-knowledge', 'layer::built-in', 'contributor::first', 'contributor::second'], version: 5 });
       return h.options.fetchFn(url, init);
     };
-    expect(await backfillContributors({ ...h.options, fetchFn, publish: true })).toMatchObject({ tagged: 1, alreadyTagged: 2, stale: [], published: 1 });
-    expect(h.stored.get('plugins::vendor/a')).toMatchObject({ value: edited, version: 3 });
-    expect(h.stored.get('plugins::vendor/a')!.tags).toContain('contributor::first');
-    expect(h.writes.map(w => w.key)).toEqual(['plugins::vendor/a']);
+    expect(await backfillContributors({ ...h.options, fetchFn, publish: true })).toMatchObject({ tagged: 2, stale: ['plugins::vendor/a', 'plugins::vendor/b'], published: 0 });
+    expect(h.writes).toHaveLength(0);
+    expect(h.stored.get('plugins::vendor/a')).toMatchObject({ value: edited, version: 2 });
   });
 
   it('keeps the origin fields of a record a merge rewrites (origin fields)', async () => {

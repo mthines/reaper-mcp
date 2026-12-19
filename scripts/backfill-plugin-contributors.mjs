@@ -34,24 +34,20 @@ export async function backfillContributors({ publish = false, token = process.en
   result.tagged = todo.length;
   if (!publish) return result;
   const done = [];
-  for (const { entry } of todo) {
+  for (const { entry, missing } of todo) {
+    // The listed copy is what we write (memory.read returns no tags or origin fields); the read only proves it did not
+    // move since the list, so a record edited meanwhile is left for a rerun, never reverted.
     const details = await lore.read(entry.key);
-    if (!Number.isInteger(details?.version)) throw new Error(`${entry.key}: could not read its stored version`);
-    // The text we write and the version we write against must come from the same read: an edit since the list is kept, never reverted.
-    if (typeof details.value !== 'string' || !Array.isArray(details.tags)) throw new Error(`${entry.key}: could not read its stored record`);
-    const logins = creditedLogins(details.value);
-    const nowMissing = logins.filter((l) => !details.tags.includes(`contributor::${l}`));
-    if (!nowMissing.length) {
-      result.tagged--;
-      if (logins.length) result.alreadyTagged++;
-      else result.noCredit++;
+    if (details?.id !== entry.id || !Number.isInteger(entry.version) || !Number.isInteger(details.version)) throw new Error(`${entry.key}: could not read its stored version`);
+    if (details.version !== entry.version || details.value !== entry.value) {
+      result.stale.push(entry.key);
       continue;
     }
     const want = {
-      key: entry.key, value: details.value, tags: [...details.tags, ...nowMissing.map((l) => `contributor::${l}`)], attributes: details.attributes,
-      origin_repo: details.origin_repo ?? entry.origin_repo, origin_pr: details.origin_pr ?? entry.origin_pr, origin_commit: details.origin_commit ?? entry.origin_commit,
+      key: entry.key, value: entry.value, tags: [...entry.tags, ...missing.map((l) => `contributor::${l}`)], attributes: details.attributes,
+      origin_repo: entry.origin_repo, origin_pr: entry.origin_pr, origin_commit: entry.origin_commit,
     };
-    if (await writeRecord(lore, { ...want, expected_version: details.version }, want, { token, wait, beforeWrite }) === 'stale') result.stale.push(entry.key);
+    if (await writeRecord(lore, { ...want, expected_version: entry.version }, want, { token, wait, beforeWrite }) === 'stale') result.stale.push(entry.key);
     else done.push(want);
   }
   const stored = done.length ? await lore.list() : new Map();
