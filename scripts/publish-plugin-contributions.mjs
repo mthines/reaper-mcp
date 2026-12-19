@@ -150,9 +150,9 @@ export async function publishContributions(records, { publish = false, token = p
     if (merged.value.length > MAX_VALUE_CHARS) throw new Error(`${record.key}: the merged record would be over ${MAX_VALUE_CHARS} characters; shorten the contribution`);
     const attributes = { ...details.attributes, 'contribution.contributors': contributors(merged.tags).join(',') };
     if (record.origin_pr) attributes['contribution.merged_from'] = [...new Set([...String(details.attributes?.['contribution.merged_from'] ?? '').split(',').filter(Boolean), `${record.origin_repo}#${record.origin_pr}`])].join(',');
-    if (merged.status === 'merged') merges.push({ key: record.key, value: merged.value, tags: merged.tags, attributes, expected_version: version });
+    if (merged.status === 'merged') merges.push({ key: record.key, value: merged.value, tags: merged.tags, attributes, expected_version: version, origin_repo: prior.origin_repo, origin_pr: prior.origin_pr, origin_commit: prior.origin_commit });
     else conflicts.push({
-      key: record.key, version, attributes, contributor: record.contributor,
+      key: record.key, version, attributes, storedOrigin: { origin_repo: prior.origin_repo, origin_pr: prior.origin_pr, origin_commit: prior.origin_commit }, contributor: record.contributor,
       origin: { repo: record.origin_repo, pr: record.origin_pr, commit: record.origin_commit },
       existing: { value: details.value, tags: details.tags }, incoming: { value: record.value, tags: record.tags },
       base: { value: merged.value, tags: merged.tags }, conflicts: merged.conflicts,
