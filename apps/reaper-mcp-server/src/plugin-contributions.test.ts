@@ -239,6 +239,25 @@ describe('plugin contribution merging', () => {
     expect(h.stored.has('plugins::vendor/two')).toBe(true);
   });
 
+  it('merges from the same read the version comes from, so an edit between list and read is kept', async () => {
+    const h = harness([contribution('one', SETTINGS(['Ratio 4:1', 'Release 100 ms']))]);
+    h.seed('plugins::vendor/one', STORED, STORED_TAGS);
+    let edited = false;
+    const fetchFn = async (url: string | URL | Request, init?: RequestInit) => {
+      if (!edited && !String(url).includes('/memories?') && JSON.parse(String(init?.body)).params.name === 'memory.read') {
+        edited = true;
+        const memory = h.stored.get('plugins::vendor/one')!;
+        memory.value = memory.value.replace('- Attack 10 ms', '- Attack 10 ms\n- Knee 6 dB');
+        memory.version = 4;
+      }
+      return h.options.fetchFn(url, init);
+    };
+    expect(await migratePr('252', { ...h.options, fetchFn, publish: true, expectedHead: HEAD })).toMatchObject({ merged: 1, published: 1 });
+    expect(h.writes[0].expected_version).toBe(4);
+    const value = String(h.stored.get('plugins::vendor/one')!.value);
+    for (const kept of ['- Knee 6 dB', '- Attack 10 ms', '- Release 100 ms']) expect(value).toContain(kept);
+  });
+
   it('writes nothing for a conflict, reports it in conflicts.json and still publishes the rest', async () => {
     const h = harness([
       contribution('one', '## What it does\n\nIt is an equalizer.', '"plugin-knowledge","category::compressor"'),

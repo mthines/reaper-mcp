@@ -124,22 +124,28 @@ export async function publishContributions(records, { publish = false, token = p
       continue;
     }
     if (prior.expires_at != null) throw new Error(`${record.key} has an expiry in the built-in layer; remove it before publishing`);
-    const merged = mergeRecord({ value: prior.value, tags: prior.tags }, record);
+    // Cheap check on the listed copy: an identical record needs no read at all.
+    if (mergeRecord({ value: prior.value, tags: prior.tags }, record).status === 'identical') {
+      unchanged++;
+      continue;
+    }
+    // The text we merge into and the version we write against must come from the same read.
+    const details = await lore.read(record.key);
+    const version = details?.version;
+    if (details?.id !== prior.id || !Number.isInteger(version) || typeof details.value !== 'string' || !Array.isArray(details.tags)) throw new Error(`${record.key}: could not read its stored version`);
+    const merged = mergeRecord({ value: details.value, tags: details.tags }, record);
     if (merged.status === 'identical') {
       unchanged++;
       continue;
     }
     if (merged.value.length > MAX_VALUE_CHARS) throw new Error(`${record.key}: the merged record would be over ${MAX_VALUE_CHARS} characters; shorten the contribution`);
-    const details = await lore.read(record.key);
-    const version = details?.version ?? prior.version;
-    if (details?.id !== prior.id || !Number.isInteger(version)) throw new Error(`${record.key}: could not read its stored version`);
     const attributes = { ...details.attributes, 'contribution.contributors': contributors(merged.tags).join(',') };
     if (record.origin_pr) attributes['contribution.merged_from'] = [...new Set([...String(details.attributes?.['contribution.merged_from'] ?? '').split(',').filter(Boolean), `${record.origin_repo}#${record.origin_pr}`])].join(',');
     if (merged.status === 'merged') merges.push({ key: record.key, value: merged.value, tags: merged.tags, attributes, expected_version: version });
     else conflicts.push({
       key: record.key, version, attributes, contributor: record.contributor,
       origin: { repo: record.origin_repo, pr: record.origin_pr, commit: record.origin_commit },
-      existing: { value: prior.value, tags: prior.tags }, incoming: { value: record.value, tags: record.tags },
+      existing: { value: details.value, tags: details.tags }, incoming: { value: record.value, tags: record.tags },
       base: { value: merged.value, tags: merged.tags }, conflicts: merged.conflicts,
     });
   }
