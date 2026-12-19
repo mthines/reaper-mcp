@@ -363,6 +363,15 @@ describe('plugin contribution merging', () => {
     expect(value).not.toContain('| Name | Range |');
   });
 
+  it('fails the apply read-back when the stored record lost its attributes', async () => {
+    const h = harness([contribution('one', '## What it does\n\nIt is an equalizer.')]);
+    h.seed('plugins::vendor/one', '# Example one\n\n## What it does\n\nIt is a compressor.', ['plugin-knowledge', 'category::eq'], 2);
+    await publish(h);
+    writeFileSync(`${h.dir}/resolutions.json`, JSON.stringify({ resolutions: [{ key: 'plugins::vendor/one', field: 'section:What it does', decision: 'take_incoming', reason: 'maintainer call' }] }));
+    h.fail('drop-attributes');
+    await expect(applyResolutions(`${h.dir}/conflicts.json`, `${h.dir}/resolutions.json`, { ...h.options, publish: true })).rejects.toThrow(/Read-back verification failed/);
+  });
+
   it.each(['keep_existing', 'take_incoming'])('resolves a conflict with %s', async decision => {
     const h = harness([contribution('one', '## What it does\n\nIt is an equalizer.')]);
     h.seed('plugins::vendor/one', '# Example one\n\n## What it does\n\nIt is a compressor.', ['plugin-knowledge', 'category::eq'], 2);

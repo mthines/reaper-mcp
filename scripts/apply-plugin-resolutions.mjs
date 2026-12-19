@@ -11,12 +11,11 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout } from 'node:timers/promises';
 import { MAX_VALUE_CHARS } from '../apps/bridge-ui/src/features/plugins/plugin-contributions.mjs';
-import { createLoreKit, writeRecord } from './publish-plugin-contributions.mjs';
+import { createLoreKit, readBackOk, writeRecord } from './publish-plugin-contributions.mjs';
 import { addProvenance, replaceInField } from './plugin-record-merge.mjs';
 
 const DECISIONS = ['keep_existing', 'take_incoming', 'merged'];
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
-const sameTags = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
 
 /** The record a set of decisions produces from a conflict entry's base; throws on anything unsound. */
 function resolveEntry(entry, decisions) {
@@ -74,12 +73,11 @@ export async function applyResolutions(conflictsFile, resolutionsFile, { publish
   for (const { entry, want } of resolved) {
     const args = { key: entry.key, ...want, attributes: entry.attributes, expected_version: entry.version };
     if (await writeRecord(lore, args, { key: entry.key, ...want }, { token, wait }) === 'stale') stale.push(entry.key);
-    else done.push({ key: entry.key, ...want });
+    else done.push({ key: entry.key, ...want, attributes: entry.attributes });
   }
   const stored = done.length ? await lore.list() : new Map();
   for (const want of done) {
-    const prior = stored.get(want.key);
-    if (prior?.value !== want.value || !sameTags(prior.tags, want.tags)) throw new Error(`Read-back verification failed: ${want.key}`);
+    if (!await readBackOk(lore, stored.get(want.key), want)) throw new Error(`Read-back verification failed: ${want.key}`);
   }
   return { applied: done.length, stale };
 }
