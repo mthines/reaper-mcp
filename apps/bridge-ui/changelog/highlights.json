@@ -19,7 +19,7 @@
       "kind": "animation",
       "group": "new",
       "title": "Memories on your computer, with or without an account",
-      "blurb": "Keep the assistant’s memories on your computer as plain Markdown, with no account. Or use a LoreKit account and keep a saved copy here, so it still answers offline. Guides: Local LoreKit, Connect LoreKit.",
+      "blurb": "Keep the assistant’s memories on your computer as plain Markdown, with no account. Or use a LoreKit account set up the cached way: a saved copy here still answers offline. Guides: Local LoreKit, Connect LoreKit.",
       "tryIt": "reaper-mcp init --lorekit local",
       "media": "media/lorekit-local.svg",
       "poster": "media/lorekit-local.webp",
