@@ -43,7 +43,7 @@ function harness(texts = [contribution()]) {
   const concurrent = new Set<string>();
   const pr = { number: 252, user: { login: 'contributor', html_url: 'https://github.com/contributor' }, head: { sha: HEAD, repo: { full_name: 'contributor/reaper-mcp' } } };
   let currentHead = HEAD;
-  let failWrite: 'before' | 'after' | 'rate' | 'always-rate' | 'corrupt' | undefined;
+  let failWrite: 'before' | 'after' | 'rate' | 'always-rate' | 'corrupt' | 'drop-attributes' | 'drop-origin' | undefined;
   let failed = false;
   const waits: number[] = [];
   const run = (command: string, args: string[]) => {
@@ -74,6 +74,8 @@ function harness(texts = [contribution()]) {
     if (prior && concurrent.has(args.key)) prior.version = Number(prior.version) + 1;
     if (prior ? args.expected_version !== prior.version : args.expected_version !== 0) return Response.json({ error: { message: 'version_conflict' } });
     stored.set(args.key, { ...(prior ?? {}), ...args, id: args.key, org_id: BUILTIN, version: Number(prior?.version ?? 0) + 1, expires_at: null, value: failWrite === 'corrupt' ? '# Wrong' : args.value });
+    if (failWrite === 'drop-attributes') delete stored.get(args.key)!.attributes;
+    if (failWrite === 'drop-origin') delete stored.get(args.key)!.origin_pr;
     if (failWrite === 'after') throw new Error('Disconnected after write');
     return Response.json({ result: { content: [{ type: 'text', text: '{}' }] } });
   };
@@ -133,6 +135,12 @@ describe('plugin contribution PR migration', () => {
       await expect(run).rejects.toThrow();
       expect(h.writes.length).toBeLessThanOrEqual(3);
     }
+  });
+
+  it.each(['drop-attributes', 'drop-origin'] as const)('fails the read-back when the stored record lost its attribution (%s)', async mode => {
+    const h = harness();
+    h.fail(mode);
+    await expect(migratePr('252', { ...h.options, publish: true, expectedHead: HEAD })).rejects.toThrow(/Read-back verification failed/);
   });
 
   it('stops if the head moves between validation and a write', async () => {

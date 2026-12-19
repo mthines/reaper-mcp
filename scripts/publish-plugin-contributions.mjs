@@ -46,7 +46,9 @@ export const SCOPE = 'project::reaper-mcp';
 export const ORG = 'reaper-mcp';
 
 const sameTags = (a = [], b = []) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
-const matches = (prior, want) => Boolean(prior) && prior.value === want.value && sameTags(prior.tags, want.tags);
+const ORIGIN_FIELDS = ['origin_repo', 'origin_pr', 'origin_commit'];
+const matches = (prior, want) =>
+  Boolean(prior) && prior.value === want.value && sameTags(prior.tags, want.tags) && ORIGIN_FIELDS.every((f) => want[f] === undefined || prior[f] === want[f]);
 const contributors = (tags) => tags.filter((t) => t.startsWith('contributor::')).map((t) => t.slice('contributor::'.length));
 
 /** LoreKit over HTTP: `rpc` for tool calls, `list` for one scope's built-in records, `read` for one record in full. */
@@ -163,7 +165,14 @@ export async function publishContributions(records, { publish = false, token = p
   }
   const stored = done.length ? await lore.list() : new Map();
   for (const want of done) {
-    if (!matches(stored.get(want.key), want)) throw new Error(`Read-back verification failed: ${want.key}. Stop and validate again before resuming.`);
+    const prior = stored.get(want.key);
+    let ok = matches(prior, want);
+    if (ok && want.attributes) {
+      // the list does not carry attributes: one read per record this run wrote
+      const details = await lore.read(want.key);
+      ok = details?.id === prior.id && Object.entries(want.attributes).every(([k, v]) => details.attributes?.[k] === v);
+    }
+    if (!ok) throw new Error(`Read-back verification failed: ${want.key}. Stop and validate again before resuming.`);
     result.published++;
   }
   return result;
