@@ -325,6 +325,22 @@ describe('plugin contribution merging', () => {
     expect(stored.value).toContain('both are true');
   });
 
+  it('resolves a conflict whose text also appears in another section, changing only the named one', async () => {
+    const table = (ratio: string) => `| Parameter | Range |\n| --- | --- |\n| Ratio | ${ratio} |`;
+    const stored = `# Example one\n\n## Key parameters by name\n\n${table('1-20')}\n\n## Sidechain parameters\n\n${table('1-20')}`;
+    const h = harness([contribution('one', `## Key parameters by name\n\n${table('1-10')}`)]);
+    h.seed('plugins::vendor/one', stored, ['plugin-knowledge', 'category::eq'], 2);
+    await publish(h);
+    const field = 'section:Key parameters by name#row:ratio';
+    expect(readJson(`${h.dir}/conflicts.json`)[0].conflicts.map((c: { field: string }) => c.field)).toEqual([field]);
+    writeFileSync(`${h.dir}/resolutions.json`, JSON.stringify({ resolutions: [{ key: 'plugins::vendor/one', field, decision: 'take_incoming', reason: 'newer range' }] }));
+    await applyResolutions(`${h.dir}/conflicts.json`, `${h.dir}/resolutions.json`, { ...h.options, publish: true });
+    const value = String(h.stored.get('plugins::vendor/one')!.value);
+    expect(value.match(/\| Ratio \| 1-10 \|/g)).toHaveLength(1);
+    expect(value.match(/\| Ratio \| 1-20 \|/g)).toHaveLength(1);
+    expect(value.indexOf('| Ratio | 1-10 |')).toBeLessThan(value.indexOf('## Sidechain parameters'));
+  });
+
   it.each(['keep_existing', 'take_incoming'])('resolves a conflict with %s', async decision => {
     const h = harness([contribution('one', '## What it does\n\nIt is an equalizer.')]);
     h.seed('plugins::vendor/one', '# Example one\n\n## What it does\n\nIt is a compressor.', ['plugin-knowledge', 'category::eq'], 2);

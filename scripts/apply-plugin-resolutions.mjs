@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { setTimeout } from 'node:timers/promises';
 import { MAX_VALUE_CHARS } from '../apps/bridge-ui/src/features/plugins/plugin-contributions.mjs';
 import { createLoreKit, writeRecord } from './publish-plugin-contributions.mjs';
-import { addProvenance } from './plugin-record-merge.mjs';
+import { addProvenance, replaceInField } from './plugin-record-merge.mjs';
 
 const DECISIONS = ['keep_existing', 'take_incoming', 'merged'];
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
@@ -32,9 +32,9 @@ function resolveEntry(entry, decisions) {
       if (!text.startsWith(`${prefix}::`) || text.length > 200) throw new Error(`${entry.key}: the ${prefix} decision must be a ${prefix}:: tag`);
       tags = [...tags.filter((t) => !t.startsWith(`${prefix}::`)), text];
     } else {
-      const at = value.indexOf(conflict.existing);
-      if (at < 0 || value.indexOf(conflict.existing, at + 1) >= 0) throw new Error(`${entry.key}: "${conflict.field}" does not match exactly one place in the record`);
-      value = value.slice(0, at) + text + value.slice(at + conflict.existing.length);
+      const next = replaceInField(value, conflict.field, conflict.existing, text);
+      if (next === undefined) throw new Error(`${entry.key}: "${conflict.field}" cannot be located in the record`);
+      value = next;
     }
     notes.push(`Merge decision for "${conflict.field}" (${d.decision}): ${d.reason}`);
   }

@@ -104,6 +104,40 @@ function mergeTags(existing, incoming, conflicts) {
   return tags;
 }
 
+/**
+ * Replace `from` by `to` inside the section a conflict's `field` names (`section:<heading>[/<subsection>][#row:…|#header]`),
+ * so text repeated elsewhere in the record is left alone. Returns the new value, or `undefined` when the place
+ * cannot be found or `from` is ambiguous inside it (a repeated table row is one decision, so every copy changes).
+ */
+export function replaceInField(value, field, from, to) {
+  const path = norm(field.replace(/#(row|header).*$/s, '').replace(/^section:/, ''));
+  const rows = field.includes('#row:');
+  const swap = (text) => {
+    const count = text.split(from).length - 1;
+    return count === 0 || (count > 1 && !rows) ? undefined : text.split(from).join(to);
+  };
+  const doc = split(value, '##');
+  const at = doc.sections.findIndex((s) => norm(s.heading) === path);
+  const inSub = at < 0 ? doc.sections.findIndex((s) => path.startsWith(`${norm(s.heading)}/`)) : -1;
+  if (at < 0 && inSub < 0) return undefined;
+  const sec = doc.sections[at < 0 ? inSub : at];
+  let body;
+  if (at >= 0) body = swap(sec.body);
+  else {
+    const sub = path.slice(norm(sec.heading).length + 1);
+    const inner = split(sec.body, '###');
+    const k = inner.sections.findIndex((s) => norm(s.heading) === sub);
+    const text = k < 0 ? undefined : swap(inner.sections[k].body);
+    if (text !== undefined) {
+      inner.sections[k] = { ...inner.sections[k], body: text };
+      body = join('###', inner.head, inner.sections);
+    }
+  }
+  if (body === undefined) return undefined;
+  doc.sections[at < 0 ? inSub : at] = { ...sec, body };
+  return join('##', doc.head, doc.sections);
+}
+
 /** Add paragraphs (not already there, by normalised text) to a record's provenance section. */
 export function addProvenance(value, notes) {
   const { head, sections } = split(value, '##');
