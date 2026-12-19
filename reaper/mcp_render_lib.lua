@@ -123,7 +123,10 @@ end
 
 -- Keys the running call hands out: its files must outlive it, so eviction leaves them alone.
 -- A call may render MAX_TRACKS tracks, more than MAX_ENTRIES; the next call trims the cache again.
+-- A call can render again inside itself (the lane tracks that feed a master or folder parent): the keys
+-- are forgotten only when the outermost call starts, so the inner one cannot evict the outer one's files.
 local in_call = {}
+local call_depth = 0
 
 local function lookup(env, key)
   for i, e in ipairs(cache) do
@@ -683,9 +686,8 @@ end
 --- params: trackIndices (0-based, -1 = master), startTime, endTime, commandId, fresh (skip the
 --- cache), restoreFocus (false: leave focus where the render put it).
 --- Returns { tracks = { per track, in order }, rendered = n, cached = n } or nil, error.
-function M.render_tracks(reaper, params, e)
+local function render_tracks(reaper, params, e)
   local env = mkenv(e)
-  in_call = {}
   local indices = params.trackIndices
   if type(indices) ~= "table" or #indices == 0 then return nil, "Missing required param: trackIndices" end
   if #indices > M.MAX_TRACKS then return nil, "Too many tracks: max " .. M.MAX_TRACKS .. " per call" end
@@ -854,6 +856,15 @@ function M.render_tracks(reaper, params, e)
     }
   end
   return { tracks = out, rendered = #missing, cached = cached, dryRead = dry_count }
+end
+
+function M.render_tracks(reaper, params, e)
+  if call_depth == 0 then in_call = {} end
+  call_depth = call_depth + 1
+  local ok, res, err = pcall(render_tracks, reaper, params, e)
+  call_depth = call_depth - 1
+  if not ok then error(res, 0) end
+  return res, err
 end
 
 --- One track: the shape render_track_to_wav has always returned
