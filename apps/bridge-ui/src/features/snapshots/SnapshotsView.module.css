@@ -1,6 +1,8 @@
 /* Snapshots view: load a saved mix with one click (or 1–9), save the current one. Narrow widths answer
    to the view's own width (container query), not the window. */
 .snaps { container-type: inline-size; padding: 12px 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+/* On a wide page the save form and the rows end together, with Load, Rename and Delete near the name */
+.snaps > * { box-sizing: border-box; width: 100%; max-width: 1060px; }
 .snapBlocked { margin: 0; padding: 8px 10px; border-radius: 7px; font-size: 12.5px; color: var(--warn); background: rgba(245, 184, 75, 0.07); border: 1px solid rgba(245, 184, 75, 0.25); }
 .snapResult { padding: 8px 10px; border-radius: 7px; font-size: 12.5px; border: 1px solid var(--line-2); background: var(--panel-2); overflow-wrap: anywhere; }
 .snapResult:where([data-tone='ok']) { color: var(--live); border-color: rgba(74, 222, 128, 0.3); }

@@ -62,6 +62,15 @@
   .rowTime { font-size: 11px; }
 }
 
+/* Wide: duration and agent follow the command in columns instead of going to the far edge, where the drawer
+   would cover them; an error's text comes last and takes the room that is left */
+@media (min-width: 1200px) {
+  .rowCmd { flex: 0 0 32ch; overflow: hidden; text-overflow: ellipsis; }
+  .rowEnd { margin-left: 0; }
+  .rowSession { order: 1; width: 140px; }
+  .rowErrInline { order: 1; }
+}
+
 /* The selected row's tint and accent edge already mark it; no browser focus ring on top. Tab focus gets the hover tint. */
 .rowMain { outline: none; }
 .row:has(.rowMain:focus-visible):not(.rowSelected) { background: rgba(255, 255, 255, 0.04); }

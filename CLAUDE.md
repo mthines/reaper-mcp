@@ -1030,6 +1030,9 @@ open http://localhost:8099/mcp_bridge.html; curl http://127.0.0.1:8099/_/GET/EXT
   before dashed, offset before → after), freeze / automation mode / apply FX as change rows, record setup as one row per armed track (input, monitoring, record mode; the old value struck through, ≤32 plus `more`) under the global mode and punch range, and fixed lanes as one row per lane (≤32 plus `more`) with which lanes play and, for `comp_lanes`, each comp part tinted by the take it came from. List diffs share `listDiff()` in `edit-views.ts`. Lists are capped so
   an entry stays a few KB. Add a command in `M.summary`, `KIND_OF` (`edit-views.ts`) and an example in `src/demo/examples.ts` together;
   behaviour tests run the real bridge in wasmoon (`bridge-status.test.ts`, "edit views in the log").
+- Wide windows (≥ 1200px): the page fills the window up to 1920px, beyond which the details drawer opens in the space left over.
+  List rows stay together within ~1060px (Calls: command, duration, agent, then the error's text in the room that is left), so the
+  drawer never covers a call's duration. `e2e/drawer-widths.mjs` checks it.
 - Short windows (≤ 640px tall, an app window docked beside REAPER): the log is the page. Stats, timeline and footer
   hide; the header's Rebuild & reload, Settings and GitHub fold into a ⋯ menu (`HeaderMenu`, dotted when a rebuild
   is available) with a **Stats & timeline** toggle (`mcp-bridge-overview` in localStorage). The log's toolbar is one row: a grouped combo box
