@@ -183,6 +183,7 @@ export function SettingsPanel({
 function usageStatsHint(state: UsageStatsState): string {
   if (state.on) return "I'm one person building this for fun, as a musician, developer and dad. This sends which views and buttons get used, anonymously: I can't tell who you are, and I'm not interested in your music or your life. It just helps me spot what's broken and fix it. Never plugin, track or project names, searches or tokens. Turn it off any time; events stop right away.";
   if (state.reason === 'browser') return 'Off: your browser asks sites not to track you (Global Privacy Control / Do Not Track).';
+  if (state.reason === 'automated') return 'Off: this is an automated browser (navigator.webdriver), not a visitor.';
   if (state.reason === 'demo') return 'Off in the demo.';
   if (state.reason === 'unconfigured') return 'This build has no usage statistics destination.';
   return "Off. If you'd like to help, turning it on shares which views and buttons get used, anonymously, so I can fix what breaks. Never names, searches or tokens.";
