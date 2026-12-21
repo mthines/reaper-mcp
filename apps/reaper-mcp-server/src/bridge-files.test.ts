@@ -57,7 +57,9 @@ function pollLikeTheBridge(): void {
   }
 }
 
-const leftBehind = () => readdirSync(dir).filter((f) => f !== 'heartbeat.json');
+// `_notify` is the bridge's shared wake-up hint: it is appended after the command is published and consumed on the
+// bridge's next poll, so it can legitimately exist for a moment after a call returned. It is not a leftover of the call.
+const leftBehind = () => readdirSync(dir).filter((f) => f !== 'heartbeat.json' && f !== '_notify');
 
 beforeEach(() => {
   Object.assign(disk, { notifyBusy: false, answerBusy: 0, renameBusy: 0, code: 'EBUSY' });
