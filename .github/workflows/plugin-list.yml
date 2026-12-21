@@ -4,7 +4,12 @@ name: Plugin list
 # Records reach that layer three ways: a contribution PR the maintainer labels `publish-to-lorekit`,
 # a file published from main (both in plugin-contributions.yml), and contributors with a publish
 # token, straight from the bridge page. So this runs after every Plugin contributions run, once a day
-# for the direct publishes, and by hand; it commits only when the list changed.
+# for the direct publishes, and by hand. When the list changed it pushes the rebuilt file to the fixed
+# branch `chore/plugin-list` and opens (or updates) one PR into main: main only takes pull requests
+# whose required check `test` passes, so the workflow never pushes to it. No change, no branch, no PR.
+#
+# Secret GH_PAT (as in ci.yml's release job): a branch pushed and a PR opened with only the workflow's
+# GITHUB_TOKEN do not start CI, so the PR would wait for `test` forever. The PR says so when it is missing.
 
 on:
   workflow_run:
@@ -16,6 +21,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 concurrency:
   group: plugin-list
@@ -28,6 +34,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+          token: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
 
       - uses: actions/setup-node@v4
         with:
@@ -36,14 +43,48 @@ jobs:
       - name: Rebuild the list from the built-in layer
         run: node scripts/plugin-list.mjs
 
-      - name: Commit when it changed
+      - name: Open or update the pull request
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+          HAS_PAT: ${{ secrets.GH_PAT != '' }}
         run: |
+          BRANCH=chore/plugin-list
+          TITLE='docs(plugins): update the built-in plugin list'
           git diff --quiet -- docs/PLUGINS.md && { echo "docs/PLUGINS.md is up to date" >> "$GITHUB_STEP_SUMMARY"; exit 0; }
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add docs/PLUGINS.md
-          git commit -q -m "docs(plugins): update the built-in plugin list" \
-            -m "Rebuilt from LoreKit's built-in layer by $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID."
-          git pull -q --rebase origin main
-          git push -q origin HEAD:main
-          echo "Updated docs/PLUGINS.md" >> "$GITHUB_STEP_SUMMARY"
+          RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
+          # Rewrite the branch only when its list differs: a re-run with the same list must not restart CI
+          NEW=$(mktemp)
+          cp docs/PLUGINS.md "$NEW"
+          if git fetch -q origin "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH" 2>/dev/null \
+            && git show "origin/$BRANCH:docs/PLUGINS.md" 2>/dev/null | cmp -s - "$NEW"; then
+            echo "Branch $BRANCH already holds this list" >> "$GITHUB_STEP_SUMMARY"
+          else
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            # Always main plus one commit: the branch belongs to this workflow, so a stale one is replaced
+            git checkout -q -B "$BRANCH"
+            git add docs/PLUGINS.md
+            git commit -q -m "$TITLE" \
+              -m "Rebuilt from LoreKit's built-in layer by $RUN_URL."
+            git push -q --force origin "$BRANCH"
+          fi
+
+          PR_URL=$(gh pr list --head "$BRANCH" --base main --state open --json url --jq '.[0].url // empty')
+          if [ -z "$PR_URL" ]; then
+            BODY="Rebuilt from LoreKit's built-in layer by $RUN_URL. Merge it once \`test\` is green."
+            if [ "$HAS_PAT" != "true" ]; then
+              BODY="$BODY CI does not start on a PR opened with the workflow token: add a \`GH_PAT\` secret so it does, or close and reopen this PR to run \`test\`."
+            fi
+            PR_URL=$(gh pr create --base main --head "$BRANCH" --title "$TITLE" --body "$BODY") || {
+              MSG="Branch $BRANCH is pushed but the PR could not be opened. Turn on 'Allow GitHub Actions to create and approve pull requests' (Settings > Actions > General) or add a GH_PAT secret, or open it by hand: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$BRANCH"
+              echo "::error::$MSG"
+              echo "$MSG" >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            }
+          fi
+          echo "Updated docs/PLUGINS.md in $PR_URL" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$HAS_PAT" != "true" ]; then
+            echo "::warning::GH_PAT is not set: CI does not start on $PR_URL, so required check test never runs. Add the secret, or close and reopen the PR."
+            echo "GH_PAT is not set, so CI does not start on this PR: close and reopen it to run \`test\`." >> "$GITHUB_STEP_SUMMARY"
+          fi
