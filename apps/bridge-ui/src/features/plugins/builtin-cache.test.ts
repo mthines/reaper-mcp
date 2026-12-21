@@ -112,6 +112,18 @@ describe('built-in records refresh', () => {
     w.stop();
   });
 
+  it('treats an empty answer as a failed load', async () => {
+    const win = windowWith(stored(Date.now() - 7 * HOUR));
+    const w = start(win, { load: async () => [] });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(w.onFailed).toHaveBeenCalledWith(new Error('LoreKit returned no built-in records'));
+    expect(w.onLoaded).not.toHaveBeenCalled();
+    expect(readBuiltInCache(key, win.env)?.records.map((r) => r.name)).toEqual(['cached']); // nothing new stored
+    await vi.advanceTimersByTimeAsync(BUILTIN_RETRY_MS - 5 * 60_000);
+    expect(w.load).toHaveBeenCalledTimes(1);
+    w.stop();
+  });
+
   it('a forced load goes past a fresh cache and a hidden window', async () => {
     const win = windowWith(stored(Date.now()));
     win.setHidden(true);

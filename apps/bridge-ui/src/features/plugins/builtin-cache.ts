@@ -87,7 +87,8 @@ interface KeepFresh {
 
 /**
  * Keeps the built-in records current for one window and returns how to stop. A copy younger than the TTL means no
- * request; an older one is reloaded the next time the page is visible; a failed load waits before the next try.
+ * request; an older one is reloaded the next time the page is visible; a failed load (an empty answer included)
+ * waits before the next try.
  * The first call decides at once, then the page's visibility and a local timer re-decide.
  */
 export function keepBuiltInFresh({ key, load, onLoaded, onFailed, force = false, env = browserEnv() }: KeepFresh): () => void {
@@ -100,6 +101,8 @@ export function keepBuiltInFresh({ key, load, onLoaded, onFailed, force = false,
     loading = true;
     try {
       const records = await load();
+      // An empty list is a degraded answer, not a copy worth keeping for the whole TTL
+      if (records.length === 0) throw new Error('LoreKit returned no built-in records');
       writeBuiltInCache(key, records, env);
       if (!stopped) onLoaded(records);
     } catch (e) {
