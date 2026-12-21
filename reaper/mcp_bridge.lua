@@ -1603,7 +1603,8 @@ function handlers.snapshot_save(params)
     '"mixerState":' .. json_encode(mixer_state),
   }, ",") .. "}"
 
-  local path = ext.snapshots.save_path(name)
+  local path, err = ext.snapshots.save_path(name)
+  if not path then return nil, err end
   local ok = write_file(path, content)
   if not ok then
     return nil, "Failed to write snapshot file: " .. path

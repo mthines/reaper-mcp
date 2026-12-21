@@ -74,7 +74,16 @@ local function unsaved_dir(saved)
   -- The id comes out of a project file: only what we write there may become part of a path
   if not id or not id:match("^%x[%x%-]+$") then return nil end
   local dir = global_dir() .. "unsaved-" .. id .. "/"
-  if not saved and file_exists(dir .. ADOPTED) then return nil end
+  -- Only the live unsaved project that created the id may write here. Templates copy
+  -- project state, but not this session key, even if the disk guard failed to write.
+  local key = "unsaved-" .. id
+  if saved then
+    reaper.DeleteExtState(PROJECT_SECTION, key, false)
+  elseif reaper.GetExtState(PROJECT_SECTION, key) ~= tostring(reaper.EnumProjects(-1, "")) or file_exists(dir .. ADOPTED) then
+    -- Clear it before the template's first Save can turn it into a Save As.
+    reaper.SetProjExtState(0, PROJECT_SECTION, PROJECT_KEY, "")
+    return nil
+  end
   return dir, id
 end
 
@@ -92,9 +101,13 @@ end
 -- a copy that stopped half way carries on next time.
 local function adopt(dir, id, project)
   local marker = project .. ADOPTED .. "-" .. id
-  if file_exists(marker) then return true end
+  local guard = dir .. ADOPTED
+  local complete, guarded = file_exists(marker), file_exists(guard)
+  if complete and guarded then return true end
   local names = json_files(dir)
   if #names == 0 then return true end
+  if not guarded and not M.write_file(guard, "") then return false end
+  if complete then return true end -- repair an earlier migration that wrote only the destination marker
   reaper.RecursiveCreateDirectory(project, 0)
   for _, fn in ipairs(names) do
     local content = M.read_file(dir .. fn)
@@ -114,14 +127,14 @@ local function adopt(dir, id, project)
       path, copy = project .. file_name(other), renamed(content, other) or content
     end
   end
-  return M.write_file(marker, "") and M.write_file(dir .. ADOPTED, "")
+  return M.write_file(marker, "")
 end
 
 -- adopt, but after a failure not again for a while: the status page lists once a second
 local RETRY_SECONDS, retry_at = 30, {}
-local function adopted(dir, id, project)
+local function adopted(dir, id, project, retry)
   local key = project .. id
-  if retry_at[key] and os.time() < retry_at[key] then return false end
+  if not retry and retry_at[key] and os.time() < retry_at[key] then return false end
   retry_at[key] = nil
   if adopt(dir, id, project) then return true end
   retry_at[key] = os.time() + RETRY_SECONDS
@@ -130,14 +143,14 @@ end
 
 -- Every folder the open project reads, the one that wins a shared name first. Second value: why its
 -- snapshots can't be changed now, or nil.
-local function snapshot_dirs()
+local function snapshot_dirs(retry)
   local project = saved_project_dir()
   local unsaved, id = unsaved_dir(project ~= nil)
   if project then
-    if not unsaved or adopted(unsaved, id, project) then return { project } end
+    if not unsaved or adopted(unsaved, id, project, retry) then return { project } end
     -- A copy of this project (Save As) may still need the unsaved folder, so it is only read
     return { project, unsaved }, "the snapshots from before the project's first save could not be copied to "
-      .. project .. " (is the folder writable, the disk full?). They can be listed and restored, not renamed or deleted."
+      .. project .. " (is the folder writable, the disk full?). They can only be listed and restored."
   end
   local dirs = { unsaved }
   -- Earlier releases saved every unsaved project to one of these. Nothing says whose those snapshots
@@ -157,11 +170,14 @@ end
 function M.save_path(name)
   local dir = saved_project_dir()
   if dir then
-    snapshot_dirs() -- copy the earlier snapshots first, so this save replaces the one of its name
+    -- Finish copying before replacing a snapshot, even during the polling backoff.
+    local _, locked = snapshot_dirs(true)
+    if locked then return nil, locked end
   else
     dir = unsaved_dir()
     if not dir then
       local id = reaper.genGuid(""):gsub("[{}]", "")
+      reaper.SetExtState(PROJECT_SECTION, "unsaved-" .. id, tostring(reaper.EnumProjects(-1, "")), false)
       reaper.SetProjExtState(0, PROJECT_SECTION, PROJECT_KEY, id)
       dir = global_dir() .. "unsaved-" .. id .. "/"
     end
@@ -750,7 +766,8 @@ function M.save_snapshot(name, description)
     .. '"trackCount":' .. tostring(#state.tracks) .. ","
     .. '"mixerState":' .. M.json_encode(state)
     .. "}"
-  local path = M.save_path(name)
+  local path, err = M.save_path(name)
+  if not path then return false, err end
   if not M.write_file_atomic(path, content) then
     return false, "Failed to write: " .. path
   end

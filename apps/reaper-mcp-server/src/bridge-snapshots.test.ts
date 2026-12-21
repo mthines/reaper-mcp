@@ -336,6 +336,12 @@ describe('snapshots of a project that was never saved', () => {
     }
   });
 
+  const openTemplate = (b: Bridge) => b.lua(`
+    song = project
+    project = { file = "", ext = {} }
+    for k, v in pairs(song.ext) do project.ext[k] = v end
+  `);
+
   it('are not shared with a project made from a template of the saved project', async () => {
     const bridge = await unsaved();
     await setKick(bridge, 0.25);
@@ -343,12 +349,79 @@ describe('snapshots of a project that was never saved', () => {
     await firstSave(bridge);
     expect(await listed(bridge)).toEqual(['draft']);
 
-    await bridge.lua('song = project; project = { file = "", ext = {} }; for k, v in pairs(song.ext) do project.ext[k] = v end');
+    await openTemplate(bridge);
     expect(await listed(bridge)).toEqual([]);
     await setKick(bridge, 0.75);
     await call(bridge, 'snapshot_save', { name: 'draft' });
     expect(await listed(bridge)).toEqual(['draft']);
     await firstSave(bridge, '/reaper/other/b.rpp');
+    await call(bridge, 'snapshot_restore', { name: 'draft' });
+    expect(await bridge.kickVolume()).toBe(0.75);
+  });
+
+  it('stay out of a template project saved before it creates any snapshots', async () => {
+    const bridge = await unsaved();
+    await call(bridge, 'snapshot_save', { name: 'draft' });
+    await firstSave(bridge);
+    expect(await listed(bridge)).toEqual(['draft']);
+    await openTemplate(bridge);
+    expect(await listed(bridge)).toEqual([]);
+    await firstSave(bridge, '/reaper/other/b.rpp');
+    expect(await inActions(bridge)).toEqual([]);
+    expect(await listed(bridge)).toEqual([]);
+    expect(await bridge.response(await bridge.send('snapshot_restore', { name: 'draft' }))).toMatchObject({ success: false });
+  });
+
+  it('protect the source for Save As even when writing its ownership marker fails', async () => {
+    const bridge = await unsaved();
+    await setKick(bridge, 0.25);
+    await call(bridge, 'snapshot_save', { name: 'draft' });
+    await firstSave(bridge);
+    await bridge.lua(`
+      original_open = io.open
+      io.open = function(path, mode)
+        if mode and mode:find("w") and path:match("/adopted$") then return nil, "Permission denied" end
+        return original_open(path, mode)
+      end
+    `);
+    expect(await listed(bridge)).toEqual(['draft']);
+    const markedComplete = () => bridge.lua(`
+      for path in pairs(known) do if path:find("/adopted-", 1, true) then return true end end
+      return false
+    `);
+    expect(await markedComplete()).toBe(false);
+    expect(await bridge.response(await bridge.send('snapshot_save', { name: 'draft' }))).toMatchObject({
+      success: false, error: expect.stringContaining('could not be copied'),
+    });
+    expect(await bridge.lua(`return (dofile("${SCRIPTS}mcp_snapshot_lib.lua").save_snapshot("draft", ""))`)).toBe(false);
+    await openTemplate(bridge);
+    await setKick(bridge, 0.75);
+    await call(bridge, 'snapshot_save', { name: 'draft' });
+    await bridge.lua('project = song; io.open = original_open');
+    expect(await inActions(bridge)).toEqual(['draft']);
+    expect(await markedComplete()).toBe(true);
+    await firstSave(bridge, '/reaper/v2/song_v2.rpp');
+    await call(bridge, 'snapshot_restore', { name: 'draft' });
+    expect(await bridge.kickVolume()).toBe(0.25);
+  });
+
+  it('replace a snapshot during the retry window without bringing the old one back', async () => {
+    const bridge = await unsaved();
+    await call(bridge, 'snapshot_save', { name: 'draft' });
+    await firstSave(bridge);
+    await bridge.lua(`
+      original_open = io.open
+      io.open = function(path, mode)
+        if mode and mode:find("w") and path:find("/reaper/projects/", 1, true) then return nil, "Permission denied" end
+        return original_open(path, mode)
+      end
+    `);
+    expect(await listed(bridge)).toEqual(['draft']);
+    await bridge.lua('io.open = original_open');
+    await setKick(bridge, 0.75);
+    await call(bridge, 'snapshot_save', { name: 'draft' });
+    expect(await inActions(bridge)).toEqual(['draft']);
+    await setKick(bridge, 1);
     await call(bridge, 'snapshot_restore', { name: 'draft' });
     expect(await bridge.kickVolume()).toBe(0.75);
   });
