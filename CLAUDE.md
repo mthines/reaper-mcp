@@ -1129,7 +1129,13 @@ open http://localhost:8099/mcp_bridge.html; curl http://127.0.0.1:8099/_/GET/EXT
   (`GET /memories`, which allows browser origins — the server's `/mcp` endpoint does not): the built-in layer with the
   public token, which `build-config.mjs` reads out of `tools/knowledge.ts` at build time, and the viewer's own `user::` records
   only with their own `lk_ro_` token from Settings (kept in `~/.config/reaper-mcp/lorekit.json` by the bridge; the `lk_rw_` publish token stays in localStorage, as REAPER's web port answers anyone who reaches it, `reaper/mcp_prefs_lib.lua`, so the dev server, REAPER's page and an installed app share it; localStorage is the offline copy). Records link into
-  LoreKit by row id. The tab stays hidden until the bridge has published its list. **Contribute N** (with a token, when you have
+  LoreKit by row id. **Load budget** (the public token's free-tier quota is shared by every install): the built-in layer is one
+  LoreKit page load (about 0.5 MB) per 6 hours per browser origin, not a poll. `builtin-cache.ts` keeps the last answer in
+  localStorage (`mcp_bridge.builtin_records`, keyed by the LoreKit address and the page version, so a new release loads once),
+  every window of the origin reuses it, a stale copy is painted at once and reloaded only while the page is visible
+  (`visibilitychange` plus a local 5 min check that makes no request), and a failed load keeps the shown records and waits
+  30 min. A publish forces one reload. The user layer reloads every 10 min but never while the page is hidden.
+  Never add a fixed-interval network poll for built-in records; tests: `builtin-cache.test.ts`, `useKnowledge.test.tsx`. The tab stays hidden until the bridge has published its list. **Contribute N** (with a token, when you have
   `user::` records) opens GitHub's new-file page with them as one file under `knowledge/contributions/` (format and
   checks: `apps/bridge-ui/src/features/plugins/plugin-contributions.mjs`), so GitHub forks and opens the PR. The `plugin-contributions`
   workflow (`pull_request_target`, never runs PR code) comments what would be published; the maintainer's

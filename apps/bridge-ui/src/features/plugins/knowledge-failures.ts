@@ -14,8 +14,8 @@ export function loadFailureReason(e: unknown): KnowledgeFailureReason {
 }
 
 /**
- * Reports a failing load once per outage: the page reloads the records every 10 minutes, so a viewer who is
- * offline for an hour would otherwise send the same failure six times. A load that worked ends the outage, and
+ * Reports a failing load once per outage: the page retries a failing load every half hour or so, so a viewer who is
+ * offline for a day would otherwise send the same failure dozens of times. A load that worked ends the outage, and
  * the next failure is a new one.
  */
 export function outageReporter(report: (reason: KnowledgeFailureReason) => void): {
