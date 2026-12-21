@@ -27,7 +27,7 @@ DO_NOT_TRACK=1
 
 `reaper-mcp telemetry status` shows whether it's on and why. Restart your AI app afterwards so the running connector picks up the change.
 
-The status window in REAPER has its own switch under **Settings → Privacy → Share usage statistics**. It's separate, so `reaper-mcp telemetry off` doesn't flip it. It's already off if your browser sends Do Not Track or Global Privacy Control, and in the live demo.
+The status window in REAPER has its own switch under **Settings → Privacy → Share usage statistics**. It's separate, so `reaper-mcp telemetry off` doesn't flip it. It's already off if your browser sends Do Not Track or Global Privacy Control, for automated browsers, and in the live demo.
 
 ## What's sent
 
@@ -56,7 +56,7 @@ If you set up your own telemetry destination, data goes only there and nothing r
 
 These guides and the changelog measure how they're read, so the guides can get better: which pages are opened, how far down people scroll, what's copied, which videos are played, which links and buttons are pressed, how fast pages load, and the site's own errors. They also record a session replay, a reconstruction of what the page showed and where the pointer went, so a confusing step can be seen rather than guessed. Anything typed into the search box is masked before it leaves your browser. Each visit carries a random id kept in that browser.
 
-It's off when your browser sends Do Not Track or Global Privacy Control, and the live demo sends nothing. If you've ever come here from the bridge page, this browser remembers the way back, so the replay includes the bridge page's address, which only points at your own computer.
+It's off when your browser sends Do Not Track or Global Privacy Control, for automated browsers, and the live demo sends nothing. If you've ever come here from the bridge page, this browser remembers the way back, so the replay includes the bridge page's address, which only points at your own computer.
 
 ## Two honest caveats
 

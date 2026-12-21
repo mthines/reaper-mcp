@@ -6,12 +6,24 @@
       "pr": 297,
       "kind": "animation",
       "group": "new",
-      "title": "Memory with no account, and through LoreKit outages",
-      "blurb": "No account needed: the assistant’s notes can stay on your computer. With a LoreKit account set up the cached way, a saved copy answers while LoreKit is down, then syncs. Guides: Local LoreKit, Connect LoreKit.",
+      "title": "Use LoreKit with an account, or keep memories local",
+      "blurb": "With a LoreKit account set up the cached way, a saved copy on your computer keeps answers coming while LoreKit is down. No account? Keep memories on your computer. Guides: Connect LoreKit, Local LoreKit.",
       "tryIt": "reaper-mcp init --lorekit local",
       "media": "media/lorekit-offline.svg",
       "poster": "media/lorekit-offline.webp",
-      "alt": "The assistant keeps reading and writing its notes in ~/.lorekit on your computer while LoreKit is down; no account needed, and it syncs when LoreKit is back."
+      "alt": "The assistant keeps reading and writing its notes in ~/.lorekit on your computer while LoreKit is down; no account is needed for that, and a LoreKit account syncs when it is back."
+    },
+    {
+      "id": "lorekit-local",
+      "pr": 291,
+      "kind": "animation",
+      "group": "new",
+      "title": "Memories on your computer, with or without an account",
+      "blurb": "Keep the assistant’s memories on your computer as plain Markdown, with no account. Or use a LoreKit account set up the cached way: a saved copy here still answers offline. Guides: Local LoreKit, Connect LoreKit.",
+      "tryIt": "reaper-mcp init --lorekit local",
+      "media": "media/lorekit-local.svg",
+      "poster": "media/lorekit-local.webp",
+      "alt": "The assistant reads and writes its notes in ~/.lorekit on your computer as plain Markdown, working offline; a LoreKit account is optional."
     },
     {
       "id": "background-reaper",

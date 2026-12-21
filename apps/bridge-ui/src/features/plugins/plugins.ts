@@ -15,6 +15,8 @@ export interface PluginRecord {
   /** Learned notes on the record (user layer) */
   notes?: number;
   updatedAt: number;
+  /** GitHub logins credited for the record (the `contributor::` tags, built-in layer) */
+  contributors?: string[];
   /** The full LoreKit row for the viewer's own records, for Contribute */
   source?: { value: string; tags: string[] };
   /** The record body as Markdown (rendered safely by markdown.tsx) */

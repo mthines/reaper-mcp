@@ -318,6 +318,21 @@ describe('render cache', () => {
     `);
   });
 
+  it('keeps every file of one call, even when the call renders more tracks than the cache holds', async () => {
+    await runWorld(`
+      lib.MAX_ENTRIES = 2
+      local old = assert(render({ 3 })).tracks[1].wavPath
+      local r = assert(render({ 0, 1, 2 }))
+      for i, t in ipairs(r.tracks) do
+        assert(w.files[t.wavPath] ~= nil, "file " .. i .. " of the call is still on disk")
+      end
+      assert(w.files[old] == nil, "the earlier render made room")
+      -- the next call brings the cache back under its limit
+      assert(render({ 3 }))
+      assert(lib.cached_count() == 2)
+    `);
+  });
+
   it('deletes every cached render on purge and the leftovers of an earlier run on sweep', async () => {
     await runWorld(`
       assert(render({ 0 })); assert(render({ 1 }))

@@ -87,6 +87,11 @@ events:
     in_project: boolean
   plugins_grouped:
     grouped: boolean
+  new_plugins_opened:        # the new plugins list (contributors' plugins) opened; never a plugin or contributor name
+    source: [banner, palette]
+  new_plugins_banner_dismissed: {}   # the banner's Dismiss
+  new_plugins_banner_toggled:        # the banner switched on or off, from the drawer's switch or the palette
+    enabled: boolean
   plugin_contribute_clicked:
     count: number
     prefilled: boolean

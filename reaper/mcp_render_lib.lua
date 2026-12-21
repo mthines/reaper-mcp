@@ -121,11 +121,16 @@ local function drop_stale(env, stamp)
   end
 end
 
+-- Keys the running call hands out: its files must outlive it, so eviction leaves them alone.
+-- A call may render MAX_TRACKS tracks, more than MAX_ENTRIES; the next call trims the cache again.
+local in_call = {}
+
 local function lookup(env, key)
   for i, e in ipairs(cache) do
     if e.key == key then
       table.remove(cache, i)
       cache[#cache + 1] = e -- most recently used last
+      in_call[key] = true
       return e
     end
   end
@@ -136,12 +141,18 @@ local function store(env, entry)
     if cache[i].key == entry.key then drop(env, i) end
   end
   cache[#cache + 1] = entry
+  in_call[entry.key] = true
   local total = 0
   for _, e in ipairs(cache) do total = total + e.bytes end
-  -- Never evict the render just made, even when it alone is over the budget
-  while #cache > 1 and (#cache > M.MAX_ENTRIES or total > M.MAX_BYTES) do
-    total = total - cache[1].bytes
-    drop(env, 1)
+  -- Never evict a render this call made or returned, even when they alone are over the budget
+  local i = 1
+  while i <= #cache and (#cache > M.MAX_ENTRIES or total > M.MAX_BYTES) do
+    if in_call[cache[i].key] then
+      i = i + 1
+    else
+      total = total - cache[i].bytes
+      drop(env, i)
+    end
   end
 end
 
@@ -696,6 +707,7 @@ end
 --- Returns { tracks = { per track, in order }, rendered = n, cached = n } or nil, error.
 function M.render_tracks(reaper, params, e)
   local env = mkenv(e)
+  in_call = {}
   local indices = params.trackIndices
   if type(indices) ~= "table" or #indices == 0 then return nil, "Missing required param: trackIndices" end
   if #indices > M.MAX_TRACKS then return nil, "Too many tracks: max " .. M.MAX_TRACKS .. " per call" end

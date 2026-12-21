@@ -49,6 +49,9 @@ export type TrackEvent =
   | { name: 'plugin_teach_copied'; scope: 'one' | 'many'; count: number }
   | { name: 'plugins_filtered'; filter: string; in_project: boolean }
   | { name: 'plugins_grouped'; grouped: boolean }
+  | { name: 'new_plugins_opened'; source: 'banner' | 'palette' }
+  | { name: 'new_plugins_banner_dismissed' }
+  | { name: 'new_plugins_banner_toggled'; enabled: boolean }
   | { name: 'plugin_contribute_clicked'; count: number; prefilled: boolean }
   | { name: 'plugin_publish_completed'; outcome: 'published' | 'refused' | 'failed'; removed_copy: boolean; replaced: boolean }
   | { name: 'bridge_state_changed'; state: Liveness }
@@ -72,9 +75,17 @@ export type PageErrorEvent = {
 };
 
 /** Why usage statistics are on or off, in words the Settings toggle can show. */
-export type UsageStatsState = { on: true } | { on: false; reason: 'user' | 'browser' | 'demo' | 'unconfigured' };
+export type UsageStatsState = { on: true } | { on: false; reason: 'user' | 'browser' | 'automated' | 'demo' | 'unconfigured' };
 
-type PrivacyNavigator = { globalPrivacyControl?: boolean; doNotTrack?: string | null };
+type PrivacyNavigator = { globalPrivacyControl?: boolean; doNotTrack?: string | null; webdriver?: boolean };
+
+/**
+ * Whether the page is driven by automation (Playwright, Selenium, headless Chrome set `navigator.webdriver`).
+ * That traffic, e.g. the e2e docs-overflow script run against the hosted site, is not a visitor: the SDK stays off.
+ */
+export function isAutomated(nav: PrivacyNavigator | undefined = typeof navigator === 'undefined' ? undefined : (navigator as PrivacyNavigator)): boolean {
+  return nav?.webdriver === true;
+}
 
 function read(key: string): string | null {
   try {
@@ -92,11 +103,12 @@ function write(key: string, value: string): void {
   }
 }
 
-/** On by default like the server's telemetry; off when the viewer turned it off or the browser asks not to be tracked. */
+/** On by default like the server's telemetry; off when the viewer turned it off, the browser asks not to be tracked, or automation drives the page. */
 export function usageStatsState(opts: { demo: boolean; stored: string | null; nav: PrivacyNavigator; configured: boolean }): UsageStatsState {
   if (opts.demo) return { on: false, reason: 'demo' };
   if (!opts.configured) return { on: false, reason: 'unconfigured' };
   if (opts.nav.globalPrivacyControl === true || opts.nav.doNotTrack === '1') return { on: false, reason: 'browser' };
+  if (isAutomated(opts.nav)) return { on: false, reason: 'automated' };
   if (opts.stored === '0') return { on: false, reason: 'user' };
   return { on: true };
 }
@@ -146,6 +158,7 @@ function installId(): string {
 
 /** Start the SDK when usage statistics are on; a no-op otherwise. Safe to call more than once. */
 export function startAnalytics(demo: boolean, view?: string): UsageStatsState {
+  // Automated browsers never start the SDK (usageStatsState refuses them), so `enabled` stays false and track/trackView send nothing
   const state = currentState(demo);
   enabled = state.on;
   if (!state.on || started) return state;
@@ -289,11 +302,12 @@ const MILESTONES: ScrollMilestone[] = [25, 50, 75, 100];
 /** Sessions with a replay, in percent. Every measured session today; lower it here if replay volume grows. */
 export const SITE_REPLAY_SAMPLING = 100;
 
-/** On for the hosted build's own pages unless the browser asks not to be tracked or there's no destination. */
+/** On for the hosted build's own pages unless the browser asks not to be tracked, automation drives the page, or there's no destination. */
 export function siteAnalyticsState(opts: { hosted: boolean; configured: boolean; nav: PrivacyNavigator }): UsageStatsState {
   if (!opts.hosted) return { on: false, reason: 'unconfigured' };
   if (!opts.configured) return { on: false, reason: 'unconfigured' };
   if (opts.nav.globalPrivacyControl === true || opts.nav.doNotTrack === '1') return { on: false, reason: 'browser' };
+  if (isAutomated(opts.nav)) return { on: false, reason: 'automated' };
   return { on: true };
 }
 
@@ -413,7 +427,7 @@ function siteVisitorId(): string {
  * REAPER serves this branch, and the import with it, is removed.
  */
 function loadRecorder(): Promise<SessionRecorder | undefined> {
-  if (__HOSTED__) return import('@dash0/sdk-web/session-recording').then((m) => m.recorder).catch(() => undefined);
+  if (__HOSTED__ && !isAutomated()) return import('@dash0/sdk-web/session-recording').then((m) => m.recorder).catch(() => undefined);
   return Promise.resolve(undefined);
 }
 

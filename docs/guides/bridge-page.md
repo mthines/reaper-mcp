@@ -23,6 +23,10 @@ When the connector is running, a small window opens next to REAPER. Think of it 
 
 ![A call opened: what changed, and how it was before](media/bridge-drawer.png)
 
+## New plugins banner
+
+When people have taught the assistant new plugins since you last looked, a banner says so and thanks them. **See what's new** opens a list of those plugins, grouped by who added them, with the new ones marked. To switch the banner off, use the switch at the bottom of that list, or run **Turn off the new plugins banner** from the command palette. To open the list again later, run **What's new in plugins** from the palette.
+
 ## Try it without REAPER
 
 The [live demo](https://reaper-mcp.vercel.app/demo) is the same window with pretend data, so you can click around before installing anything.

@@ -103,9 +103,33 @@ const IDS: Record<string, string> = {
   'plugins::fabfilter/pro-c-2': 'a583716f-b5b4-40cc-be25-bb010c79e3ee',
 };
 
-export const DEMO_KNOWLEDGE: KnowledgeFeed = {
-  installed: INSTALLED.map((name) => ({ name, type: name.split(':')[0] })),
-  records: RECORDS.map((r) => (IDS[r.key] ? { ...r, id: IDS[r.key] } : r)),
+// Who taught the mixer what, as the `contributor::` tags carry it: the ?demo banner thanks them. The hosted demo reads the
+// live credits from a build-time snapshot (scripts/snapshot-contributors.mjs); these real records stand in when there is none
+// (local ?demo, tests, a build that could not reach LoreKit), each credited to the person who really added it.
+interface Credited {
+  key: string;
+  name: string;
+  vendor: string;
+  category: string;
+  updatedAt: number;
+  contributors: string[];
+}
+
+const FALLBACK_CREDITS: Credited[] = [
+  { key: 'plugins::waves/cla-76', name: 'CLA-76', vendor: 'Waves', category: 'compressor', updatedAt: Date.parse('2026-12-19T09:41:51Z'), contributors: ['KristjanKruusPriv'] },
+  { key: 'plugins::waves/renaissance-axx', name: 'Renaissance Axx', vendor: 'Waves', category: 'compressor', updatedAt: Date.parse('2026-12-19T09:35:58Z'), contributors: ['KristjanKruusPriv'] },
+  { key: 'plugins::waves/z-noise', name: 'Z-Noise', vendor: 'Waves', category: 'restoration', updatedAt: Date.parse('2026-12-19T09:33:38Z'), contributors: ['KristjanKruusPriv'] },
+  { key: 'plugins::cockos/js-delay', name: 'JS: Delay', vendor: 'Cockos', category: 'delay', updatedAt: Date.parse('2026-12-19T10:02:02Z'), contributors: ['viNclinedv'] },
+  { key: 'plugins::chmaha/delay-zamdelay-port', name: 'JS: Delay (ZamDelay port) by chmaha', vendor: 'chmaha', category: 'delay', updatedAt: Date.parse('2026-12-19T10:02:12Z'), contributors: ['viNclinedv'] },
+];
+
+const isCredited = (row: unknown): row is Credited => {
+  const r = row as Partial<Credited> | null;
+  return !!r && [r.key, r.name, r.vendor, r.category].every((v) => typeof v === 'string') && Number.isFinite(r.updatedAt) && Array.isArray(r.contributors) && r.contributors.length > 0 && r.contributors.every((c) => typeof c === 'string');
+};
+
+// The part of the feed that doesn't depend on the records
+const SESSION: Pick<KnowledgeFeed, 'used' | 'publish'> = {
   // What the demo project has loaded
   used: [
     { name: 'VST3: Pro-Q3 (FabFilter)', count: 4 },
@@ -120,3 +144,24 @@ export const DEMO_KNOWLEDGE: KnowledgeFeed = {
     return { key: record.key.replace(/^user::/, ''), removedCopy: removeCopy };
   },
 };
+
+/** The demo's Plugins feed: the fixture records plus the credited plugins from `snapshot` (the live credits, a list of rows), else the fallback credits */
+export function demoKnowledge(snapshot: unknown): KnowledgeFeed {
+  const rows = Array.isArray(snapshot) ? snapshot.filter(isCredited) : [];
+  const credited = rows.length > 0 ? rows : FALLBACK_CREDITS;
+  const byKey = new Map(credited.map((c) => [c.key, c]));
+  const fixtures = new Set(RECORDS.map((r) => r.key));
+  const added: PluginRecord[] = credited
+    .filter((c) => !fixtures.has(c.key))
+    .map((c) => ({ key: c.key, name: c.name, vendor: c.vendor, category: c.category, layer: 'built-in', matches: [], updatedAt: c.updatedAt, preview: '', contributors: c.contributors }));
+  return {
+    installed: INSTALLED.map((name) => ({ name, type: name.split(':')[0] })),
+    records: [
+      ...RECORDS.map((r) => ({ ...r, ...(IDS[r.key] ? { id: IDS[r.key] } : {}), ...(byKey.has(r.key) ? { contributors: byKey.get(r.key)?.contributors } : {}) })),
+      ...added,
+    ],
+    ...SESSION,
+  };
+}
+
+export const DEMO_KNOWLEDGE: KnowledgeFeed = demoKnowledge(__CONTRIBUTORS_SNAPSHOT__);

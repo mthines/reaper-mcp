@@ -19,6 +19,26 @@ cd "$REPO_ROOT"
 fail() { printf '✗ %s\n' "$*" >&2; exit 1; }
 
 if [ "${1:-}" = "--rebuild" ]; then
+  # A rebuild builds this working tree as it is, which is what a developer wants on a branch with
+  # work in it. A tree with nothing of its own (clean, every commit already in origin/main) is a
+  # leftover: when main is checked out in another worktree, build and install from there instead,
+  # so the install never stays pointed at a stale checkout.
+  if command -v git >/dev/null 2>&1; then
+    rb_branch="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
+    if [ -n "$rb_branch" ] && [ "$rb_branch" != "main" ] \
+      && [ -z "$(git status --porcelain --untracked-files=no)" ] \
+      && git rev-parse --verify --quiet refs/remotes/origin/main >/dev/null \
+      && [ -z "$(git rev-list -1 HEAD --not refs/remotes/origin/main)" ]; then
+      rb_main="$(git worktree list --porcelain | awk '
+        /^worktree / { path = substr($0, 10) }
+        $0 == "branch refs/heads/main" { print path; exit }')"
+      if [ -n "$rb_main" ] && [ -d "$rb_main" ] && [ "$rb_main" != "$REPO_ROOT" ]; then
+        printf '==> %s has no work of its own; building from main in %s instead\n' "$rb_branch" "$rb_main"
+        REPO_ROOT="$rb_main"
+        cd "$REPO_ROOT"
+      fi
+    fi
+  fi
   command -v node >/dev/null 2>&1 || fail "Node.js is not on PATH. Run reaper-mcp setup from a terminal once, then try again."
   if command -v pnpm >/dev/null 2>&1; then PNPM=(pnpm); else PNPM=(corepack pnpm); fi
   printf '==> Installing dependencies\n'

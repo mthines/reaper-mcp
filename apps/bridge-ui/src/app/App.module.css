@@ -1,7 +1,7 @@
 .shell {
-  max-width: 1100px;
+  /* Fills a maximised full-HD window; on a wider one the details drawer opens in the space left over */
+  max-width: 1920px;
   height: 100%;
-  margin: 0;
   padding: 20px 20px 12px;
   display: flex;
   flex-direction: column;
@@ -26,6 +26,8 @@
 @media (max-width: 720px) {
   /* A phone: the page scrolls and the log gets a screenful of its own, instead of the leftovers under the banner */
   .footer { flex-wrap: wrap; justify-content: flex-start; gap: 4px 12px; }
+  /* The links and version are one nowrap row on a desktop; on a phone they would be wider than the window */
+  .footerMeta { flex: 0 1 auto; flex-wrap: wrap; }
   .shell { height: auto; min-height: 100%; padding: 14px 16px 12px; gap: 12px; }
 }
 

@@ -60,6 +60,7 @@ export function parseRecord(entry: LoreKitEntry): PluginRecord | null {
     preference: Number.isFinite(preference) ? preference : undefined,
     layer: user ? 'user' : 'built-in',
     matches: tags.filter((t) => t.startsWith('fx::')).map((t) => t.slice(4)),
+    contributors: tags.filter((t) => t.startsWith('contributor::')).map((t) => t.slice('contributor::'.length)),
     notes: learned ? learned.split('\n').filter((l) => /^(-|\*)\s/.test(l)).length : undefined,
     updatedAt: entry.updated_at ? Date.parse(entry.updated_at) : 0,
     preview: recordBody(value),

@@ -4,7 +4,7 @@
 # (the stash keeps them), and uncommitted changes off main (refused), main in another worktree (updated there). Needs only git and bash.
 #
 #   scripts/test-update-clone.sh        # every case
-#   scripts/test-update-clone.sh 2      # one case: 1 applies, 2 conflicts, 3 refuses off main, 4 pull fails, 5 main in another worktree
+#   scripts/test-update-clone.sh 2      # one case: 1 applies, 2 conflicts, 3 refuses off main, 4 pull fails, 5 main in another worktree, 6 rebuild from a leftover worktree
 
 set -euo pipefail
 
@@ -101,8 +101,26 @@ check "install ran from main's worktree" "$([ -f "$SANDBOX/c5/installed.flag" ];
 check "the feature worktree keeps its branch and uncommitted change" "$([ "$(git -C "$SANDBOX/c5-feature" rev-parse --abbrev-ref HEAD)" = feature ] && [ "$(cat "$SANDBOX/c5-feature/b.txt")" = wip ]; echo $?)"
 }
 
+want 6 && {
+echo "==> 6. rebuild from a clean, merged leftover worktree builds from main; a dirty one builds in place"
+new_clone c6
+git -C "$SANDBOX/c6" worktree add -q -b leftover "$SANDBOX/c6-leftover"
+git -C "$SANDBOX/c6" worktree add -q -b wip "$SANDBOX/c6-wip"
+mkdir -p "$SANDBOX/bin"
+printf '#!/usr/bin/env bash\nexit 0\n' > "$SANDBOX/bin/pnpm"
+printf '#!/usr/bin/env bash\necho built > "$PWD/installed.flag"\n' > "$SANDBOX/bin/node"
+chmod +x "$SANDBOX/bin/pnpm" "$SANDBOX/bin/node"
+set +e; ( cd "$SANDBOX/c6-leftover" && PATH="$SANDBOX/bin:$PATH" bash scripts/update.sh --rebuild ) >"$SANDBOX/c6.log" 2>&1; CODE=$?; set -e
+check "exits 0" "$([ "$CODE" -eq 0 ]; echo $?)"
+check "built and installed from main's worktree" "$([ -f "$SANDBOX/c6/installed.flag" ]; echo $?)"
+check "the leftover worktree was not built" "$([ ! -f "$SANDBOX/c6-leftover/installed.flag" ]; echo $?)"
+( cd "$SANDBOX/c6-wip" && printf 'wip\n' > b.txt )
+set +e; ( cd "$SANDBOX/c6-wip" && PATH="$SANDBOX/bin:$PATH" bash scripts/update.sh --rebuild ) >"$SANDBOX/c6b.log" 2>&1; CODE=$?; set -e
+check "a worktree with uncommitted work builds in place" "$([ "$CODE" -eq 0 ] && [ -f "$SANDBOX/c6-wip/installed.flag" ]; echo $?)"
+}
+
 echo
 if [ "$FAIL" -eq 0 ]; then echo "clone update test: $PASS checks passed"; else
   echo "clone update test: $FAIL failed, $PASS passed"
-  for f in c1 c2 c3 c4 c5; do echo "--- $f.log"; cat "$SANDBOX/$f.log" 2>/dev/null; done; exit 1
+  for f in c1 c2 c3 c4 c5 c6 c6b; do echo "--- $f.log"; cat "$SANDBOX/$f.log" 2>/dev/null; done; exit 1
 fi
