@@ -3,6 +3,7 @@ import { track } from '../../lib/analytics.js';
 import { fetchText } from '../../lib/fetch-text.js';
 import { fetchRecords, parseInstalled, parseUsed, publishRecord } from './lorekit.js';
 import { outageReporter } from './knowledge-failures.js';
+import { browserEnv, keepBuiltInFresh, readBuiltInCache, type BuiltInCacheKey } from './builtin-cache.js';
 import type { InstalledFx, KnowledgeFeed, PluginRecord, UsedFx } from './plugins.js';
 import { parseExtStateKey } from '../../lib/status.js';
 
@@ -10,7 +11,9 @@ import { parseExtStateKey } from '../../lib/status.js';
 // The project's FX change while mixing; the installed list only when plugins are (re)scanned
 const USED_POLL_MS = 5_000;
 const INSTALLED_EVERY = 6;
-const RECORDS_REFRESH_MS = 10 * 60_000;
+// The viewer's own records change while they teach the agent, so they reload more often than the built-in ones (builtin-cache.ts)
+const USER_REFRESH_MS = 10 * 60_000;
+const BUILTIN_KEY: BuiltInCacheKey = { api: __LOREKIT_API__, version: __VERSION__ };
 export const LOREKIT_TOKEN_KEY = 'mcp_bridge.lorekit_token';
 /** The viewer's lk_rw_ token for publishing into the built-in layer (reaper-mcp org members only) */
 export const LOREKIT_PUBLISH_TOKEN_KEY = 'mcp_bridge.lorekit_publish_token';
@@ -39,7 +42,11 @@ export function saveLoreKitToken(token: string | null, key = LOREKIT_TOKEN_KEY):
  */
 export function useKnowledge(enabled: boolean, userToken: string | null, publishToken: string | null = null): KnowledgeFeed | undefined {
   const [installed, setInstalled] = useState<{ supported: boolean; fx: InstalledFx[] } | null>(null);
-  const [builtIn, setBuiltIn] = useState<{ records: PluginRecord[]; error?: string } | null>(null);
+  // First paint is the copy an earlier load of this origin left in localStorage, if any
+  const [builtIn, setBuiltIn] = useState<{ records: PluginRecord[]; error?: string } | null>(() => {
+    const cached = enabled ? readBuiltInCache(BUILTIN_KEY, browserEnv()) : null;
+    return cached && { records: cached.records };
+  });
   // Kept with the token it was loaded with, so a changed or removed token never shows the old records
   const [loaded, setUser] = useState<{ token: string; records: PluginRecord[]; error?: string } | null>(null);
   const user = loaded && loaded.token === userToken ? loaded : null;
@@ -83,26 +90,26 @@ export function useKnowledge(enabled: boolean, userToken: string | null, publish
 
   const ready = enabled && installed !== null;
 
+  // After a publish (reload > 0) the built-in layer is read again at once; otherwise a copy younger than the TTL is kept
   useEffect(() => {
     if (!ready) return;
     const ctrl = new AbortController();
-    const load = () =>
-      fetchRecords(__LOREKIT_API__, __LOREKIT_TOKEN__, 'built-in', ctrl.signal).then(
-        (records) => {
-          builtInOutage.loaded();
-          setBuiltIn({ records });
-        },
-        (e: unknown) => {
-          if (ctrl.signal.aborted) return;
-          builtInOutage.failed(e);
-          setBuiltIn((prev) => ({ records: prev?.records ?? [], error: errorText(e) }));
-        },
-      );
-    load();
-    const id = setInterval(load, RECORDS_REFRESH_MS);
+    const stop = keepBuiltInFresh({
+      key: BUILTIN_KEY,
+      load: () => fetchRecords(__LOREKIT_API__, __LOREKIT_TOKEN__, 'built-in', ctrl.signal),
+      onLoaded: (records) => {
+        builtInOutage.loaded();
+        setBuiltIn({ records });
+      },
+      onFailed: (e) => {
+        builtInOutage.failed(e);
+        setBuiltIn((prev) => ({ records: prev?.records ?? [], error: errorText(e) }));
+      },
+      force: reload > 0,
+    });
     return () => {
       ctrl.abort();
-      clearInterval(id);
+      stop();
     };
   }, [ready, reload, builtInOutage]);
 
@@ -114,7 +121,11 @@ export function useKnowledge(enabled: boolean, userToken: string | null, publish
   useEffect(() => {
     if (!ready || !userToken) return;
     const ctrl = new AbortController();
-    const load = () =>
+    let last = -Infinity;
+    // Not while the page is hidden; coming back to it loads if the last load is old
+    const load = () => {
+      if (document.hidden || Date.now() - last < USER_REFRESH_MS - 1_000) return;
+      last = Date.now();
       fetchRecords(__LOREKIT_API__, userToken, 'user', ctrl.signal).then(
         (records) => {
           userOutage.loaded();
@@ -126,11 +137,14 @@ export function useKnowledge(enabled: boolean, userToken: string | null, publish
           setUser({ token: userToken, records: [], error: errorText(e) });
         },
       );
+    };
     load();
-    const id = setInterval(load, RECORDS_REFRESH_MS);
+    const id = setInterval(load, USER_REFRESH_MS);
+    document.addEventListener('visibilitychange', load);
     return () => {
       ctrl.abort();
       clearInterval(id);
+      document.removeEventListener('visibilitychange', load);
     };
   }, [ready, userToken, reload, userOutage]);
 
