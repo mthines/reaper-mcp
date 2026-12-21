@@ -76,7 +76,12 @@ jobs:
             if [ "$HAS_PAT" != "true" ]; then
               BODY="$BODY CI does not start on a PR opened with the workflow token: add a \`GH_PAT\` secret so it does, or close and reopen this PR to run \`test\`."
             fi
-            PR_URL=$(gh pr create --base main --head "$BRANCH" --title "$TITLE" --body "$BODY")
+            PR_URL=$(gh pr create --base main --head "$BRANCH" --title "$TITLE" --body "$BODY") || {
+              MSG="Branch $BRANCH is pushed but the PR could not be opened. Turn on 'Allow GitHub Actions to create and approve pull requests' (Settings > Actions > General) or add a GH_PAT secret, or open it by hand: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$BRANCH"
+              echo "::error::$MSG"
+              echo "$MSG" >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            }
           fi
           echo "Updated docs/PLUGINS.md in $PR_URL" >> "$GITHUB_STEP_SUMMARY"
           if [ "$HAS_PAT" != "true" ]; then

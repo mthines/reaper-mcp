@@ -28,7 +28,7 @@ cat > "$ROOT/bin/gh" <<'STUB'
 echo "gh $*" | tr "\n" " " >> "$GH_LOG"; echo >> "$GH_LOG"
 case "$1 $2" in
   "pr list") [ -f "$GH_OPEN_PR" ] && cat "$GH_OPEN_PR"; exit 0 ;;
-  "pr create") echo "https://github.com/o/r/pull/1"; exit 0 ;;
+  "pr create") [ -n "${GH_CREATE_FAIL:-}" ] && { echo "GraphQL: not permitted to create pull requests" >&2; exit 1; }; echo "https://github.com/o/r/pull/1"; exit 0 ;;
 esac
 exit 0
 STUB
@@ -102,6 +102,13 @@ check "exits 0" '[ "$(cat $S/exit)" = 0 ]'
 check "PR still opened" '[ "$(creates)" = 1 ]'
 check "PR body says CI will not start" 'grep "^gh pr create" "$GH_LOG" | grep -q GH_PAT'
 check "summary warns" 'grep -q GH_PAT "$GITHUB_STEP_SUMMARY"'
+
+echo "case 7: PR creation refused (token may not open PRs)"
+scenario c7; export GH_CREATE_FAIL=1; echo v2 > "$S/w/docs/PLUGINS.md"; runstep
+check "run fails" '[ "$(cat $S/exit)" != 0 ]'
+check "branch was still pushed" '[ "$($O show $BR:docs/PLUGINS.md)" = v2 ]'
+check "summary says how to fix and links compare" 'grep -q "compare/main...$BR" "$GITHUB_STEP_SUMMARY" && grep -q "create and approve pull requests" "$GITHUB_STEP_SUMMARY"'
+unset GH_CREATE_FAIL
 
 echo
 if [ "$FAILS" = 0 ]; then echo "HARNESS: pass"; else echo "HARNESS: $FAILS failing"; exit 1; fi
