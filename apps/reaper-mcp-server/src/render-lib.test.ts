@@ -180,7 +180,17 @@ reaper = {
   -- Transport: 0 stopped, 1 playing, 2 paused, 5 recording. Starting it wakes the fixed lanes; w.started counts the starts
   GetPlayState = function() return w.play_state or 0 end,
   OnPlayButton = function() w.play_state = 1; w.lanes_asleep = false; w.started = (w.started or 0) + 1 end,
-  OnStopButton = function() w.play_state = 0 end,
+  OnStopButton = function()
+    w.play_state = 0
+    if w.stop_moves_cursor then w.cursor = w.cursor + 0.02 end -- REAPER's "move edit cursor on stop" preference
+  end,
+  GetCursorPosition = function() return w.cursor or 0 end,
+  SetEditCurPos = function(pos) w.cursor = pos end,
+  GetToggleCommandState = function(id) return id == 40620 and w.external_sync and 1 or 0 end,
+  get_config_var_string = function(name)
+    local v = (w.config_vars or {})[name]
+    return v ~= nil, v or ""
+  end,
   ExecProcess = function(cmd)
     if cmd:find("lsappinfo", 1, true) then return '0\\n"CFBundleIdentifier"="' .. w.front .. '"\\n' end
     local id = cmd:match("open %-b (%S+)")
@@ -969,14 +979,59 @@ describe('fixed lanes', () => {
     it('leaves the transport alone while it runs, and in a project without fixed lanes', async () => {
       await runWorld(`${LANES}
         w.real_wavs = true
-        w.play_state = 1
         lanes(0, 1)
-        assert(render({ 0 }))
-        assert(w.play_state == 1 and (w.started or 0) == 0, "playback goes on untouched")
+        for _, state in ipairs({ 1, 2, 5 }) do -- playing, paused, recording
+          w.play_state = state
+          assert(render({ 0 }, { fresh = true }))
+          assert(w.play_state == state and (w.started or 0) == 0, "untouched in play state " .. state)
+        end
         w.play_state = 0
         audio_on(0, 0, 100); w.tracks[1].fixed_lanes = false
         assert(render({ 0 }, { fresh = true }))
         assert((w.started or 0) == 0, "no lanes, no transport start")
+      `);
+    });
+
+    it('does not start the transport under external sync or with MIDI clock out, and the silence is named', async () => {
+      await runWorld(`${LANES}
+        w.real_wavs = true; w.lanes_asleep = true
+        lanes(0, 1)
+        w.external_sync = true
+        local res = assert(render({ 0 }))
+        assert((w.started or 0) == 0, "external sync: no start")
+        assert(res.tracks[1].warnings and #res.tracks[1].warnings == 1, "the silent track is named")
+        w.external_sync = false
+        for _, name in ipairs({ "midiouts_clock", "midiouts_clock_h" }) do
+          w.config_vars = { [name] = "4" }
+          assert(render({ 0 }, { fresh = true }))
+          assert((w.started or 0) == 0, name .. ": no start")
+        end
+        w.config_vars = { midiouts_clock = "0" }
+        assert(render({ 0 }, { fresh = true }).tracks[1].warnings == nil, "no output sends clock: woken")
+        assert(w.started == 1)
+      `);
+    });
+
+    it('puts the edit cursor back when stopping moves it', async () => {
+      await runWorld(`${LANES}
+        w.real_wavs = true; w.lanes_asleep = true; w.cursor = 12.5; w.stop_moves_cursor = true
+        lanes(0, 1)
+        assert(render({ 0 }))
+        assert(w.started == 1 and w.cursor == 12.5, "cursor at " .. tostring(w.cursor))
+      `);
+    });
+
+    it('stops the transport even when Play fails, and renders when either button fails', async () => {
+      await runWorld(`${LANES}
+        w.real_wavs = true
+        lanes(0, 1)
+        local play, stop = reaper.OnPlayButton, reaper.OnStopButton
+        reaper.OnPlayButton = function() play(); error("play failed") end
+        assert(render({ 0 }))
+        assert(w.started == 1 and w.play_state == 0, "stopped after a failing Play")
+        reaper.OnPlayButton = play
+        reaper.OnStopButton = function() stop(); error("stop failed") end
+        assert(render({ 0 }, { fresh = true }), "a failing Stop does not fail the render")
       `);
     });
 

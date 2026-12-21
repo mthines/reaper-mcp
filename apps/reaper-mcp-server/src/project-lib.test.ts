@@ -3,7 +3,7 @@
  * against the fake ReaScript API (__fixtures__/fake_reaper.lua).
  * Assertions live in the Lua snippets: a failed `assert` rejects the promise.
  */
-import { describe, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { LuaFactory } from 'wasmoon';
@@ -445,31 +445,102 @@ describe('mcp_project_lib.lua (wasmoon)', () => {
     `);
   });
 
-  describe('fixed lanes asleep (REAPER 7.86: after opening the project or a MIDI edit)', () => {
-    it('wakes them before a render and before every version, leaving the transport stopped', async () => {
-      await runLua(`${DELIVERY}
-        api.tracks[2].vals.I_FREEMODE = 2 -- Bass has fixed lanes
+  describe('fixed lanes asleep (REAPER 7.86: until the transport has run)', () => {
+    // Bass has fixed lanes, asleep
+    const ASLEEP = `${DELIVERY}
+      api.tracks[2].vals.I_FREEMODE = 2
+      api.lanes_asleep = true
+      local VERSIONS = { { name = "Full" }, { name = "Instrumental", mute = { "Vocals" } }, { name = "TV", mute = { "Drums" } } }
+    `;
+
+    it('wakes them before a render, leaving the transport stopped', async () => {
+      await runLua(`${ASLEEP}
+        local out = assert(project.render(api, {}, fs, resolve))
+        assert(api.render_log[1].lanesSilent == false, "the render hears the lanes")
+        assert(api.starts == 1 and api.play_state == 0, "started once, stopped again")
+        assert(out.warnings == nil, "nothing to warn about")
+        project.set_render(api, { source = "stems" })
         api.lanes_asleep = true
-        assert(project.render(api, {}, fs, resolve))
-        assert(api.render_log[#api.render_log].lanesSilent == false, "the render hears the lanes")
-        assert(api.play_state == 0, "the transport is stopped again")
-        api.lanes_asleep = true
-        assert(project.render_versions(api, { versions = { { name = "Full" }, { name = "Instrumental", mute = { "Vocals" } } } }, fs, resolve))
-        for i = #api.render_log - 1, #api.render_log do
-          assert(api.render_log[i].lanesSilent == false, "version render " .. i .. " hears the lanes")
-        end
+        assert(project.render(api, { tracks = { "Bass" }, overwrite = true }, fs, resolve))
+        assert(api.render_log[2].lanesSilent == false, "with tracks picked for the render too")
       `);
     });
 
-    it('leaves the transport alone while it plays, and in a project without fixed lanes', async () => {
+    it('wakes them once for all the versions', async () => {
+      await runLua(`${ASLEEP}
+        assert(project.render_versions(api, { versions = VERSIONS }, fs, resolve))
+        assert(#api.render_log == 3)
+        for i, r in ipairs(api.render_log) do assert(r.lanesSilent == false, "version " .. i .. " hears the lanes") end
+        assert(api.starts == 1 and api.play_state == 0, "starts: " .. api.starts)
+      `);
+    });
+
+    it('leaves the transport alone while it plays, is paused or records, without fixed lanes, and on a refusal', async () => {
       await runLua(`${DELIVERY}
         assert(project.render(api, {}, fs, resolve))
         assert(api.starts == 0, "no lanes, no transport start")
         api.tracks[2].vals.I_FREEMODE = 2
-        api.play_state = 1
-        assert(project.render(api, { overwrite = true }, fs, resolve))
-        assert(api.starts == 0 and api.play_state == 1, "playback goes on untouched")
+        assert(project.render(api, {}, fs, resolve) == nil and api.starts == 0, "refused (the file exists): no start")
+        for _, state in ipairs({ 1, 2, 5 }) do
+          api.play_state = state
+          assert(project.render(api, { overwrite = true }, fs, resolve))
+          assert(project.render_versions(api, { versions = { { name = "Full" } }, overwrite = true }, fs, resolve))
+          assert(api.starts == 0 and api.play_state == state, "untouched in play state " .. state)
+        end
       `);
+    });
+
+    it('does not start the transport under external sync or with MIDI clock out, and says the lanes may be silent', async () => {
+      await runLua(`${ASLEEP}
+        local function warned(out, why)
+          assert(api.starts == 0, "no start: " .. why)
+          assert(out.warnings and #out.warnings == 1 and out.warnings[1]:find(why, 1, true), why)
+        end
+        api.external_sync = true
+        warned(assert(project.render(api, {}, fs, resolve)), "external timecode synchronization is on")
+        warned(assert(project.render_versions(api, { versions = VERSIONS }, fs, resolve)), "external timecode synchronization is on")
+        api.external_sync = false
+        api.config_vars.midiouts_clock = "2"
+        warned(assert(project.render(api, { overwrite = true }, fs, resolve)), "a MIDI output sends clock")
+        api.config_vars.midiouts_clock = "0"
+        assert(project.render(api, { overwrite = true }, fs, resolve).warnings == nil and api.starts == 1, "no clock: woken")
+      `);
+    });
+
+    it('puts the edit cursor back when stopping moves it', async () => {
+      await runLua(`${ASLEEP}
+        api.SetEditCurPos(7.25)
+        api.stop_moves_cursor = true
+        assert(project.render(api, {}, fs, resolve))
+        assert(api.starts == 1 and api.GetCursorPosition() == 7.25, "cursor at " .. api.GetCursorPosition())
+      `);
+    });
+
+    it('wakes them before it deletes the files it overwrites', async () => {
+      await runLua(`${ASLEEP}
+        fs.files["/tmp/out/song.wav"] = true
+        assert(project.render(api, { overwrite = true }, fs, resolve))
+        assert(api.files_at_start["/tmp/out/song.wav"], "the old file was still there when the transport started")
+      `);
+    });
+
+    it('stops the transport even when Play fails, and renders when either button fails', async () => {
+      await runLua(`${ASLEEP}
+        local play, stop = api.OnPlayButton, api.OnStopButton
+        api.OnPlayButton = function() play(); error("play failed") end
+        assert(project.render(api, {}, fs, resolve))
+        assert(api.starts == 1 and api.play_state == 0, "stopped after a failing Play")
+        api.OnPlayButton = play
+        api.OnStopButton = function() stop(); error("stop failed") end
+        assert(project.render(api, { overwrite = true }, fs, resolve), "a failing Stop does not fail the render")
+      `);
+    });
+
+    it('uses the same wake as the analysis renders', () => {
+      const block = (file: string) =>
+        /-- wake_lanes: start[\s\S]*-- wake_lanes: end/.exec(readFileSync(join(__dirname, '../../../reaper', file), 'utf8').replace(/\r\n/g, '\n'))?.[0];
+      expect(block('mcp_project_lib.lua')).toContain('local function wake_lanes(api)');
+      expect(block('mcp_project_lib.lua')).toBe(block('mcp_render_lib.lua'));
     });
   });
 

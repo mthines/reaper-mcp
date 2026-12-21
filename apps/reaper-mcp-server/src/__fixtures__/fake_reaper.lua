@@ -807,7 +807,10 @@ function install_project_fake(api, spec, write)
     if v >= 0 then P()["repeat"] = v; api.writes = api.writes + 1 end
     return P()["repeat"]
   end
-  api.GetToggleCommandState = function(id) return id == 40364 and api.metronome or -1 end
+  api.GetToggleCommandState = function(id)
+    if id == 40620 then return rawget(api, "external_sync") and 1 or 0 end
+    return id == 40364 and api.metronome or -1
+  end
   api.Main_OnCommand = function(id)
     api.commands[#api.commands + 1] = id
     if id == 40364 then api.metronome = 1 - api.metronome; api.writes = api.writes + 1 end
@@ -842,12 +845,27 @@ function install_project_fake(api, spec, write)
       api.writes = api.writes + 1
     end
   end
-  -- Transport: 0 stopped, 1 playing. Starting it wakes the fixed lanes; api.starts counts the starts
+  -- Transport: 0 stopped, 1 playing, 2 paused, 5 recording. Starting it wakes the fixed lanes; api.starts
+  -- counts the starts. api.stop_moves_cursor: REAPER's "move edit cursor on stop" preference.
   api.play_state = 0
   api.starts = 0
+  api.config_vars = {}
+  api.get_config_var_string = function(name)
+    local v = api.config_vars[name]
+    return v ~= nil, v or ""
+  end
   api.GetPlayState = function() return api.play_state end
-  api.OnPlayButton = function() api.play_state = 1; api.lanes_asleep = false; api.starts = api.starts + 1 end
-  api.OnStopButton = function() api.play_state = 0 end
+  api.OnPlayButton = function()
+    api.play_state = 1; api.lanes_asleep = false; api.starts = api.starts + 1
+    -- The files already gone when the transport starts, for the tests of the order
+    api.files_at_start = {}
+    for path in pairs(api.fs and api.fs.files or {}) do api.files_at_start[path] = true end
+  end
+  api.OnStopButton = function()
+    api.play_state = 0
+    if rawget(api, "stop_moves_cursor") then spec.cursor = (spec.cursor or 0) + 0.02 end
+  end
+  api.SetEditCurPos = function(pos) spec.cursor = pos end
   api.GetSet_LoopTimeRange = function(set, _, s, e)
     if set then P().loop = { s, e } end
     return P().loop[1], P().loop[2]
