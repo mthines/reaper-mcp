@@ -87,14 +87,16 @@ interface KeepFresh {
 
 /**
  * Keeps the built-in records current for one window and returns how to stop. A copy younger than the TTL means no
- * request; an older one is reloaded the next time the page is visible; a failed load (an empty answer included)
- * waits before the next try.
+ * request, and one another window stored meanwhile is adopted; an older one is reloaded the next time the page is
+ * visible; a failed load (an empty answer included) waits before the next try.
  * The first call decides at once, then the page's visibility and a local timer re-decide.
  */
 export function keepBuiltInFresh({ key, load, onLoaded, onFailed, force = false, env = browserEnv() }: KeepFresh): () => void {
   let stopped = false;
   let loading = false;
   let lastFailure = -Infinity;
+  // The newest copy this window has used: the one it first painted, its own load, or one another window stored
+  let seen = readBuiltInCache(key, env)?.at ?? -Infinity;
 
   const run = async () => {
     if (loading) return;
@@ -104,6 +106,7 @@ export function keepBuiltInFresh({ key, load, onLoaded, onFailed, force = false,
       // An empty list is a degraded answer, not a copy worth keeping for the whole TTL
       if (records.length === 0) throw new Error('LoreKit returned no built-in records');
       writeBuiltInCache(key, records, env);
+      seen = env.now();
       if (!stopped) onLoaded(records);
     } catch (e) {
       lastFailure = env.now();
@@ -116,7 +119,13 @@ export function keepBuiltInFresh({ key, load, onLoaded, onFailed, force = false,
   const check = () => {
     if (stopped || env.hidden()) return;
     const cached = readBuiltInCache(key, env);
-    if (cached && env.now() - cached.at < BUILTIN_TTL_MS) return;
+    if (cached && env.now() - cached.at < BUILTIN_TTL_MS) {
+      if (cached.at > seen) {
+        seen = cached.at;
+        onLoaded(cached.records);
+      }
+      return;
+    }
     if (env.now() - lastFailure < BUILTIN_RETRY_MS) return;
     void run();
   };

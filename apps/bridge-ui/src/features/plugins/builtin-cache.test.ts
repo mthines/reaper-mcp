@@ -124,6 +124,20 @@ describe('built-in records refresh', () => {
     w.stop();
   });
 
+  it('adopts a fresh cache another window stored, without a request', async () => {
+    const win = windowWith(stored(Date.now() - 7 * HOUR));
+    win.setHidden(true);
+    const w = start(win);
+    win.data.set(BUILTIN_CACHE_KEY, stored(Date.now(), { records: [record('other')] }));
+    win.setHidden(false);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(w.onLoaded).toHaveBeenCalledWith([record('other')]);
+    expect(w.load).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(HOUR); // the same copy is not announced twice
+    expect(w.onLoaded).toHaveBeenCalledTimes(1);
+    w.stop();
+  });
+
   it('a forced load goes past a fresh cache and a hidden window', async () => {
     const win = windowWith(stored(Date.now()));
     win.setHidden(true);
