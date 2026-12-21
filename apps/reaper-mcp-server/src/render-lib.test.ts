@@ -163,7 +163,12 @@ reaper = {
     local labels = {}
     for _, p in ipairs(plan) do
       w.files[p.path] = (w.not_wav and "ID3 " or "RIFF") .. p.label
-      if w.real_wavs then w.files[p.path] = wav_bytes(w.silent_labels and w.silent_labels[p.label]) end
+      if w.real_wavs then
+        -- REAPER 7.86 renders a fixed-lane track as silence until the transport has run once since the project opened
+        local asleep = false
+        for _, t in ipairs(w.tracks) do if t.name == p.label and t.fixed_lanes and w.lanes_asleep then asleep = true end end
+        w.files[p.path] = wav_bytes(asleep or (w.silent_labels and w.silent_labels[p.label]))
+      end
       labels[#labels + 1] = p.label
     end
     w.renders[#w.renders + 1] = { mode = w.settings.RENDER_SETTINGS, labels = labels, solos = solos,
@@ -171,6 +176,20 @@ reaper = {
       front_at_render = w.front }
     w.front = "com.cockos.reaper" -- the progress window takes focus
     bump()
+  end,
+  -- Transport: 0 stopped, 1 playing, 2 paused, 5 recording. Starting it wakes the fixed lanes; w.started counts the starts
+  GetPlayState = function() return w.play_state or 0 end,
+  OnPlayButton = function() w.play_state = 1; w.lanes_asleep = false; w.started = (w.started or 0) + 1 end,
+  OnStopButton = function()
+    w.play_state = 0
+    if w.stop_moves_cursor then w.cursor = w.cursor + 0.02 end -- REAPER's "move edit cursor on stop" preference
+  end,
+  GetCursorPosition = function() return w.cursor or 0 end,
+  SetEditCurPos = function(pos) w.cursor = pos end,
+  GetToggleCommandState = function(id) return id == 40620 and w.external_sync and 1 or 0 end,
+  get_config_var_string = function(name)
+    local v = (w.config_vars or {})[name]
+    return v ~= nil, v or ""
   end,
   ExecProcess = function(cmd)
     if cmd:find("lsappinfo", 1, true) then return '0\\n"CFBundleIdentifier"="' .. w.front .. '"\\n' end
@@ -955,6 +974,89 @@ describe('fixed lanes', () => {
       `);
     });
   });
+  describe('a project opened with its fixed lanes asleep (REAPER 7.86)', () => {
+    it('wakes them first, so the lane track and the master render with sound and the transport ends stopped', async () => {
+      await runWorld(`${LANES}
+        w.real_wavs = true; w.lanes_asleep = true
+        lanes(0, 1)
+        local res = assert(render({ 0 }))
+        assert(res.tracks[1].warnings == nil, "the lane track has sound")
+        assert(w.play_state == 0, "the transport is stopped again")
+        w.lanes_asleep = true
+        local mix = assert(render({ -1 }, { fresh = true }))
+        assert(mix.tracks[1].warnings == nil, "nothing left out of the master")
+      `);
+    });
+
+    it('leaves the transport alone while it runs, and in a project without fixed lanes', async () => {
+      await runWorld(`${LANES}
+        w.real_wavs = true
+        lanes(0, 1)
+        for _, state in ipairs({ 1, 2, 5 }) do -- playing, paused, recording
+          w.play_state = state
+          assert(render({ 0 }, { fresh = true }))
+          assert(w.play_state == state and (w.started or 0) == 0, "untouched in play state " .. state)
+        end
+        w.play_state = 0
+        audio_on(0, 0, 100); w.tracks[1].fixed_lanes = false
+        assert(render({ 0 }, { fresh = true }))
+        assert((w.started or 0) == 0, "no lanes, no transport start")
+      `);
+    });
+
+    it('does not start the transport under external sync or with MIDI clock out, and the silence is named', async () => {
+      await runWorld(`${LANES}
+        w.real_wavs = true; w.lanes_asleep = true
+        lanes(0, 1)
+        w.external_sync = true
+        local res = assert(render({ 0 }))
+        assert((w.started or 0) == 0, "external sync: no start")
+        assert(res.tracks[1].warnings and #res.tracks[1].warnings == 1, "the silent track is named")
+        w.external_sync = false
+        for _, name in ipairs({ "midiouts_clock", "midiouts_clock_h" }) do
+          w.config_vars = { [name] = "4" }
+          assert(render({ 0 }, { fresh = true }))
+          assert((w.started or 0) == 0, name .. ": no start")
+        end
+        w.config_vars = { midiouts_clock = "0" }
+        assert(render({ 0 }, { fresh = true }).tracks[1].warnings == nil, "no output sends clock: woken")
+        assert(w.started == 1)
+      `);
+    });
+
+    it('puts the edit cursor back when stopping moves it', async () => {
+      await runWorld(`${LANES}
+        w.real_wavs = true; w.lanes_asleep = true; w.cursor = 12.5; w.stop_moves_cursor = true
+        lanes(0, 1)
+        assert(render({ 0 }))
+        assert(w.started == 1 and w.cursor == 12.5, "cursor at " .. tostring(w.cursor))
+      `);
+    });
+
+    it('stops the transport even when Play fails, and renders when either button fails', async () => {
+      await runWorld(`${LANES}
+        w.real_wavs = true
+        lanes(0, 1)
+        local play, stop = reaper.OnPlayButton, reaper.OnStopButton
+        reaper.OnPlayButton = function() play(); error("play failed") end
+        assert(render({ 0 }))
+        assert(w.started == 1 and w.play_state == 0, "stopped after a failing Play")
+        reaper.OnPlayButton = play
+        reaper.OnStopButton = function() stop(); error("stop failed") end
+        assert(render({ 0 }, { fresh = true }), "a failing Stop does not fail the render")
+      `);
+    });
+
+    it('still warns when the lanes stay silent after all', async () => {
+      await runWorld(`${LANES}
+        w.real_wavs = true; w.silent_labels = { Kick = true }
+        lanes(0, 1)
+        local res = assert(render({ 0 }))
+        assert(res.tracks[1].warnings and #res.tracks[1].warnings == 1, "the warning is the safety net")
+      `);
+    });
+  });
+
   describe('a master or folder render that leaves a silent fixed-lane track out', () => {
     // Snare has fixed lanes with audio on its playing lane; Kick is a plain track with audio
     const FEED = `${LANES}

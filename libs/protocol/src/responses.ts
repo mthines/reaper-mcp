@@ -687,6 +687,8 @@ export interface RenderProjectResult {
   /** Absent with analyze: false; up to 16 files. */
   analysis?: RenderedFileAnalysis[];
   analysisSkipped?: number;
+  /** Fixed-lane tracks may be silent in the files: the transport was not started to wake them (external sync). */
+  warnings?: string[];
 }
 
 export interface RenderVersionsResult {
@@ -700,6 +702,8 @@ export interface RenderVersionsResult {
   normalizeTarget?: number;
   limitCeiling?: number;
   limitTruePeak?: boolean;
+  /** Fixed-lane tracks may be silent in the files: the transport was not started to wake them (external sync). */
+  warnings?: string[];
 }
 
 export interface ProjectSettings {

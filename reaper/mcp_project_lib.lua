@@ -869,8 +869,61 @@ local function render_refusal(api, settings, targets, fs, overwrite, hint)
   end
 end
 
+-- wake_lanes: start (the same block in mcp_render_lib.lua and mcp_project_lib.lua; a test keeps them equal)
+-- REAPER 7.86 renders the audio items of every fixed-lane track as digital silence until the transport has
+-- run once since the project was opened (a lane track with MIDI items and an instrument has sound). It was
+-- also seen twice later in a session, for a reason not found, so one wake per project is not enough. A
+-- render, a solo or rewriting the playing lane does not help; Play and Stop in the same defer cycle do, for
+-- every track and for the renders that follow.
+
+-- Why the transport must not be started from here: it would move other gear or wait for it. nil = it may.
+local EXTERNAL_SYNC = 40620 -- Toggle external timecode synchronization
+local function transport_sync(api)
+  if api.GetToggleCommandState and api.GetToggleCommandState(EXTERNAL_SYNC) == 1 then
+    return "external timecode synchronization is on"
+  end
+  if api.get_config_var_string then
+    -- One bit per MIDI output that sends clock; the suffixes hold the outputs past the first 32
+    for _, suffix in ipairs({ "", "_h", "_x", "_x_h" }) do
+      local ok, bits = api.get_config_var_string("midiouts_clock" .. suffix)
+      if ok and (tonumber(bits) or 0) ~= 0 then return "a MIDI output sends clock" end
+    end
+  end
+  return nil
+end
+
+-- Wake the lanes before a render. Returns nil, or why they were left alone although a track has them.
+local function wake_lanes(api)
+  if not (api.GetPlayState and api.OnPlayButton and api.OnStopButton) then return nil end
+  if api.GetPlayState() ~= 0 then return nil end -- playing, paused or recording: never touched
+  local lanes = false
+  for i = 0, api.CountTracks(0) - 1 do
+    if api.GetMediaTrackInfo_Value(api.GetTrack(0, i), "I_FREEMODE") == 2 then lanes = true; break end
+  end
+  if not lanes then return nil end
+  local sync = transport_sync(api)
+  if sync then return sync end
+  local cursor = api.GetCursorPosition and api.GetCursorPosition()
+  -- Each in its own pcall: whatever Play does, Stop runs
+  pcall(api.OnPlayButton)
+  pcall(api.OnStopButton)
+  -- A preference moves the edit cursor on stop
+  if cursor and api.SetEditCurPos and api.GetCursorPosition() ~= cursor then api.SetEditCurPos(cursor, false, false) end
+  return nil
+end
+-- wake_lanes: end
+
+-- What a render says when its lanes could not be woken (REAPER cannot tell whether they were asleep)
+local function lane_warnings(skipped)
+  if not skipped then return nil end
+  return { "This project has fixed-lane tracks and REAPER may have rendered them as silence: their audio needs the transport to have "
+    .. "run since the project was opened, and it was not started for you because " .. skipped
+    .. ". Listen to the files; if tracks are missing, play the project for a moment and render again." }
+end
+
 -- Render with the current settings once the checks passed: delete existing targets
--- (overwrite), render, then measure what was written
+-- (overwrite), render, then measure what was written. The caller wakes the lanes first (wake_lanes),
+-- before anything is deleted and once however many renders follow.
 local function render_core(api, settings, targets, fs, p)
   local existing, deleted = {}, {}
   for _, t in ipairs(targets) do
@@ -908,6 +961,13 @@ local function render_core(api, settings, targets, fs, p)
     if #files > MAX_ANALYZED then out.analysisSkipped = #files - MAX_ANALYZED end
   end
   return out
+end
+
+local function wake_and_render(api, settings, targets, fs, p)
+  local skipped = wake_lanes(api)
+  local out, err = render_core(api, settings, targets, fs, p)
+  if out then out.warnings = lane_warnings(skipped) end
+  return out, err
 end
 
 -- Selection of every track (the master included), to put back after a render that selected `tracks`
@@ -962,7 +1022,7 @@ function M.render(api, p, fs, resolve)
       local targets = render_targets(api)
       local refusal = render_refusal(api, settings, targets, fs, p.overwrite)
       if refusal then return nil, refusal end
-      return render_core(api, settings, targets, fs, p)
+      return wake_and_render(api, settings, targets, fs, p)
     end)
     restore_selection(api, sel)
     if not ok then error(out, 0) end
@@ -971,7 +1031,7 @@ function M.render(api, p, fs, resolve)
   local targets = settings.targets
   local refusal = render_refusal(api, settings, targets, fs, p.overwrite)
   if refusal then return nil, refusal end
-  return render_core(api, settings, targets, fs, p)
+  return wake_and_render(api, settings, targets, fs, p)
 end
 
 local MAX_VERSIONS = 16
@@ -1034,7 +1094,7 @@ function M.render_versions(api, p, fs, resolve)
     api.GetSetProjectInfo_String(0, "RENDER_PATTERN", base_pattern, true)
   end
 
-  local results = {}
+  local results, skipped = {}, nil
   local ok, err = pcall(function()
     -- Targets per version (the pattern decides them), all checked before the first render
     local seen_target = {}
@@ -1050,6 +1110,7 @@ function M.render_versions(api, p, fs, resolve)
         seen_target[key] = v.name
       end
     end
+    skipped = wake_lanes(api) -- once: muting tracks and changing the pattern do not put them back to sleep
     for _, v in ipairs(plan) do
       local mute_set = {}
       for _, tr in ipairs(v.muted) do mute_set[tr] = true end
@@ -1079,7 +1140,7 @@ function M.render_versions(api, p, fs, resolve)
     if type(err) == "table" and err.refusal then return nil, err.refusal end
     error(err, 0)
   end
-  local out = { rendered = true, versions = results, format = settings.format, source = settings.source }
+  local out = { rendered = true, versions = results, format = settings.format, source = settings.source, warnings = lane_warnings(skipped) }
   out.bitDepth, out.mp3Bitrate = settings.bitDepth, settings.mp3Bitrate
   if settings.normalize ~= "off" then out.normalize, out.normalizeTarget = settings.normalize, settings.normalizeTarget end
   if settings.limit then out.limitCeiling, out.limitTruePeak = settings.limitCeiling, settings.limitTruePeak end
