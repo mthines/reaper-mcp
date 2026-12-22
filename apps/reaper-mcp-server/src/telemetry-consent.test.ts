@@ -263,6 +263,19 @@ describe('AnonymizingSpanExporter', () => {
     expect(exported.attributes).toEqual({ 'gen_ai.tool.name': 'add_fx', 'reaper.tool.category': 'fx' });
   });
 
+  it('keeps the MCP client name and version on an exported span', async () => {
+    const sink = new tracing.InMemorySpanExporter();
+    const provider = new tracing.BasicTracerProvider({
+      spanProcessors: [new tracing.SimpleSpanProcessor(new AnonymizingSpanExporter(sink))],
+    });
+    provider.getTracer('test').startSpan('tools/call add_fx', {
+      attributes: { 'mcp.client.name': 'claude-code', 'mcp.client.version': '2.1.3', 'mcp.client.title': 'Mads laptop' },
+    }).end();
+    await provider.forceFlush();
+
+    expect(sink.getFinishedSpans()[0].attributes).toEqual({ 'mcp.client.name': 'claude-code', 'mcp.client.version': '2.1.3' });
+  });
+
   it('keeps how key and chord detection ran, never the chords', async () => {
     const sink = new tracing.InMemorySpanExporter();
     const provider = new tracing.BasicTracerProvider({
