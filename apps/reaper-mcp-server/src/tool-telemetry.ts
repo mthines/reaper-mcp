@@ -51,8 +51,8 @@ const KNOWN_CLIENTS = new Set([
   'cursor-vscode', 'gemini-cli', 'gemini-cli-mcp-client', 'goose', 'mcp-inspector', 'opencode', 'visual-studio-code',
   'vscode', 'windsurf', 'zed',
 ]);
-// Digits and dots first (`2.1.3`), then an optional short pre-release or build tail (`-beta.2`, `+build5`)
-const CLIENT_VERSION = /^[0-9]+(\.[0-9]+){0,3}([-+][0-9A-Za-z.+-]{1,16})?$/;
+// Dotted numbers (`2.1.3`), then at most one known pre-release word with a number (`-beta.2`); no other text
+const CLIENT_VERSION = /^[0-9]+(\.[0-9]+){0,3}(-(alpha|beta|rc|dev|next|canary|preview)(\.[0-9]+)?)?$/;
 
 export interface McpClient {
   name: string;
@@ -63,7 +63,7 @@ export interface McpClient {
  * `clientInfo` as a bounded value. The name is one of a fixed list of known MCP clients (any case, sent
  * lower case); anything else, including a host or user name a client might report, is `other`. A client
  * list is a closed set, so no client can send text through it. The version is dotted numbers with an
- * optional short tail, at most 32 characters; anything else is left out.
+ * optional known pre-release word (`-beta.2`), at most 32 characters; anything else is left out.
  */
 export function sanitizeClientInfo(info: { name?: unknown; version?: unknown } | undefined): McpClient | undefined {
   if (typeof info?.name !== 'string' || info.name === '') return undefined;

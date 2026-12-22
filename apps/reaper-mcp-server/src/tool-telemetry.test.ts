@@ -119,7 +119,7 @@ describe('tool call telemetry', () => {
 describe('sanitizeClientInfo', () => {
   it.each([
     [{ name: 'claude-code', version: '2.1.3' }, { name: 'claude-code', version: '2.1.3' }],
-    [{ name: 'Cursor-VSCode', version: '1.0.0-beta.2+build5' }, { name: 'cursor-vscode', version: '1.0.0-beta.2+build5' }],
+    [{ name: 'Cursor-VSCode', version: '1.0.0-beta.2' }, { name: 'cursor-vscode', version: '1.0.0-beta.2' }],
     // a name outside the known clients is `other`, whatever its shape: a host name, a user name, free text, a path
     [{ name: 'Mads-MacBook-Pro.local', version: '1' }, { name: 'other', version: '1' }],
     [{ name: 'mads.thines', version: '1' }, { name: 'other', version: '1' }],
@@ -128,6 +128,8 @@ describe('sanitizeClientInfo', () => {
     [{ name: '/Users/mads/app', version: '1' }, { name: 'other', version: '1' }],
     // an unusable version is left out; the name stays. A bare word is not a version.
     [{ name: 'zed', version: 'madsthines' }, { name: 'zed' }],
+    [{ name: 'zed', version: '0.1+Mads-MacBook.lan' }, { name: 'zed' }],
+    [{ name: 'zed', version: '1-mads.thines' }, { name: 'zed' }],
     [{ name: 'zed', version: 'v 1.2 (my machine)' }, { name: 'zed' }],
     [{ name: 'zed', version: '1'.repeat(33) }, { name: 'zed' }],
     [{ name: 'zed', version: 12 }, { name: 'zed' }],
