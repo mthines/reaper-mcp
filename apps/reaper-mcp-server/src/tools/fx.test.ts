@@ -106,7 +106,7 @@ describe('fx tools', () => {
       const result = await tools['get_fx_parameters'].handler({ trackIndex: 0, fxIndex: 0 });
       expect(mockedSendCommand).toHaveBeenCalledWith('get_fx_parameters', {
         trackIndex: 0, fxIndex: 0,
-        namePattern: undefined, changedOnly: undefined, offset: undefined, limit: undefined,
+        namePattern: undefined, changedOnly: undefined, includeOptions: undefined, offset: undefined, limit: undefined,
       });
       expect(result).toEqual({
         content: [{ type: 'text', text: JSON.stringify(paramData, null, 2) }],
@@ -256,7 +256,7 @@ describe('fx tools', () => {
 
       const result = await tools['set_fx_parameter'].handler({ trackIndex: 0, fxIndex: 0, paramIndex: 1, value: 0.75 });
       expect(mockedSendCommand).toHaveBeenCalledWith('set_fx_parameter', {
-        trackIndex: 0, fxIndex: 0, paramIndex: 1, value: 0.75,
+        trackIndex: 0, fxIndex: 0, paramIndex: 1, paramName: undefined, value: 0.75, valueText: undefined,
       });
       expect(result).toEqual({
         content: [{ type: 'text', text: 'Set FX 0 param 1 = 0.75' }],
@@ -272,6 +272,41 @@ describe('fx tools', () => {
       mockedSendCommand.mockResolvedValue({ id: 'test', success: true, data, timestamp: Date.now() });
       const result = await tools['set_fx_parameter'].handler({ trackIndex: 0, fxIndex: 0, paramIndex: 1, value });
       expect(result).toEqual({ content: [{ type: 'text', text }] });
+    });
+
+    // z.coerce makes 0 of null: a name with paramIndex null would write parameter 0
+    it('takes null and empty arguments as left out', () => {
+      const parsed = z.object(tools['set_fx_parameter'].schema).parse({ trackIndex: 0, fxIndex: 0, paramIndex: null, paramName: 'Ceiling', value: '', valueText: 'On' });
+      expect(parsed).toMatchObject({ paramName: 'Ceiling', valueText: 'On' });
+      expect([parsed.paramIndex, parsed.value]).toEqual([undefined, undefined]);
+      const json = z.toJSONSchema(z.object(tools['set_fx_parameter'].schema), { io: 'input' });
+      expect(json.required).toEqual(['trackIndex', 'fxIndex']);
+      expect(json.properties?.value).toMatchObject({ type: 'number' });
+    });
+
+    it('names the parameter it found and the choice it took', async () => {
+      const data = { paramIndex: 29, name: 'Band 1 shape', asked: 13, value: 13, formatted: 'High Pass' };
+      mockedSendCommand.mockResolvedValue({ id: 'test', success: true, data, timestamp: Date.now() });
+      const result = await tools['set_fx_parameter'].handler({ trackIndex: 0, fxIndex: 0, paramName: 'band 1 shape', valueText: 'high pass' });
+      expect(result).toEqual({ content: [{ type: 'text', text: 'Set FX 0 param 29 "Band 1 shape" = 13 (shown as "High Pass")' }] });
+    });
+
+    // Many plugins take a value with their next audio block
+    it('reads a value again that had not moved yet', async () => {
+      mockedSendCommand
+        .mockResolvedValueOnce({ id: 'a', success: true, data: { value: 0, formatted: '0 dB', unconfirmed: true }, timestamp: 0 })
+        .mockResolvedValueOnce({ id: 'b', success: true, data: { parameters: [{ index: 3, value: -3, formattedValue: '-3 dB' }] }, timestamp: 0 });
+      const result = await tools['set_fx_parameter'].handler({ trackIndex: 0, fxIndex: 0, paramIndex: 3, value: -3 });
+      expect(mockedSendCommand).toHaveBeenLastCalledWith('get_fx_parameters', { trackIndex: 0, fxIndex: 0, paramIndices: '3' });
+      expect(result).toEqual({ content: [{ type: 'text', text: 'Set FX 0 param 3 = -3 (shown as "-3 dB")' }] });
+    });
+
+    it('does not call a late value the one asked for when it is another', async () => {
+      mockedSendCommand
+        .mockResolvedValueOnce({ id: 'a', success: true, data: { value: 0, formatted: '0', unconfirmed: true }, timestamp: 0 })
+        .mockResolvedValueOnce({ id: 'b', success: true, data: { parameters: [{ index: 3, value: 0.2, formattedValue: '0.2' }] }, timestamp: 0 });
+      const result = await tools['set_fx_parameter'].handler({ trackIndex: 0, fxIndex: 0, paramIndex: 3, value: 5 });
+      expect(result).toEqual({ content: [{ type: 'text', text: 'Set FX 0 param 3 = 0.2 (shown as "0.2"), not the requested 5' }] });
     });
 
     it('returns error on failure', async () => {

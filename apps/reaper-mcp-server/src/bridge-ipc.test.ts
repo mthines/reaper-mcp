@@ -150,6 +150,93 @@ describe('mcp_bridge.lua over file IPC', () => {
     expect((res.data?.notableParams as Array<{ name: string }>).map((p) => p.name)).toEqual(['Global Gain']);
   });
 
+  // A plugin built like a channel strip with over 1,000 parameters: modules and bands with a switch each, named choices
+  describe('a large plugin with modules', () => {
+    const RACK = `
+      local P = {
+        { "Gain dB", -3, -12, 12 }, { "Equalizer included", 1, 0, 1 }, { "Equalizer Bank 0 Band 1 enabled", 1, 0, 1 },
+        { "Equalizer Bank 0 Band 1 shape", 0, 0, 2 }, { "Equalizer Bank 0 Band 1 gain", 4, -30, 30 },
+        { "Equalizer Bank 0 Band 2 enabled", 0, 0, 1 }, { "Equalizer Bank 0 Band 2 gain", 5, -30, 30 },
+        { "Clarity included", 0, 0, 1 }, { "Clarity amount", 50, 0, 100 }, { "Clarity Bank 0 tilt", 1, 0, 2 },
+        { "Limiter bypass", 1, 0, 1 }, { "Limiter ceiling", -1, -20, 0 },
+        { "Imager soft_bypass", 1, 0, 1 }, { "Imager Bank 0 width", 1.2, 0, 2 }, { "Tape bank1_bypass", 1, 0, 1 }, { "Tape Bank 1 drive", 3, 0, 9 },
+        { "Dynamics comp.enabled", 0, 0, 1 }, { "Dynamics comp_ratio", 4, 1, 9 }, { "Dynamics threshold_hold", 2, 0, 9 },
+      }
+      local TEXT = { [3] = { [0] = "Bell", "Low Shelf", "High Pass" } }
+      for i, p in ipairs(P) do if p[3] == 0 and p[4] == 1 then TEXT[i - 1] = { [0] = "Off", "On" } end end
+      local function text(p, v) return TEXT[p] and TEXT[p][math.floor(v + 0.5)] or string.format("%g", v) end
+      reaper.TrackFX_GetNumParams = function() return #P end
+      reaper.TrackFX_GetParamName = function(tr, fx, p) return true, P[p + 1][1] end
+      reaper.TrackFX_GetParam = function(tr, fx, p) return P[p + 1][2], P[p + 1][3], P[p + 1][4] end
+      reaper.TrackFX_SetParam = function(tr, fx, p, v) P[p + 1][2] = v return true end
+      reaper.TrackFX_GetFormattedParamValue = function(tr, fx, p) return true, text(p, P[p + 1][2]) end
+      reaper.TrackFX_GetParameterStepSizes = function(tr, fx, p) return TEXT[p] ~= nil, 1 end
+      reaper.TrackFX_FormatParamValueNormalized = function(tr, fx, p, n) return true, text(p, P[p + 1][3] + n * (P[p + 1][4] - P[p + 1][3])) end
+      reaper.TrackFX_GetPreset = function() return true, "" end
+    `;
+    const AT = { trackIndex: 0, fxIndex: 0 };
+    const start = async () => {
+      const bridge = await startBridge('{ tracks = { { name = "Vox", fx = { "CLAP: Rack" } } } }');
+      await bridge.lua(RACK);
+      return bridge;
+    };
+    const names = (list: unknown) => (list as Array<{ name: string }>).map((p) => p.name);
+
+    it('lists the choices of a stepped parameter, and reads chosen parameters', async () => {
+      const bridge = await start();
+      const res = await bridge.send('get_fx_parameters', { ...AT, namePattern: 'Band 1 shape', includeOptions: true });
+      expect(res.data?.parameters).toEqual([expect.objectContaining({
+        index: 3, options: [{ value: 0, text: 'Bell' }, { value: 1, text: 'Low Shelf' }, { value: 2, text: 'High Pass' }],
+      })]);
+      expect(names((await bridge.send('get_fx_parameters', { ...AT, paramIndices: '0,11' })).data?.parameters)).toEqual(['Gain dB', 'Limiter ceiling']);
+    });
+
+    it('sets a parameter by name and a choice by its text', async () => {
+      const bridge = await start();
+      expect((await bridge.send('set_fx_parameter', { ...AT, paramName: 'equalizer bank 0 band_1 shape', valueText: 'high pass' })).data)
+        .toMatchObject({ paramIndex: 3, name: 'Equalizer Bank 0 Band 1 shape', asked: 2, value: 2, formatted: 'High Pass' });
+      const batch = await bridge.send('set_multiple_fx_parameters', { updates: [
+        { ...AT, paramName: 'Clarity included', valueText: 'On' }, { ...AT, paramName: 'gain dB', value: -6 }, { ...AT, paramName: 'reverb', value: 1 },
+      ] });
+      expect(batch.data).toMatchObject({ updated: 2, total: 3, parameters: [{ paramIndex: 7, value: 1 }, { paramIndex: 0, value: -6 }] });
+      expect(batch.data?.errors).toEqual([expect.stringContaining('no parameter is called "reverb"')]);
+    });
+
+    it('takes On and Off for a switch that only shows 1 and 0, and for nothing else', async () => {
+      const bridge = await start();
+      await bridge.lua('reaper.TrackFX_FormatParamValueNormalized = function(tr, fx, p, n) return true, string.format("%g", n) end');
+      expect((await bridge.send('set_fx_parameter', { ...AT, paramName: 'Limiter bypass', valueText: 'off' })).data).toMatchObject({ value: 0 });
+      expect((await bridge.send('set_fx_parameter', { ...AT, paramName: 'Limiter bypass', valueText: 'On' })).data).toMatchObject({ value: 1 });
+      expect((await bridge.send('set_fx_parameter', { ...AT, paramIndex: 3, valueText: 'On' })).error).toContain('no named choices');
+      expect((await bridge.send('set_fx_parameter', { ...AT, paramName: 'Gain dB', valueText: 'On' })).error).toContain('no named choices');
+    });
+
+    it('flags only the last write of a parameter that a batch sets twice', async () => {
+      const bridge = await start();
+      const batch = await bridge.send('set_multiple_fx_parameters', { updates: [{ ...AT, paramIndex: 0, value: 5 }, { ...AT, paramIndex: 0, value: -3 }] });
+      const read = batch.data?.parameters as Array<Record<string, unknown>>;
+      expect(read.map((p) => [p.value, p.unconfirmed, p.asked])).toEqual([[-3, undefined, undefined], [-3, undefined, undefined]]);
+    });
+
+    it('changes nothing when a name is not whole, the arguments disagree, or a choice does not exist', async () => {
+      const bridge = await start();
+      const several = await bridge.send('set_fx_parameter', { ...AT, paramName: 'Equalizer gain', value: 1 });
+      expect(several.error).toContain('It could be 4 "Equalizer Bank 0 Band 1 gain", 6 "Equalizer Bank 0 Band 2 gain"');
+      // One parameter has these words, but it is another one
+      expect((await bridge.send('set_fx_parameter', { ...AT, paramName: 'Imager bypass', value: 0 })).error).toContain('It could be 12 "Imager soft_bypass"');
+      // "hold" is only inside "threshold"
+      expect((await bridge.send('set_fx_parameter', { ...AT, paramName: 'Limiter hold', value: 0 })).error).toContain('no parameter is called');
+      expect((await bridge.send('set_fx_parameter', { ...AT, paramIndex: 3, paramName: 'Limiter ceiling', value: 0 })).error).toContain('give one of the two');
+      expect((await bridge.send('set_fx_parameter', { ...AT, paramIndex: 7, value: 0, valueText: 'On' })).error).toContain('not both');
+      const choice = await bridge.send('set_fx_parameter', { ...AT, paramIndex: 3, valueText: 'Notch' });
+      expect(choice.error).toContain('no choice "Notch": Bell, Low Shelf, High Pass');
+      expect((await bridge.send('set_fx_parameter', { ...AT, paramIndex: 4, valueText: 'loud' })).error).toContain('no named choices');
+      expect((await bridge.send('set_fx_parameter', { ...AT, value: 1 })).error).toContain('paramIndex (or paramName)');
+      expect((await bridge.send('get_fx_parameters', { ...AT, paramIndices: '3,4,6' })).data?.parameters)
+        .toEqual([3, 4, 6].map((index, i) => expect.objectContaining({ index, value: [0, 4, 5][i] })));
+    });
+  });
+
   describe('time signature', () => {
     // 7/8 at 96 BPM: numerator, denominator and tempo are all distinct, so a
     // swapped or shifted value can't pass by coincidence (4/4 at 120 would hide it).
@@ -359,8 +446,8 @@ describe('mcp_bridge.lua over file IPC', () => {
       });
       expect(res.data).toMatchObject({ updated: 2, total: 3, errors: ['Track 9 not found'] });
       expect(res.data?.parameters).toEqual([
-        { trackIndex: 0, fxIndex: 0, paramIndex: 2, value: 0.25, formatted: '6000.0' },
-        { trackIndex: 1, fxIndex: 0, paramIndex: 0, value: 0, formatted: '0.0' },
+        expect.objectContaining({ trackIndex: 0, fxIndex: 0, paramIndex: 2, value: 0.25, formatted: '6000.0' }),
+        expect.objectContaining({ trackIndex: 1, fxIndex: 0, paramIndex: 0, value: 0, formatted: '0.0', asked: -1 }),
       ]);
     });
 

@@ -1,6 +1,8 @@
 import { z } from 'zod/v4';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { SetMultipleFxParametersResult } from '@reaper-mcp/protocol';
 import { sendCommand } from '../bridge.js';
+import { isValue, optionalNumber, optionalText, readLateParams } from './fx-readback.js';
 
 /**
  * Composite batch tools that collapse common multi-step workflows into a single MCP call.
@@ -56,13 +58,15 @@ export function registerBatchTools(server: McpServer): void {
 
   server.tool(
     'set_multiple_fx_parameters',
-    'Batch set parameters across multiple FX plugins, potentially on different tracks, in a single call. Much faster than repeated set_fx_parameter calls. Pass an array of update objects with trackIndex, fxIndex, paramIndex, and value. Returns, per parameter, the value the plugin took (it may clamp or snap the request) and the text it shows for it; unconfirmed: true means the value has not moved, so read it again.',
+    'Batch set parameters across multiple FX plugins, potentially on different tracks, in a single call. Much faster than repeated set_fx_parameter calls. Pass an array of update objects with trackIndex, fxIndex, paramIndex (or paramName), and value (or valueText). Returns, per parameter, the value the plugin took (it may clamp or snap the request) and the text it shows for it; asked is there when it is not the value you asked for; unconfirmed: true means the value has not moved, so read it again.',
     {
       updates: z.array(z.object({
         trackIndex: z.coerce.number().int().min(-1).describe('0-based track index (-1 = master track)'),
         fxIndex: z.coerce.number().int().min(0).describe('0-based FX index in the chain'),
-        paramIndex: z.coerce.number().int().min(0).describe('0-based parameter index'),
-        value: z.coerce.number().describe('Parameter value: normalized 0.0–1.0 for most plugins; a few use their own range (ReaComp Threshold/Wet/Dry 0–2 linear gain, JSFX raw slider values). Check minValue/maxValue from get_fx_parameters'),
+        paramIndex: optionalNumber(z.coerce.number().int().min(0)).describe('0-based parameter index'),
+        paramName: optionalText().describe('Instead of paramIndex: the whole name as get_fx_parameters gives it, in any case'),
+        valueText: optionalText().describe('Instead of value, for a parameter with named choices: the choice as the plugin shows it (e.g. "On")'),
+        value: optionalNumber(z.coerce.number()).describe('Parameter value: normalized 0.0–1.0 for most plugins; a few use their own range (ReaComp Threshold/Wet/Dry 0–2 linear gain, JSFX raw slider values). Check minValue/maxValue from get_fx_parameters'),
       })).describe('Array of FX parameter updates to apply'),
     },
     async ({ updates }) => {
@@ -70,6 +74,11 @@ export function registerBatchTools(server: McpServer): void {
       if (!res.success) {
         return { content: [{ type: 'text', text: `Error: ${res.error}` }], isError: true };
       }
+      const late = (res.data as unknown as SetMultipleFxParametersResult | undefined)?.parameters?.filter((p) => p.unconfirmed) ?? [];
+      await readLateParams(late, (p, now) => {
+        Object.assign(p, now);
+        if (p.asked !== undefined && isValue(p.value, p.asked)) delete p.asked;
+      });
       return { content: [{ type: 'text', text: JSON.stringify(res.data, null, 2) }] };
     },
   );
