@@ -105,7 +105,8 @@ with its own scratch track. So:
 1. `add_track { name: "[MCP] plugin-research <TAG>" }` at the end of the track
    list. Then `add_fx` the exact FX name from Step 2 on it. (`run_plan` with
    `add_track` + `add_fx` does both in one undo step.)
-2. `get_fx_parameters` (all params): the real parameter names and indices,
+2. `get_fx_parameters` (all params; 200 at a time, go on with `offset` while
+   `hasMore`): the real parameter names and indices,
    their defaults, and their formatted values. Note the param count, and which
    params are bypass/wet/delta/internal.
 3. **Probe the key parameters**, at most about 12 (the ones a mixer actually

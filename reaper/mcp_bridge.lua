@@ -65,6 +65,42 @@ ext.plain_name = function(name)
   local s = (name or ""):lower():gsub("[%s_%./:%-]+", " "):gsub("(%a)(%d)", "%1 %2")
   return (s:match("^%s*(.-)%s*$"))
 end
+-- Settings behind a switched-off module or band ("Equalizer Band 3 enabled" off, "Limiter bypass" on) are not
+-- heard. Returns a function: is this parameter behind one? The switches themselves are not. Also returns the
+-- outermost of those switches, so a summary can tell what is off and by which parameter it is turned on.
+ext.inactive = function(track, fx_idx, param_count)
+  local off, any, switched = {}, false, {}
+  local switches = { included = true, enabled = true, used = true, active = true, on = true, enable = true }
+  for p = 0, param_count - 1 do
+    local _, name = reaper.TrackFX_GetParamName(track, fx_idx, p, "")
+    local group, last = ext.plain_name(name):match("^(.+) (%S+)$")
+    if group and (switches[last] or last == "bypass") then
+      group = group:match("^(.+) soft$") or group -- "Equalizer soft_bypass" switches the Equalizer
+      local value, lo, hi = reaper.TrackFX_GetParam(track, fx_idx, p)
+      if value and value == (last == "bypass" and (hi or 1) or (lo or 0)) then
+        off[group] = off[group] or {}
+        off[group][p], any = true, true
+        switched[#switched + 1] = { index = p, name = name }
+      end
+    end
+  end
+  local function behind(name, p)
+    if not any then return false end
+    local plain = ext.plain_name(name)
+    local space = plain:find(" ", 1, true)
+    while space do
+      local by = off[plain:sub(1, space - 1)]
+      if by and not by[p] then return true end
+      space = plain:find(" ", space + 1, true)
+    end
+    return false
+  end
+  local outer = {}
+  for _, s in ipairs(switched) do
+    if #outer < 64 and not behind(s.name, s.index) then outer[#outer + 1] = s end
+  end
+  return behind, outer
+end
 -- The texts of a stepped parameter with the value each one stands for; nil when they are only numbers
 ext.param_options = function(track, fx_idx, p, lo, hi)
   if not (reaper.TrackFX_GetParameterStepSizes and reaper.TrackFX_FormatParamValueNormalized) then return nil end
@@ -539,7 +575,7 @@ local function is_param_non_default(val, min_val, max_val, formatted)
   -- Check formatted value for common "off/default" indicators
   local lower = formatted:lower()
   if lower == "off" or lower == "none" or lower == "unused"
-     or lower == "0.0 db" or lower == "0.00 db"
+     or lower == "0 db" or lower == "0.0 db" or lower == "0.00 db"
      or lower == "0 %" or lower == "0.0 %" or lower == "0.00 %" then
     return false
   end
@@ -924,6 +960,29 @@ function handlers.get_fx_parameters(params)
   if name_pattern then name_pattern = name_pattern:lower() end
   local changed_only = params.changedOnly
 
+  -- Every word in any place, for a pattern that is not in a name as it stands ("Compressor mode" for
+  -- "Vintage Compressor Bank 0 mode")
+  local words
+  if name_pattern then
+    local literal = false
+    for p = 0, param_count - 1 do
+      local _, pname = reaper.TrackFX_GetParamName(track, fx_idx, p)
+      if pname:lower():find(name_pattern, 1, true) then literal = true; break end
+    end
+    if not literal then
+      words = {}
+      for w in name_pattern:gmatch("%S+") do words[#words + 1] = w end
+    end
+  end
+  local function named(pname)
+    if not words then return pname:lower():find(name_pattern, 1, true) ~= nil end
+    for _, w in ipairs(words) do
+      if not pname:lower():find(w, 1, true) then return false end
+    end
+    return #words > 0
+  end
+  local inactive = changed_only and ext.inactive(track, fx_idx, param_count)
+
   -- Collect matching params
   local matched = {}
   local wanted -- only these indices (the server reads writes back with it)
@@ -938,14 +997,14 @@ function handlers.get_fx_parameters(params)
 
     local include = not wanted or wanted[p] == true
 
-    -- Name filter: case-insensitive substring
-    if include and name_pattern and not pname:lower():find(name_pattern, 1, true) then
+    -- Name filter: case-insensitive substring, else every word
+    if include and name_pattern and not named(pname) then
       include = false
     end
 
     -- Changed-only filter
     if include and changed_only then
-      include = is_param_non_default(val, min_val, max_val, formatted or "")
+      include = is_param_non_default(val, min_val, max_val, formatted or "") and not inactive(pname, p)
     end
 
     if include then
@@ -1072,6 +1131,7 @@ function handlers.analyze_fx(params)
   local notable = {}
   local eq_bands = nil
   local comp_settings = nil
+  local switched_off = nil
 
   if plugin_type == "eq" then
     local band_params
@@ -1109,10 +1169,12 @@ function handlers.analyze_fx(params)
       end
     end
   else
-    -- Generic: return all non-default params
+    -- Generic: return all non-default params, without those behind a switched-off module or band
+    local inactive
+    inactive, switched_off = ext.inactive(track, fx_idx, param_count)
     for p = 0, param_count - 1 do
       local par = all_params[p]
-      if is_param_non_default(par.value, par.minValue, par.maxValue, par.formattedValue) then
+      if is_param_non_default(par.value, par.minValue, par.maxValue, par.formattedValue) and not inactive(par.name, p) then
         notable[#notable + 1] = {
           index = par.index, name = par.name,
           value = par.value, formattedValue = par.formattedValue,
@@ -1132,6 +1194,7 @@ function handlers.analyze_fx(params)
     eqBands = eq_bands,
     compressorSettings = comp_settings,
     notableParams = notable,
+    switchedOff = switched_off and #switched_off > 0 and switched_off or nil,
   }
 end
 

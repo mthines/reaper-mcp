@@ -182,6 +182,24 @@ describe('mcp_bridge.lua over file IPC', () => {
     };
     const names = (list: unknown) => (list as Array<{ name: string }>).map((p) => p.name);
 
+    it('leaves out the settings of switched-off modules and bands, but not the switches of a module that is on', async () => {
+      const bridge = await start();
+      const heard = ['Gain dB', 'Equalizer included', 'Equalizer Bank 0 Band 1 enabled', 'Equalizer Bank 0 Band 1 gain', 'Limiter bypass',
+        'Imager soft_bypass', 'Tape bank1_bypass', 'Dynamics threshold_hold'];
+      expect(names((await bridge.send('get_fx_parameters', { ...AT, changedOnly: true })).data?.parameters)).toEqual(heard);
+      const summary = (await bridge.send('analyze_fx', AT)).data;
+      expect(names(summary?.notableParams)).toEqual(heard);
+      expect(names(summary?.switchedOff)).toEqual(['Equalizer Bank 0 Band 2 enabled', 'Clarity included', 'Limiter bypass',
+        'Imager soft_bypass', 'Tape bank1_bypass', 'Dynamics comp.enabled']);
+      expect((await bridge.send('get_fx_parameters', AT)).data?.matchedCount).toBe(19);
+    });
+
+    it('finds a name by its words when the pattern is not in it as it stands', async () => {
+      const bridge = await start();
+      expect(names((await bridge.send('get_fx_parameters', { ...AT, namePattern: 'equalizer band 1 shape' })).data?.parameters)).toEqual(['Equalizer Bank 0 Band 1 shape']);
+      expect(names((await bridge.send('get_fx_parameters', { ...AT, namePattern: 'Clarity' })).data?.parameters)).toHaveLength(3);
+    });
+
     it('lists the choices of a stepped parameter, and reads chosen parameters', async () => {
       const bridge = await start();
       const res = await bridge.send('get_fx_parameters', { ...AT, namePattern: 'Band 1 shape', includeOptions: true });

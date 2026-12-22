@@ -252,7 +252,7 @@ Every tool that takes a `trackIndex` (except media item, MIDI, item/take, track-
 |------|------|-------------|
 | `add_fx` | `tools/fx.ts` | Add FX by name (partial match: "ReaEQ", "VST: Pro-Q 3") |
 | `remove_fx` | `tools/fx.ts` | Remove FX from chain by index |
-| `get_fx_parameters` | `tools/fx.ts` | List all FX params with current values and ranges; `includeOptions` adds the choices of stepped ones |
+| `get_fx_parameters` | `tools/fx.ts` | List FX params with current values and ranges (200 at a time); `includeOptions` adds the choices of stepped ones |
 | `analyze_fx` | `tools/fx.ts` | Analyze FX parameters with filtering and pagination |
 | `set_fx_parameter` | `tools/fx.ts` | Set FX parameter by index or name, to a value (normalized 0.0-1.0) or a named choice |
 | `set_fx_enabled` | `tools/fx.ts` | Enable or disable (bypass) an FX plugin |
