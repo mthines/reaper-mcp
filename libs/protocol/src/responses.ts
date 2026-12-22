@@ -669,6 +669,8 @@ export interface RenderedFileAnalysis {
   lufsIntegrated?: number;
   truePeak?: number;
   samplePeak?: number;
+  /** The file has no sound: the levels are absent. */
+  silent?: true;
 }
 
 export interface RenderProjectResult {
@@ -687,7 +689,7 @@ export interface RenderProjectResult {
   /** Absent with analyze: false; up to 16 files. */
   analysis?: RenderedFileAnalysis[];
   analysisSkipped?: number;
-  /** Fixed-lane tracks may be silent in the files: the transport was not started to wake them (external sync). */
+  /** What may be silent in the files: fixed-lane tracks that could not be woken (external sync), offline or missing media. */
   warnings?: string[];
 }
 
@@ -702,7 +704,7 @@ export interface RenderVersionsResult {
   normalizeTarget?: number;
   limitCeiling?: number;
   limitTruePeak?: boolean;
-  /** Fixed-lane tracks may be silent in the files: the transport was not started to wake them (external sync). */
+  /** What may be silent in the files: fixed-lane tracks that could not be woken (external sync), offline or missing media. */
   warnings?: string[];
 }
 

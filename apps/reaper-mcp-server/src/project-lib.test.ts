@@ -445,6 +445,69 @@ describe('mcp_project_lib.lua (wasmoon)', () => {
     `);
   });
 
+  it('render analysis: a file without sound is silent, not 0 dB', async () => {
+    await runLua(`${DELIVERY}
+      api.CalculateNormalization = function() return 1 end
+      local a = assert(project.render(api, {}, fs, resolve)).analysis[1]
+      assert(a.silent == true, "marked silent")
+      assert(a.lufsIntegrated == nil and a.truePeak == nil and a.samplePeak == nil, "no levels")
+      api.CalculateNormalization = function(_, mode) return mode == 0 and 2 or 1 end
+      local b = assert(project.render(api, { overwrite = true }, fs, resolve)).analysis[1]
+      assert(b.silent == nil and b.truePeak == 0 and b.lufsIntegrated == -6.02, "a real 0 dB peak stays")
+    `);
+  });
+
+  describe('media REAPER took offline while it was in the background', () => {
+    const OFFLINE = `${DELIVERY}
+      local sources = {
+        { path = "/a/gtr.wav", kind = "WAVE", rate = 0, back = 44100 },
+        { path = "", kind = "MIDI", rate = 0, back = 0 },
+        { path = "/a/gone.wav", kind = "WAVE", rate = 0, back = 0 },
+        { path = "", kind = "SECTION", rate = 0, parent = { path = "/a/sec.wav", kind = "WAVE", rate = 0, back = 48000 } },
+      }
+      local onlined = 0
+      api.CountMediaItems = function() return #sources end
+      api.GetMediaItem = function(_, i) return sources[i + 1] end
+      api.GetActiveTake = function(it) return it end
+      api.GetMediaItemTake_Source = function(tk) return tk end
+      api.GetMediaSourceParent = function(src) return src.parent end
+      api.GetMediaSourceType = function(src) return src.kind end
+      api.GetMediaSourceSampleRate = function(src) return src.rate end
+      api.GetMediaSourceFileName = function(src) return src.path end
+      local command = api.Main_OnCommand
+      api.Main_OnCommand = function(id, flag)
+        if id == 40101 then
+          assert(not api.render_log or #api.render_log == 0, "before the first render")
+          onlined = onlined + 1
+          for _, s in ipairs(sources) do s = s.parent or s; s.rate = s.back end
+          return
+        end
+        return command(id, flag)
+      end
+    `;
+
+    it('is brought online before the render, and a missing file is named', async () => {
+      await runLua(`${OFFLINE}
+        local out = assert(project.render(api, {}, fs, resolve))
+        assert(onlined == 1, "brought online once")
+        assert(#out.warnings == 1 and out.warnings[1]:find("/a/gone.wav", 1, true), "the missing file is named")
+        assert(not out.warnings[1]:find("gtr") and not out.warnings[1]:find("sec"), "the others came back")
+        table.remove(sources, 3)
+        assert(project.render_versions(api, { versions = { { name = "Full" } } }, fs, resolve).warnings == nil)
+        assert(onlined == 1, "nothing offline: left alone")
+      `);
+    });
+
+    it('stays offline when the preference is off (someone chose it), with a warning', async () => {
+      await runLua(`${OFFLINE}
+        api.config_vars.offlineinact = "0"
+        local out = assert(project.render(api, {}, fs, resolve))
+        assert(onlined == 0, "not touched")
+        assert(out.warnings[1]:find("/a/gtr.wav", 1, true) and out.warnings[1]:find("/a/sec.wav", 1, true), "both named")
+      `);
+    });
+  });
+
   describe('fixed lanes asleep (REAPER 7.86: until the transport has run)', () => {
     // Bass has fixed lanes, asleep
     const ASLEEP = `${DELIVERY}

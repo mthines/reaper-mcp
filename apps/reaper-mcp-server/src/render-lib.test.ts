@@ -974,6 +974,33 @@ describe('fixed lanes', () => {
       `);
     });
   });
+  it('brings media online that REAPER took offline in the background, before the render', async () => {
+    await runWorld(`
+      local src, onlined = { rate = 0 }, 0
+      reaper.CountMediaItems = function() return 1 end
+      reaper.GetMediaItem = function() return src end
+      reaper.GetActiveTake = function(it) return it end
+      reaper.GetMediaItemTake_Source = function(tk) return tk end
+      reaper.GetMediaSourceType = function() return "WAVE" end
+      reaper.GetMediaSourceSampleRate = function(s) return s.rate end
+      reaper.GetMediaSourceFileName = function() return "/a/gtr.wav" end
+      local base = reaper.Main_OnCommand
+      reaper.Main_OnCommand = function(id)
+        if id == 40101 then onlined = onlined + 1; src.rate = 44100; return end
+        assert(src.rate > 0, "rendered while the media was offline")
+        base(id)
+      end
+      assert(render({ 2 }))
+      assert(onlined == 1 and #w.renders == 1, "online once, then rendered")
+      assert(render({ 2 }, { fresh = true }))
+      assert(onlined == 1, "media that is online is left alone")
+      -- With the preference off, someone set the item offline on purpose
+      src.rate = 0; w.config_vars = { offlineinact = "0" }
+      reaper.Main_OnCommand = function(id) assert(id ~= 40101, "not touched"); base(id) end
+      assert(render({ 2 }, { fresh = true }))
+    `);
+  });
+
   describe('a project opened with its fixed lanes asleep (REAPER 7.86)', () => {
     it('wakes them first, so the lane track and the master render with sound and the transport ends stopped', async () => {
       await runWorld(`${LANES}
