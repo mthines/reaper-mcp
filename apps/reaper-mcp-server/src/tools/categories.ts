@@ -173,7 +173,32 @@ export function registerExtensionCategory(extension: string, description: string
   const taken = (n: string) => n in TOOL_CATEGORIES && !n.startsWith('ext:');
   const name = taken(extension) ? `ext:${extension}` : extension;
   TOOL_CATEGORIES[name] = { name, description, tools };
+  extensionCategories.add(name);
   return name;
+}
+
+const extensionCategories = new Set<string>();
+
+/** The progressive-discovery tools: core, but in no category. */
+const CATEGORY_TOOLS = ['list_tool_categories', 'enable_tool_category', 'disable_tool_category'];
+
+/**
+ * Whether a tool ships with reaper-mcp: a core tool (listed in a built-in category, or a category tool).
+ * An extension's tools are not: their names come from software on the person's machine. Used to decide
+ * which names usage telemetry may carry (tool-telemetry.ts).
+ */
+export function isCoreTool(toolName: string): boolean {
+  if (CATEGORY_TOOLS.includes(toolName)) return true;
+  return Object.entries(TOOL_CATEGORIES).some(([name, c]) => !extensionCategories.has(name) && c.tools.includes(toolName));
+}
+
+/**
+ * The category name of a tool for telemetry: a built-in category or `uncategorized`; an extension's
+ * category is named after the extension, so it is reported as `extension`.
+ */
+export function telemetryToolCategory(toolName: string): string {
+  const category = toolCategory(toolName);
+  return extensionCategories.has(category) ? 'extension' : category;
 }
 
 /**

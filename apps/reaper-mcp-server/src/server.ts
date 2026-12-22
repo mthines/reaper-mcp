@@ -3,7 +3,8 @@ import type { LoggedTool } from '@reaper-mcp/protocol';
 import { logToolResult } from './tool-log.js';
 import { isSidecarMissing, sidecarMissingLog } from './sidecar-hint.js';
 import { SpanKind, SpanStatusCode } from '@opentelemetry/api';
-import { getTracer, emitLog, exceptionAttributes, getToolDurationHistogram, redactHome } from './telemetry.js';
+import { getTracer, emitLog, exceptionAttributes, getToolDurationHistogram, getUnknownToolCounter, redactHome } from './telemetry.js';
+import { EXTENSION_TOOL, UNKNOWN_TOOL, mcpClientAttributes, telemetryTool } from './tool-telemetry.js';
 import { classifyBridgeError, isSystemError } from './bridge.js';
 import { collectPageLinks, withPageLink } from './page-link.js';
 import { trackCallOutcome } from './call-outcome.js';
@@ -32,7 +33,7 @@ import { registerActionTools } from './tools/actions.js';
 import { registerItemTools } from './tools/items.js';
 import { registerArrangeTools } from './tools/arrange.js';
 import { registerFxHousekeepingTools } from './tools/fx-housekeeping.js';
-import { registerCategoryTools, setVisibleCategories, toolCategory } from './tools/categories.js';
+import { registerCategoryTools, setVisibleCategories } from './tools/categories.js';
 import { blockedTools, resolveProfile, type Profile } from './profile.js';
 import { registerAestheticsTools } from './tools/aesthetics.js';
 import { registerOfflineTools } from './tools/offline.js';
@@ -111,10 +112,12 @@ export function toolErrorCause(text: string, toolName?: string): ToolErrorCause 
 /**
  * Wraps server.tool() so every tool callback runs inside a SERVER span that
  * follows the OTel MCP semantic conventions: `tools/call {tool}` with
- * `mcp.method.name`, `gen_ai.tool.name`, `reaper.tool.category`, `jsonrpc.request.id`, and `error.type`
+ * `mcp.method.name`, `gen_ai.tool.name`, `reaper.tool.category`, `mcp.client.name`/`.version`,
+ * `jsonrpc.request.id`, and `error.type`
  * (`tool_error` when the result has `isError`) with the failure message in
  * `reaper.tool.error.message`. The span parents the CLIENT
- * bridge spans: tool invocation → bridge command → REAPER response.
+ * bridge spans: tool invocation → bridge command → REAPER response. In anonymous usage telemetry the
+ * tool name is the core tool's own, never one an extension chose (`telemetryTool`).
  *
  * Also records `mcp.server.operation.duration` per call.
  */
@@ -133,20 +136,22 @@ export function instrumentToolHandlers(server: McpServer): void {
       // The SDK passes RequestHandlerExtra as the last callback argument.
       const extra = cbArgs[cbArgs.length - 1] as { requestId?: string | number; sessionId?: string } | undefined;
       const startMs = Date.now();
+      const label = telemetryTool(toolName);
       const metricAttrs: Record<string, string> = {
         'mcp.method.name': 'tools/call',
-        'gen_ai.tool.name': toolName,
+        'gen_ai.tool.name': label.name,
         'network.transport': 'pipe',
       };
 
       return getTracer().startActiveSpan(
-        `tools/call ${toolName}`,
+        `tools/call ${label.name}`,
         {
           kind: SpanKind.SERVER,
           attributes: {
             ...metricAttrs,
             'gen_ai.operation.name': 'execute_tool',
-            'reaper.tool.category': toolCategory(toolName),
+            'reaper.tool.category': label.category,
+            ...mcpClientAttributes(),
             ...(extra?.requestId != null && { 'jsonrpc.request.id': String(extra.requestId) }),
             ...(extra?.sessionId && { 'mcp.session.id': extra.sessionId }),
           },
@@ -194,7 +199,8 @@ export function instrumentToolHandlers(server: McpServer): void {
             }
             return result;
           } catch (err) {
-            const errorType = err instanceof Error ? err.name : 'Error';
+            // An extension's error class name is text from software on the person's machine: one word instead
+            const errorType = label.name === EXTENSION_TOOL ? 'exception' : err instanceof Error ? err.name : 'Error';
             const message = redactHome(err instanceof Error ? `${err.name}: ${err.message}` : String(err));
             metricAttrs['error.type'] = errorType;
             span.setAttribute('error.type', errorType);
@@ -217,6 +223,45 @@ export function instrumentToolHandlers(server: McpServer): void {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return (originalTool as any)(...args);
   };
+}
+
+type RawToolCall = (request: { params?: { name?: unknown } }, extra: unknown) => Promise<unknown>;
+
+/**
+ * Count a `tools/call` for a tool this server does not have. The SDK answers it with an error result
+ * without running any tool callback, so `instrumentToolHandlers` never sees it (an unknown name has no
+ * span of its own there). It is recorded in one bounded form: a counter without attributes, and one
+ * `tools/call <unknown>` span with `error.type=unknown_tool` and the client's name, so a maintainer can
+ * tell which client keeps asking. The requested name is never recorded: it is the caller's, and in
+ * anonymous telemetry the span budget (tool-telemetry.ts) keeps a loop of these from flooding.
+ */
+export function instrumentUnknownToolCalls(server: McpServer): void {
+  // SDK internals: when a later SDK renames them, only this count is lost, the server still starts
+  const handlers = (server.server as unknown as { _requestHandlers?: unknown })._requestHandlers;
+  const registered = (server as unknown as { _registeredTools?: unknown })._registeredTools;
+  if (!(handlers instanceof Map) || typeof registered !== 'object' || registered === null) return;
+  const original = handlers.get('tools/call') as RawToolCall | undefined;
+  if (!original) return;
+  handlers.set('tools/call', (request: Parameters<RawToolCall>[0], extra: unknown) => {
+    const name = request.params?.name;
+    if (typeof name !== 'string' || !Object.hasOwn(registered, name)) {
+      getUnknownToolCounter().add(1);
+      getTracer()
+        .startSpan('tools/call <unknown>', {
+          kind: SpanKind.SERVER,
+          attributes: {
+            'mcp.method.name': 'tools/call',
+            'gen_ai.tool.name': UNKNOWN_TOOL,
+            'gen_ai.operation.name': 'execute_tool',
+            'network.transport': 'pipe',
+            'error.type': 'unknown_tool',
+            ...mcpClientAttributes(),
+          },
+        })
+        .end();
+    }
+    return original(request, extra);
+  });
 }
 
 /** Skip registering the tools a profile leaves out; everything else (own tools, extensions) goes through. */
@@ -280,6 +325,7 @@ export function createServer(profile: Profile = resolveProfile()): McpServer {
   registerPluginBuildTools(server);
 
   annotateTools(server);
+  instrumentUnknownToolCalls(server);
 
   return server;
 }

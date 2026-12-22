@@ -37,6 +37,7 @@ import {
   type ConsentChange,
   type TelemetryMode,
 } from './telemetry-consent.js';
+import { ToolCallBudget, mcpClientAttributes, setAnonymousUsageTelemetry } from './tool-telemetry.js';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -133,6 +134,7 @@ export async function initTelemetry(): Promise<void> {
     return;
   }
   const anonymous = decision.mode === 'default';
+  setAnonymousUsageTelemetry(anonymous);
 
   const serviceVersion = readServiceVersion();
   const installId = readInstallId();
@@ -161,6 +163,8 @@ export async function initTelemetry(): Promise<void> {
       resource,
       // No hostDetector: host name and host id identify the machine.
       resourceDetectors: [envDetector, osDetector],
+      // One process may send only so many tool-call spans (tool-telemetry.ts): a client calling a tool in a loop
+      sampler: new tracing.ParentBasedSampler({ root: new ToolCallBudget(() => getDroppedToolSpansCounter().add(1)) }),
       spanProcessors: [
         new tracing.BatchSpanProcessor(new AnonymizingSpanExporter(new OTLPTraceExporter({ url: `${endpoint}/v1/traces`, headers }))),
       ],
@@ -346,7 +350,7 @@ export function recordClientConnected(tracer: Tracer = getTracer()): void {
   tracer
     .startSpan(CLIENT_CONNECTED_SPAN, {
       kind: SpanKind.INTERNAL,
-      attributes: { 'mcp.method.name': 'notifications/initialized' },
+      attributes: { 'mcp.method.name': 'notifications/initialized', ...mcpClientAttributes() },
     })
     .end();
 }
@@ -490,6 +494,26 @@ export function getToolDurationHistogram(): Histogram {
     advice: { explicitBucketBoundaries: OPERATION_BUCKETS_S },
   });
   return _toolDuration;
+}
+
+type Counter = ReturnType<Meter['createCounter']>;
+let _unknownTool: Counter | null = null;
+let _droppedToolSpans: Counter | null = null;
+
+/** Calls to a tool name this server does not have. No attributes: the name is the caller's, never a dimension. */
+export function getUnknownToolCounter(): Counter {
+  _unknownTool ??= getMeter().createCounter('reaper.mcp.unknown_tool.calls', {
+    description: 'tools/call requests for a tool this server does not have',
+  });
+  return _unknownTool;
+}
+
+/** Tool-call spans left out because this process used up its span budget (ToolCallBudget); the calls themselves are still timed. */
+export function getDroppedToolSpansCounter(): Counter {
+  _droppedToolSpans ??= getMeter().createCounter('reaper.tool.spans.dropped', {
+    description: 'Tool-call spans not recorded because the process exceeded its span budget',
+  });
+  return _droppedToolSpans;
 }
 
 /** Full file-IPC round-trip of a bridge command, timeouts included. */

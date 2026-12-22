@@ -29,6 +29,7 @@ import { cliCommand, resolveAssetDir, copyDirSync, installFile, createMcpJson, e
 import { detectInstalled, setupSidecar, resolvePythonBin } from './setup-sidecar.js';
 import { confirmOptOutPrompt, firstRunTelemetryNotice, resolveTelemetry, saveTelemetryChoice, TELEMETRY_DOC_URL } from './telemetry-consent.js';
 import { endSession, setSessionClient, startSessionPing } from './session.js';
+import { setMcpClient } from './tool-telemetry.js';
 import { getSidecarClient } from './sidecar.js';
 import { renderDoctor, useColor, type Check, type CheckStatus, type Section } from './doctor-report.js';
 import { createUi } from './terminal-ui.js';
@@ -817,6 +818,7 @@ async function serve(): Promise<void> {
       await server.connect(transport);
       server.server.oninitialized = () => {
         setSessionClient(server.server.getClientVersion()?.name);
+        setMcpClient(server.server.getClientVersion());
         recordClientConnected();
       };
       startSessionPing();
