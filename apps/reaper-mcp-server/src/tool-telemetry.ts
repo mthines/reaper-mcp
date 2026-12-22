@@ -1,8 +1,9 @@
 /**
  * What usage telemetry may say about a tool call and the client that made it, and how much of it one
  * process may send. Anonymous usage telemetry (telemetry-consent.ts, TELEMETRY.md) goes through here:
- * a caller or a local extension must never be able to make up a span name, a metric series or an
- * attribute value, nor flood the destination.
+ * a caller or a local extension must not be able to make up a tool-call span name, a tool metric series or
+ * an attribute value on a tool call, nor flood the destination. Not covered: the bridge command an
+ * extension sends through `api.bridge()` (the `reaper.Bridge/<command>` span and `rpc.method`).
  */
 import { SpanKind } from '@opentelemetry/api';
 import { tracing } from '@opentelemetry/sdk-node';

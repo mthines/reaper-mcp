@@ -34,7 +34,7 @@ It is not sent when `DO_NOT_TRACK=1` or `REAPER_MCP_TELEMETRY=0` is set, or when
 
 For each tool call:
 
-- the tool name and the bridge command it ran (e.g. `set_fx_parameter`). Only the names of reaper-mcp's own tools: a tool that comes from an extension on your machine is sent as `<extension>`, and a call to a tool that does not exist is counted as `<unknown>` without the name that was asked for
+- the tool name and the bridge command it ran (e.g. `set_fx_parameter`). Only the names of reaper-mcp's own tools: a tool that comes from an extension on your machine is sent as `<extension>`, and a call to a tool that does not exist is counted as `<unknown>` without the name that was asked for. One gap: the bridge command an extension sends itself (not a tool name) is not bounded yet
 - the tool's feature area, a fixed list of names such as `fx`, `tracks` or `analysis` (`uncategorized` for a tool in none, `extension` for an extension's)
 - which MCP client called, as the client reported itself when it connected: its name and version (e.g. `claude-code`, `2.1.3`), so a client that misbehaves can be found. The name is sent only when it is one of a fixed list of known clients (Claude Code, Cursor, VS Code, Codex, Gemini CLI, Zed and similar); any other name, such as a host or user name, is sent as `other`. The version is sent only as dotted numbers with an optional pre-release word like `-beta.2`, otherwise it is left out, so it can't carry text about you
 - whether it succeeded, and if not, the **kind** of error (`timeout`, `tool_error`, …)

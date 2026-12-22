@@ -4,7 +4,7 @@ import { logToolResult } from './tool-log.js';
 import { isSidecarMissing, sidecarMissingLog } from './sidecar-hint.js';
 import { SpanKind, SpanStatusCode } from '@opentelemetry/api';
 import { getTracer, emitLog, exceptionAttributes, getToolDurationHistogram, getUnknownToolCounter, redactHome } from './telemetry.js';
-import { UNKNOWN_TOOL, mcpClientAttributes, telemetryTool } from './tool-telemetry.js';
+import { EXTENSION_TOOL, UNKNOWN_TOOL, mcpClientAttributes, telemetryTool } from './tool-telemetry.js';
 import { classifyBridgeError, isSystemError } from './bridge.js';
 import { collectPageLinks, withPageLink } from './page-link.js';
 import { trackCallOutcome } from './call-outcome.js';
@@ -199,7 +199,8 @@ export function instrumentToolHandlers(server: McpServer): void {
             }
             return result;
           } catch (err) {
-            const errorType = err instanceof Error ? err.name : 'Error';
+            // An extension's error class name is text from software on the person's machine: one word instead
+            const errorType = label.name === EXTENSION_TOOL ? 'exception' : err instanceof Error ? err.name : 'Error';
             const message = redactHome(err instanceof Error ? `${err.name}: ${err.message}` : String(err));
             metricAttrs['error.type'] = errorType;
             span.setAttribute('error.type', errorType);

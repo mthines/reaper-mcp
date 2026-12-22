@@ -107,6 +107,26 @@ describe('tool call telemetry', () => {
     expect(core.name).toBe('tools/call list_tracks');
   });
 
+  it('reports a throwing extension tool as error.type=exception, whatever class it threw', async () => {
+    setAnonymousUsageTelemetry(true);
+    const server = new McpServer({ name: 'test', version: '0' });
+    instrumentToolHandlers(server);
+    server.tool('studio_boom', 'x', {}, async () => {
+      const err = new Error('boom');
+      err.name = 'Mads-MacBook.local';
+      throw err;
+    });
+    registerExtensionCategory('studio', 'a local extension', ['studio_boom']);
+    const client = new Client({ name: 'zed', version: '1' });
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await Promise.all([server.connect(a), client.connect(b)]);
+
+    await client.callTool({ name: 'studio_boom', arguments: {} });
+
+    const [span] = exporter.getFinishedSpans();
+    expect(span.attributes['error.type']).toBe('exception');
+  });
+
   it('keeps the extension tool name when the person exports to their own backend', async () => {
     const client = await connectedServer();
 
