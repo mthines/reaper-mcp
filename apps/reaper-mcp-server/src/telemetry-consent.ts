@@ -270,8 +270,8 @@ const ALLOWED_SPAN_ATTRIBUTES = new Set([
   'gen_ai.operation.name',
   // Which feature area the tool is in: a key of TOOL_CATEGORIES (tools/categories.ts), or `uncategorized`
   'reaper.tool.category',
-  // The MCP client that called (initialize handshake `clientInfo`, OTel MCP semconv): a name of letters, digits,
-  // `.`, `-`, `_` up to 48 characters (anything else is `other`) and a version up to 32, so it carries no free text
+  // The MCP client that called (initialize handshake `clientInfo`, OTel MCP semconv): the name of one of a fixed
+  // list of known clients (anything else is `other`) and a version of dotted numbers up to 32 characters, so it carries no free text
   // (tool-telemetry.ts `sanitizeClientInfo`). Tells a maintainer which client sends an odd or looping call.
   'mcp.client.name',
   'mcp.client.version',

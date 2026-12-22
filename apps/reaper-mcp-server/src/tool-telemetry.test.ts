@@ -76,6 +76,13 @@ describe('tool call telemetry', () => {
     expect(exporter.getFinishedSpans().map((s) => s.name)).toEqual(['tools/call <unknown>']);
   });
 
+  it('still starts when the SDK keeps its request handlers somewhere else', () => {
+    const server = new McpServer({ name: 'test', version: '0' });
+    (server.server as unknown as { _requestHandlers: unknown })._requestHandlers = undefined;
+
+    expect(() => instrumentUnknownToolCalls(server)).not.toThrow();
+  });
+
   it('puts the client on a tool call span, and a registered tool is not counted as unknown', async () => {
     const client = await connectedServer({ name: 'cursor-vscode', version: '1.0.0' });
 
@@ -112,14 +119,15 @@ describe('tool call telemetry', () => {
 describe('sanitizeClientInfo', () => {
   it.each([
     [{ name: 'claude-code', version: '2.1.3' }, { name: 'claude-code', version: '2.1.3' }],
-    [{ name: 'cursor-vscode', version: '1.0.0-beta.2+build5' }, { name: 'cursor-vscode', version: '1.0.0-beta.2+build5' }],
-    // free text, an address, a path or a name that is too long is not recorded, only that a client said something
+    [{ name: 'Cursor-VSCode', version: '1.0.0-beta.2+build5' }, { name: 'cursor-vscode', version: '1.0.0-beta.2+build5' }],
+    // a name outside the known clients is `other`, whatever its shape: a host name, a user name, free text, a path
+    [{ name: 'Mads-MacBook-Pro.local', version: '1' }, { name: 'other', version: '1' }],
+    [{ name: 'mads.thines', version: '1' }, { name: 'other', version: '1' }],
     [{ name: 'Mads Thines laptop', version: '1' }, { name: 'other', version: '1' }],
     [{ name: 'me@example.com', version: '1' }, { name: 'other', version: '1' }],
     [{ name: '/Users/mads/app', version: '1' }, { name: 'other', version: '1' }],
-    [{ name: 'a'.repeat(49), version: '1' }, { name: 'other', version: '1' }],
-    [{ name: 'a'.repeat(48), version: '1' }, { name: 'a'.repeat(48), version: '1' }],
-    // an unusable version is left out; the name stays
+    // an unusable version is left out; the name stays. A bare word is not a version.
+    [{ name: 'zed', version: 'madsthines' }, { name: 'zed' }],
     [{ name: 'zed', version: 'v 1.2 (my machine)' }, { name: 'zed' }],
     [{ name: 'zed', version: '1'.repeat(33) }, { name: 'zed' }],
     [{ name: 'zed', version: 12 }, { name: 'zed' }],

@@ -235,11 +235,13 @@ type RawToolCall = (request: { params?: { name?: unknown } }, extra: unknown) =>
  * anonymous telemetry the span budget (tool-telemetry.ts) keeps a loop of these from flooding.
  */
 export function instrumentUnknownToolCalls(server: McpServer): void {
-  const handlers = (server.server as unknown as { _requestHandlers: Map<string, RawToolCall> })._requestHandlers;
-  const registered = (server as unknown as { _registeredTools: Record<string, unknown> })._registeredTools;
-  const original = handlers.get('tools/call');
+  // SDK internals: when a later SDK renames them, only this count is lost, the server still starts
+  const handlers = (server.server as unknown as { _requestHandlers?: unknown })._requestHandlers;
+  const registered = (server as unknown as { _registeredTools?: unknown })._registeredTools;
+  if (!(handlers instanceof Map) || typeof registered !== 'object' || registered === null) return;
+  const original = handlers.get('tools/call') as RawToolCall | undefined;
   if (!original) return;
-  handlers.set('tools/call', (request, extra) => {
+  handlers.set('tools/call', (request: Parameters<RawToolCall>[0], extra: unknown) => {
     const name = request.params?.name;
     if (typeof name !== 'string' || !Object.hasOwn(registered, name)) {
       getUnknownToolCounter().add(1);

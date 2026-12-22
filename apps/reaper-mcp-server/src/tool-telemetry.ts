@@ -45,8 +45,14 @@ export function telemetryTool(toolName: string): { name: string; category: strin
 // MCP client (from the initialize handshake's clientInfo)
 // ---------------------------------------------------------------------------
 
-const CLIENT_NAME = /^[A-Za-z][A-Za-z0-9._-]{0,47}$/;
-const CLIENT_VERSION = /^[0-9A-Za-z][0-9A-Za-z.+_-]{0,31}$/;
+/** MCP clients known by the name they report in `clientInfo`, compared case-insensitively. Anything else is `other`. */
+const KNOWN_CLIENTS = new Set([
+  'amp', 'claude-ai', 'claude-code', 'claude-desktop', 'cline', 'codex', 'codex-mcp-client', 'continue', 'cursor',
+  'cursor-vscode', 'gemini-cli', 'gemini-cli-mcp-client', 'goose', 'mcp-inspector', 'opencode', 'visual-studio-code',
+  'vscode', 'windsurf', 'zed',
+]);
+// Digits and dots first (`2.1.3`), then an optional short pre-release or build tail (`-beta.2`, `+build5`)
+const CLIENT_VERSION = /^[0-9]+(\.[0-9]+){0,3}([-+][0-9A-Za-z.+-]{1,16})?$/;
 
 export interface McpClient {
   name: string;
@@ -54,15 +60,17 @@ export interface McpClient {
 }
 
 /**
- * `clientInfo` as a bounded value: a name of letters, digits, dot, dash and underscore up to 48
- * characters and a version of the same alphabet up to 32 (plus `+`). A client that reports anything
- * else (spaces, an `@`, a long sentence) is recorded as `other`; an unusable version is left out. Nothing
- * a client sends outside these shapes reaches telemetry.
+ * `clientInfo` as a bounded value. The name is one of a fixed list of known MCP clients (any case, sent
+ * lower case); anything else, including a host or user name a client might report, is `other`. A client
+ * list is a closed set, so no client can send text through it. The version is dotted numbers with an
+ * optional short tail, at most 32 characters; anything else is left out.
  */
 export function sanitizeClientInfo(info: { name?: unknown; version?: unknown } | undefined): McpClient | undefined {
   if (typeof info?.name !== 'string' || info.name === '') return undefined;
-  const name = CLIENT_NAME.test(info.name) ? info.name : 'other';
-  const version = typeof info.version === 'string' && CLIENT_VERSION.test(info.version) ? info.version : undefined;
+  const lower = info.name.toLowerCase();
+  const name = KNOWN_CLIENTS.has(lower) ? lower : 'other';
+  const version =
+    typeof info.version === 'string' && info.version.length <= 32 && CLIENT_VERSION.test(info.version) ? info.version : undefined;
   return { name, ...(version && { version }) };
 }
 
