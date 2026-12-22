@@ -40,7 +40,7 @@ local NAME_MAX, DESC_MAX, LIST_MAX = 128, 500, 200
 -- Persisted by the snapshot action scripts too (mcp_snapshot_lib.lua): next/prev continue from here
 local CURRENT_SECTION, CURRENT_KEY = "MCP_Snapshots", "current_name"
 
--- ctx: api (reaper), section (ExtState section), dir() and storage() (where snapshots live),
+-- ctx: api (reaper), section (ExtState section), files() and storage() (the snapshot files, where a save goes),
 -- decode (full JSON decoder), encode (JSON encoder), read_file, token() (control token),
 -- run(cmd) -> response (the bridge's dispatcher, returns { success, data, error }).
 function M.init(c)
@@ -104,25 +104,16 @@ end
 
 -- Every snapshot in the folder, newest first. A file is read again only when its size changed.
 function M.list()
-  local api, dir = ctx.api, ctx.dir()
-  api.EnumerateFiles(dir, -1) -- REAPER caches directory listings; -1 re-reads this one
   local list, present = {}, {}
-  local i = 0
-  while true do
-    local fn = api.EnumerateFiles(dir, i)
-    if not fn then break end
-    if fn:match("%.json$") then
-      local path = dir .. fn
-      local size = file_size(path)
-      local c = cache[path]
-      if not c or c.size ~= size then
-        c = { size = size, entry = read_entry(path) }
-        cache[path] = c
-      end
-      present[path] = true
-      if c.entry then list[#list + 1] = c.entry end
+  for _, path in ipairs(ctx.files()) do
+    local size = file_size(path)
+    local c = cache[path]
+    if not c or c.size ~= size then
+      c = { size = size, entry = read_entry(path) }
+      cache[path] = c
     end
-    i = i + 1
+    present[path] = true
+    if c.entry then list[#list + 1] = c.entry end
   end
   for path in pairs(cache) do
     if not present[path] then cache[path] = nil end
@@ -181,10 +172,9 @@ local function handle(req)
       local progressed = false
       for _, e in ipairs(M.list()) do
         if not tried[e.name] then
-          tried[e.name] = true
           progressed = true
           local r = ctx.run({ id = "page-" .. id .. "-" .. (deleted + failed), source = "page", type = "snapshot_delete", params = { name = e.name } }) or {}
-          if r.success then deleted = deleted + 1 else failed = failed + 1; first_error = first_error or r.error end
+          if r.success then deleted = deleted + 1 else failed = failed + 1; tried[e.name] = true; first_error = first_error or r.error end
         end
       end
       if not progressed then break end
