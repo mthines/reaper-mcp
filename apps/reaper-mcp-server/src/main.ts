@@ -816,6 +816,10 @@ async function serve(): Promise<void> {
       const transport = new StdioServerTransport();
 
       await server.connect(transport);
+      // The SDK transport does not watch for the end of its input: without this the server outlives a client that
+      // exits or crashes, and its timers keep the process running.
+      process.stdin.once('end', clientGone);
+      process.stdin.once('close', clientGone);
       server.server.oninitialized = () => {
         setSessionClient(server.server.getClientVersion()?.name);
         setMcpClient(server.server.getClientVersion());
@@ -1032,6 +1036,14 @@ function flushAndExit(code: number): void {
         .catch(() => { /* best-effort: exiting anyway */ })
         .finally(() => shutdownTelemetry().finally(() => process.exit(code)));
     });
+}
+
+let leaving = false;
+function clientGone(): void {
+  if (leaving) return;
+  leaving = true;
+  console.error('[reaper-mcp] The MCP client closed the connection');
+  flushAndExit(0);
 }
 
 process.on('SIGINT', () => {
