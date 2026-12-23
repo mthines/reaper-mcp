@@ -60,6 +60,34 @@ ext.read_fx_param = function(track, fx_idx, param_idx, was, asked)
   end
   return value, formatted or "", unmoved or nil
 end
+-- A plugin that takes a value with its next audio block (CLAP: seen live, 3-21 ms) has the old one until then,
+-- and an undo point holds what the plugin has when the block ends. Ended at once it lacks the edit: the next
+-- undo drops it too. So wait for the writes before Undo_EndBlock: { track, fxIndex, paramIndex, was, asked } each,
+-- with the FX guid as well when the FX could have moved or gone since.
+ext.settle_fx = function(writes)
+  local function fx_of(w)
+    if not w.guid then return w.fxIndex end
+    if not reaper.ValidatePtr2(0, w.track, "MediaTrack*") then return nil end
+    for i = 0, reaper.TrackFX_GetCount(w.track) - 1 do
+      if reaper.TrackFX_GetFXGUID(w.track, i) == w.guid then return i end
+    end
+    return nil
+  end
+  local late, last = {}, {}
+  for _, w in ipairs(writes) do last[tostring(w.track) .. ":" .. (w.guid or w.fxIndex) .. ":" .. w.paramIndex] = w end
+  for _, w in pairs(last) do late[#late + 1] = w end
+  local deadline = reaper.time_precise() + 0.15 -- for one that never moves, and for a stopped audio engine
+  repeat
+    for i = #late, 1, -1 do
+      local w = late[i]
+      local fx = fx_of(w)
+      local value, lo, hi
+      if fx then value, lo, hi = reaper.TrackFX_GetParam(w.track, fx, w.paramIndex) end
+      local want = math.max(lo or w.asked, math.min(hi or w.asked, w.asked))
+      if value == nil or value ~= w.was or math.abs(value - want) <= 1e-4 * math.max(1, math.abs(want)) then table.remove(late, i) end
+    end
+  until #late == 0 or reaper.time_precise() >= deadline
+end
 ext.recording = (function()
   local ok, lib = pcall(dofile, script_dir .. "mcp_recording_lib.lua")
   if ok then return lib end
@@ -1042,6 +1070,7 @@ function handlers.set_fx_parameter(params)
     return nil, "Failed to set param " .. param_idx .. " on FX " .. fx_idx
   end
 
+  ext.settle_fx({ { track = track, fxIndex = fx_idx, paramIndex = param_idx, was = was, asked = value } })
   reaper.Undo_EndBlock("MCP: Set FX parameter", -1)
   local now, formatted, unconfirmed = ext.read_fx_param(track, fx_idx, param_idx, was, value)
   return {
@@ -3541,6 +3570,7 @@ function handlers.setup_fx_chain(params)
   local added = 0
   local errors = {}
   local added_plugins = {}
+  local written = {}
 
   reaper.Undo_BeginBlock()
 
@@ -3572,15 +3602,11 @@ function handlers.setup_fx_chain(params)
                 param_errors[#param_errors + 1] = "Failed to set param " .. p.index
               else
                 param_values[#param_values + 1] = { index = p.index, was = was, asked = p.value }
+                written[#written + 1] = { track = track, fxIndex = fx_idx, paramIndex = p.index, was = was, asked = p.value }
               end
             end
           end
         end
-        for _, pv in ipairs(param_values) do
-          pv.value, pv.formatted, pv.unconfirmed = ext.read_fx_param(track, fx_idx, pv.index, pv.was, pv.asked)
-          pv.was, pv.asked = nil, nil
-        end
-
         local _, actual_name = reaper.TrackFX_GetFXName(track, fx_idx)
         added_plugins[#added_plugins + 1] = {
           pluginIndex = i - 1,
@@ -3598,7 +3624,14 @@ function handlers.setup_fx_chain(params)
     end
   end
 
+  ext.settle_fx(written)
   reaper.Undo_EndBlock("MCP: Setup FX chain (" .. added .. " plugins) on track " .. track_idx, -1)
+  for _, plugin in ipairs(added_plugins) do
+    for _, pv in ipairs(plugin.parameters or {}) do
+      pv.value, pv.formatted, pv.unconfirmed = ext.read_fx_param(track, plugin.fxIndex, pv.index, pv.was, pv.asked)
+      pv.was, pv.asked = nil, nil
+    end
+  end
 
   local result = {
     success = true,
@@ -3649,6 +3682,7 @@ function handlers.set_multiple_fx_parameters(params)
     end
   end
 
+  ext.settle_fx(written)
   reaper.Undo_EndBlock("MCP: Batch set " .. updated .. " FX parameters", -1)
 
   -- Read back after all writes: one parameter can move another (a mode switch, a linked band)
@@ -3687,6 +3721,7 @@ function handlers.run_plan(params)
     return nil, "mcp_plan_lib.lua is not installed next to mcp_bridge.lua — run `reaper-mcp setup` and restart the bridge (" .. tostring(plan_lib) .. ")"
   end
   plan_ctx.snapshot_save = function(name) return handlers.snapshot_save({ name = name }) end
+  plan_ctx.settle_fx = ext.settle_fx
   plan_ctx.actions = actions_lib_ok and actions_lib or nil
   plan_ctx.kb_text = actions_lib_ok and read_kb_ini() or nil
   return plan_lib.run_plan(reaper, params, plan_ctx)

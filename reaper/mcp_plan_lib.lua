@@ -582,6 +582,19 @@ local function fx_index_by_guid(api, track, guid)
   return nil
 end
 
+--- Set one parameter and note it: the undo block must not end before the plugin has the value.
+local function set_fx_param(api, ctx, tr, fx, p, where)
+  local was = ctx.settle_fx and api.TrackFX_GetParam(tr, fx, p.index)
+  if not api.TrackFX_SetParam(tr, fx, p.index, p.value) then
+    error("failed to set param " .. p.index .. " on " .. where, 0)
+  end
+  if ctx.settle_fx then
+    ctx.fx_writes[#ctx.fx_writes + 1] = {
+      track = tr, fxIndex = fx, guid = api.TrackFX_GetFXGUID(tr, fx), paramIndex = p.index, was = was, asked = p.value,
+    }
+  end
+end
+
 local function apply_op(api, r, bound, ctx)
   local op = r.op
   local t = op.op
@@ -620,9 +633,7 @@ local function apply_op(api, r, bound, ctx)
     if fx < 0 then error("FX not found: " .. op.fxName, 0) end
     if op.enabled ~= nil then api.TrackFX_SetEnabled(tr, fx, op.enabled == 1 or op.enabled == true) end
     for _, p in ipairs(op.params or {}) do
-      if not api.TrackFX_SetParam(tr, fx, p.index, p.value) then
-        error("failed to set param " .. p.index .. " on " .. op.fxName, 0)
-      end
+      set_fx_param(api, ctx, tr, fx, p, op.fxName)
     end
     local guid = api.TrackFX_GetFXGUID(tr, fx)
     if op.as then bound[op.as] = { track = tr, fxGuid = guid } end
@@ -646,9 +657,7 @@ local function apply_op(api, r, bound, ctx)
     end
     if not fx or fx >= api.TrackFX_GetCount(tr) then error("fx " .. tostring(op.fx) .. " not found", 0) end
     for _, p in ipairs(op.params) do
-      if not api.TrackFX_SetParam(tr, fx, p.index, p.value) then
-        error("failed to set param " .. p.index .. " on fx " .. fx, 0)
-      end
+      set_fx_param(api, ctx, tr, fx, p, "fx " .. fx)
     end
     return { fxIndex = fx, updated = #op.params }
 
@@ -763,6 +772,7 @@ function M.run_plan(api, params, ctx)
   local bound = {}
   local results = {}
   local failed_at, failure
+  ctx.fx_writes = {}
 
   if api.PreventUIRefresh then api.PreventUIRefresh(1) end
   api.Undo_BeginBlock()
@@ -774,6 +784,10 @@ function M.run_plan(api, params, ctx)
     end
     results[i] = { index = i - 1, op = r.op.op, result = res }
   end
+
+  -- Before a revert too: a value still on its way would reach the plugin after the undo. An error in the wait
+  -- must not leave the undo block open.
+  if #ctx.fx_writes > 0 then pcall(ctx.settle_fx, ctx.fx_writes) end
 
   if failed_at then
     api.Undo_EndBlock(REVERT_LABEL, -1)
