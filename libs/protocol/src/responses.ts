@@ -552,6 +552,8 @@ export interface RunPlanDryRunResult {
 
 export interface RunPlanAppliedResult {
   success: true;
+  /** An FX write could not be confirmed before the undo block closed. */
+  unconfirmed?: boolean;
   applied: number;
   results: { index: number; op: string; result: Record<string, unknown> }[];
   idempotencyKey?: string;

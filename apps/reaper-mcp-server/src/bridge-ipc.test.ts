@@ -616,6 +616,17 @@ describe('mcp_bridge.lua over file IPC', () => {
       expect(await bridge.lua('return in_undo')).toBe(6);
     });
 
+    it('reports an unconfirmed FX write on timeout, including when reverting a plan', async () => {
+      const bridge = await late();
+      await bridge.lua('reaper.TrackFX_GetParam = function() return 0, -12, 12 end');
+      const applied = await bridge.send('run_plan', { ops: JSON.stringify([set]) });
+      expect(applied.data).toMatchObject({ applied: 1, unconfirmed: true });
+      const reverted = await bridge.send('run_plan', { ops: JSON.stringify([set, { op: 'add_fx', track: 0, fxName: 'Gone' }]) });
+      expect(reverted.error).toContain('unconfirmed');
+      expect(reverted.error).not.toContain('nothing was changed');
+      expect(await bridge.lua('return reaper.begins - reaper.ends')).toBe(0);
+    });
+
     it('a plan ends its undo block when the track it wrote to is gone, or the wait fails', async () => {
       for (const gone of ['reaper.ValidatePtr2 = function() return false end', 'reaper.ValidatePtr2 = function() error("no") end']) {
         const bridge = await late();

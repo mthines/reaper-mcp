@@ -582,6 +582,32 @@ local function fx_index_by_guid(api, track, guid)
   return nil
 end
 
+-- A plugin that takes a value with its next audio block (CLAP: seen live, 3-21 ms) has the old one until then,
+-- and an undo point holds what the plugin has when the block ends. Ended at once it lacks the edit: the next
+-- undo drops it too. So wait for the writes before Undo_EndBlock: { track, fxIndex, paramIndex, was, asked } each,
+-- with the FX guid as well when the FX could have moved or gone since.
+function M.settle_fx(api, writes, pending)
+  local function fx_of(w)
+    if not w.guid then return w.fxIndex end
+    if not api.ValidatePtr2(0, w.track, "MediaTrack*") then return nil end
+    return fx_index_by_guid(api, w.track, w.guid)
+  end
+  local late, last = {}, {}
+  for _, w in ipairs(writes) do last[tostring(w.track) .. ":" .. (w.guid or w.fxIndex) .. ":" .. w.paramIndex] = w end
+  for _, w in pairs(last) do late[#late + 1] = w end
+  local deadline = api.time_precise() + 0.15 -- for one that never moves, and for a stopped audio engine
+  repeat
+    for i = #late, 1, -1 do
+      local w = late[i]
+      local fx = fx_of(w)
+      local value, lo, hi
+      if fx then value, lo, hi = api.TrackFX_GetParam(w.track, fx, w.paramIndex) end
+      if not pending(value, lo, hi, w.was, w.asked) then table.remove(late, i) end
+    end
+  until #late == 0 or api.time_precise() >= deadline
+  return #late == 0
+end
+
 --- Set one parameter and note it: the undo block must not end before the plugin has the value.
 local function set_fx_param(api, ctx, tr, fx, p, where)
   local was = ctx.settle_fx and api.TrackFX_GetParam(tr, fx, p.index)
@@ -787,7 +813,11 @@ function M.run_plan(api, params, ctx)
 
   -- Before a revert too: a value still on its way would reach the plugin after the undo. An error in the wait
   -- must not leave the undo block open.
-  if #ctx.fx_writes > 0 then pcall(ctx.settle_fx, ctx.fx_writes) end
+  local unconfirmed
+  if #ctx.fx_writes > 0 then
+    local ok, settled = pcall(ctx.settle_fx, ctx.fx_writes)
+    if not ok or not settled then unconfirmed = true end
+  end
 
   if failed_at then
     api.Undo_EndBlock(REVERT_LABEL, -1)
@@ -796,14 +826,15 @@ function M.run_plan(api, params, ctx)
     if api.Undo_CanUndo2(0) == REVERT_LABEL then api.Undo_DoUndo2(0) end
     if api.PreventUIRefresh then api.PreventUIRefresh(-1) end
     return nil, "op " .. failed_at .. " (" .. tostring(ops[failed_at + 1].op) .. ") failed: "
-      .. failure .. " — plan reverted, nothing was changed"
+      .. failure .. (unconfirmed and " — plan reverted, FX writes unconfirmed and may still arrive"
+        or " — plan reverted, nothing was changed")
   end
 
   api.Undo_EndBlock(label, -1)
   if api.PreventUIRefresh then api.PreventUIRefresh(-1) end
   if api.TrackList_AdjustWindows then api.TrackList_AdjustWindows(false) end
 
-  local data = { success = true, applied = #results, results = results }
+  local data = { success = true, applied = #results, results = results, unconfirmed = unconfirmed }
   if key and key ~= "" then
     data.idempotencyKey = key
     remember(ctx, key, data)

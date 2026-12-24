@@ -46,6 +46,11 @@ local items_lib_ok, items_lib = pcall(dofile, script_dir .. "mcp_items_lib.lua")
 -- One local (the main chunk is near Lua's 200-locals limit): the lib, or { load_error = why }.
 -- Lib wrappers added since the main chunk reached the 200-locals limit live here, one field each
 local ext = {}
+ext.fx_pending = function(value, lo, hi, was, asked)
+  if value == nil or value ~= was then return false end
+  local want = math.max(lo or asked, math.min(hi or asked, asked)) -- at its limit already: clamped, not late
+  return math.abs(value - want) > 1e-4 * math.max(1, math.abs(want))
+end
 -- What an FX parameter reads now, and the text the plugin shows for it. TrackFX_SetParam answers true
 -- even when the plugin clamps or snaps the value (seen live: ReaEQ, JSFX sliders), so writes report this.
 -- `was` is the value before the write: one that has not moved is unconfirmed, because some plugins take it
@@ -53,40 +58,10 @@ local ext = {}
 ext.read_fx_param = function(track, fx_idx, param_idx, was, asked)
   local value, lo, hi = reaper.TrackFX_GetParam(track, fx_idx, param_idx)
   local _, formatted = reaper.TrackFX_GetFormattedParamValue(track, fx_idx, param_idx, "")
-  local unmoved = false
-  if value ~= nil and value == was then
-    local want = math.max(lo or asked, math.min(hi or asked, asked)) -- at its limit already: clamped, not late
-    unmoved = math.abs(value - want) > 1e-4 * math.max(1, math.abs(want))
-  end
-  return value, formatted or "", unmoved or nil
+  return value, formatted or "", ext.fx_pending(value, lo, hi, was, asked) or nil
 end
--- A plugin that takes a value with its next audio block (CLAP: seen live, 3-21 ms) has the old one until then,
--- and an undo point holds what the plugin has when the block ends. Ended at once it lacks the edit: the next
--- undo drops it too. So wait for the writes before Undo_EndBlock: { track, fxIndex, paramIndex, was, asked } each,
--- with the FX guid as well when the FX could have moved or gone since.
 ext.settle_fx = function(writes)
-  local function fx_of(w)
-    if not w.guid then return w.fxIndex end
-    if not reaper.ValidatePtr2(0, w.track, "MediaTrack*") then return nil end
-    for i = 0, reaper.TrackFX_GetCount(w.track) - 1 do
-      if reaper.TrackFX_GetFXGUID(w.track, i) == w.guid then return i end
-    end
-    return nil
-  end
-  local late, last = {}, {}
-  for _, w in ipairs(writes) do last[tostring(w.track) .. ":" .. (w.guid or w.fxIndex) .. ":" .. w.paramIndex] = w end
-  for _, w in pairs(last) do late[#late + 1] = w end
-  local deadline = reaper.time_precise() + 0.15 -- for one that never moves, and for a stopped audio engine
-  repeat
-    for i = #late, 1, -1 do
-      local w = late[i]
-      local fx = fx_of(w)
-      local value, lo, hi
-      if fx then value, lo, hi = reaper.TrackFX_GetParam(w.track, fx, w.paramIndex) end
-      local want = math.max(lo or w.asked, math.min(hi or w.asked, w.asked))
-      if value == nil or value ~= w.was or math.abs(value - want) <= 1e-4 * math.max(1, math.abs(want)) then table.remove(late, i) end
-    end
-  until #late == 0 or reaper.time_precise() >= deadline
+  if plan_lib_ok and plan_lib.settle_fx then return plan_lib.settle_fx(reaper, writes, ext.fx_pending) end
 end
 ext.recording = (function()
   local ok, lib = pcall(dofile, script_dir .. "mcp_recording_lib.lua")
