@@ -209,6 +209,23 @@ describe('mcp_bridge.lua over file IPC', () => {
       expect(names((await bridge.send('get_fx_parameters', { ...AT, paramIndices: '0,11' })).data?.parameters)).toEqual(['Gain dB', 'Limiter ceiling']);
     });
 
+    it('refuses duplicate exact names and lists both indices without writing either value', async () => {
+      const bridge = await start();
+      await bridge.lua(`
+        local name = reaper.TrackFX_GetParamName
+        reaper.TrackFX_GetParamName = function(tr, fx, p)
+          if p == 0 or p == 10 then return true, "Wet" end
+          return name(tr, fx, p)
+        end
+      `);
+      for (const paramName of ['Wet', 'wet']) {
+        const res = await bridge.send('set_fx_parameter', { ...AT, paramName, value: 0.5 });
+        expect(res.error).toContain('0 "Wet", 10 "Wet"');
+      }
+      expect(await bridge.lua('return (reaper.TrackFX_GetParam(nil, 0, 0))')).toBe(-3);
+      expect(await bridge.lua('return (reaper.TrackFX_GetParam(nil, 0, 10))')).toBe(1);
+    });
+
     it('sets a parameter by name and a choice by its text', async () => {
       const bridge = await start();
       expect((await bridge.send('set_fx_parameter', { ...AT, paramName: 'equalizer bank 0 band_1 shape', valueText: 'high pass' })).data)
@@ -217,7 +234,7 @@ describe('mcp_bridge.lua over file IPC', () => {
         { ...AT, paramName: 'Clarity included', valueText: 'On' }, { ...AT, paramName: 'gain dB', value: -6 }, { ...AT, paramName: 'reverb', value: 1 },
       ] });
       expect(batch.data).toMatchObject({ updated: 2, total: 3, parameters: [{ paramIndex: 7, value: 1 }, { paramIndex: 0, value: -6 }] });
-      expect(batch.data?.errors).toEqual([expect.stringContaining('no parameter is called "reverb"')]);
+      expect(batch.data?.errors).toEqual([expect.stringContaining('Track 0 fx 0: no parameter is called "reverb"')]);
     });
 
     it('takes On and Off for a switch that only shows 1 and 0, and for nothing else', async () => {

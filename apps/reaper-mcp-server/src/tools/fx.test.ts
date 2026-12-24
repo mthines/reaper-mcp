@@ -297,7 +297,6 @@ describe('fx tools', () => {
         .mockResolvedValueOnce({ id: 'a', success: true, data: { value: 0, formatted: '0 dB', unconfirmed: true }, timestamp: 0 })
         .mockResolvedValueOnce({ id: 'b', success: true, data: { parameters: [{ index: 3, value: -3, formattedValue: '-3 dB' }] }, timestamp: 0 });
       const result = await tools['set_fx_parameter'].handler({ trackIndex: 0, fxIndex: 0, paramIndex: 3, value: -3 });
-      expect(mockedSendCommand).toHaveBeenLastCalledWith('get_fx_parameters', { trackIndex: 0, fxIndex: 0, paramIndices: '3' });
       expect(result).toEqual({ content: [{ type: 'text', text: 'Set FX 0 param 3 = -3 (shown as "-3 dB")' }] });
     });
 

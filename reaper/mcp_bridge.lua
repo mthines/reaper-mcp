@@ -485,22 +485,32 @@ end
 -- The parameter a write means by name: the whole name, in any case and with any separators. A part of a name is
 -- refused with the names it could mean, so a wrong guess never changes another parameter.
 -- Returns its index, or nil and why not.
-ext.param_by_name = function(track, fx_idx, wanted)
+ext.param_by_name = function(track, fx_idx, wanted, cache)
   local want = ext.plain_name(tostring(wanted))
   if want == "" then return nil, "paramName is empty" end
-  local words, found, near = {}, {}, {}
+  local words, exact, found, near = {}, {}, {}, {}
   for w in want:gmatch("%S+") do words[#words + 1] = " " .. w .. " " end
-  for p = 0, reaper.TrackFX_GetNumParams(track, fx_idx) - 1 do
-    local _, name = reaper.TrackFX_GetParamName(track, fx_idx, p, "")
-    if name == wanted then return p end
-    local plain = ext.plain_name(name)
-    if plain == want then found[#found + 1] = { p, name } end
+  local key = tostring(track) .. ":" .. fx_idx
+  local names = cache[key]
+  if not names then
+    names = {}
+    for p = 0, reaper.TrackFX_GetNumParams(track, fx_idx) - 1 do
+      local _, name = reaper.TrackFX_GetParamName(track, fx_idx, p, "")
+      names[#names + 1] = { p, name, ext.plain_name(name) }
+    end
+    cache[key] = names
+  end
+  for _, entry in ipairs(names) do
+    local p, name, plain = table.unpack(entry)
+    if name == wanted then exact[#exact + 1] = entry end
+    if plain == want then found[#found + 1] = entry end
     local all = true
     for _, w in ipairs(words) do
       if not (" " .. plain .. " "):find(w, 1, true) then all = false; break end
     end
-    if all then near[#near + 1] = { p, name } end
+    if all then near[#near + 1] = entry end
   end
+  if #exact > 0 then found = exact end
   if #found == 1 then return found[1][1] end
   local list = #found > 0 and found or near
   if #list == 0 then
@@ -508,11 +518,12 @@ ext.param_by_name = function(track, fx_idx, wanted)
   end
   local shown = {}
   for i = 1, math.min(#list, 8) do shown[i] = list[i][1] .. ' "' .. list[i][2] .. '"' end
-  return nil, '"' .. tostring(wanted) .. '" is not a whole parameter name. Nothing was set. It could be '
+  local reason = #found > 1 and " is ambiguous" or " is not a whole parameter name"
+  return nil, '"' .. tostring(wanted) .. '"' .. reason .. '. Nothing was set. It could be '
     .. table.concat(shown, ", ") .. (#list > 8 and " and " .. (#list - 8) .. " more" or "")
 end
 -- Turns paramName and valueText of one write into paramIndex and value. Returns why it can't, or nil.
-ext.resolve_fx_write = function(w)
+ext.resolve_fx_write = function(w, cache)
   if w.paramName == nil and w.valueText == nil then return nil end
   if w.value ~= nil and w.valueText ~= nil then return "give value or valueText, not both" end
   local track = w.trackIndex and reaper.GetTrack(0, w.trackIndex)
@@ -525,7 +536,7 @@ ext.resolve_fx_write = function(w)
         return "Parameter " .. w.paramIndex .. ' is "' .. tostring(name) .. '", not "' .. tostring(w.paramName) .. '": give one of the two'
       end
     else
-      local index, why = ext.param_by_name(track, w.fxIndex, w.paramName)
+      local index, why = ext.param_by_name(track, w.fxIndex, w.paramName, cache)
       if not index then return why end
       w.paramIndex = index
     end
@@ -554,13 +565,14 @@ end
 -- Before a write runs, so its edit view and its handler both see plain indices and values
 ext.resolve_fx_writes = function(cmd_type, params)
   if cmd_type == "set_fx_parameter" then
-    params.unresolved = ext.resolve_fx_write(params)
+    params.unresolved = ext.resolve_fx_write(params, {})
   elseif cmd_type == "set_multiple_fx_parameters" then
     local updates = json_decode_array(params.updates)
     if type(updates) ~= "table" then return end
     params.updates = updates
+    local cache = {}
     for _, u in ipairs(updates) do
-      if type(u) == "table" then u.unresolved = ext.resolve_fx_write(u) end
+      if type(u) == "table" then u.unresolved = ext.resolve_fx_write(u, cache) end
     end
   end
 end
@@ -3809,7 +3821,7 @@ function handlers.set_multiple_fx_parameters(params)
     local value = u.value
 
     if u.unresolved then
-      errors[#errors + 1] = u.unresolved
+      errors[#errors + 1] = "Track " .. tostring(track_idx) .. " fx " .. tostring(fx_idx) .. ": " .. u.unresolved
     elseif track_idx == nil or fx_idx == nil or param_idx == nil or value == nil then
       errors[#errors + 1] = "update entry missing trackIndex, fxIndex, paramIndex, or value"
     else
@@ -5932,12 +5944,12 @@ local function run_command(cmd)
   if blocked then
     response = { id = cmd.id, success = false, error = blocked, timestamp = os.time() * 1000 }
   elseif handler then
+    local handler_start = reaper.time_precise()
     if not internal then pcall(ext.resolve_fx_writes, cmd.type, cmd.params or {}) end
     if edit_lib_ok then
       local got, snapshot = pcall(edit_lib.before, cmd.type, cmd.params or {})
       before = got and snapshot or nil
     end
-    local handler_start = reaper.time_precise()
     local ok, data_or_err, err_msg = pcall(handler, cmd.params or {})
     handler_ms = (reaper.time_precise() - handler_start) * 1000
     -- A command that may have changed the project makes every cached render stale
