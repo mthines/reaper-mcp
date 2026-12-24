@@ -377,9 +377,10 @@ local NO_SAMPLES = { MIDI = true, MIDIPOOL = true, EMPTY = true, CLICK = true, L
 
 -- Names of the active takes whose audio REAPER cannot read now
 local function offline_media(api)
-  local names, seen = {}, {}
+  local names, seen, items = {}, {}, {}
   for i = 0, (api.CountMediaItems(0) or 0) - 1 do
-    local take = api.GetActiveTake(api.GetMediaItem(0, i))
+    local item = api.GetMediaItem(0, i)
+    local take = api.GetActiveTake(item)
     local src = take and api.GetMediaItemTake_Source(take)
     -- A section or a reversed take wraps the source that has the file
     local parent = src and api.GetMediaSourceParent and api.GetMediaSourceParent(src)
@@ -387,10 +388,11 @@ local function offline_media(api)
     if src and not NO_SAMPLES[api.GetMediaSourceType(src, "")] and (api.GetMediaSourceSampleRate(src) or 0) == 0 then
       local file = api.GetMediaSourceFileName(src, "")
       file = file ~= "" and file or "(unnamed)"
+      items[item] = file
       if not seen[file] then seen[file] = true; names[#names + 1] = file end
     end
   end
-  return names
+  return names, items
 end
 
 -- Bring media back that only the preference took offline. With the preference off, someone set the items
@@ -398,11 +400,11 @@ end
 local function bring_media_online(api)
   if not (api.CountMediaItems and api.GetMediaItem and api.GetActiveTake and api.GetMediaItemTake_Source and api.GetMediaSourceType
       and api.GetMediaSourceSampleRate and api.GetMediaSourceFileName) then return {} end
-  local names = offline_media(api)
+  local names, items = offline_media(api)
   if #names == 0 then return names end
   if api.get_config_var_string then
     local ok, value = api.get_config_var_string("offlineinact")
-    if ok and tonumber(value) == 0 then return names end
+    if ok and ((tonumber(value) or 1) & 1) == 0 then return names, items end
   end
   api.Main_OnCommand(SET_ALL_ONLINE, 0)
   return offline_media(api)
@@ -664,6 +666,32 @@ end
 -- REAPER 7.86 with a playing lane set to exclusive). Nothing in the render says so, and the tools measure
 -- the silence, so a track whose lanes say it has sound is checked and the caller is told.
 
+local function item_plays(reaper, item, track, off, start, stop)
+  local p = reaper.GetMediaItemInfo_Value(item, "D_POSITION") + off
+  local l = reaper.GetMediaItemInfo_Value(item, "D_LENGTH")
+  return p < stop and p + l > start and lane_plays(reaper, item, track)
+    and reaper.GetMediaItemInfo_Value(item, "B_MUTE") == 0
+end
+
+-- Keep these warnings out of the cached lane diagnostics: media availability can change between calls.
+local function media_warnings(reaper, t, offline, start, stop)
+  if not offline or t.master or reaper.GetMediaTrackInfo_Value(t.track, "B_MUTE") ~= 0 then return t.warnings end
+  local off = play_offset_s(reaper, t.track)
+  local names, seen = {}, {}
+  for j = 0, reaper.CountTrackMediaItems(t.track) - 1 do
+    local item = reaper.GetTrackMediaItem(t.track, j)
+    local file = offline[item]
+    if file and not seen[file] and item_plays(reaper, item, t.track, off, start, stop) then
+      names[#names + 1] = file
+      seen[file] = true
+    end
+  end
+  if #names == 0 then return t.warnings end
+  local warnings = { table.unpack(t.warnings or {}) }
+  warnings[#warnings + 1] = "Media offline or missing on this track: " .. table.concat(names, ", ")
+  return warnings
+end
+
 -- Audio items that REAPER plays on this track's playing lanes inside the range: how many (0: nothing should sound)
 local function playing_lane_audio(reaper, track, start, stop)
   if reaper.GetMediaTrackInfo_Value(track, "I_FREEMODE") ~= 2 then return 0 end
@@ -673,10 +701,7 @@ local function playing_lane_audio(reaper, track, start, stop)
   local n = 0
   for j = 0, reaper.CountTrackMediaItems(track) - 1 do
     local item = reaper.GetTrackMediaItem(track, j)
-    local p = reaper.GetMediaItemInfo_Value(item, "D_POSITION") + off
-    local l = reaper.GetMediaItemInfo_Value(item, "D_LENGTH")
-    if p < stop and p + l > start and lane_plays(reaper, item, track)
-      and reaper.GetMediaItemInfo_Value(item, "B_MUTE") == 0 then
+    if item_plays(reaper, item, track, off, start, stop) then
       local take = reaper.GetActiveTake(item)
       if take and not reaper.TakeIsMIDI(take) then n = n + 1 end
     end
@@ -795,7 +820,12 @@ local function render_tracks(reaper, params, e)
     end
   end
 
-  bring_media_online(reaper) -- Before the stamp: it may count as a project change
+  -- A second 40101 in a nested feeder render could invalidate the outer render's cache stamp.
+  local offline
+  if call_depth == 1 then
+    local _, items = bring_media_online(reaper)
+    offline = items
+  end
   local stamp = stamp_of(reaper)
   drop_stale(env, stamp)
   local cached = 0
@@ -936,7 +966,7 @@ local function render_tracks(reaper, params, e)
       dry = t.dry == true,
       -- The cache deletes its files itself: callers must leave them alone
       cacheOwned = true,
-      warnings = t.warnings,
+      warnings = media_warnings(reaper, t, offline, params.startTime, params.endTime),
     }
   end
   return { tracks = out, rendered = #missing, cached = cached, dryRead = dry_count }

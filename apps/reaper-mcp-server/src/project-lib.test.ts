@@ -477,7 +477,6 @@ describe('mcp_project_lib.lua (wasmoon)', () => {
       local command = api.Main_OnCommand
       api.Main_OnCommand = function(id, flag)
         if id == 40101 then
-          assert(not api.render_log or #api.render_log == 0, "before the first render")
           onlined = onlined + 1
           for _, s in ipairs(sources) do s = s.parent or s; s.rate = s.back end
           return
@@ -491,10 +490,36 @@ describe('mcp_project_lib.lua (wasmoon)', () => {
         local out = assert(project.render(api, {}, fs, resolve))
         assert(onlined == 1, "brought online once")
         assert(#out.warnings == 1 and out.warnings[1]:find("/a/gone.wav", 1, true), "the missing file is named")
+        assert(out.warnings[1]:find("in this project"), "a missing file may be outside the render")
         assert(not out.warnings[1]:find("gtr") and not out.warnings[1]:find("sec"), "the others came back")
         table.remove(sources, 3)
         assert(project.render_versions(api, { versions = { { name = "Full" } } }, fs, resolve).warnings == nil)
         assert(onlined == 1, "nothing offline: left alone")
+      `);
+    });
+
+    it('checks again when media goes offline between versions', async () => {
+      await runLua(`${OFFLINE}
+        table.remove(sources, 3)
+        api.config_vars.offlineinact = "5"
+        local run = api.Main_OnCommand
+        api.Main_OnCommand = function(id, flag)
+          if id == 42230 then
+            assert(sources[1].rate > 0, "media offline at render")
+            run(id, flag)
+            sources[1].rate = 0
+          else run(id, flag) end
+        end
+        local out = assert(project.render_versions(api, { versions = { { name = "A" }, { name = "B" } } }, fs, resolve))
+        assert(onlined == 2 and not out.warnings)
+      `);
+    });
+
+    it('leaves deliberately offline media alone when only unrelated flags are set', async () => {
+      await runLua(`${OFFLINE}
+        api.config_vars.offlineinact = "6"
+        assert(project.render(api, {}, fs, resolve))
+        assert(onlined == 0, "unrelated flags")
       `);
     });
 

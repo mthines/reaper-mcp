@@ -974,6 +974,31 @@ describe('fixed lanes', () => {
       `);
     });
   });
+  it('names missing media only on the affected track and in the requested range', async () => {
+    await runWorld(`
+      local items = {
+        { pos = 12, len = 2, take = "gone.wav" },
+        { pos = 1, len = 2, take = "early.wav" },
+        { pos = 11, len = 2, take = "muted.wav", mute = true },
+      }
+      w.tracks[1].items = items
+      reaper.CountMediaItems = function() return #items end
+      reaper.GetMediaItem = function(_, i) return items[i + 1] end
+      reaper.GetMediaItemTake_Source = function(take) return take end
+      reaper.GetMediaSourceType = function() return "WAVE" end
+      reaper.GetMediaSourceSampleRate = function() return 0 end
+      reaper.GetMediaSourceFileName = function(src) return src end
+      w.config_vars = { offlineinact = "0" }
+      for i = 1, 2 do
+        local res = assert(render({ 0, 1 }))
+        local warnings = res.tracks[1].warnings
+        assert(warnings and #warnings == 1 and warnings[1]:find("gone.wav", 1, true), "missing audio named")
+        assert(not warnings[1]:find("early") and not warnings[1]:find("muted"))
+        assert(not res.tracks[2].warnings, "unrelated track")
+      end
+    `);
+  });
+
   it('brings media online that REAPER took offline in the background, before the render', async () => {
     await runWorld(`
       local src, onlined = { rate = 0 }, 0
@@ -1091,6 +1116,26 @@ describe('fixed lanes', () => {
       lanes(0, 1) -- Kick has the lanes
       w.tracks[2].items = { { pos = 0, len = 100, take = { midi = false } } }
     `;
+
+    it('keeps the master WAV when the online command changes project state but a file stays missing', async () => {
+      await runWorld(`${FEED}
+        local calls = 0
+        reaper.CountMediaItems = function() return 1 end
+        reaper.GetMediaItem = function() return w.tracks[1].items[1] end
+        reaper.GetMediaItemTake_Source = function(take) return take end
+        reaper.GetMediaSourceType = function() return "WAVE" end
+        reaper.GetMediaSourceSampleRate = function() return 0 end
+        reaper.GetMediaSourceFileName = function() return "/missing.wav" end
+        local run = reaper.Main_OnCommand
+        reaper.Main_OnCommand = function(id)
+          if id == 40101 then calls = calls + 1; w.count = w.count + 1; return end
+          run(id)
+        end
+        local res = assert(render({ -1 }))
+        assert(#w.renders == 2 and w.files[res.tracks[1].wavPath], "master survived the feeder render")
+        assert(calls == 1, "no second state change")
+      `);
+    });
 
     it('warns on the master, naming the lane track whose own render is silent', async () => {
       await runWorld(`${FEED}
