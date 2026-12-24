@@ -8,8 +8,8 @@ stages:
           paths:
             - "apps/bridge-ui/**"
             - "docs/guides/**"
+            # Not libs/protocol: bridge-ui imports only types from it, and the build drops those.
             - "libs/feature-flags/**"
-            - "libs/protocol/**"
             - "apps/reaper-mcp-server/package.json"
             - "apps/reaper-mcp-server/src/tools/knowledge.ts"
             - "apps/reaper-mcp-server/src/telemetry-consent.ts"
