@@ -620,9 +620,10 @@ describe('mcp_bridge.lua over file IPC', () => {
       const bridge = await late();
       await bridge.lua('reaper.TrackFX_GetParam = function() return 0, -12, 12 end');
       const applied = await bridge.send('run_plan', { ops: JSON.stringify([set]) });
-      expect(applied.data).toMatchObject({ applied: 1, unconfirmed: true });
+      expect(applied.data).toMatchObject({ applied: 1, unconfirmed: true, unconfirmedFx: ['op 0 param 0'] });
       const reverted = await bridge.send('run_plan', { ops: JSON.stringify([set, { op: 'add_fx', track: 0, fxName: 'Gone' }]) });
       expect(reverted.error).toContain('unconfirmed');
+      expect(reverted.error).toContain('op 0 param 0');
       expect(reverted.error).not.toContain('nothing was changed');
       expect(await bridge.lua('return reaper.begins - reaper.ends')).toBe(0);
     });

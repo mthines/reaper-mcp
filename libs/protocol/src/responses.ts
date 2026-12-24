@@ -554,6 +554,7 @@ export interface RunPlanAppliedResult {
   success: true;
   /** An FX write could not be confirmed before the undo block closed. */
   unconfirmed?: boolean;
+  unconfirmedFx?: string[];
   applied: number;
   results: { index: number; op: string; result: Record<string, unknown> }[];
   idempotencyKey?: string;

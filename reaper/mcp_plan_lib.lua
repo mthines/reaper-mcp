@@ -605,7 +605,7 @@ function M.settle_fx(api, writes, pending)
       if not pending(value, lo, hi, w.was, w.asked) then table.remove(late, i) end
     end
   until #late == 0 or api.time_precise() >= deadline
-  return #late == 0
+  return late
 end
 
 --- Set one parameter and note it: the undo block must not end before the plugin has the value.
@@ -616,7 +616,7 @@ local function set_fx_param(api, ctx, tr, fx, p, where)
   end
   if ctx.settle_fx then
     ctx.fx_writes[#ctx.fx_writes + 1] = {
-      track = tr, fxIndex = fx, guid = api.TrackFX_GetFXGUID(tr, fx), paramIndex = p.index, was = was, asked = p.value,
+      op = ctx.fx_op, track = tr, fxIndex = fx, guid = api.TrackFX_GetFXGUID(tr, fx), paramIndex = p.index, was = was, asked = p.value,
     }
   end
 end
@@ -803,6 +803,7 @@ function M.run_plan(api, params, ctx)
   if api.PreventUIRefresh then api.PreventUIRefresh(1) end
   api.Undo_BeginBlock()
   for i, r in ipairs(resolved) do
+    ctx.fx_op = i - 1
     local ok, res = pcall(apply_op, api, r, bound, ctx)
     if not ok then
       failed_at, failure = i - 1, tostring(res)
@@ -813,10 +814,12 @@ function M.run_plan(api, params, ctx)
 
   -- Before a revert too: a value still on its way would reach the plugin after the undo. An error in the wait
   -- must not leave the undo block open.
-  local unconfirmed
+  local late = {}
   if #ctx.fx_writes > 0 then
-    local ok, settled = pcall(ctx.settle_fx, ctx.fx_writes)
-    if not ok or not settled then unconfirmed = true end
+    local ok, pending = pcall(ctx.settle_fx, ctx.fx_writes)
+    for _, w in ipairs(ok and pending or ctx.fx_writes) do
+      late[#late + 1] = "op " .. w.op .. " param " .. w.paramIndex
+    end
   end
 
   if failed_at then
@@ -826,7 +829,7 @@ function M.run_plan(api, params, ctx)
     if api.Undo_CanUndo2(0) == REVERT_LABEL then api.Undo_DoUndo2(0) end
     if api.PreventUIRefresh then api.PreventUIRefresh(-1) end
     return nil, "op " .. failed_at .. " (" .. tostring(ops[failed_at + 1].op) .. ") failed: "
-      .. failure .. (unconfirmed and " — plan reverted, FX writes unconfirmed and may still arrive"
+      .. failure .. (#late > 0 and " — plan reverted, FX writes unconfirmed and may still arrive: " .. table.concat(late, ", ")
         or " — plan reverted, nothing was changed")
   end
 
@@ -834,7 +837,8 @@ function M.run_plan(api, params, ctx)
   if api.PreventUIRefresh then api.PreventUIRefresh(-1) end
   if api.TrackList_AdjustWindows then api.TrackList_AdjustWindows(false) end
 
-  local data = { success = true, applied = #results, results = results, unconfirmed = unconfirmed }
+  local data = { success = true, applied = #results, results = results }
+  if #late > 0 then data.unconfirmed, data.unconfirmedFx = true, late end
   if key and key ~= "" then
     data.idempotencyKey = key
     remember(ctx, key, data)
