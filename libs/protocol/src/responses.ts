@@ -67,6 +67,8 @@ export interface FxParameterInfo {
   formattedValue: string; // human-readable (e.g. "-6.0 dB")
   minValue: number;
   maxValue: number;
+  /** With includeOptions: the choices of a stepped parameter that shows names */
+  options?: { value: number; text: string }[];
 }
 
 export interface FxParametersResult {
@@ -483,7 +485,11 @@ export interface SetMultipleFxParametersResult {
   updated: number;
   total: number;
   /** Read back after all writes: what the plugin took and the text it shows; unconfirmed as in SetupFxChainAddedPlugin */
-  parameters?: { trackIndex: number; fxIndex: number; paramIndex: number; value: number; formatted: string; unconfirmed?: boolean }[];
+  parameters?: {
+    trackIndex: number; fxIndex: number; paramIndex: number; name?: string; value: number; formatted: string; unconfirmed?: boolean;
+    /** The value written, when the plugin shows another one */
+    asked?: number;
+  }[];
   errors?: string[];
 }
 

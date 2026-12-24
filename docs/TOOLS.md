@@ -19,8 +19,8 @@ Every tool that takes a `trackIndex` (except media item, MIDI, item/take, track-
 |------|-------------|
 | `add_fx` | Add FX by name (partial match: "ReaEQ", "Pro-Q 3") |
 | `remove_fx` | Remove FX from chain by index |
-| `get_fx_parameters` | List all FX params with values and ranges |
-| `set_fx_parameter` | Set FX parameter (normalized 0.0-1.0) |
+| `get_fx_parameters` | List all FX params with values and ranges; `includeOptions` adds the choices of stepped ones |
+| `set_fx_parameter` | Set FX parameter by index or name, to a value (normalized 0.0-1.0) or a named choice ("On", "Low Shelf") |
 | `set_fx_enabled` | Enable or disable (bypass) an FX plugin |
 | `set_fx_offline` | Set FX online/offline (offline = no CPU, preserves settings) |
 | `list_available_fx` | Discover all installed plugins (VST, VST3, JS, CLAP, AU), filtered by format or by the FX browser's category (EQ, Dynamics, Reverb…) |

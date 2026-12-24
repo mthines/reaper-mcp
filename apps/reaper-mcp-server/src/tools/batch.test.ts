@@ -230,6 +230,21 @@ describe('batch tools', () => {
   });
 
   describe('set_multiple_fx_parameters', () => {
+    it('keeps asked only for a late reading that differs from the requested value', async () => {
+      const updates = [0, 1].map((paramIndex) => ({ trackIndex: 0, fxIndex: 0, paramIndex, value: 1 }));
+      mockedSendCommand
+        .mockResolvedValueOnce(successResponse({ parameters: updates.map((u) => ({ ...u, value: 0, asked: 1, unconfirmed: true })) }))
+        .mockResolvedValueOnce(successResponse({ parameters: [
+          { index: 0, value: 1, formattedValue: 'On' },
+          { index: 1, value: 0.75, formattedValue: '75%' },
+        ] }));
+      const result = await tools['set_multiple_fx_parameters'].handler({ updates });
+      expectSuccess(result, { parameters: [
+        { ...updates[0], formatted: 'On' },
+        { ...updates[1], value: 0.75, asked: 1, formatted: '75%' },
+      ] });
+    });
+
     it('sends set_multiple_fx_parameters for multiple FX on same track', async () => {
       const data = { success: true, updated: 3, total: 3 };
       mockedSendCommand.mockResolvedValue(successResponse(data));

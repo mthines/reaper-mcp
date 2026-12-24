@@ -1,6 +1,7 @@
 import { z } from 'zod/v4';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { sendCommand } from '../bridge.js';
+import { isValue, optionalNumber, optionalText, readLateParams, type ParamReading } from './fx-readback.js';
 
 export function registerFxTools(server: McpServer): void {
   server.tool(
@@ -44,12 +45,13 @@ export function registerFxTools(server: McpServer): void {
       fxIndex: z.coerce.number().int().min(0).describe('Zero-based FX index in the chain'),
       namePattern: z.string().optional().describe('Filter params by name (case-insensitive substring match, e.g. "Gain", "Band 1")'),
       changedOnly: z.boolean().optional().describe('Only return params that appear non-default (value differs from minimum or formatted value suggests activity)'),
+      includeOptions: z.boolean().optional().describe('Add the named choices of stepped parameters (e.g. filter shapes) with the value each stands for'),
       offset: z.coerce.number().int().min(0).optional().describe('Skip first N matching params (default 0)'),
       limit: z.coerce.number().int().min(1).optional().describe('Max params to return (default all)'),
     },
-    async ({ trackIndex, fxIndex, namePattern, changedOnly, offset, limit }) => {
+    async ({ trackIndex, fxIndex, namePattern, changedOnly, includeOptions, offset, limit }) => {
       const res = await sendCommand('get_fx_parameters', {
-        trackIndex, fxIndex, namePattern, changedOnly, offset, limit,
+        trackIndex, fxIndex, namePattern, changedOnly, includeOptions, offset, limit,
       });
       if (!res.success) {
         return { content: [{ type: 'text', text: `Error: ${res.error}` }], isError: true };
@@ -76,25 +78,33 @@ export function registerFxTools(server: McpServer): void {
 
   server.tool(
     'set_fx_parameter',
-    'Set a specific FX parameter value (normalized 0.0–1.0 for most plugins; use the parameter maxValue from get_fx_parameters when it is above 1). Returns the value the plugin took, which it may have clamped or snapped, and the text it shows for it (e.g. "-7.5", "703.3"): check that text against what you meant',
+    'Set a specific FX parameter value (normalized 0.0–1.0 for most plugins; use the parameter maxValue from get_fx_parameters when it is above 1). Returns the value the plugin took, which it may have clamped or snapped, and the text it shows for it (e.g. "-7.5", "703.3"): check that text against what you meant. Name the parameter by paramIndex or paramName, and a choice by value or valueText',
     {
       trackIndex: z.coerce.number().int().min(-1).describe('Zero-based track index (-1 = master track)'),
       fxIndex: z.coerce.number().int().min(0).describe('Zero-based FX index in the chain'),
-      paramIndex: z.coerce.number().int().min(0).describe('Zero-based parameter index'),
-      value: z.coerce.number().describe('Parameter value: normalized 0.0–1.0 for most plugins; a few use their own range (ReaComp Threshold/Wet/Dry 0–2 linear gain, JSFX raw slider values). Check minValue/maxValue from get_fx_parameters'),
+      paramIndex: optionalNumber(z.coerce.number().int().min(0)).describe('Zero-based parameter index'),
+      paramName: optionalText().describe('Instead of paramIndex: the whole name as get_fx_parameters gives it, in any case'),
+      valueText: optionalText().describe('Instead of value, for a parameter with named choices: the choice as the plugin shows it (e.g. "On", "Low Shelf")'),
+      value: optionalNumber(z.coerce.number()).describe('Parameter value: normalized 0.0–1.0 for most plugins; a few use their own range (ReaComp Threshold/Wet/Dry 0–2 linear gain, JSFX raw slider values). Check minValue/maxValue from get_fx_parameters'),
     },
-    async ({ trackIndex, fxIndex, paramIndex, value }) => {
-      const res = await sendCommand('set_fx_parameter', { trackIndex, fxIndex, paramIndex, value });
+    async ({ trackIndex, fxIndex, paramIndex: index, paramName, value: number, valueText }) => {
+      const res = await sendCommand('set_fx_parameter', { trackIndex, fxIndex, paramIndex: index, paramName, value: number, valueText });
       if (!res.success) {
         return { content: [{ type: 'text', text: `Error: ${res.error}` }], isError: true };
       }
+      const done = (res.data ?? {}) as { paramIndex?: number; name?: string; asked?: number } & ParamReading;
+      const paramIndex = index ?? done.paramIndex ?? 0;
+      const value = number ?? done.asked ?? 0;
+      const wasLate = done.unconfirmed;
+      if (wasLate) await readLateParams([{ ...done, trackIndex, fxIndex, paramIndex, asked: value }], (_, now) => Object.assign(done, now));
       // A bridge from before the read-back answers with the request only
-      const { value: read = value, formatted, unconfirmed } = (res.data ?? {}) as { value?: number; formatted?: string; unconfirmed?: boolean };
-      const changed = Math.abs(read - value) > 1e-4 * Math.max(1, Math.abs(value));
+      const { value: read = value, formatted, unconfirmed } = done;
+      const param = `${paramIndex}${index === undefined && done.name ? ` "${done.name}"` : ''}`;
+      const changed = !isValue(read, value);
       const now = `${Number(read.toPrecision(6))}${formatted ? ` (shown as "${formatted}")` : ''}`;
       const text = unconfirmed
-        ? `Set FX ${fxIndex} param ${paramIndex} to ${value}, but it still reads ${now}: the plugin refused it or applies it a moment later. Read it again with get_fx_parameters`
-        : `Set FX ${fxIndex} param ${paramIndex} = ${now}${changed ? `; the plugin changed the requested ${value}` : ''}`;
+        ? `Set FX ${fxIndex} param ${param} to ${value}, but it still reads ${now}: the plugin refused it or applies it a moment later. Read it again with get_fx_parameters`
+        : `Set FX ${fxIndex} param ${param} = ${now}${changed ? wasLate ? `, not the requested ${value}` : `; the plugin changed the requested ${value}` : ''}`;
       return { content: [{ type: 'text', text }] };
     }
   );

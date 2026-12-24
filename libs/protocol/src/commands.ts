@@ -275,6 +275,10 @@ export interface GetFxParametersParams {
   fxIndex: number;
   namePattern?: string;
   changedOnly?: boolean;
+  /** Only these parameters, as "3,17" */
+  paramIndices?: string;
+  /** Add the choices of stepped parameters, with the value each stands for */
+  includeOptions?: boolean;
   offset?: number;
   limit?: number;
 }
@@ -284,11 +288,16 @@ export interface AnalyzeFxParams {
   fxIndex: number;
 }
 
+/** One of paramIndex and paramName, and one of value and valueText */
 export interface SetFxParameterParams {
   trackIndex: number;
   fxIndex: number;
-  paramIndex: number;
-  value: number; // normalized 0.0–1.0
+  paramIndex?: number;
+  /** The whole name, in any case and with any separators */
+  paramName?: string;
+  value?: number; // normalized 0.0–1.0
+  /** A choice of a stepped parameter, by the text the plugin shows for it */
+  valueText?: string;
 }
 
 export interface ReadTrackMetersParams {
@@ -836,11 +845,14 @@ export interface SetupFxChainParams {
   plugins: SetupFxChainPlugin[];
 }
 
+/** As SetFxParameterParams */
 export interface SetMultipleFxParametersItem {
   trackIndex: number;
   fxIndex: number;
-  paramIndex: number;
-  value: number;  // normalized 0.0–1.0
+  paramIndex?: number;
+  paramName?: string;
+  value?: number;  // normalized 0.0–1.0
+  valueText?: string;
 }
 
 export interface SetMultipleFxParametersParams {
