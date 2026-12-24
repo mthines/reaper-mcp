@@ -1026,8 +1026,13 @@ function shutdownAll(): void {
   }
 }
 
+let leaving = false;
+
 /** Report Lua events written since the last poll, then flush all telemetry. */
 function flushAndExit(code: number): void {
+  // Ctrl-C can both signal the server and close its input; a second run could exit before the first has flushed
+  if (leaving) return;
+  leaving = true;
   // Tell the bridge first (bounded to 1s) so the status page marks this session disconnected
   endSession()
     .finally(() => {
@@ -1038,10 +1043,8 @@ function flushAndExit(code: number): void {
     });
 }
 
-let leaving = false;
 function clientGone(): void {
   if (leaving) return;
-  leaving = true;
   console.error('[reaper-mcp] The MCP client closed the connection');
   flushAndExit(0);
 }
