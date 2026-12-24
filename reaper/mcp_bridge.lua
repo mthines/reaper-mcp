@@ -4031,7 +4031,13 @@ local project_fs = {
     return false
   end,
   dir_exists = function(path)
-    return os.rename(path, path) == true
+    if os.rename(path, path) then return true end
+    -- Windows refuses that while a file in the folder is open (always so for the project's own folder), and the
+    -- error code of REAPER's os.rename is the one of an earlier failure. io.open's is right: a folder answers
+    -- "permission denied" (13), a missing one "no such file" (2).
+    local f, _, code = io.open(path, "rb")
+    if f then f:close() end
+    return f ~= nil or code == 13
   end,
   remove = function(path) os.remove(path) end,
 }

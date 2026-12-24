@@ -816,6 +816,10 @@ async function serve(): Promise<void> {
       const transport = new StdioServerTransport();
 
       await server.connect(transport);
+      // The SDK transport does not watch for the end of its input: without this the server outlives a client that
+      // exits or crashes, and its timers keep the process running.
+      process.stdin.once('end', clientGone);
+      process.stdin.once('close', clientGone);
       server.server.oninitialized = () => {
         setSessionClient(server.server.getClientVersion()?.name);
         setMcpClient(server.server.getClientVersion());
@@ -1022,8 +1026,13 @@ function shutdownAll(): void {
   }
 }
 
+let leaving = false;
+
 /** Report Lua events written since the last poll, then flush all telemetry. */
 function flushAndExit(code: number): void {
+  // Ctrl-C can both signal the server and close its input; a second run could exit before the first has flushed
+  if (leaving) return;
+  leaving = true;
   // Tell the bridge first (bounded to 1s) so the status page marks this session disconnected
   endSession()
     .finally(() => {
@@ -1032,6 +1041,12 @@ function flushAndExit(code: number): void {
         .catch(() => { /* best-effort: exiting anyway */ })
         .finally(() => shutdownTelemetry().finally(() => process.exit(code)));
     });
+}
+
+function clientGone(): void {
+  if (leaving) return;
+  console.error('[reaper-mcp] The MCP client closed the connection');
+  flushAndExit(0);
 }
 
 process.on('SIGINT', () => {

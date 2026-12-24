@@ -640,4 +640,32 @@ describe('mcp_bridge.lua over file IPC', () => {
       }
     });
   });
+
+  describe('save_project with a path', () => {
+    // On Windows a folder with an open file in it cannot be renamed, and REAPER's os.rename then reports the code
+    // of an earlier failure (seen live). io.open of the folder tells: 13 when it is there, 2 when it is missing.
+    const saveWith = async (code: number, message: string, stale: number) => {
+      const bridge = await startBridge();
+      await bridge.lua(`
+        os.rename = function() return nil, "stale", ${stale} end
+        local open = io.open
+        io.open = function(path, ...) if path == "/reaper" then return nil, path .. ": ${message}", ${code} end return open(path, ...) end
+        reaper.EnumProjects = function() return 0, "/reaper/projects/Song.rpp" end
+        reaper.Main_SaveProjectEx = function(_, path) local f = assert(io.open(path, "w")); f:write("x"); f:close() end
+      `);
+      return bridge.send('save_project', { path: '/reaper/copy.rpp' });
+    };
+
+    it('saves into a folder that is in use', async () => {
+      const res = await saveWith(13, 'Permission denied', 2);
+      expect(res.success, res.error).toBe(true);
+      expect(res.data).toMatchObject({ saved: true, path: '/reaper/copy.rpp' });
+    });
+
+    it('refuses a missing folder', async () => {
+      const res = await saveWith(2, 'No such file or directory', 13);
+      expect(res.success).toBe(false);
+      expect(res.error).toMatch(/directory \/reaper does not exist/);
+    });
+  });
 });
