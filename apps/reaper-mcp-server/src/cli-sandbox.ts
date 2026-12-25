@@ -108,6 +108,7 @@ export function normalise(text: string, p: { home: string; pkg: string; root: st
       .split(p.root).join('<sandbox>')
       .split(process.execPath).join('<node>')
       .replace(/(?:<(?:package|home|sandbox)>|~)\\[^\s"',)]*/g, (path) => path.replace(/\\+/g, '/')) // Windows paths read like the others
+      .replace(' to the real python.exe, not a .bat or .cmd shim', '') // doctor's Python advice on Windows only
       .replace(/\(\d+ REAPER tools allow-listed\)/g, '(<n> REAPER tools allow-listed)')
       .replace(/(\d+) (scripts|JSFX files|example plugins) installed/g, '<n> $2 installed')
       .replace(/: (\d+) new, (\d+) updated, (\d+) already current\./g, (_m, a, b, c) => `: ${nonZero(a)} new, ${nonZero(b)} updated, ${nonZero(c)} already current.`)
