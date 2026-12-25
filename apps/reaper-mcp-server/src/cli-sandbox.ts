@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { chmodSync, cpSync, existsSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -48,6 +48,8 @@ export interface Machine {
   /** The REAPER resource folder the package installs into */
   reaper: string;
   run(...args: string[]): { code: number | null; out: string; err: string };
+  /** Start a command that keeps running, such as `serve`; the test stops it */
+  start(...args: string[]): ChildProcessWithoutNullStreams;
 }
 
 export type FakeHarness = 'claude' | 'codex' | 'gemini';
@@ -89,7 +91,9 @@ export function machine(sandbox: string, name: string, installed: FakeHarness[] 
     const r = spawnSync(process.execPath, [join(pkg, 'main.js'), ...args], { cwd: join(home, 'Music'), env, encoding: 'utf-8', timeout: 90_000 });
     return { code: r.status, out: normalise(r.stdout, { home, pkg, root }), err: normalise(r.stderr, { home, pkg, root }) };
   };
-  return { home, reaper, run };
+  // No update check: a server outside a clone would ask npm
+  const start = (...args: string[]) => spawn(process.execPath, [join(pkg, 'main.js'), ...args], { cwd: join(home, 'Music'), env: { ...env, NO_UPDATE_NOTIFIER: '1' } });
+  return { home, reaper, run, start };
 }
 
 /** How many skills or assets ship grows with the project, but nothing-versus-something is behaviour: a re-run must say `0 new` */

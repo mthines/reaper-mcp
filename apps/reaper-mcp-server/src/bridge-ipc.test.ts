@@ -679,4 +679,115 @@ describe('mcp_bridge.lua over file IPC', () => {
       expect(await bridge.lua('return reaper.begins - reaper.ends')).toBe(0);
     });
   });
+
+  // An undo point holds what the plugin has when the block ends; a CLAP has a new value only after its next audio block.
+  describe('FX parameter edits and their undo point', () => {
+    // Its one parameter has a new value after a few reads
+    const late = async () => {
+      const bridge = await startBridge('{ missing_fx = "Gone", tracks = { { name = "Vox", fx = { "CLAP: Late" } } } }');
+      await bridge.lua(`
+        reaper.CF_Json_Parse = false -- the no-op fake would answer for it
+        local has, sent, reads = 0, nil, 0
+        reaper.TrackFX_GetNumParams = function() return 1 end
+        reaper.TrackFX_SetParam = function(tr, fx, p, v) sent, reads = v, 0 return true end
+        reaper.TrackFX_GetParam = function(tr, fx)
+          if tr.fx[fx + 1].name ~= "CLAP: Late" then return 99, 0, 100 end
+          reads = reads + 1
+          if sent and reads > 5 then has, sent = sent, nil end
+          return has, -12, 12
+        end
+        local finish = reaper.Undo_EndBlock
+        reaper.Undo_EndBlock = function(...) in_undo = has return finish(...) end
+      `);
+      return bridge;
+    };
+    const set = { op: 'set_fx_params', track: 0, fx: 0, params: [{ index: 0, value: 6 }] };
+
+    it.each([
+      ['set_fx_parameter', { trackIndex: 0, fxIndex: 0, paramIndex: 0, value: 6 }],
+      ['set_multiple_fx_parameters', { updates: [{ trackIndex: 0, fxIndex: 0, paramIndex: 0, value: 3 }, { trackIndex: 0, fxIndex: 0, paramIndex: 0, value: 6 }] }],
+      ['setup_fx_chain', { trackIndex: 0, plugins: [{ fxName: 'CLAP: Late', parameters: [{ index: 0, value: 6 }] }] }],
+      ['run_plan', { ops: JSON.stringify([set]) }],
+    ])('%s ends the block once the plugin has the value', async (type, params) => {
+      const bridge = await late();
+      const res = await bridge.send(type, params);
+      expect(res.success, res.error).toBe(true);
+      expect(await bridge.lua('return in_undo')).toBe(6);
+      if (type === 'setup_fx_chain') {
+        const [plugin] = res.data?.plugins as Array<{ parameters: Array<Record<string, unknown>> }>;
+        expect(plugin.parameters[0]).toMatchObject({ index: 0, value: 6 });
+        expect(plugin.parameters[0].unconfirmed).toBeUndefined();
+      }
+    });
+
+    it('a failed plan waits as well, so that its revert takes the value back', async () => {
+      const bridge = await late();
+      const res = await bridge.send('run_plan', { ops: JSON.stringify([set, { op: 'add_fx', track: 0, fxName: 'Gone' }]) });
+      expect(res.error).toContain('plan reverted');
+      expect(await bridge.lua('return in_undo')).toBe(6);
+    });
+
+    it('a plan waits for the plugin it wrote to when another one takes its place', async () => {
+      const bridge = await late();
+      await bridge.lua(`
+        local add = reaper.TrackFX_AddByName
+        reaper.TrackFX_AddByName = function(tr, ...) add(tr, ...) table.insert(tr.fx, 1, table.remove(tr.fx)) return 0 end
+      `);
+      const res = await bridge.send('run_plan', { ops: JSON.stringify([set, { op: 'add_fx', track: 0, fxName: 'Other' }]) });
+      expect(res.success, res.error).toBe(true);
+      expect(await bridge.lua('return in_undo')).toBe(6);
+    });
+
+    it('reports an unconfirmed FX write on timeout, including when reverting a plan', async () => {
+      const bridge = await late();
+      await bridge.lua('reaper.TrackFX_GetParam = function() return 0, -12, 12 end');
+      const applied = await bridge.send('run_plan', { ops: JSON.stringify([set]) });
+      expect(applied.data).toMatchObject({ applied: 1, unconfirmed: true, unconfirmedFx: ['op 0 param 0'] });
+      const reverted = await bridge.send('run_plan', { ops: JSON.stringify([set, { op: 'add_fx', track: 0, fxName: 'Gone' }]) });
+      expect(reverted.error).toContain('unconfirmed');
+      expect(reverted.error).toContain('op 0 param 0');
+      expect(reverted.error).not.toContain('nothing was changed');
+      expect(await bridge.lua('return reaper.begins - reaper.ends')).toBe(0);
+    });
+
+    it('a plan ends its undo block when the track it wrote to is gone, or the wait fails', async () => {
+      for (const gone of ['reaper.ValidatePtr2 = function() return false end', 'reaper.ValidatePtr2 = function() error("no") end']) {
+        const bridge = await late();
+        await bridge.lua(`${gone}
+          local get, first = reaper.TrackFX_GetParam, true
+          reaper.TrackFX_GetParam = function(...) if first then first = false return get(...) end error("MediaTrack expected") end`);
+        const res = await bridge.send('run_plan', { ops: JSON.stringify([set]) });
+        expect(res.success, res.error).toBe(true);
+        expect(await bridge.lua('return reaper.begins - reaper.ends')).toBe(0);
+      }
+    });
+  });
+
+  describe('save_project with a path', () => {
+    // On Windows a folder with an open file in it cannot be renamed, and REAPER's os.rename then reports the code
+    // of an earlier failure (seen live). io.open of the folder tells: 13 when it is there, 2 when it is missing.
+    const saveWith = async (code: number, message: string, stale: number) => {
+      const bridge = await startBridge();
+      await bridge.lua(`
+        os.rename = function() return nil, "stale", ${stale} end
+        local open = io.open
+        io.open = function(path, ...) if path == "/reaper" then return nil, path .. ": ${message}", ${code} end return open(path, ...) end
+        reaper.EnumProjects = function() return 0, "/reaper/projects/Song.rpp" end
+        reaper.Main_SaveProjectEx = function(_, path) local f = assert(io.open(path, "w")); f:write("x"); f:close() end
+      `);
+      return bridge.send('save_project', { path: '/reaper/copy.rpp' });
+    };
+
+    it('saves into a folder that is in use', async () => {
+      const res = await saveWith(13, 'Permission denied', 2);
+      expect(res.success, res.error).toBe(true);
+      expect(res.data).toMatchObject({ saved: true, path: '/reaper/copy.rpp' });
+    });
+
+    it('refuses a missing folder', async () => {
+      const res = await saveWith(2, 'No such file or directory', 13);
+      expect(res.success).toBe(false);
+      expect(res.error).toMatch(/directory \/reaper does not exist/);
+    });
+  });
 });

@@ -181,6 +181,7 @@ export function registerPlanTools(server: McpServer): void {
       'Target tracks by index, exact name, "{GUID}", or a "$ref" that an earlier add_track/add_fx bound with `as`. ' +
       'Every target is resolved before anything is written: an unknown or ambiguous track rejects the whole plan, ' +
       'and a failure mid-apply reverts it. Use dryRun to preview resolution and conflicts. ' +
+      'unconfirmed: true means an FX value had not moved yet: read the parameters listed in unconfirmedFx again before relying on them. ' +
       'Pass an idempotencyKey so a retried call is not applied twice.',
     runPlanShape,
     async ({ ops, dryRun, idempotencyKey, snapshotBefore, label }) => {

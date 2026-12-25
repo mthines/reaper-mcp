@@ -35,7 +35,7 @@ function start(win: ReturnType<typeof windowWith>, over: { load?: () => Promise<
   const load = vi.fn(over.load ?? (async () => [record('loaded')]));
   const onLoaded = vi.fn();
   const onFailed = vi.fn();
-  const stop = keepBuiltInFresh({ key, load, onLoaded, onFailed, force: over.force, env: win.env });
+  const stop = keepBuiltInFresh({ key, load, retryAt: () => -Infinity, onLoaded, onFailed, force: over.force, env: win.env });
   return { load, onLoaded, onFailed, stop };
 }
 
@@ -190,7 +190,7 @@ describe('built-in records refresh', () => {
     expect(readBuiltInCache(key, throwing)).toBeNull();
     const load = vi.fn(async () => [record('loaded')]);
     const onLoaded = vi.fn();
-    const stop = keepBuiltInFresh({ key, load, onLoaded, onFailed: vi.fn(), env: throwing });
+    const stop = keepBuiltInFresh({ key, load, retryAt: () => -Infinity, onLoaded, onFailed: vi.fn(), env: throwing });
     await vi.advanceTimersByTimeAsync(0);
     expect(onLoaded).toHaveBeenCalledWith([record('loaded')]);
     stop();
