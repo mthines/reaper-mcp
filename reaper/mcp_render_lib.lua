@@ -1014,10 +1014,10 @@ local function render_tracks(reaper, params, e)
     if not ok then return nil, "Render failed: " .. tostring(err) end
 
     -- Our own settings writes may have moved REAPER's counter: renders cached before this pass are
-    -- still good when nothing else changed since the lookup, so they follow the counter
+    -- still good when nothing else changed since the lookup, the source files included, so they follow the counter
     local after = stamp_of(reaper)
     if stamp and after and after ~= stamp then
-      for _, c in ipairs(cache) do if c.stamp == stamp then c.stamp = after end end
+      for _, c in ipairs(cache) do if c.stamp == stamp and c.media == ctx.media then c.stamp = after end end
     end
 
     for _, t in ipairs(missing) do

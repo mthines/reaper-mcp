@@ -1126,6 +1126,24 @@ describe('fixed lanes', () => {
     `);
   });
 
+  it('renders again when a file of an older cached render was overwritten between two passes of another request', async () => {
+    await runWorld(`${MEDIA}
+      assert(render({ 0 }))
+      w.focus_lost_by_render = true
+      local run2 = reaper.Main_OnCommand
+      reaper.Main_OnCommand = function(id)
+        run2(id)
+        if id == 42230 and #w.renders == 2 then w.files["/a/Kick.wav"] = "RIFFother" end
+      end
+      assert(render({ -1, 1 }))
+      assert(#w.renders == 3, "two passes")
+      for _, s in ipairs(src) do s.online = true end
+      assert(not assert(render({ 0 })).tracks[1].cached, "it had the old audio")
+      for _, s in ipairs(src) do s.online = true end
+      assert(assert(render({ 1 })).tracks[1].cached, "the last pass had the new one")
+    `);
+  });
+
   it('does not call a feeder with sound silent because one of its files is missing', async () => {
     await runWorld(`${MEDIA}
       w.real_wavs = true
