@@ -70,14 +70,42 @@ export function parseRecord(entry: LoreKitEntry): PluginRecord | null {
 
 /** LoreKit answered, with a status that is not a success: the status is what the page reports, never the text. */
 export class LoreKitHttpError extends Error {
-  constructor(readonly status: number, message: string) {
+  constructor(readonly status: number, message: string, readonly retryAt?: number) {
     super(message);
     this.name = 'LoreKitHttpError';
   }
 }
 
+// Keep server deadlines for this page's lifetime, even when a refresh replaces the hook's effects.
+// Do not persist a personal token or share its deadline with another layer, API, or token.
+type RecordLayer = PluginRecord['layer'];
+const retryDeadlines = new Map<string, number>();
+const retryKey = (api: string, token: string, layer: RecordLayer) => JSON.stringify([api, token, layer]);
+
+export function recordsRetryAt(api: string, token: string, layer: RecordLayer): number {
+  const now = Date.now();
+  for (const [key, at] of retryDeadlines) {
+    if (at <= now) retryDeadlines.delete(key);
+  }
+  return retryDeadlines.get(retryKey(api, token, layer)) ?? -Infinity;
+}
+
+function retryAfterDeadline(header: string | null): number | undefined {
+  if (!header) return undefined;
+  const now = Date.now();
+  if (/^\d+$/.test(header)) {
+    const at = now + Number(header) * 1_000;
+    return Number.isSafeInteger(at) ? at : undefined;
+  }
+  // Date.parse also accepts invalid delays like "1.5". Check the HTTP date formats first.
+  const gmt = /^(?:[A-Za-z]{3}, \d{2} [A-Za-z]{3} \d{4}|[A-Za-z]+, \d{2}-[A-Za-z]{3}-\d{2}) \d{2}:\d{2}:\d{2} GMT$/;
+  const asctime = /^[A-Za-z]{3} [A-Za-z]{3} [ \d]\d \d{2}:\d{2}:\d{2} \d{4}$/;
+  const at = Date.parse(gmt.test(header) ? header : asctime.test(header) ? `${header} GMT` : '');
+  return Number.isFinite(at) ? at : undefined;
+}
+
 /** One layer's plugin records: `plugins::` (built-in) or `user::plugins::` (the token owner's own). */
-export async function fetchRecords(api: string, token: string, layer: 'built-in' | 'user', signal?: AbortSignal): Promise<PluginRecord[]> {
+export async function fetchRecords(api: string, token: string, layer: RecordLayer, signal?: AbortSignal): Promise<PluginRecord[]> {
   if (!token.startsWith('lk_ro_')) throw new Error('Use a read-only LoreKit token (lk_ro_…)');
   const records: PluginRecord[] = [];
   let cursor: string | undefined;
@@ -91,7 +119,13 @@ export async function fetchRecords(api: string, token: string, layer: 'built-in'
     });
     if (cursor) q.set('cursor', cursor);
     const res = await fetch(`${api}/memories?${q}`, { headers: { Authorization: `Bearer ${token}`, 'X-LoreKit-Client': 'api' }, signal });
-    if (!res.ok) throw new LoreKitHttpError(res.status, res.status === 401 || res.status === 403 ? 'LoreKit refused the token' : `LoreKit answered ${res.status}`);
+    if (!res.ok) {
+      const retryAt = res.status === 429 ? retryAfterDeadline(res.headers.get('Retry-After')) : undefined;
+      if (retryAt !== undefined && retryAt > Date.now() && retryAt > recordsRetryAt(api, token, layer)) {
+        retryDeadlines.set(retryKey(api, token, layer), retryAt);
+      }
+      throw new LoreKitHttpError(res.status, res.status === 401 || res.status === 403 ? 'LoreKit refused the token' : `LoreKit answered ${res.status}`, retryAt);
+    }
     const body = (await res.json()) as { entries?: LoreKitEntry[]; hasMore?: boolean; nextCursor?: string | null };
     for (const e of body.entries ?? []) {
       const r = parseRecord(e);

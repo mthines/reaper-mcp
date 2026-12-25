@@ -1,3 +1,4 @@
+import { LoreKitHttpError } from './lorekit.js';
 import type { PluginRecord } from './plugins.js';
 
 // The built-in plugin records are public, change a few times a month and cost LoreKit about 0.5 MB per
@@ -11,6 +12,10 @@ export const BUILTIN_TTL_MS = 6 * 60 * 60_000;
 export const BUILTIN_RETRY_MS = 30 * 60_000;
 /** How often an open window checks (locally, no request) whether its copy has expired */
 const CHECK_MS = 5 * 60_000;
+
+// Remember deferred publishes across refresh loops, but not across page loads or browser tabs.
+// The built-in read token is fixed for this page; personal reads do not use this cache.
+const pendingForces = new Set<string>();
 
 /** What a cached copy must match: another LoreKit address or page release (its record shape) never reuses it */
 export interface BuiltInCacheKey {
@@ -78,6 +83,8 @@ function writeBuiltInCache(key: BuiltInCacheKey, records: PluginRecord[], env: B
 interface KeepFresh {
   key: BuiltInCacheKey;
   load: () => Promise<PluginRecord[]>;
+  /** LoreKit's deadline for this load, which can outlive this refresh loop */
+  retryAt: () => number;
   onLoaded: (records: PluginRecord[]) => void;
   onFailed: (error: unknown) => void;
   /** Load now whatever the copy's age or the page's visibility (after a publish) */
@@ -91,10 +98,12 @@ interface KeepFresh {
  * visible; a failed load (an empty answer included) waits before the next try.
  * The first call decides at once, then the page's visibility and a local timer re-decide.
  */
-export function keepBuiltInFresh({ key, load, onLoaded, onFailed, force = false, env = browserEnv() }: KeepFresh): () => void {
+export function keepBuiltInFresh({ key, load, retryAt, onLoaded, onFailed, force = false, env = browserEnv() }: KeepFresh): () => void {
   let stopped = false;
   let loading = false;
   let lastFailure = -Infinity;
+  const forceKey = JSON.stringify([key.api, key.version]);
+  if (force) pendingForces.add(forceKey);
   // The newest copy this window has used: the one it first painted, its own load, or one another window stored
   let seen = readBuiltInCache(key, env)?.at ?? -Infinity;
 
@@ -107,10 +116,17 @@ export function keepBuiltInFresh({ key, load, onLoaded, onFailed, force = false,
       if (records.length === 0) throw new Error('LoreKit returned no built-in records');
       writeBuiltInCache(key, records, env);
       seen = env.now();
-      if (!stopped) onLoaded(records);
+      if (!stopped) {
+        pendingForces.delete(forceKey);
+        onLoaded(records);
+      }
     } catch (e) {
-      lastFailure = env.now();
-      if (!stopped) onFailed(e);
+      if (stopped) return;
+      if (!(e instanceof LoreKitHttpError) || e.retryAt === undefined) {
+        lastFailure = env.now();
+        pendingForces.delete(forceKey);
+      }
+      onFailed(e);
     } finally {
       loading = false;
     }
@@ -119,18 +135,18 @@ export function keepBuiltInFresh({ key, load, onLoaded, onFailed, force = false,
   const check = () => {
     if (stopped || env.hidden()) return;
     const cached = readBuiltInCache(key, env);
-    if (cached && env.now() - cached.at < BUILTIN_TTL_MS) {
+    if (cached && env.now() - cached.at < BUILTIN_TTL_MS && !pendingForces.has(forceKey)) {
       if (cached.at > seen) {
         seen = cached.at;
         onLoaded(cached.records);
       }
       return;
     }
-    if (env.now() - lastFailure < BUILTIN_RETRY_MS) return;
+    if (env.now() < retryAt() || env.now() - lastFailure < BUILTIN_RETRY_MS) return;
     void run();
   };
 
-  if (force) void run();
+  if (force && env.now() >= retryAt()) void run();
   else check();
   const timer = setInterval(check, CHECK_MS);
   const stopVisible = env.onVisible(check);
