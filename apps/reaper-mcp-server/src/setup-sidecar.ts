@@ -20,7 +20,7 @@
  * Usage: reaper-mcp setup-sidecar [--yes] [--all] [--with-separation] [--with-chords] [--with-pitch] [--without-aesthetics] [--list [--json]]
  */
 
-import { exec as execImpl } from 'node:child_process';
+import { execFile as execFileImpl } from 'node:child_process';
 import { createInterface } from 'node:readline/promises';
 import { existsSync, mkdirSync, copyFileSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -33,14 +33,26 @@ const VENV_BIN = platform() === 'win32' ? 'Scripts' : 'bin';
 const VENV_PYTHON_NAME = platform() === 'win32' ? 'python.exe' : 'python';
 const VENV_PIP_NAME = platform() === 'win32' ? 'pip.exe' : 'pip';
 
-/** Promisified exec — lazily resolves from node:child_process so mocks work correctly. */
-function exec(cmd: string): Promise<{ stdout: string; stderr: string }> {
+/**
+ * Run a binary with an argument array (no shell). PYTHON_BIN and venv paths are passed as argv,
+ * so spaces and shell metacharacters stay inside the executable name or a single argument.
+ * Callback form so vi.mock('node:child_process') can stub execFile without promisify.custom.
+ */
+function execFile(file: string, args: readonly string[]): Promise<{ stdout: string; stderr: string }> {
   return new Promise((resolve, reject) => {
-    execImpl(cmd, (err, stdout, stderr) => {
+    execFileImpl(file, [...args], { windowsHide: true }, (err, stdout, stderr) => {
       if (err) reject(err);
-      else resolve({ stdout, stderr });
+      else resolve({ stdout: String(stdout), stderr: String(stderr) });
     });
   });
+}
+
+function venvPython(): string {
+  return join(SIDECAR_VENV_PATH, VENV_BIN, VENV_PYTHON_NAME);
+}
+
+function venvPip(): string {
+  return join(SIDECAR_VENV_PATH, VENV_BIN, VENV_PIP_NAME);
 }
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -111,16 +123,19 @@ export function parsePythonVersion(output: string): [number, number, number] | n
  * Check Python interpreter. Returns the full version string if OK.
  * Throws with an actionable message if Python is missing or too old.
  */
-export async function checkPython(pythonBin: string): Promise<string> {
+export async function checkPython(pythonBin: string, isWindows: boolean = platform() === 'win32'): Promise<string> {
   let stdout: string;
   try {
-    const result = await exec(`"${pythonBin}" --version`);
+    const result = await execFile(pythonBin, ['--version']);
     // Python 3 prints to stdout; Python 2 printed to stderr
     stdout = (result.stdout + result.stderr).trim();
   } catch {
     const notFound =
       `Python interpreter not found: ${pythonBin}\n` +
       `Install Python 3.10+ from https://python.org or set the PYTHON_BIN environment variable.\n` +
+      (isWindows
+        ? 'A .bat or .cmd shim (pyenv-win) does not work: set PYTHON_BIN to the real python.exe (pyenv which python).\n'
+        : '') +
       `Example: PYTHON_BIN=/usr/local/bin/python3.11 reaper-mcp setup-sidecar`;
     throw new Error(notFound);
   }
@@ -146,7 +161,7 @@ export async function checkPython(pythonBin: string): Promise<string> {
  * partial venv from a previous failed setup is rebuilt cleanly. */
 export async function createVenv(pythonBin: string): Promise<void> {
   mkdirSync(join(homedir(), '.reaper-mcp'), { recursive: true });
-  await exec(`"${pythonBin}" -m venv --clear "${SIDECAR_VENV_PATH}"`);
+  await execFile(pythonBin, ['-m', 'venv', '--clear', SIDECAR_VENV_PATH]);
 }
 
 /** Remove a broken venv after a failed install so the next setup-sidecar
@@ -167,18 +182,18 @@ export function resolveRequirementsTxt(baseDir: string): string {
   return join(sidecarDir, 'requirements.txt');
 }
 
-/** Command that upgrades pip inside the sidecar venv (`python -m pip`, never `pip.exe` on Windows). */
-export function pipUpgradeCommand(): string {
-  return `"${join(SIDECAR_VENV_PATH, VENV_BIN, VENV_PYTHON_NAME)}" -m pip install --upgrade pip`;
+/** File and args that upgrade pip inside the sidecar venv (`python -m pip`, never `pip.exe` on Windows). */
+export function pipUpgradeCommand(): { file: string; args: string[] } {
+  return { file: venvPython(), args: ['-m', 'pip', 'install', '--upgrade', 'pip'] };
 }
 
 /** Install Python deps from requirements.txt into the venv. */
 export async function installDeps(requirementsPath: string): Promise<void> {
-  const pip = join(SIDECAR_VENV_PATH, VENV_BIN, VENV_PIP_NAME);
   // Upgrade pip first to avoid warnings on older pip versions. Run it through the venv's Python:
   // on Windows pip.exe cannot replace itself while it is running.
-  await exec(pipUpgradeCommand());
-  const { stdout, stderr } = await exec(`"${pip}" install -r "${requirementsPath}"`);
+  const upgrade = pipUpgradeCommand();
+  await execFile(upgrade.file, upgrade.args);
+  const { stdout, stderr } = await execFile(venvPip(), ['install', '-r', requirementsPath]);
   // Forward pip output to console so user sees progress
   if (stdout) process.stdout.write(stdout);
   if (stderr) process.stderr.write(stderr);
@@ -190,18 +205,15 @@ export async function installSeparation(baseDir: string): Promise<void> {
   if (!existsSync(requirements)) {
     throw new Error(`requirements-separation.txt not found at: ${requirements}\nRun \`pnpm nx build reaper-mcp-server\` first.`);
   }
-  const pip = join(SIDECAR_VENV_PATH, VENV_BIN, VENV_PIP_NAME);
-  const python = join(SIDECAR_VENV_PATH, VENV_BIN, VENV_PYTHON_NAME);
-  const install = await exec(`"${pip}" install -r "${requirements}"`);
+  const install = await execFile(venvPip(), ['install', '-r', requirements]);
   if (install.stdout) process.stdout.write(install.stdout);
   if (install.stderr) process.stderr.write(install.stderr);
-  // Single quotes only: the script goes inside a double-quoted shell argument.
   const script = [
     'from demucs.pretrained import get_model',
     `get_model('${SEPARATION_MODEL}')`,
     `print('Model ${SEPARATION_MODEL} ready.')`,
   ].join('; ');
-  const fetch = await exec(`"${python}" -c "${script}"`);
+  const fetch = await execFile(venvPython(), ['-c', script]);
   if (fetch.stdout) process.stdout.write(fetch.stdout);
 }
 
@@ -211,12 +223,10 @@ export async function installChords(baseDir: string): Promise<void> {
   if (!existsSync(requirements)) {
     throw new Error(`requirements-chords.txt not found at: ${requirements}\nRun \`pnpm nx build reaper-mcp-server\` first.`);
   }
-  const pip = join(SIDECAR_VENV_PATH, VENV_BIN, VENV_PIP_NAME);
-  const python = join(SIDECAR_VENV_PATH, VENV_BIN, VENV_PYTHON_NAME);
-  const install = await exec(`"${pip}" install -r "${requirements}"`);
+  const install = await execFile(venvPip(), ['install', '-r', requirements]);
   if (install.stdout) process.stdout.write(install.stdout);
   if (install.stderr) process.stderr.write(install.stderr);
-  const check = await exec(`"${python}" -c "import lv_chordia.chord_recognition; print('Chord model ready.')"`);
+  const check = await execFile(venvPython(), ['-c', "import lv_chordia.chord_recognition; print('Chord model ready.')"]);
   if (check.stdout) process.stdout.write(check.stdout);
 }
 
@@ -226,19 +236,15 @@ export async function installPitch(baseDir: string): Promise<void> {
   if (!existsSync(requirements)) {
     throw new Error(`requirements-pitch.txt not found at: ${requirements}\nRun \`pnpm nx build reaper-mcp-server\` first.`);
   }
-  const pip = join(SIDECAR_VENV_PATH, VENV_BIN, VENV_PIP_NAME);
-  const python = join(SIDECAR_VENV_PATH, VENV_BIN, VENV_PYTHON_NAME);
-  const install = await exec(`"${pip}" install -r "${requirements}"`);
+  const install = await execFile(venvPip(), ['install', '-r', requirements]);
   if (install.stdout) process.stdout.write(install.stdout);
   if (install.stderr) process.stderr.write(install.stderr);
-  const check = await exec(`"${python}" -c "from swift_f0 import SwiftF0; print('Pitch tracker ready.')"`);
+  const check = await execFile(venvPython(), ['-c', "from swift_f0 import SwiftF0; print('Pitch tracker ready.')"]);
   if (check.stdout) process.stdout.write(check.stdout);
 }
 
 /** Pre-download the Audiobox Aesthetics model weights. */
 export async function downloadModelWeights(): Promise<void> {
-  const python = join(SIDECAR_VENV_PATH, VENV_BIN, VENV_PYTHON_NAME);
-  // Single quotes only: the script goes inside a double-quoted shell argument.
   const script = [
     'from huggingface_hub import snapshot_download',
     `print('Downloading ${MODEL_ID} weights to ~/.cache/huggingface/hub/ ...')`,
@@ -246,7 +252,7 @@ export async function downloadModelWeights(): Promise<void> {
     `print('Download complete.')`,
   ].join('; ');
 
-  const { stdout, stderr } = await exec(`"${python}" -c "${script}"`);
+  const { stdout, stderr } = await execFile(venvPython(), ['-c', script]);
   if (stdout) process.stdout.write(stdout);
   if (stderr) process.stderr.write(stderr);
 }
@@ -396,18 +402,18 @@ export function resolveSelection(picks: Partial<Selection>): Selection {
 
 /** What is installed now: the venv, the weights in the HF cache, and the optional packages in the venv. */
 export async function detectInstalled(): Promise<Selection> {
-  const python = join(SIDECAR_VENV_PATH, VENV_BIN, VENV_PYTHON_NAME);
+  const python = venvPython();
   const out: Selection = { core: false, aesthetics: existsSync(AESTHETICS_WEIGHTS_PATH), separation: false, chords: false, pitch: false };
   if (!existsSync(python)) return out;
   const script = "import importlib.util as u, json; print(json.dumps({k: u.find_spec(m) is not None for k, m in [('core', 'audiobox_aesthetics'), ('separation', 'demucs'), ('chords', 'lv_chordia'), ('pitch', 'swift_f0')]}))";
   try {
-    const { stdout } = await exec(`"${python}" -c "${script}"`);
+    const { stdout } = await execFile(python, ['-c', script]);
     const found = JSON.parse(stdout.trim().split('\n').pop() ?? '{}') as Partial<Selection>;
     out.core = Boolean(found.core);
     out.separation = Boolean(found.separation);
     out.pitch = Boolean(found.pitch);
     // The package can be there but fail to import (a missing dependency): only a model that loads counts
-    out.chords = Boolean(found.chords) && await exec(`"${python}" -c "import lv_chordia.chord_recognition"`).then(() => true, () => false);
+    out.chords = Boolean(found.chords) && await execFile(python, ['-c', 'import lv_chordia.chord_recognition']).then(() => true, () => false);
   } catch {
     // A venv whose Python fails counts as not installed: setup rebuilds it
   }

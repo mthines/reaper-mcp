@@ -1,7 +1,7 @@
 /**
  * Vitest unit tests for setup-sidecar.ts
  *
- * Mock strategy: vi.mock('node:child_process') + vi.mock('node:fs') for exec/filesystem calls.
+ * Mock strategy: vi.mock('node:child_process') + vi.mock('node:fs') for execFile/filesystem calls.
  * Tests run without Python or a real filesystem.
  */
 
@@ -12,7 +12,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 // ---------------------------------------------------------------------------
 
 vi.mock('node:child_process', () => ({
-  exec: vi.fn(),
+  execFile: vi.fn(),
 }));
 
 vi.mock('node:fs', () => ({
@@ -25,7 +25,7 @@ vi.mock('node:fs', () => ({
 // Imports (after mocks)
 // ---------------------------------------------------------------------------
 
-import { exec as execCb } from 'node:child_process';
+import { execFile as execFileCb } from 'node:child_process';
 import { join } from 'node:path';
 import { existsSync, copyFileSync } from 'node:fs';
 import {
@@ -35,6 +35,7 @@ import {
   pipUpgradeCommand,
   installDeps,
   checkPython,
+  createVenv,
   copySidecarScript,
   downloadModelWeights,
   installSeparation,
@@ -52,19 +53,33 @@ import {
   MIN_PYTHON_MINOR,
 } from './setup-sidecar.js';
 
-const execMock = execCb as unknown as ReturnType<typeof vi.fn>;
+const execFileMock = execFileCb as unknown as ReturnType<typeof vi.fn>;
 
-// Helper: make exec invoke the callback with success (callback-style mock)
+type ExecFileCb = (err: Error | null, stdout?: string, stderr?: string) => void;
+
+function execFileCallback(args: unknown[]): ExecFileCb {
+  const cb = args[args.length - 1];
+  if (typeof cb !== 'function') throw new Error('execFile mock expected a callback');
+  return cb as ExecFileCb;
+}
+
+function lastCall(): { file: string; args: string[] } {
+  const call = execFileMock.mock.calls.at(-1);
+  if (!call) throw new Error('execFile was not called');
+  return { file: String(call[0]), args: call[1] as string[] };
+}
+
+// Helper: make execFile invoke the callback with success (callback-style mock)
 function mockExecSuccess(stdout: string, stderr = ''): void {
-  execMock.mockImplementationOnce((_cmd: string, cb: (err: null, stdout: string, stderr: string) => void) => {
-    cb(null, stdout, stderr);
+  execFileMock.mockImplementationOnce((...args: unknown[]) => {
+    execFileCallback(args)(null, stdout, stderr);
   });
 }
 
-// Helper: make exec invoke the callback with an error
+// Helper: make execFile invoke the callback with an error
 function mockExecFailure(message = 'command not found'): void {
-  execMock.mockImplementationOnce((_cmd: string, cb: (err: Error) => void) => {
-    cb(new Error(message));
+  execFileMock.mockImplementationOnce((...args: unknown[]) => {
+    execFileCallback(args)(new Error(message));
   });
 }
 
@@ -113,19 +128,19 @@ describe('getPythonBin', () => {
 
 describe('resolvePythonBin', () => {
   beforeEach(() => {
-    execMock.mockReset();
+    execFileMock.mockReset();
     delete process.env['PYTHON_BIN'];
   });
 
   it('keeps python3 off Windows without probing', async () => {
     expect(await resolvePythonBin(false)).toBe('python3');
-    expect(execMock).not.toHaveBeenCalled();
+    expect(execFileMock).not.toHaveBeenCalled();
   });
 
   it('lets PYTHON_BIN win on Windows without probing', async () => {
     process.env['PYTHON_BIN'] = 'C:\\Python\\python.exe';
     expect(await resolvePythonBin(true)).toBe('C:\\Python\\python.exe');
-    expect(execMock).not.toHaveBeenCalled();
+    expect(execFileMock).not.toHaveBeenCalled();
     delete process.env['PYTHON_BIN'];
   });
 
@@ -158,22 +173,31 @@ describe('resolvePythonBin', () => {
 });
 
 describe('pipUpgradeCommand / installDeps', () => {
-  beforeEach(() => execMock.mockReset());
+  beforeEach(() => execFileMock.mockReset());
 
   it('upgrades pip through the venv python (-m pip), not pip itself', () => {
     const cmd = pipUpgradeCommand();
-    expect(cmd).toContain(SIDECAR_VENV_PATH);
-    expect(cmd).toMatch(/python(\.exe)?" -m pip install --upgrade pip$/);
-    expect(cmd).not.toMatch(/pip(\.exe)?" install --upgrade/);
+    expect(cmd.file).toContain(SIDECAR_VENV_PATH);
+    expect(cmd.file).toMatch(/python(\.exe)?$/);
+    expect(cmd.args).toEqual(['-m', 'pip', 'install', '--upgrade', 'pip']);
+    expect(cmd.file).not.toMatch(/pip(\.exe)?$/);
   });
 
   it('runs the -m pip upgrade first, then installs requirements with pip', async () => {
     mockExecSuccess('');
     mockExecSuccess('');
     await installDeps('/fake/requirements.txt');
-    const [upgrade, install] = execMock.mock.calls.map((c) => String(c[0]));
-    expect(upgrade).toBe(pipUpgradeCommand());
-    expect(install).toMatch(/install -r "\/fake\/requirements\.txt"/);
+    const upgrade = pipUpgradeCommand();
+    expect(execFileMock.mock.calls[0][0]).toBe(upgrade.file);
+    expect(execFileMock.mock.calls[0][1]).toEqual(upgrade.args);
+    expect(execFileMock.mock.calls[1][1]).toEqual(['install', '-r', '/fake/requirements.txt']);
+  });
+
+  it('passes a requirements path with spaces as one argument', async () => {
+    mockExecSuccess('');
+    mockExecSuccess('');
+    await installDeps('/fake/my reqs/requirements.txt');
+    expect(execFileMock.mock.calls[1][1]).toEqual(['install', '-r', '/fake/my reqs/requirements.txt']);
   });
 });
 
@@ -213,11 +237,37 @@ describe('checkPython', () => {
     await expect(checkPython('python3')).rejects.toThrow(/https:\/\/python\.org/);
   });
 
+  it('points a pyenv-win user at the real python.exe, on Windows only', async () => {
+    mockExecFailure('spawn python3 ENOENT');
+    await expect(checkPython('python3', true)).rejects.toThrow(/\.bat or \.cmd shim .*python\.exe/);
+    mockExecFailure('spawn python3 ENOENT');
+    await expect(checkPython('python3', false)).rejects.toThrow(/^(?![\s\S]*shim)/);
+  });
+
   it('uses PYTHON_BIN interpreter when provided', async () => {
     const customBin = '/usr/local/bin/python3.11';
     mockExecSuccess('Python 3.11.9\n');
     await checkPython(customBin);
-    expect(execMock).toHaveBeenCalledWith(expect.stringContaining(customBin), expect.any(Function));
+    expect(execFileMock).toHaveBeenCalledWith(customBin, ['--version'], { windowsHide: true }, expect.any(Function));
+  });
+
+  it('passes PYTHON_BIN with spaces and shell metacharacters as the executable, not a shell string', async () => {
+    const customBin = '/tmp/my python/python3"; touch /tmp/pwned; echo "';
+    mockExecSuccess('Python 3.11.9\n');
+    await checkPython(customBin);
+    expect(lastCall()).toEqual({ file: customBin, args: ['--version'] });
+    expect(execFileMock.mock.calls[0][0]).not.toMatch(/^"/);
+  });
+});
+
+describe('createVenv', () => {
+  beforeEach(() => execFileMock.mockReset());
+
+  it('creates the venv with argument arrays so PYTHON_BIN is not shell-interpolated', async () => {
+    mockExecSuccess('');
+    const bin = '/opt/Python 3.11/bin/python3';
+    await createVenv(bin);
+    expect(lastCall()).toEqual({ file: bin, args: ['-m', 'venv', '--clear', SIDECAR_VENV_PATH] });
   });
 });
 
@@ -251,15 +301,15 @@ describe('minimum Python version constants', () => {
 // ---------------------------------------------------------------------------
 
 describe('downloadModelWeights', () => {
-  beforeEach(() => execMock.mockReset());
+  beforeEach(() => execFileMock.mockReset());
 
-  it('passes a -c script with no double quotes inside the double-quoted argument', async () => {
+  it('runs the venv python with the download script as a -c argument', async () => {
     mockExecSuccess('');
     await downloadModelWeights();
-    const cmd = execMock.mock.calls[0][0] as string;
-    const script = cmd.slice(cmd.indexOf(' -c "') + 5, -1);
-    expect(script).toContain('snapshot_download');
-    expect(script).not.toContain('"');
+    const { file, args } = lastCall();
+    expect(file).toContain(SIDECAR_VENV_PATH);
+    expect(args[0]).toBe('-c');
+    expect(args[1]).toContain('snapshot_download');
   });
 });
 
@@ -291,25 +341,24 @@ describe('copySidecarScript', () => {
 // ---------------------------------------------------------------------------
 
 describe('installSeparation', () => {
-  beforeEach(() => execMock.mockReset());
+  beforeEach(() => execFileMock.mockReset());
 
   it('installs Demucs from its own requirements file into the venv, then fetches the htdemucs model', async () => {
     vi.mocked(existsSync).mockReturnValue(true);
     mockExecSuccess('');
     mockExecSuccess('Model htdemucs ready.');
     await installSeparation('/fake/dist');
-    const [install, fetch] = execMock.mock.calls.map((c) => String(c[0]));
-    expect(install).toContain(SIDECAR_VENV_PATH);
-    expect(install).toMatch(/install -r ".*requirements-separation\.txt"/);
-    const script = fetch.slice(fetch.indexOf(' -c "') + 5, -1);
-    expect(script).toContain("get_model('htdemucs')");
-    expect(script).not.toContain('"');
+    const [installCall, fetchCall] = execFileMock.mock.calls;
+    expect(String(installCall[0])).toContain(SIDECAR_VENV_PATH);
+    expect(installCall[1]).toEqual(['install', '-r', expect.stringMatching(/requirements-separation\.txt$/)]);
+    expect(fetchCall[1][0]).toBe('-c');
+    expect(String(fetchCall[1][1])).toContain("get_model('htdemucs')");
   });
 
   it('refuses before running pip when the requirements file is missing', async () => {
     vi.mocked(existsSync).mockReturnValue(false);
     await expect(installSeparation('/fake/dist')).rejects.toThrow(/requirements-separation\.txt not found/);
-    expect(execMock).not.toHaveBeenCalled();
+    expect(execFileMock).not.toHaveBeenCalled();
   });
 });
 
@@ -318,22 +367,22 @@ describe('installSeparation', () => {
 // ---------------------------------------------------------------------------
 
 describe('installChords', () => {
-  beforeEach(() => execMock.mockReset());
+  beforeEach(() => execFileMock.mockReset());
 
   it('installs lv-chordia from its own requirements file into the venv, then checks it imports', async () => {
     vi.mocked(existsSync).mockReturnValue(true);
     mockExecSuccess('');
     mockExecSuccess('Chord model ready.');
     await installChords('/fake/dist');
-    const [install, check] = execMock.mock.calls.map((c) => String(c[0]));
-    expect(install).toMatch(/install -r ".*requirements-chords\.txt"/);
-    expect(check).toContain('import lv_chordia');
+    const [installCall, checkCall] = execFileMock.mock.calls;
+    expect(installCall[1]).toEqual(['install', '-r', expect.stringMatching(/requirements-chords\.txt$/)]);
+    expect(checkCall[1]).toEqual(['-c', expect.stringContaining('import lv_chordia')]);
   });
 
   it('refuses before running pip when the requirements file is missing', async () => {
     vi.mocked(existsSync).mockReturnValue(false);
     await expect(installChords('/fake/dist')).rejects.toThrow(/requirements-chords\.txt not found/);
-    expect(execMock).not.toHaveBeenCalled();
+    expect(execFileMock).not.toHaveBeenCalled();
   });
 });
 
@@ -342,23 +391,23 @@ describe('installChords', () => {
 // ---------------------------------------------------------------------------
 
 describe('installPitch', () => {
-  beforeEach(() => execMock.mockReset());
+  beforeEach(() => execFileMock.mockReset());
 
   it('installs SwiftF0 from its own requirements file into the venv, then checks it imports', async () => {
     vi.mocked(existsSync).mockReturnValue(true);
     mockExecSuccess('');
     mockExecSuccess('Pitch tracker ready.');
     await installPitch('/fake/dist');
-    const [install, check] = execMock.mock.calls.map((c) => String(c[0]));
-    expect(install).toContain(SIDECAR_VENV_PATH);
-    expect(install).toMatch(/install -r ".*requirements-pitch\.txt"/);
-    expect(check).toContain('from swift_f0 import SwiftF0');
+    const [installCall, checkCall] = execFileMock.mock.calls;
+    expect(String(installCall[0])).toContain(SIDECAR_VENV_PATH);
+    expect(installCall[1]).toEqual(['install', '-r', expect.stringMatching(/requirements-pitch\.txt$/)]);
+    expect(checkCall[1]).toEqual(['-c', expect.stringContaining('from swift_f0 import SwiftF0')]);
   });
 
   it('refuses before running pip when the requirements file is missing', async () => {
     vi.mocked(existsSync).mockReturnValue(false);
     await expect(installPitch('/fake/dist')).rejects.toThrow(/requirements-pitch\.txt not found/);
-    expect(execMock).not.toHaveBeenCalled();
+    expect(execFileMock).not.toHaveBeenCalled();
   });
 });
 
@@ -422,7 +471,7 @@ describe('setup-sidecar options', () => {
   });
 
   it('counts a chord model that is in the venv but fails to import as not installed, so setup repairs it', async () => {
-    execMock.mockReset();
+    execFileMock.mockReset();
     vi.mocked(existsSync).mockReturnValue(true);
     mockExecSuccess('{"core": true, "separation": false, "chords": true}\n');
     mockExecFailure("ModuleNotFoundError: No module named 'pyaudioop'");
@@ -432,7 +481,7 @@ describe('setup-sidecar options', () => {
   });
 
   it('reads the installed add-ons from the venv', async () => {
-    execMock.mockReset();
+    execFileMock.mockReset();
     vi.mocked(existsSync).mockReturnValue(true);
     mockExecSuccess('{"core": true, "separation": false, "chords": true, "pitch": true}\n');
     mockExecSuccess('');
