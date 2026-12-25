@@ -738,7 +738,7 @@ pnpm nx test reaper-mcp-server      # Test server
 pnpm nx run-many --target=build     # Build all
 pnpm nx run-many --target=lint      # Lint all
 pnpm nx run-many --target=test      # Test all
-pnpm nx run-many --target=build,lint,test  # All targets at once
+pnpm nx run-many --target=build,typecheck,lint,test  # All targets at once
 pnpm nx affected --target=build     # Build only affected by changes
 ```
 

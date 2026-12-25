@@ -10,7 +10,7 @@ paths: ["**/*.ts", "**/*.json"]
 - Always use `pnpm` (not npm or yarn) -- this is a pnpm workspace
 - Always use `pnpm nx <target> <project>` to run targets, not raw tool commands
 - Build order matters: `protocol` must build before `reaper-mcp-server` (Nx handles this via `dependsOn: ["^build"]`)
-- Run `pnpm nx run-many --target=build,lint,test` to validate everything before committing
+- Run `pnpm nx run-many --target=build,typecheck,lint,test` to validate everything before committing
 
 ## TypeScript
 

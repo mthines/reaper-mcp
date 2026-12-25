@@ -208,7 +208,7 @@ pnpm nx lint reaper-mcp-server      # Lint server only
 
 ### Pre-push hook
 
-`pnpm install` sets up a husky `pre-push` hook (`.husky/pre-push`) that runs `nx affected --target=lint,test,build` against `origin/main`, the same targets CI runs, on only what your push touches. Skip it once with `git push --no-verify`.
+`pnpm install` sets up a husky `pre-push` hook (`.husky/pre-push`) that runs `nx affected --target=build,typecheck,lint,test` against `origin/main`, the same targets CI runs, on only what your push touches. Skip it once with `git push --no-verify`.
 
 ## Developing the bridge and its status page
 
