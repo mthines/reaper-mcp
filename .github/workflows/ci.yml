@@ -202,8 +202,9 @@ jobs:
       - name: Bridge page views fit their drawer (real browser, 320 / 400 / 980 px)
         run: node apps/bridge-ui/e2e/drawer-widths.mjs
 
-  # Sidecar analysis + mix checks (correctness against EBU reference signals, and time bounds).
-  # CPU torch only; Demucs and the aesthetics model are not installed, so their tests are not run here.
+  # Every sidecar test (correctness against EBU reference signals, and time bounds).
+  # CPU torch only: the aesthetics model is mocked, the tests that need Demucs skip themselves, and
+  # test_pitch.py leaves out its SwiftF0 cases without a skip, because neither package is installed.
   sidecar:
     needs: detect-changes
     if: needs.detect-changes.outputs.changed == 'true' || github.event_name == 'pull_request'
@@ -223,10 +224,10 @@ jobs:
       - name: Install sampled-preview test dependencies
         run: sudo apt-get update && sudo apt-get install -y libfluidsynth3 timgm6mb-soundfont
 
-      - name: Sidecar analysis and mix-check tests
+      - name: Sidecar tests
         env:
           REAPER_MCP_TEST_SOUNDFONT: /usr/share/sounds/sf2/TimGM6mb.sf2
-        run: python -m pytest apps/reaper-mcp-server/sidecar/tests/test_analysis.py apps/reaper-mcp-server/sidecar/tests/test_mixcheck.py apps/reaper-mcp-server/sidecar/tests/test_chords.py apps/reaper-mcp-server/sidecar/tests/test_voice_sketch.py apps/reaper-mcp-server/sidecar/tests/test_voice_render.py apps/reaper-mcp-server/sidecar/tests/test_verify.py -q
+        run: python -m pytest apps/reaper-mcp-server/sidecar/tests -q
 
   # =============================================================================
   # Step 3: Calculate version and create tag
