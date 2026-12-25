@@ -3,6 +3,9 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { sendCommand } from '../bridge.js';
 import { isValue, optionalNumber, optionalText, readLateParams, type ParamReading } from './fx-readback.js';
 
+/** A plugin can have over 1,500 parameters: about 200,000 characters, more than an agent can use */
+const DEFAULT_PARAM_LIMIT = 200;
+
 export function registerFxTools(server: McpServer): void {
   server.tool(
     'add_fx',
@@ -39,17 +42,17 @@ export function registerFxTools(server: McpServer): void {
 
   server.tool(
     'get_fx_parameters',
-    'List parameters of an FX plugin with current values and ranges. Supports filtering by name pattern, changed-only filter, and pagination. For a quick summary of active EQ bands or compressor settings, use analyze_fx instead.',
+    'List parameters of an FX plugin with current values and ranges. Supports filtering by name pattern, changed-only filter, and pagination. Without a limit at most 200 come back (hasMore tells): filter a plugin with more by name. For a quick summary of active EQ bands or compressor settings, use analyze_fx instead.',
     {
       trackIndex: z.coerce.number().int().min(-1).describe('Zero-based track index (-1 = master track)'),
       fxIndex: z.coerce.number().int().min(0).describe('Zero-based FX index in the chain'),
-      namePattern: z.string().optional().describe('Filter params by name (case-insensitive substring match, e.g. "Gain", "Band 1")'),
-      changedOnly: z.boolean().optional().describe('Only return params that appear non-default (value differs from minimum or formatted value suggests activity)'),
+      namePattern: z.string().optional().describe('Filter params by name (case-insensitive substring, e.g. "Gain", "Band 1"; when no name has it as it stands, every word of it in any place)'),
+      changedOnly: z.boolean().optional().describe('Only return params that appear non-default (value differs from minimum or formatted value suggests activity), without those of a switched-off module or band'),
       includeOptions: z.boolean().optional().describe('Add the named choices of stepped parameters (e.g. filter shapes) with the value each stands for'),
       offset: z.coerce.number().int().min(0).optional().describe('Skip first N matching params (default 0)'),
-      limit: z.coerce.number().int().min(1).optional().describe('Max params to return (default all)'),
+      limit: z.coerce.number().int().min(1).optional().describe('Max params to return (default 200)'),
     },
-    async ({ trackIndex, fxIndex, namePattern, changedOnly, includeOptions, offset, limit }) => {
+    async ({ trackIndex, fxIndex, namePattern, changedOnly, includeOptions, offset, limit = DEFAULT_PARAM_LIMIT }) => {
       const res = await sendCommand('get_fx_parameters', {
         trackIndex, fxIndex, namePattern, changedOnly, includeOptions, offset, limit,
       });
@@ -62,7 +65,7 @@ export function registerFxTools(server: McpServer): void {
 
   server.tool(
     'analyze_fx',
-    'Analyze an FX plugin and return a compact summary: FX name, preset, and notable (non-default) parameters. For EQ plugins, detects active bands with frequency/gain/Q/shape. For compressors, extracts threshold/ratio/attack/release/makeup. Use this before get_fx_parameters to understand what a plugin is doing without reading 500+ parameters.',
+    'Analyze an FX plugin and return a compact summary: FX name, preset, and notable (non-default) parameters. For EQ plugins, detects active bands with frequency/gain/Q/shape. For compressors, extracts threshold/ratio/attack/release/makeup. For other plugins, settings of modules and bands that are switched off are left out; switchedOff names those switches. Use this before get_fx_parameters to understand what a plugin is doing without reading 500+ parameters.',
     {
       trackIndex: z.coerce.number().int().min(-1).describe('Zero-based track index (-1 = master track)'),
       fxIndex: z.coerce.number().int().min(0).describe('Zero-based FX index in the chain'),

@@ -106,7 +106,7 @@ describe('fx tools', () => {
       const result = await tools['get_fx_parameters'].handler({ trackIndex: 0, fxIndex: 0 });
       expect(mockedSendCommand).toHaveBeenCalledWith('get_fx_parameters', {
         trackIndex: 0, fxIndex: 0,
-        namePattern: undefined, changedOnly: undefined, includeOptions: undefined, offset: undefined, limit: undefined,
+        namePattern: undefined, changedOnly: undefined, includeOptions: undefined, offset: undefined, limit: 200,
       });
       expect(result).toEqual({
         content: [{ type: 'text', text: JSON.stringify(paramData, null, 2) }],

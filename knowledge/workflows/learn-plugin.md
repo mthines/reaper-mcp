@@ -26,6 +26,8 @@ params:
   fxIndex: M
 ```
 
+At most 200 come back in one call: while `hasMore` is true, read on with `offset`.
+
 Examine the parameter list carefully. Parameter names are strong clues:
 - **Frequency, Q, Gain, Bandwidth, Slope** → EQ
 - **Threshold, Ratio, Attack, Release, Knee, Makeup** → Compressor
