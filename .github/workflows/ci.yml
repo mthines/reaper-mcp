@@ -199,7 +199,8 @@ jobs:
         run: node apps/bridge-ui/e2e/drawer-widths.mjs
 
   # Every sidecar test (correctness against EBU reference signals, and time bounds).
-  # CPU torch only: the aesthetics model is mocked, and the tests that need Demucs skip themselves.
+  # CPU torch only: the aesthetics model is mocked, the tests that need Demucs skip themselves, and
+  # test_pitch.py leaves out its SwiftF0 cases without a skip, because neither package is installed.
   sidecar:
     needs: detect-changes
     if: needs.detect-changes.outputs.changed == 'true' || github.event_name == 'pull_request'

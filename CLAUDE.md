@@ -1227,7 +1227,7 @@ ESLint enforces dependency rules via `@nx/enforce-module-boundaries`:
   to the fixture when you add a view (record it by running the commands through the wasmoon bridge and saving `MCPBridge/status`).
 - **A change only a live REAPER can decide** (rendering, lanes, measuring, focus, project state): write its criterion with `proof: custom reaper`; the checks and how they run are in `.agents/aw/verify/reaper/` (`verify.yml`, `profile.md`); the build step, run command and safety rules are in `.agents/aw/notes.md`. Never run live-REAPER checks against your own REAPER or project.
 - **Sidecar tests in CI**: the `sidecar` job runs every file in `sidecar/tests/` with CPU torch (the aesthetics model is mocked;
-  the tests that need Demucs skip themselves, it is not installed there).
+  the tests that need Demucs skip themselves and `test_pitch.py` leaves out its SwiftF0 cases without a skip, neither is installed there).
 - **Validate changes with tests**: Always write small, simple, and effective tests to validate your changes. Prefer focused tests that check one behaviour well. If modifying existing code, add or update tests to cover the change before considering it complete.
 
 ## Running the MCP Server
