@@ -1182,6 +1182,8 @@ describe('bridge settings from the status page', () => {
     expect(res.success).toBe(false);
     expect(res.error).toMatch(/paused by user/i);
     expect((await bridge.send('_session', {}, A)).success).toBe(true);
+    expect((await bridge.send('_bridge_diagnostics', {}, A)).success).toBe(true);
+    expect((await bridge.send('_log_result', { command: 'detect_vocal_pitch' }, A)).success).toBe(true);
     // detect_key reads MIDI through an internal command; pause stops it like the audio path
     const key = await bridge.send('_midi_pitch_profile', { trackIndex: 0 }, A);
     expect(key.success).toBe(false);
@@ -1189,6 +1191,16 @@ describe('bridge settings from the status page', () => {
 
     await bridge.set('cfg_paused', '0');
     expect((await bridge.send('get_project_info', {}, A)).success).toBe(true);
+  });
+
+  it('pause refuses internal pitch reads and writes', async () => {
+    const bridge = await startBridge();
+    await bridge.set('cfg_paused', '1');
+    for (const type of ['_get_take_pitch', '_pitch_lane_read', '_set_take_pitch', '_pitch_lane_write', '_pitch_lane_apply', '_chord_grid', '_item_range']) {
+      const res = await bridge.send(type, { trackIndex: 0, laneTrackIndex: 0, itemIndex: 0, points: '[]', notes: '[]' }, A);
+      expect(res.success, type).toBe(false);
+      expect(res.error, type).toMatch(/paused by user/i);
+    }
   });
 
   it('read-only mode allows inspection and blocks edits', async () => {
@@ -1201,6 +1213,23 @@ describe('bridge settings from the status page', () => {
 
     const { settings } = await bridge.status();
     expect(settings).toMatchObject({ readonly: true, paused: false });
+  });
+
+  it('read-only mode allows internal pitch reads and refuses pitch writes', async () => {
+    const bridge = await startBridge();
+    await bridge.set('cfg_readonly', '1');
+    expect((await bridge.send('_get_take_pitch', { trackIndex: 0 })).success).toBe(true);
+    expect((await bridge.send('_session')).success).toBe(true);
+    expect((await bridge.send('_bridge_diagnostics')).success).toBe(true);
+    // The fake has no MIDI lane; a read that reaches the handler is enough to show it was not gated
+    const lane = await bridge.send('_pitch_lane_read', { laneTrackIndex: 0 });
+    expect(lane.error ?? '').not.toMatch(/read-only mode/i);
+
+    for (const type of ['_set_take_pitch', '_pitch_lane_write', '_pitch_lane_apply']) {
+      const res = await bridge.send(type, { trackIndex: 0, laneTrackIndex: 0, itemIndex: 0, points: '[]', notes: '[]' });
+      expect(res.success, type).toBe(false);
+      expect(res.error, type).toMatch(/read-only mode/i);
+    }
   });
 
   it('reports setup health', async () => {
