@@ -123,7 +123,7 @@ export function parsePythonVersion(output: string): [number, number, number] | n
  * Check Python interpreter. Returns the full version string if OK.
  * Throws with an actionable message if Python is missing or too old.
  */
-export async function checkPython(pythonBin: string): Promise<string> {
+export async function checkPython(pythonBin: string, isWindows: boolean = platform() === 'win32'): Promise<string> {
   let stdout: string;
   try {
     const result = await execFile(pythonBin, ['--version']);
@@ -133,6 +133,9 @@ export async function checkPython(pythonBin: string): Promise<string> {
     const notFound =
       `Python interpreter not found: ${pythonBin}\n` +
       `Install Python 3.10+ from https://python.org or set the PYTHON_BIN environment variable.\n` +
+      (isWindows
+        ? 'A .bat or .cmd shim (pyenv-win) does not work: set PYTHON_BIN to the real python.exe (pyenv which python).\n'
+        : '') +
       `Example: PYTHON_BIN=/usr/local/bin/python3.11 reaper-mcp setup-sidecar`;
     throw new Error(notFound);
   }

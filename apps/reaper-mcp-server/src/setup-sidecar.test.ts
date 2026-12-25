@@ -237,6 +237,13 @@ describe('checkPython', () => {
     await expect(checkPython('python3')).rejects.toThrow(/https:\/\/python\.org/);
   });
 
+  it('points a pyenv-win user at the real python.exe, on Windows only', async () => {
+    mockExecFailure('spawn python3 ENOENT');
+    await expect(checkPython('python3', true)).rejects.toThrow(/\.bat or \.cmd shim .*python\.exe/);
+    mockExecFailure('spawn python3 ENOENT');
+    await expect(checkPython('python3', false)).rejects.toThrow(/^(?![\s\S]*shim)/);
+  });
+
   it('uses PYTHON_BIN interpreter when provided', async () => {
     const customBin = '/usr/local/bin/python3.11';
     mockExecSuccess('Python 3.11.9\n');
