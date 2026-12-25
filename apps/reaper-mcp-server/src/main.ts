@@ -645,7 +645,7 @@ async function doctor(): Promise<number> {
     checks: [
       pythonOk
         ? { label: 'Python ≥ 3.10', status: 'ok', detail: pythonDetail }
-        : { label: 'Python ≥ 3.10', status: missing, detail: pythonDetail, fix: 'install Python 3.10+ (python.org) or set PYTHON_BIN' },
+        : { label: 'Python ≥ 3.10', status: missing, detail: pythonDetail, fix: `install Python 3.10+ (python.org) or set PYTHON_BIN${platform() === 'win32' ? ' to the real python.exe, not a .bat or .cmd shim' : ''}` },
       venvExists
         ? { label: 'Venv', status: 'ok', detail: home(sidecarVenvPath) }
         : { label: 'Venv', status: missing, detail: 'Not installed', fix: repair },
