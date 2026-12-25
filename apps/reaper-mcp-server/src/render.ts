@@ -74,6 +74,12 @@ export async function renderTracks(
   throw new Error(`Render failed: ${res.error}`);
 }
 
+/** What the bridge warned about these renders, to spread into an answer; with several, each names its track. */
+export function renderWarnings(...wavs: Pick<RenderTrackToWavResult, 'trackName' | 'warnings'>[]): { warnings?: string[] } {
+  const warnings = wavs.flatMap((wav) => (wav.warnings ?? []).map((w) => (wavs.length > 1 ? `${wav.trackName}: ${w}` : w)));
+  return warnings.length ? { warnings } : {};
+}
+
 /** Done with a render: delete it, unless the bridge's cache owns it (it may hand it out again). */
 export async function discardRender(wav: Pick<RenderTrackToWavResult, 'wavPath' | 'cacheOwned'>): Promise<void> {
   if (wav.cacheOwned) return;

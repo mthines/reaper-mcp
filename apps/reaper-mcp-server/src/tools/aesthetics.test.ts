@@ -132,6 +132,14 @@ describe('analyze_track_aesthetics', () => {
     expect(data.modelVersion).toBe('facebook/audiobox-aesthetics');
   });
 
+  it('passes on what the bridge warned about the render', async () => {
+    getSidecarClientMock.mockReturnValue(makeMockSidecar(true));
+    const render = makeRenderSuccess();
+    sendCommandMock.mockResolvedValue({ ...render, data: { ...render.data, warnings: ['Media offline or missing on this track: /a/gone.wav'] } });
+    const res = await getToolCallback('analyze_track_aesthetics')({ trackIndex: 0 });
+    expect(JSON.parse(res.content[0].text).warnings).toEqual(['Media offline or missing on this track: /a/gone.wav']);
+  });
+
   // -------------------------------------------------------------------------
   // Test 2: Sidecar not available
   // -------------------------------------------------------------------------

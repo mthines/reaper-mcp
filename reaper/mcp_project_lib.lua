@@ -812,14 +812,21 @@ local function measure_file(api, path)
   local src = api.PCM_Source_CreateFromFile(path)
   if not src then return { file = path } end
   local out = { file = path, durationSeconds = math.floor(api.GetMediaSourceLength(src) * 1000 + 0.5) / 1000 }
+  -- For a file without sound REAPER returns a gain of exactly 1 in every mode, which would read as 0 dB
+  local unity = 0
   local function level(mode)
     local g = api.CalculateNormalization(src, mode, 0, 0, 0)
+    if g == 1 then unity = unity + 1 end
     if type(g) ~= "number" or g <= 0 or g ~= g or g == math.huge then return nil end
     return math.floor(-20 * math.log(g, 10) * 100 + 0.5) / 100
   end
   out.lufsIntegrated = level(0)
   out.truePeak = level(3)
   out.samplePeak = level(2)
+  if unity == 3 then
+    out.lufsIntegrated, out.truePeak, out.samplePeak = nil, nil, nil
+    out.silent = true
+  end
   api.PCM_Source_Destroy(src)
   return out
 end
@@ -911,14 +918,75 @@ local function wake_lanes(api)
   if cursor and api.SetEditCurPos and api.GetCursorPosition() ~= cursor then api.SetEditCurPos(cursor, false, false) end
   return nil
 end
+-- REAPER's default preference takes all media offline while its window is not the active one, which is
+-- the normal state when an agent drives it. A render then writes silence for every audio item and reports
+-- success. An offline source has sample rate 0 and length 0, and so does a missing file; an image or a video
+-- without sound has sample rate 0 too, but a length (seen live, REAPER 7.86).
+local SET_ALL_ONLINE = 40101 -- Item: Set all media online
+local NO_SAMPLES = { MIDI = true, MIDIPOOL = true, EMPTY = true, CLICK = true, LTC = true, RPP_PROJECT = true, VIDEOEFFECT = true }
+
+-- The source that has the file of an item's active take: a section or a reversed take wraps it
+local function file_source(api, item)
+  local take = api.GetActiveTake(item)
+  local src = take and api.GetMediaItemTake_Source(take)
+  local parent = src and api.GetMediaSourceParent and api.GetMediaSourceParent(src)
+  while parent do src, parent = parent, api.GetMediaSourceParent(parent) end
+  return src
+end
+
+-- Names of the active takes whose audio REAPER cannot read now
+local function offline_media(api)
+  local names, seen, items = {}, {}, {}
+  for i = 0, (api.CountMediaItems(0) or 0) - 1 do
+    local item = api.GetMediaItem(0, i)
+    local src = file_source(api, item)
+    if src and not NO_SAMPLES[api.GetMediaSourceType(src, "")] and (api.GetMediaSourceSampleRate(src) or 0) == 0
+       and (api.GetMediaSourceLength(src) or 0) == 0 then
+      local file = api.GetMediaSourceFileName(src, "")
+      file = file ~= "" and file or "(unnamed)"
+      items[item] = file
+      if not seen[file] then seen[file] = true; names[#names + 1] = file end
+    end
+  end
+  return names, items
+end
+
+-- Bring media back that only the preference took offline. With the preference off, someone set the items
+-- offline on purpose. The action moves the project's state counter every time while a file is missing, so it
+-- only runs when one of the files is there to be read. Returns the names that stay unreadable, and their items.
+local function bring_media_online(api)
+  if not (api.CountMediaItems and api.GetMediaItem and api.GetActiveTake and api.GetMediaItemTake_Source and api.GetMediaSourceType
+      and api.GetMediaSourceSampleRate and api.GetMediaSourceLength and api.GetMediaSourceFileName) then return {}, {} end
+  local names, items = offline_media(api)
+  if #names == 0 then return names, items end
+  if api.get_config_var_string then
+    local ok, value = api.get_config_var_string("offlineinact")
+    if ok and ((tonumber(value) or 1) & 1) == 0 then return names, items end
+  end
+  local there = not api.file_exists
+  for _, name in ipairs(names) do there = there or api.file_exists(name) end
+  if not there then return names, items end
+  api.Main_OnCommand(SET_ALL_ONLINE, 0)
+  return offline_media(api)
+end
 -- wake_lanes: end
 
 -- What a render says when its lanes could not be woken (REAPER cannot tell whether they were asleep)
-local function lane_warnings(skipped)
-  if not skipped then return nil end
-  return { "This project has fixed-lane tracks and REAPER may have rendered them as silence: their audio needs the transport to have "
+local function lane_warning(skipped)
+  return "This project has fixed-lane tracks and REAPER may have rendered them as silence: their audio needs the transport to have "
     .. "run since the project was opened, and it was not started for you because " .. skipped
-    .. ". Listen to the files; if tracks are missing, play the project for a moment and render again." }
+    .. ". Listen to the files; if tracks are missing, play the project for a moment and render again."
+end
+
+local function render_warnings(skipped, offline)
+  local out = {}
+  if skipped then out[#out + 1] = lane_warning(skipped) end
+  if #offline > 0 then
+    local shown = table.concat(offline, ", ", 1, math.min(#offline, 5))
+    out[#out + 1] = "Media offline or missing in this project. Any of it used in this render is silent: " .. shown
+      .. (#offline > 5 and (" and " .. (#offline - 5) .. " more") or "") .. "."
+  end
+  return #out > 0 and out or nil
 end
 
 -- Render with the current settings once the checks passed: delete existing targets
@@ -964,9 +1032,10 @@ local function render_core(api, settings, targets, fs, p)
 end
 
 local function wake_and_render(api, settings, targets, fs, p)
+  local offline = bring_media_online(api)
   local skipped = wake_lanes(api)
   local out, err = render_core(api, settings, targets, fs, p)
-  if out then out.warnings = lane_warnings(skipped) end
+  if out then out.warnings = render_warnings(skipped, offline) end
   return out, err
 end
 
@@ -1094,7 +1163,7 @@ function M.render_versions(api, p, fs, resolve)
     api.GetSetProjectInfo_String(0, "RENDER_PATTERN", base_pattern, true)
   end
 
-  local results, skipped = {}, nil
+  local results, skipped, offline, seen_offline = {}, nil, {}, {}
   local ok, err = pcall(function()
     -- Targets per version (the pattern decides them), all checked before the first render
     local seen_target = {}
@@ -1110,8 +1179,15 @@ function M.render_versions(api, p, fs, resolve)
         seen_target[key] = v.name
       end
     end
-    skipped = wake_lanes(api) -- once: muting tracks and changing the pattern do not put them back to sleep
     for _, v in ipairs(plan) do
+      -- REAPER may lose focus and take media offline again during the preceding render.
+      for _, file in ipairs(bring_media_online(api)) do
+        if not seen_offline[file] then
+          seen_offline[file] = true
+          offline[#offline + 1] = file
+        end
+      end
+      if v == plan[1] then skipped = wake_lanes(api) end
       local mute_set = {}
       for _, tr in ipairs(v.muted) do mute_set[tr] = true end
       for _, m in ipairs(mutes) do
@@ -1140,7 +1216,7 @@ function M.render_versions(api, p, fs, resolve)
     if type(err) == "table" and err.refusal then return nil, err.refusal end
     error(err, 0)
   end
-  local out = { rendered = true, versions = results, format = settings.format, source = settings.source, warnings = lane_warnings(skipped) }
+  local out = { rendered = true, versions = results, format = settings.format, source = settings.source, warnings = render_warnings(skipped, offline) }
   out.bitDepth, out.mp3Bitrate = settings.bitDepth, settings.mp3Bitrate
   if settings.normalize ~= "off" then out.normalize, out.normalizeTarget = settings.normalize, settings.normalizeTarget end
   if settings.limit then out.limitCeiling, out.limitTruePeak = settings.limitCeiling, settings.limitTruePeak end

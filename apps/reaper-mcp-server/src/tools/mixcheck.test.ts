@@ -32,7 +32,7 @@ function tool(name: string): ToolCallback {
 const json = (r: ToolResult) => JSON.parse(r.content[0].text);
 
 /** What the fake REAPER holds: track names, rendered files still on disk, inserted tracks. */
-let reaper: { names: string[]; rendered: string[]; ranges: [number, number][]; onDisk: Set<string>; inserted: { name: string; position: number }[]; insertFails: boolean; cacheOwned?: boolean };
+let reaper: { names: string[]; rendered: string[]; ranges: [number, number][]; onDisk: Set<string>; inserted: { name: string; position: number }[]; insertFails: boolean; cacheOwned?: boolean; warnings?: string[] };
 
 function fakeBridge() {
   vi.mocked(sendCommand).mockImplementation(async (type: string, params: Record<string, unknown> = {}) => {
@@ -42,7 +42,7 @@ function fakeBridge() {
       reaper.rendered.push(path);
       reaper.ranges.push([params['startTime'] as number, params['endTime'] as number]);
       reaper.onDisk.add(path);
-      return { trackIndex: i, trackName: i === -1 ? 'Master' : reaper.names[i], wavPath: path, ...(reaper.cacheOwned ? { cacheOwned: true } : {}) };
+      return { trackIndex: i, trackName: i === -1 ? 'Master' : reaper.names[i], wavPath: path, ...(reaper.cacheOwned ? { cacheOwned: true } : {}), ...(reaper.warnings ? { warnings: reaper.warnings } : {}) };
     };
     if (type === 'render_track_to_wav') return ok(renderOne(params['trackIndex'] as number));
     if (type === 'render_tracks_to_wav') {
@@ -100,6 +100,20 @@ beforeEach(() => {
   vi.mocked(unlink).mockImplementation(async (p) => { reaper.onDisk.delete(String(p)); });
   fakeBridge();
   sidecar();
+});
+
+describe('render warnings', () => {
+  const warning = 'Media offline or missing on this track: /a/gone.wav';
+  it.each([
+    { name: 'analyze_loudness_curve', args: { trackIndex: 0 }, expected: [warning] },
+    { name: 'analyze_stereo_bands', args: { trackIndex: 0 }, expected: [warning] },
+    { name: 'separate_stems', args: { trackIndex: 0, outDir: '/out' }, expected: [warning] },
+    { name: 'measure_masking', args: { tracks: [0, 1, 2], startTime: 0 }, expected: [`Kick: ${warning}`, `Bass: ${warning}`, `Keys: ${warning}`] },
+  ])('$name passes on what the bridge said about the render', async ({ name, args, expected }) => {
+    expect(json(await tool(name)(args))).not.toHaveProperty('warnings');
+    reaper.warnings = [warning];
+    expect(json(await tool(name)(args)).warnings).toEqual(expected);
+  });
 });
 
 describe('analyze_loudness_curve', () => {

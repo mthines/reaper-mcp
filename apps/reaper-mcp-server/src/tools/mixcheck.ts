@@ -21,7 +21,7 @@ import { trace } from '@opentelemetry/api';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { ProjectInfo, RenderTrackToWavResult } from '@reaper-mcp/protocol';
 import { sendCommand } from '../bridge.js';
-import { discardRender, renderTrack, renderTracks } from '../render.js';
+import { discardRender, renderTrack, renderTracks, renderWarnings } from '../render.js';
 import { getSidecarClient } from '../sidecar.js';
 import { emitLog, getSeparationSpeedHistogram, redactHome } from '../telemetry.js';
 import { curveSummary, logToolResult, maskingSummary, stemsSummary, stereoBandsSummary } from '../tool-log.js';
@@ -168,6 +168,7 @@ export function registerMixcheckTools(server: McpServer): void {
           startTime: src.offset + Number(result['startTime'] ?? 0),
         };
         if (args.targetLufs != null) data['targetLufs'] = args.targetLufs;
+        if (src.temp) Object.assign(data, renderWarnings(src.temp));
         trace.getActiveSpan()?.setAttribute('reaper.loudness.over_target_seconds', Number(result['overTargetSeconds'] ?? 0));
         logToolResult('analyze_loudness_curve', args, startedAt, curveSummary(src.name, data));
         return text(data);
@@ -205,6 +206,7 @@ export function registerMixcheckTools(server: McpServer): void {
           ...result,
           startTime: src.offset + Number(result['startTime'] ?? 0),
         };
+        if (src.temp) Object.assign(data, renderWarnings(src.temp));
         const flags = (result['flags'] as string[] | undefined) ?? [];
         trace.getActiveSpan()?.setAttribute('reaper.stereo.flag_count', flags.length);
         logToolResult('analyze_stereo_bands', args, startedAt, stereoBandsSummary(src.name, data));
@@ -261,6 +263,7 @@ export function registerMixcheckTools(server: McpServer): void {
           endTime: end,
           pairs,
           conflicts,
+          ...renderWarnings(...rendered.map((r, i) => ({ trackName: unique[i], warnings: r.warnings }))),
           ...(conflicts.length === 0 ? { note: 'No band where two of these tracks are both loud and within a few dB: nothing masks.' } : {}),
         };
         const span = trace.getActiveSpan();
@@ -363,6 +366,7 @@ export function registerMixcheckTools(server: McpServer): void {
           ...result,
           ...(inserted ? { inserted } : {}),
           ...(insertError ? { warning: insertError } : {}),
+          ...(src.temp ? renderWarnings(src.temp) : {}),
         };
         logToolResult('separate_stems', args, startedAt, stemsSummary(src.name, data));
         return text(data);

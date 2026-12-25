@@ -16,7 +16,7 @@ import { z } from 'zod/v4';
 import { randomUUID } from 'node:crypto';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { sendCommand } from '../bridge.js';
-import { discardRender } from '../render.js';
+import { discardRender, renderWarnings } from '../render.js';
 import { getSidecarClient } from '../sidecar.js';
 import { aestheticsSummary, logToolResult } from '../tool-log.js';
 import type { RenderTrackToWavResult } from '@reaper-mcp/protocol';
@@ -108,6 +108,7 @@ export function registerAestheticsTools(server: McpServer): void {
           inputLufs: scores.inputLufs ?? null,
           gainDb: scores.gainDb ?? 0,
           modelVersion: scores.modelVersion,
+          ...renderWarnings(renderData),
         };
 
         logToolResult('analyze_track_aesthetics', args, startedAt, aestheticsSummary(result));

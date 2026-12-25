@@ -516,7 +516,7 @@ export interface RenderTrackToWavResult {
   cached?: boolean;       // true: the bridge reused an earlier render, nothing was rendered for this call
   cacheOwned?: boolean;   // true: the bridge's render cache owns the file and deletes it itself; callers must not
   dry?: boolean;          // true: the track's own audio before its FX, pan and fader, read (not rendered) because the call asked for `dry`
-  warnings?: string[];    // what the bridge noticed about this render (a fixed-lane track that rendered as digital silence); callers pass it on
+  warnings?: string[];    // what the bridge noticed about this render (a fixed-lane track that rendered as digital silence, media that is offline or missing); callers pass it on
 }
 
 export interface RenderTracksToWavResult {
@@ -680,6 +680,8 @@ export interface RenderedFileAnalysis {
   lufsIntegrated?: number;
   truePeak?: number;
   samplePeak?: number;
+  /** The file has no sound: the levels are absent. */
+  silent?: true;
 }
 
 export interface RenderProjectResult {
@@ -698,7 +700,7 @@ export interface RenderProjectResult {
   /** Absent with analyze: false; up to 16 files. */
   analysis?: RenderedFileAnalysis[];
   analysisSkipped?: number;
-  /** Fixed-lane tracks may be silent in the files: the transport was not started to wake them (external sync). */
+  /** What may be silent in the files: fixed-lane tracks that could not be woken (external sync), offline or missing media. */
   warnings?: string[];
 }
 
@@ -713,7 +715,7 @@ export interface RenderVersionsResult {
   normalizeTarget?: number;
   limitCeiling?: number;
   limitTruePeak?: boolean;
-  /** Fixed-lane tracks may be silent in the files: the transport was not started to wake them (external sync). */
+  /** What may be silent in the files: fixed-lane tracks that could not be woken (external sync), offline or missing media. */
   warnings?: string[];
 }
 
