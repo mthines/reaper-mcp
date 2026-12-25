@@ -186,6 +186,10 @@ jobs:
           HOME="$SMOKE/home" npx reaper-mcp install-skills | tee out.txt
           grep -q "mix skills" out.txt && test -f home/.claude/skills/learn-plugin/SKILL.md
 
+      # The Vite and extension builds drop types without checking them
+      - name: Type-check all projects
+        run: pnpm nx run-many --target=typecheck
+
       - name: Lint all projects
         run: pnpm nx run-many --target=lint
 
