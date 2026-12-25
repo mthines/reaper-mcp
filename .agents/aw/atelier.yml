@@ -37,5 +37,5 @@ stages:
             - "vercel.json"
             - ".vercelignore"
             - ".vercel/**"
-            - ".github/**"
+            # Not .github: the hosted build reads nothing from it.
           why: "Vercel builds the hosted bridge UI and guides; it does not validate server-only or REAPER changes."
