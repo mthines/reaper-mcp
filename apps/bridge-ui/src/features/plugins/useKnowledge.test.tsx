@@ -19,6 +19,7 @@ let root: Root;
 let feed: KnowledgeFeed | undefined;
 let hidden = false;
 let memories: { layer: 'built-in' | 'user' | 'write'; auth: string }[];
+let limited: Partial<Record<'built-in' | 'user', Response>>;
 
 const seen = (f: KnowledgeFeed | undefined) => {
   feed = f;
@@ -45,6 +46,11 @@ const setHidden = (value: boolean) =>
 const cacheAge = (ms: number) =>
   localStorage.setItem(BUILTIN_CACHE_KEY, JSON.stringify({ api: __LOREKIT_API__, version: __VERSION__, at: Date.now() - ms, records: [cachedRecord] }));
 const loads = (layer: 'built-in' | 'user' | 'write') => memories.filter((m) => m.layer === layer).length;
+const publishOwn = () => act(async () => {
+  const own = feed?.records.find((r) => r.layer === 'user');
+  if (!own || !feed?.publish) throw new Error('Expected a personal record and publish access');
+  await feed.publish(own, { removeCopy: false });
+});
 
 describe('useKnowledge request cadence', () => {
   beforeEach(() => {
@@ -55,6 +61,7 @@ describe('useKnowledge request cadence', () => {
     hidden = false;
     feed = undefined;
     memories = [];
+    limited = {};
     vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden);
     vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
       if (url.startsWith('/_/')) return new Response(bridgeBody);
@@ -65,6 +72,8 @@ describe('useKnowledge request cadence', () => {
       }
       const layer = url.includes('user%3A%3Aplugins') ? 'user' : 'built-in';
       memories.push({ layer, auth });
+      const response = limited[layer];
+      if (auth !== 'Bearer lk_ro_other' && response) return response.clone();
       return new Response(JSON.stringify({ entries: [layer === 'user' ? mine : proQ], hasMore: false }));
     });
     root = createRoot(document.createElement('div'));
@@ -121,5 +130,67 @@ describe('useKnowledge request cadence', () => {
     });
     expect(loads('write')).toBe(1);
     expect(loads('built-in')).toBe(1);
+  });
+
+  it('honors Retry-After on both layers through polling, visibility, publish, and remount', async () => {
+    const fortyMinutes = 40 * 60_000;
+    cacheAge(0);
+    await mount('lk_ro_limited', 'lk_rw_publish');
+    limited = {
+      'built-in': new Response('', { status: 429, headers: { 'Retry-After': '2400' } }),
+      user: new Response('', { status: 429, headers: { 'Retry-After': new Date(Date.now() + fortyMinutes).toUTCString() } }),
+    };
+    await publishOwn();
+    expect(feed?.records.map((r) => r.name)).toEqual(['Cached Old', 'Graillon 3']);
+    expect(feed?.problem).toContain('429');
+    // Make both layers due by their normal rules, then try every early entry point.
+    cacheAge(7 * HOUR);
+    await advance(fortyMinutes - 1);
+    await setHidden(true);
+    await setHidden(false);
+    await publishOwn();
+    expect([loads('built-in'), loads('user')]).toEqual([1, 2]);
+
+    await mount('lk_ro_other');
+    expect(memories.at(-1)).toEqual({ layer: 'user', auth: 'Bearer lk_ro_other' });
+    act(() => root.unmount());
+    root = createRoot(document.createElement('div'));
+    await mount('lk_ro_limited');
+    expect([loads('built-in'), loads('user')]).toEqual([1, 3]);
+
+    limited = {};
+    await advance(1);
+    await setHidden(false);
+    expect([loads('built-in'), loads('user')]).toEqual([2, 4]);
+    expect(feed?.records.map((r) => r.name)).toEqual(['FabFilter Pro-Q 3', 'Graillon 3']);
+    expect(feed?.problem).toBeUndefined();
+  });
+
+  it('retries a deferred forced refresh on the timer even while the built-in cache is fresh', async () => {
+    cacheAge(0);
+    await mount(__LOREKIT_TOKEN__, 'lk_rw_publish');
+    limited = { 'built-in': new Response('', { status: 429, headers: { 'Retry-After': '2400' } }) };
+    await publishOwn();
+    limited = {};
+    await advance(40 * 60_000 - 1);
+    // The same credential can still read the other layer.
+    expect([loads('built-in'), loads('user')]).toEqual([1, 5]);
+    await advance(1);
+    expect([loads('built-in'), loads('user')]).toEqual([2, 6]);
+    expect(feed?.records.map((r) => r.name)).toEqual(['FabFilter Pro-Q 3', 'Graillon 3']);
+  });
+
+  it.each([undefined, '1.5', 'tomorrow'])('keeps the existing Retry-After fallback for %s', async (header) => {
+    const minute = 60_000;
+    const response = new Response('', { status: 429, headers: header === undefined ? {} : { 'Retry-After': header } });
+    limited = { 'built-in': response, user: response };
+    await mount('lk_ro_fallback');
+    await setHidden(false);
+    await advance(10 * minute - 1_001);
+    expect([loads('built-in'), loads('user')]).toEqual([1, 1]);
+    await advance(1_001);
+    expect([loads('built-in'), loads('user')]).toEqual([1, 2]);
+    await advance(20 * minute);
+    expect([loads('built-in'), loads('user')]).toEqual([2, 4]);
   });
 });

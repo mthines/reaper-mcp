@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { track } from '../../lib/analytics.js';
 import { fetchText } from '../../lib/fetch-text.js';
-import { fetchRecords, parseInstalled, parseUsed, publishRecord } from './lorekit.js';
+import { fetchRecords, LoreKitHttpError, parseInstalled, parseUsed, publishRecord, recordsRetryAt } from './lorekit.js';
 import { outageReporter } from './knowledge-failures.js';
 import { browserEnv, keepBuiltInFresh, readBuiltInCache, type BuiltInCacheKey } from './builtin-cache.js';
 import type { InstalledFx, KnowledgeFeed, PluginRecord, UsedFx } from './plugins.js';
@@ -97,6 +97,7 @@ export function useKnowledge(enabled: boolean, userToken: string | null, publish
     const stop = keepBuiltInFresh({
       key: BUILTIN_KEY,
       load: () => fetchRecords(__LOREKIT_API__, __LOREKIT_TOKEN__, 'built-in', ctrl.signal),
+      retryAt: () => recordsRetryAt(__LOREKIT_API__, __LOREKIT_TOKEN__, 'built-in'),
       onLoaded: (records) => {
         builtInOutage.loaded();
         setBuiltIn({ records });
@@ -121,22 +122,27 @@ export function useKnowledge(enabled: boolean, userToken: string | null, publish
   useEffect(() => {
     if (!ready || !userToken) return;
     const ctrl = new AbortController();
-    let last = -Infinity;
+    let nextLoadAt = -Infinity;
+    let loading = false;
     // Not while the page is hidden; coming back to it loads if the last load is old
     const load = () => {
-      if (document.hidden || Date.now() - last < USER_REFRESH_MS - 1_000) return;
-      last = Date.now();
+      if (document.hidden || loading || Date.now() < Math.max(nextLoadAt, recordsRetryAt(__LOREKIT_API__, userToken, 'user'))) return;
+      nextLoadAt = Date.now() + USER_REFRESH_MS - 1_000;
+      loading = true;
       fetchRecords(__LOREKIT_API__, userToken, 'user', ctrl.signal).then(
         (records) => {
+          if (ctrl.signal.aborted) return;
           userOutage.loaded();
           setUser({ token: userToken, records });
         },
         (e: unknown) => {
           if (ctrl.signal.aborted) return;
+          const rateLimited = e instanceof LoreKitHttpError && e.status === 429;
+          if (rateLimited && e.retryAt !== undefined) nextLoadAt = e.retryAt;
           userOutage.failed(e);
-          setUser({ token: userToken, records: [], error: errorText(e) });
+          setUser((prev) => ({ token: userToken, records: rateLimited && prev?.token === userToken ? prev.records : [], error: errorText(e) }));
         },
-      );
+      ).finally(() => { loading = false; });
     };
     load();
     const id = setInterval(load, USER_REFRESH_MS);
