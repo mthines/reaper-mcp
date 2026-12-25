@@ -28,7 +28,7 @@ M.JUNCTION_MARGIN = 0.5 -- s: an item end this close before the range still coun
 M.JUNCTION_REACH = 5.5  -- s: how far after an item's end another item makes it a junction (a read is 5 s)
 
 local epoch = 0   -- bumped by every command that writes: a parameter set through the API may not move REAPER's counter
-local cache = {}  -- oldest first: { key, path, bytes, at, stamp, unreadable }
+local cache = {}  -- oldest first: { key, path, bytes, at, stamp, media }
 local passes = 0  -- makes every render's file names unique within one bridge run
 
 local function num(v) return type(v) == "number" and v == v and v ~= math.huge and v ~= -math.huge end
@@ -108,25 +108,27 @@ local function drop(env, i)
   if entry then remove_file(env, entry.path) end
 end
 
--- Entries from another project state, past their TTL or whose file is gone
-local function drop_stale(env, stamp)
-  local now = env.now()
-  for i = #cache, 1, -1 do
-    local e = cache[i]
-    if stamp == nil or e.stamp ~= stamp or now - e.at > M.TTL then
-      drop(env, i)
-    elseif not file_info(env, e.path) then
-      table.remove(cache, i)
-    end
-  end
-end
-
 -- Keys the running call hands out: its files must outlive it, so eviction leaves them alone.
 -- A call may render MAX_TRACKS tracks, more than MAX_ENTRIES; the next call trims the cache again.
 -- A call can render again inside itself (the lane tracks that feed a master or folder parent): the keys
 -- are forgotten only when the outermost call starts, so the inner one cannot evict the outer one's files.
 local in_call = {}
 local call_depth = 0
+
+-- Entries from another project state, past their TTL or whose file is gone
+local function drop_stale(env, stamp)
+  local now = env.now()
+  for i = #cache, 1, -1 do
+    local e = cache[i]
+    if in_call[e.key] then
+      -- The running call hands this one out: a render inside it must not delete it. The next call decides.
+    elseif stamp == nil or e.stamp ~= stamp or now - e.at > M.TTL then
+      drop(env, i)
+    elseif not file_info(env, e.path) then
+      table.remove(cache, i)
+    end
+  end
+end
 
 local function lookup(env, key)
   for i, e in ipairs(cache) do
@@ -376,16 +378,21 @@ end
 local SET_ALL_ONLINE = 40101 -- Item: Set all media online
 local NO_SAMPLES = { MIDI = true, MIDIPOOL = true, EMPTY = true, CLICK = true, LTC = true, RPP_PROJECT = true, VIDEOEFFECT = true }
 
+-- The source that has the file of an item's active take: a section or a reversed take wraps it
+local function file_source(api, item)
+  local take = api.GetActiveTake(item)
+  local src = take and api.GetMediaItemTake_Source(take)
+  local parent = src and api.GetMediaSourceParent and api.GetMediaSourceParent(src)
+  while parent do src, parent = parent, api.GetMediaSourceParent(parent) end
+  return src
+end
+
 -- Names of the active takes whose audio REAPER cannot read now
 local function offline_media(api)
   local names, seen, items = {}, {}, {}
   for i = 0, (api.CountMediaItems(0) or 0) - 1 do
     local item = api.GetMediaItem(0, i)
-    local take = api.GetActiveTake(item)
-    local src = take and api.GetMediaItemTake_Source(take)
-    -- A section or a reversed take wraps the source that has the file
-    local parent = src and api.GetMediaSourceParent and api.GetMediaSourceParent(src)
-    while parent do src, parent = parent, api.GetMediaSourceParent(parent) end
+    local src = file_source(api, item)
     if src and not NO_SAMPLES[api.GetMediaSourceType(src, "")] and (api.GetMediaSourceSampleRate(src) or 0) == 0
        and (api.GetMediaSourceLength(src) or 0) == 0 then
       local file = api.GetMediaSourceFileName(src, "")
@@ -417,21 +424,58 @@ local function bring_media_online(api)
 end
 -- wake_lanes: end
 
--- Bring the media online and keep the cached renders. Losing focus takes media offline without moving REAPER's
--- counter, and bringing it back moves it (seen live, REAPER 7.86): the renders cached before still sound the
--- same, unless a file came back or went missing since. What this call hands out must survive in any case.
--- Returns the items that stay unreadable, and their files as one string.
-local function check_media(reaper)
-  local before = stamp_of(reaper)
-  local names, items = bring_media_online(reaper)
-  local after = stamp_of(reaper)
-  local unreadable = table.concat(names, "\n")
-  if before ~= after then
-    for _, c in ipairs(cache) do
-      if c.stamp == before and (c.unreadable == unreadable or in_call[c.key]) then c.stamp = after end
+-- A file's size and a hash of samples of it: its first bytes and PROBES places spread over the rest.
+-- nil when it cannot be opened.
+local PROBES, PROBE_BYTES = 8, 1024
+local function fingerprint(env, path)
+  local f = env.io.open(path, "rb")
+  if not f then return nil end
+  local size = f:seek("end") or 0
+  local hash = 0
+  for i = 0, PROBES do
+    f:seek("set", math.floor(math.max(size - PROBE_BYTES, 0) * i / PROBES))
+    local block = f:read(PROBE_BYTES) or ""
+    for at = 1, #block - 7, 8 do hash = hash * 31 ~ string.unpack("<i8", block, at) end
+    for at = #block - #block % 8 + 1, #block do hash = hash * 31 ~ block:byte(at) end
+  end
+  f:close()
+  return size .. ":" .. hash
+end
+
+-- What the project's source files hold now, as one string: a render is only good while it stays the same.
+-- nil when a file that exists cannot be read, so nobody can tell.
+local function media_state(reaper, env)
+  if not (reaper.CountMediaItems and reaper.GetMediaItem and reaper.GetActiveTake and reaper.GetMediaItemTake_Source
+      and reaper.GetMediaSourceFileName) then return nil end
+  local seen, out = {}, {}
+  for i = 0, (reaper.CountMediaItems(0) or 0) - 1 do
+    local src = file_source(reaper, reaper.GetMediaItem(0, i))
+    local file = src and reaper.GetMediaSourceFileName(src, "") or ""
+    if file ~= "" and not seen[file] then
+      seen[file] = true
+      local state = fingerprint(env, file)
+      if not state and reaper.file_exists and reaper.file_exists(file) then return nil end
+      out[#out + 1] = file .. "|" .. (state or "missing")
     end
   end
-  return items, unreadable
+  return table.concat(out, "\n")
+end
+
+-- Bring the media online and keep the cached renders. Losing focus takes media offline without moving REAPER's
+-- counter, and bringing it back moves it (seen live, REAPER 7.86): the renders cached before still sound the
+-- same, unless a file came back, went missing or was overwritten since.
+-- Returns the items that stay unreadable, and true when the counter moved.
+local function check_media(reaper, env)
+  local before = stamp_of(reaper)
+  local _, items = bring_media_online(reaper)
+  local after = stamp_of(reaper)
+  if before ~= after and #cache > 0 then
+    local media = media_state(reaper, env)
+    for _, c in ipairs(cache) do
+      if c.stamp == before and media and c.media == media then c.stamp = after end
+    end
+  end
+  return items, before ~= after
 end
 
 -- One REAPER render for a group: the master mix alone, one track, or several unrelated tracks as
@@ -463,13 +507,13 @@ local function render_group(reaper, env, ctx, group)
     end
   end
   -- REAPER may have lost focus, and taken media offline again, since the pass before this one
-  local items
-  items, ctx.unreadable = check_media(reaper)
+  local items, moved = check_media(reaper, env)
   for item, file in pairs(items) do ctx.offline[item] = file end
+  if moved or not ctx.media then ctx.media = media_state(reaper, env) end
   -- Action 42230 = render with the most recent settings, auto-close the dialog. Synchronous: it
   -- blocks the defer loop until the render is done
   reaper.Main_OnCommand(42230, 0)
-  for _, t in ipairs(group) do t.rendered = t.expect end
+  for _, t in ipairs(group) do t.rendered, t.media = t.expect, ctx.media end
   return true
 end
 
@@ -884,7 +928,7 @@ local function render_tracks(reaper, params, e)
     end
   end
 
-  local offline, unreadable = check_media(reaper)
+  local offline = check_media(reaper, env)
   local stamp = stamp_of(reaper)
   drop_stale(env, stamp)
   local cached = 0
@@ -902,19 +946,20 @@ local function render_tracks(reaper, params, e)
   -- Dry reads first: no window, no focus change. A track whose read fails is rendered after all.
   local dry_count = 0
   if #missing > 0 and params.dry == true then
-    local rest = {}
+    local rest, media = {}, nil
     local id = tostring(params.commandId or env.now()):gsub("-", ""):sub(1, 16)
     for _, t in ipairs(missing) do
       local done = false
       if t.planned_dry then
         passes = passes + 1
+        media = media or media_state(reaper, env)
         local path = temp_dir(reaper, env) .. M.PREFIX .. "dry_" .. id .. "_" .. passes .. ".wav"
         local ok, res = pcall(dry_read, reaper, env, path, t.track, params.startTime, params.endTime)
         if ok and res then
           local info = file_info(env, path)
           t.path, t.dry, done = path, true, true
           dry_count = dry_count + 1
-          if stamp and info then store(env, { key = t.key, path = path, bytes = info.bytes, at = env.now(), stamp = stamp, unreadable = unreadable }) end
+          if stamp and info then store(env, { key = t.key, path = path, bytes = info.bytes, at = env.now(), stamp = stamp, media = media }) end
         else
           t.planned_dry = false
           t.key = t.key:gsub("|dry$", "")
@@ -991,7 +1036,9 @@ local function render_tracks(reaper, params, e)
       t.path = path
       t.warnings = lane_warnings(reaper, env, t, path, params.startTime, params.endTime)
       if after then
-        store(env, { key = t.key, path = path, bytes = info.bytes, at = env.now(), stamp = after, unreadable = ctx.unreadable, warnings = t.warnings })
+        -- Its media changed in a later pass: this call still hands it out, the next one renders again
+        local current = t.media == ctx.media and after or "stale"
+        store(env, { key = t.key, path = path, bytes = info.bytes, at = env.now(), stamp = current, media = t.media, warnings = t.warnings })
       end
     end
     -- The lane tracks feeding a master or folder parent, rendered on their own (this may render again)
@@ -1011,6 +1058,9 @@ local function render_tracks(reaper, params, e)
 
   local out = {}
   for i, t in ipairs(targets) do
+    -- A feeder render is asked only whether its lanes came back silent
+    local warnings = t.warnings
+    if call_depth == 1 then warnings = media_warnings(reaper, t, offline, params.startTime, params.endTime) end
     local offset_ms, inverted = playback_info(reaper, t)
     out[i] = {
       trackIndex = t.index,
@@ -1026,8 +1076,7 @@ local function render_tracks(reaper, params, e)
       dry = t.dry == true,
       -- The cache deletes its files itself: callers must leave them alone
       cacheOwned = true,
-      -- A feeder render is asked only whether its lanes came back silent
-      warnings = call_depth > 1 and t.warnings or media_warnings(reaper, t, offline, params.startTime, params.endTime),
+      warnings = warnings,
     }
   end
   return { tracks = out, rendered = #missing, cached = cached, dryRead = dry_count }

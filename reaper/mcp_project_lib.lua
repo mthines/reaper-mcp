@@ -925,16 +925,21 @@ end
 local SET_ALL_ONLINE = 40101 -- Item: Set all media online
 local NO_SAMPLES = { MIDI = true, MIDIPOOL = true, EMPTY = true, CLICK = true, LTC = true, RPP_PROJECT = true, VIDEOEFFECT = true }
 
+-- The source that has the file of an item's active take: a section or a reversed take wraps it
+local function file_source(api, item)
+  local take = api.GetActiveTake(item)
+  local src = take and api.GetMediaItemTake_Source(take)
+  local parent = src and api.GetMediaSourceParent and api.GetMediaSourceParent(src)
+  while parent do src, parent = parent, api.GetMediaSourceParent(parent) end
+  return src
+end
+
 -- Names of the active takes whose audio REAPER cannot read now
 local function offline_media(api)
   local names, seen, items = {}, {}, {}
   for i = 0, (api.CountMediaItems(0) or 0) - 1 do
     local item = api.GetMediaItem(0, i)
-    local take = api.GetActiveTake(item)
-    local src = take and api.GetMediaItemTake_Source(take)
-    -- A section or a reversed take wraps the source that has the file
-    local parent = src and api.GetMediaSourceParent and api.GetMediaSourceParent(src)
-    while parent do src, parent = parent, api.GetMediaSourceParent(parent) end
+    local src = file_source(api, item)
     if src and not NO_SAMPLES[api.GetMediaSourceType(src, "")] and (api.GetMediaSourceSampleRate(src) or 0) == 0
        and (api.GetMediaSourceLength(src) or 0) == 0 then
       local file = api.GetMediaSourceFileName(src, "")

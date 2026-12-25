@@ -225,7 +225,10 @@ ENV = {
         if piece == "" then return nil end
         return piece
       end,
-      seek = function() return #content end,
+      seek = function(_, whence, offset)
+        pos = (whence == "set" and 0 or whence == "end" and #content or pos - 1) + (offset or 0) + 1
+        return pos - 1
+      end,
       close = function() end,
     }
   end },
@@ -1034,10 +1037,11 @@ describe('fixed lanes', () => {
     src, onlined = {}, 0
     for i, t in ipairs(w.tracks) do
       src[i] = { path = "/a/" .. t.name .. ".wav", on_disk = true, online = true, kind = "WAVE" }
+      w.files[src[i].path] = "RIFF" .. t.name .. ("0"):rep(100000)
       t.items = { { pos = 0, len = 100, take = { midi = false, src = src[i] } } }
     end
     function lose_focus() for _, s in ipairs(src) do s.online = false end end
-    function missing(i) src[i].on_disk = false; src[i].online = false end
+    function missing(i) src[i].on_disk = false; src[i].online = false; w.files[src[i].path] = nil end
     local function readable(s) return s.online or s.kind == "VIDEO" end
     reaper.CountMediaItems = function() return #src end
     reaper.GetMediaItem = function(_, i) return w.tracks[i + 1].items[1] end
@@ -1087,9 +1091,54 @@ describe('fixed lanes', () => {
       assert(again.tracks[1].cached and again.tracks[1].warnings[1]:find("Kick.wav", 1, true), "cached, and still named")
       lose_focus() -- the other files are only offline
       assert(assert(render({ 0 })).tracks[1].cached and onlined == 1, "cached although 40101 had to run")
-      src[1].on_disk = true
+      src[1].on_disk = true; w.files[src[1].path] = "RIFFback"
       local back = assert(render({ 0 }))
       assert(not back.tracks[1].cached and not back.tracks[1].warnings, "rendered with the file")
+    `);
+  });
+
+  it('renders again when another program overwrote a file while it was offline', async () => {
+    await runWorld(`${MEDIA}
+      assert(render({ 0 }))
+      lose_focus()
+      local old = w.files["/a/Kick.wav"]
+      w.files["/a/Kick.wav"] = "RIFFKick" .. ("1"):rep(#old - 8) -- as long as before
+      assert(not assert(render({ 0 })).tracks[1].cached and #w.renders == 2, "other audio in the same file")
+      lose_focus()
+      assert(assert(render({ 0 })).tracks[1].cached, "and that render is cached")
+    `);
+  });
+
+  it('hands out, but does not keep, a render whose file was overwritten later in the same request', async () => {
+    await runWorld(`${MEDIA}
+      w.focus_lost_by_render = true
+      local run2 = reaper.Main_OnCommand
+      reaper.Main_OnCommand = function(id)
+        run2(id)
+        if id == 42230 and #w.renders == 1 then w.files["/a/Kick.wav"] = "RIFFother" end
+      end
+      w.tracks[2].parent = w.tracks[1]; w.tracks[1].folder = 1; w.tracks[2].folder = -1
+      local res = assert(render({ -1, 0, 1 }))
+      for _, t in ipairs(res.tracks) do assert(w.files[t.wavPath], t.trackName .. " is still on disk") end
+      local again = assert(render({ -1, 0, 1 }))
+      assert(not again.tracks[1].cached, "the master had the old audio")
+      assert(again.tracks[2].cached and again.tracks[3].cached, "the later passes had the new one")
+    `);
+  });
+
+  it('does not call a feeder with sound silent because one of its files is missing', async () => {
+    await runWorld(`${MEDIA}
+      w.real_wavs = true
+      local kick = w.tracks[1]
+      kick.fixed_lanes = true
+      kick.items[2] = { pos = 0, len = 100, take = { midi = false, src = { path = "/a/gone.wav", kind = "WAVE" } } }
+      local get, count = reaper.GetMediaItem, reaper.CountMediaItems
+      reaper.CountMediaItems = function() return count() + 1 end
+      reaper.GetMediaItem = function(p, i) return i == count() and kick.items[2] or get(p, i) end
+      for _ = 1, 2 do -- rendered, then cached
+        local list = assert(render({ -1 })).tracks[1].warnings
+        assert(#list == 1 and list[1]:find("gone.wav", 1, true) and not list[1]:find("silence", 1, true), table.concat(list, " | "))
+      end
     `);
   });
 
