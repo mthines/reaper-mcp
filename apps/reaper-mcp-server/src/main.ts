@@ -16,7 +16,7 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSyn
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { homedir, platform } from 'node:os';
-import { exec as execCb, spawn } from 'node:child_process';
+import { exec as execCb, execFile as execFileCb, spawn } from 'node:child_process';
 import { promisify as promisifyUtil } from 'node:util';
 import { runUpdate, realUpdateDeps } from './update.js';
 import { installClaudeAssets } from './claude-assets.js';
@@ -42,6 +42,7 @@ import { autostartInstalled, isReaperProcessRunning, isReaperUsing, setupHealthA
 import { installAttributes, readInstallInfo } from './install-info.js';
 
 const execAsync = promisifyUtil(execCb);
+const execFileAsync = promisifyUtil(execFileCb);
 
 /** How everything this CLI prints looks (colour and logo only on a terminal): see terminal-ui.ts */
 const ui = createUi();
@@ -580,7 +581,7 @@ async function doctor(): Promise<number> {
   let pythonDetail = 'Not found';
   try {
     const pythonBin = await resolvePythonBin();
-    const { stdout, stderr } = await execAsync(`"${pythonBin}" --version`);
+    const { stdout, stderr } = await execFileAsync(pythonBin, ['--version'], { windowsHide: true });
     const versionStr = (stdout + stderr).trim();
     const match = versionStr.match(/Python\s+(\d+)\.(\d+)/i);
     if (match) {
@@ -600,7 +601,7 @@ async function doctor(): Promise<number> {
   let depsOk = false;
   if (venvExists && existsSync(venvPython)) {
     try {
-      await execAsync(`"${venvPython}" -c "import audiobox_aesthetics.infer"`);
+      await execFileAsync(venvPython, ['-c', 'import audiobox_aesthetics.infer'], { windowsHide: true });
       depsOk = true;
     } catch {
       depsOk = false;
