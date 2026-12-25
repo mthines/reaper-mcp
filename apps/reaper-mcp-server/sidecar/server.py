@@ -78,19 +78,12 @@ def _load_clip(path: str, start_time: float, end_time: float) -> tuple[Any, int]
 
 
 def _get_audio_duration(path: str) -> float:
-    """Return audio duration in seconds. Raises RuntimeError if file unreadable."""
+    """Return audio duration in seconds. Raises RuntimeError, with soundfile's reason, if file unreadable."""
+    import soundfile as sf  # type: ignore
     try:
-        import soundfile as sf  # type: ignore
-        info = sf.info(path)
-        return info.duration
-    except Exception:
-        # Fallback: try torchaudio if soundfile not available
-        try:
-            import torchaudio  # type: ignore
-            info = torchaudio.info(path)
-            return info.num_frames / info.sample_rate
-        except Exception as exc:
-            raise RuntimeError(f"Audio file unreadable: {path}: {exc}") from exc
+        return sf.info(path).duration
+    except RuntimeError as exc:
+        raise RuntimeError(f"Audio file unreadable: {path}: {exc}") from exc
 
 
 # ---------------------------------------------------------------------------

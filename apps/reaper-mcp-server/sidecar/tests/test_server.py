@@ -19,6 +19,8 @@ import os
 from pathlib import Path
 from unittest.mock import MagicMock, patch, PropertyMock
 
+import pytest
+
 # Add the sidecar directory to sys.path so we can import server directly
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
@@ -150,16 +152,20 @@ def test_audio_file_not_found():
 
 
 def test_a_file_that_is_not_audio_is_refused_as_unreadable_input(tmp_path):
+    import soundfile as sf
+
     # The phrase is what sidecar.ts classifies as rejected input (sidecar_rejected), not a sidecar fault.
     notes = tmp_path / "reference.m4a"
     notes.write_text("not audio soundfile can open")
+    with pytest.raises(RuntimeError) as reason:
+        sf.info(str(notes))
 
     for method in ("analyze_audio", "analyze"):
         error = parse_response(server.dispatch(json.dumps({
             "jsonrpc": "2.0", "id": 9, "method": method, "params": {"path": str(notes)},
         })))["error"]
         assert error["code"] == -32000
-        assert error["message"].startswith(f"Audio file unreadable: {notes}")
+        assert error["message"] == f"Audio file unreadable: {notes}: {reason.value}"
 
 
 # ---------------------------------------------------------------------------
