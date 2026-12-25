@@ -194,6 +194,67 @@ describe('mcp_bridge.lua over file IPC', () => {
       expect((await bridge.send('get_fx_parameters', AT)).data?.matchedCount).toBe(19);
     });
 
+    // Another plugin in the same slot: { name, value, shown text }, every parameter from 0 to 1
+    const plugin = (params: string) => `
+      local P = { ${params} }
+      reaper.TrackFX_GetNumParams = function() return #P end
+      reaper.TrackFX_GetParamName = function(tr, fx, p) return true, P[p + 1][1] end
+      reaper.TrackFX_GetParam = function(tr, fx, p) return P[p + 1][2], 0, 1 end
+      reaper.TrackFX_GetFormattedParamValue = function(tr, fx, p) return true, P[p + 1][3] end
+    `;
+
+    // Archetype: Petrucci X has a Chorus before the amp and a Chorus 2 after it
+    it.each([
+      { chorus: 0, chorus2: 1, heard: ['Chorus 2 Mix', 'Chorus 2 Active'], off: ['Chorus Active'] },
+      { chorus: 1, chorus2: 0, heard: ['Chorus Rate', 'Chorus Active'], off: ['Chorus 2 Active'] },
+      { chorus: 0, chorus2: 0, heard: [], off: ['Chorus Active', 'Chorus 2 Active'] },
+    ])('lets a numbered module with its own switch decide for itself (Chorus $chorus, Chorus 2 $chorus2)', async ({ chorus, chorus2, heard, off }) => {
+      const bridge = await start();
+      const shown = (on: number) => (on ? '"On"' : '"Off"');
+      await bridge.lua(plugin(`{ "Chorus Rate", 0.3, "0.30" }, { "Chorus Active", ${chorus}, ${shown(chorus)} },
+        { "Chorus 2 Mix", 0.4, "40 %" }, { "Chorus 2 Active", ${chorus2}, ${shown(chorus2)} }`));
+      const summary = (await bridge.send('analyze_fx', AT)).data;
+      expect(names(summary?.notableParams)).toEqual(heard);
+      expect(names(summary?.switchedOff)).toEqual(off);
+      expect(names((await bridge.send('get_fx_parameters', { ...AT, changedOnly: true })).data?.parameters)).toEqual(heard);
+    });
+
+    it('still leaves out a numbered group without a switch of its own', async () => {
+      const bridge = await start();
+      await bridge.lua(plugin('{ "Delay Active", 0, "Off" }, { "Delay 2 Time", 0.4, "400 ms" }'));
+      expect(names((await bridge.send('get_fx_parameters', { ...AT, changedOnly: true })).data?.parameters)).toEqual([]);
+    });
+
+    // With the pedals on, Darkglass Ultra's Pedal Bypass is 1 and shows "Off", Fortin NTS Suite's shows "Active"
+    it.each([
+      { name: 'Pedal Bypass', value: 1, text: 'Off', off: false },
+      { name: 'Pedal Bypass', value: 0, text: 'On', off: true },
+      { name: 'Pedal Bypass', value: 1, text: 'Active', off: false },
+      { name: 'Pedal Bypass', value: 0, text: 'normal', off: false },
+      { name: 'Pedal Bypass', value: 1, text: 'bypassed', off: true },
+      { name: 'Pedal Bypass', value: 1, text: '1.00', off: true },
+      { name: 'Pedal On', value: 0, text: 'On', off: false },
+      { name: 'Pedal On', value: 1, text: 'Off', off: true },
+      { name: 'Pedal On', value: 0, text: 'Inactive', off: true },
+      { name: 'Pedal On', value: 0, text: '0.00', off: true },
+    ])('reads a switch by its text before its value: $name $value $text', async ({ name, value, text, off }) => {
+      const bridge = await start();
+      await bridge.lua(plugin(`{ "${name}", ${value}, "${text}" }, { "Pedal Drive", 0.7, "0.70" }`));
+      const summary = (await bridge.send('analyze_fx', AT)).data;
+      expect(names(summary?.switchedOff ?? [])).toEqual(off ? [name] : []);
+      expect(names(summary?.notableParams).includes('Pedal Drive')).toBe(!off);
+    });
+
+    it('takes a number in a name pattern as a whole number', async () => {
+      const bridge = await start();
+      await bridge.lua(plugin(`{ "Equalizer Bank 0 Band 1 shape", 0, "Bell" }, { "Equalizer Bank 0 Band 10 shape", 0, "Bell" },
+        { "Equalizer Bank 0 Band 21 shape", 0, "Bell" }, { "Equalizer Bank1 shape", 0, "Bell" }, { "Filter slope 12dB", 0, "Off" }`));
+      const find = async (namePattern: string) => names((await bridge.send('get_fx_parameters', { ...AT, namePattern })).data?.parameters);
+      expect(await find('equalizer band 1 shape')).toEqual(['Equalizer Bank 0 Band 1 shape']);
+      expect(await find('equalizer 1 shape')).toEqual(['Equalizer Bank 0 Band 1 shape', 'Equalizer Bank1 shape']);
+      expect(await find('filter 12')).toEqual(['Filter slope 12dB']);
+    });
+
     it('finds a name by its words when the pattern is not in it as it stands', async () => {
       const bridge = await start();
       expect(names((await bridge.send('get_fx_parameters', { ...AT, namePattern: 'equalizer band 1 shape' })).data?.parameters)).toEqual(['Equalizer Bank 0 Band 1 shape']);

@@ -120,7 +120,7 @@ export interface FxAnalysis {
   eqBands?: FxAnalysisEqBand[];
   compressorSettings?: FxAnalysisCompressorSettings;
   notableParams: FxAnalysisNotableParam[];
-  /** Module and band switches that are off (or bypass switches that are on); their settings are left out above */
+  /** Module and band switches that are off (or bypass switches that are on); their settings are left out above. Never set for an EQ or a compressor. */
   switchedOff?: { index: number; name: string }[];
 }
 

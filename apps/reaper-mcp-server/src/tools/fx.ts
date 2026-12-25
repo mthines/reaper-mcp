@@ -65,7 +65,7 @@ export function registerFxTools(server: McpServer): void {
 
   server.tool(
     'analyze_fx',
-    'Analyze an FX plugin and return a compact summary: FX name, preset, and notable (non-default) parameters. For EQ plugins, detects active bands with frequency/gain/Q/shape. For compressors, extracts threshold/ratio/attack/release/makeup. Settings of modules and bands that are switched off are left out; switchedOff names those switches. Use this before get_fx_parameters to understand what a plugin is doing without reading 500+ parameters.',
+    'Analyze an FX plugin and return a compact summary: FX name, preset, and notable (non-default) parameters. For EQ plugins, detects active bands with frequency/gain/Q/shape. For compressors, extracts threshold/ratio/attack/release/makeup. For other plugins, settings of modules and bands that are switched off are left out; switchedOff names those switches. Use this before get_fx_parameters to understand what a plugin is doing without reading 500+ parameters.',
     {
       trackIndex: z.coerce.number().int().min(-1).describe('Zero-based track index (-1 = master track)'),
       fxIndex: z.coerce.number().int().min(0).describe('Zero-based FX index in the chain'),
