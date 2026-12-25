@@ -85,7 +85,8 @@ end
 -- Settings behind a switched-off module or band ("Equalizer Band 3 enabled" off, "Limiter bypass" on) are not
 -- heard. Returns a function: is this parameter behind one? The switches themselves are not. Also returns the
 -- outermost of those switches, so a summary can tell what is off and by which parameter it is turned on.
--- "Chorus Active" does not switch "Chorus 2" when that has a switch of its own: it is another module.
+-- "Chorus Active" does not switch "Chorus 2" when that has a switch of its own: it is another module. Where the
+-- numbers start at the first one ("Cab 1", "Cab 2"), the plain switch is the master of them all.
 ext.inactive = function(track, fx_idx, param_count)
   local off, own, any, switched = {}, {}, false, {}
   local switches = { included = true, enabled = true, used = true, active = true, on = true, enable = true }
@@ -109,8 +110,9 @@ ext.inactive = function(track, fx_idx, param_count)
     while space do
       local by = off[plain:sub(1, space - 1)]
       if by and not by[p] then
-        local number = plain:match("^%d%S*", space + 1)
-        if not (number and own[plain:sub(1, space) .. number]) then return true end
+        local head, number = plain:sub(1, space), plain:match("^%d%S*", space + 1)
+        local separate = number and own[head .. number] and not (own[head .. "0"] or own[head .. "1"])
+        if not separate then return true end
       end
       space = plain:find(" ", space + 1, true)
     end

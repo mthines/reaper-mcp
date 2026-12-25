@@ -219,6 +219,20 @@ describe('mcp_bridge.lua over file IPC', () => {
       expect(names((await bridge.send('get_fx_parameters', { ...AT, changedOnly: true })).data?.parameters)).toEqual(heard);
     });
 
+    // Fortin Cali Suite and Granophyre: Cab Active is the master switch of Cab 1 and Cab 2, which have their own too
+    it.each([
+      { cab: 0, heard: [], off: ['Cab Active'] },
+      { cab: 1, heard: ['Cab Active', 'Cab 1 Level', 'Cab 1 Active'], off: ['Cab 2 Active'] },
+    ])('takes the plain switch for the master of modules numbered from 1 (Cab $cab)', async ({ cab, heard, off }) => {
+      const bridge = await start();
+      await bridge.lua(plugin(`{ "Cab Active", ${cab}, "${cab ? 'Active' : 'Off'}" }, { "Cab 1 Level", 0.4, "-14 dB" }, { "Cab 1 Active", 1, "On" },
+        { "Cab 2 Level", 0.3, "-16 dB" }, { "Cab 2 Active", 0, "Off" }`));
+      const summary = (await bridge.send('analyze_fx', AT)).data;
+      expect(names(summary?.notableParams)).toEqual(heard);
+      expect(names(summary?.switchedOff)).toEqual(off);
+      expect(names((await bridge.send('get_fx_parameters', { ...AT, changedOnly: true })).data?.parameters)).toEqual(heard);
+    });
+
     it('still leaves out a numbered group without a switch of its own', async () => {
       const bridge = await start();
       await bridge.lua(plugin('{ "Delay Active", 0, "Off" }, { "Delay 2 Time", 0.4, "400 ms" }'));
