@@ -143,8 +143,7 @@ describe('useKnowledge request cadence', () => {
     await publishOwn();
     expect(feed?.records.map((r) => r.name)).toEqual(['Cached Old', 'Graillon 3']);
     expect(feed?.problem).toContain('429');
-    // Make both layers due by their normal rules, then try every early entry point.
-    cacheAge(7 * HOUR);
+    // Keep the built-in copy fresh: only the deferred publish should trigger its reload.
     await advance(fortyMinutes - 1);
     await setHidden(true);
     await setHidden(false);
@@ -164,6 +163,8 @@ describe('useKnowledge request cadence', () => {
     expect([loads('built-in'), loads('user')]).toEqual([2, 4]);
     expect(feed?.records.map((r) => r.name)).toEqual(['FabFilter Pro-Q 3', 'Graillon 3']);
     expect(feed?.problem).toBeUndefined();
+    await setHidden(false);
+    expect(loads('built-in')).toBe(2);
   });
 
   it('retries a deferred forced refresh on the timer even while the built-in cache is fresh', async () => {

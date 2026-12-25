@@ -13,6 +13,10 @@ export const BUILTIN_RETRY_MS = 30 * 60_000;
 /** How often an open window checks (locally, no request) whether its copy has expired */
 const CHECK_MS = 5 * 60_000;
 
+// Remember deferred publishes across refresh loops, but not across page loads or browser tabs.
+// The built-in read token is fixed for this page; personal reads do not use this cache.
+const pendingForces = new Set<string>();
+
 /** What a cached copy must match: another LoreKit address or page release (its record shape) never reuses it */
 export interface BuiltInCacheKey {
   api: string;
@@ -98,7 +102,8 @@ export function keepBuiltInFresh({ key, load, retryAt, onLoaded, onFailed, force
   let stopped = false;
   let loading = false;
   let lastFailure = -Infinity;
-  let forcePending = force;
+  const forceKey = JSON.stringify([key.api, key.version]);
+  if (force) pendingForces.add(forceKey);
   // The newest copy this window has used: the one it first painted, its own load, or one another window stored
   let seen = readBuiltInCache(key, env)?.at ?? -Infinity;
 
@@ -111,14 +116,17 @@ export function keepBuiltInFresh({ key, load, retryAt, onLoaded, onFailed, force
       if (records.length === 0) throw new Error('LoreKit returned no built-in records');
       writeBuiltInCache(key, records, env);
       seen = env.now();
-      forcePending = false;
-      if (!stopped) onLoaded(records);
+      if (!stopped) {
+        pendingForces.delete(forceKey);
+        onLoaded(records);
+      }
     } catch (e) {
+      if (stopped) return;
       if (!(e instanceof LoreKitHttpError) || e.retryAt === undefined) {
         lastFailure = env.now();
-        forcePending = false;
+        pendingForces.delete(forceKey);
       }
-      if (!stopped) onFailed(e);
+      onFailed(e);
     } finally {
       loading = false;
     }
@@ -127,7 +135,7 @@ export function keepBuiltInFresh({ key, load, retryAt, onLoaded, onFailed, force
   const check = () => {
     if (stopped || env.hidden()) return;
     const cached = readBuiltInCache(key, env);
-    if (cached && env.now() - cached.at < BUILTIN_TTL_MS && !forcePending) {
+    if (cached && env.now() - cached.at < BUILTIN_TTL_MS && !pendingForces.has(forceKey)) {
       if (cached.at > seen) {
         seen = cached.at;
         onLoaded(cached.records);
