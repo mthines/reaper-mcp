@@ -161,6 +161,31 @@ describe('analyze_audio_file', () => {
   });
 });
 
+describe('render warnings of the tools that compare two tracks', () => {
+  const warning = 'Media offline or missing on this track: /a/gone.wav';
+  const range = { startTime: 0, durationSeconds: 5 };
+  it.each([
+    { name: 'measure_track_alignment', args: { referenceTrack: 1, trackIndex: 2, ...range }, expected: [`T1: ${warning}`, `T2: ${warning}`] },
+    { name: 'verify_edit', args: { referenceTrack: 1, trackIndex: 2, ...range }, expected: [`T1: ${warning}`, `T2: ${warning}`] },
+    { name: 'verify_edit', args: { referencePath: '/before.wav', trackIndex: 2, ...range }, expected: [warning] },
+  ])('$name passes them on, with the track they are about', async ({ name, args, expected }) => {
+    sidecar();
+    renderOk({ warnings: [warning] });
+    expect(JSON.parse((await tool(name)(args)).content[0].text).warnings).toEqual(expected);
+    renderOk();
+    expect(JSON.parse((await tool(name)(args)).content[0].text)).not.toHaveProperty('warnings');
+  });
+
+  it('verify_edit says them when it cannot compare', async () => {
+    const client = sidecar();
+    client.verifyEdit.mockResolvedValue({ error: 'the edited audio is silent' });
+    renderOk({ warnings: [warning] });
+    const res = await tool('verify_edit')({ referencePath: '/before.wav', trackIndex: 2, ...range });
+    expect(res.isError).toBe(true);
+    expect(res.content[0].text).toContain('/a/gone.wav');
+  });
+});
+
 describe('measure_track_alignment', () => {
   it('renders both tracks over the same range and suggests the offset that aligns them', async () => {
     const client = sidecar();

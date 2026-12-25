@@ -920,7 +920,8 @@ local function wake_lanes(api)
 end
 -- REAPER's default preference takes all media offline while its window is not the active one, which is
 -- the normal state when an agent drives it. A render then writes silence for every audio item and reports
--- success. An offline source has sample rate 0, and so does a missing file.
+-- success. An offline source has sample rate 0 and length 0, and so does a missing file; an image or a video
+-- without sound has sample rate 0 too, but a length (seen live, REAPER 7.86).
 local SET_ALL_ONLINE = 40101 -- Item: Set all media online
 local NO_SAMPLES = { MIDI = true, MIDIPOOL = true, EMPTY = true, CLICK = true, LTC = true, RPP_PROJECT = true, VIDEOEFFECT = true }
 
@@ -934,7 +935,8 @@ local function offline_media(api)
     -- A section or a reversed take wraps the source that has the file
     local parent = src and api.GetMediaSourceParent and api.GetMediaSourceParent(src)
     while parent do src, parent = parent, api.GetMediaSourceParent(parent) end
-    if src and not NO_SAMPLES[api.GetMediaSourceType(src, "")] and (api.GetMediaSourceSampleRate(src) or 0) == 0 then
+    if src and not NO_SAMPLES[api.GetMediaSourceType(src, "")] and (api.GetMediaSourceSampleRate(src) or 0) == 0
+       and (api.GetMediaSourceLength(src) or 0) == 0 then
       local file = api.GetMediaSourceFileName(src, "")
       file = file ~= "" and file or "(unnamed)"
       items[item] = file
@@ -945,16 +947,20 @@ local function offline_media(api)
 end
 
 -- Bring media back that only the preference took offline. With the preference off, someone set the items
--- offline on purpose. Returns the names that stay unreadable.
+-- offline on purpose. The action moves the project's state counter every time while a file is missing, so it
+-- only runs when one of the files is there to be read. Returns the names that stay unreadable, and their items.
 local function bring_media_online(api)
   if not (api.CountMediaItems and api.GetMediaItem and api.GetActiveTake and api.GetMediaItemTake_Source and api.GetMediaSourceType
-      and api.GetMediaSourceSampleRate and api.GetMediaSourceFileName) then return {} end
+      and api.GetMediaSourceSampleRate and api.GetMediaSourceLength and api.GetMediaSourceFileName) then return {}, {} end
   local names, items = offline_media(api)
-  if #names == 0 then return names end
+  if #names == 0 then return names, items end
   if api.get_config_var_string then
     local ok, value = api.get_config_var_string("offlineinact")
     if ok and ((tonumber(value) or 1) & 1) == 0 then return names, items end
   end
+  local there = not api.file_exists
+  for _, name in ipairs(names) do there = there or api.file_exists(name) end
+  if not there then return names, items end
   api.Main_OnCommand(SET_ALL_ONLINE, 0)
   return offline_media(api)
 end

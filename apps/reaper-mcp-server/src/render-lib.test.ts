@@ -74,7 +74,7 @@ reaper = {
   GetTrackGUID = function(t) return t.guid or "{MASTER}" end,
   GetParentTrack = function(t) return t.parent end,
   GetTrackNumSends = function(t, cat) if cat == -1 then return t.receives or 0 end return #t.sends end,
-  GetTrackSendInfo_Value = function(t, _, i, key) return t.sends[i + 1] end,
+  GetTrackSendInfo_Value = function(t, _, i, key) if key == "B_MUTE" then return 0 end return t.sends[i + 1] end,
   GetSetMediaTrackInfo_String = function(t) return true, t.name end,
   GetMediaTrackInfo_Value = function(t, key)
     if key == "I_SOLO" then return t.solo end
@@ -987,6 +987,7 @@ describe('fixed lanes', () => {
       reaper.GetMediaItemTake_Source = function(take) return take end
       reaper.GetMediaSourceType = function() return "WAVE" end
       reaper.GetMediaSourceSampleRate = function() return 0 end
+      reaper.GetMediaSourceLength = function() return 0 end
       reaper.GetMediaSourceFileName = function(src) return src end
       w.config_vars = { offlineinact = "0" }
       for i = 1, 2 do
@@ -1008,6 +1009,7 @@ describe('fixed lanes', () => {
       reaper.GetMediaItemTake_Source = function(tk) return tk end
       reaper.GetMediaSourceType = function() return "WAVE" end
       reaper.GetMediaSourceSampleRate = function(s) return s.rate end
+      reaper.GetMediaSourceLength = function(s) return s.rate > 0 and 4 or 0 end
       reaper.GetMediaSourceFileName = function() return "/a/gtr.wav" end
       local base = reaper.Main_OnCommand
       reaper.Main_OnCommand = function(id)
@@ -1023,6 +1025,124 @@ describe('fixed lanes', () => {
       src.rate = 0; w.config_vars = { offlineinact = "0" }
       reaper.Main_OnCommand = function(id) assert(id ~= 40101, "not touched"); base(id) end
       assert(render({ 2 }, { fresh = true }))
+    `);
+  });
+
+  // One audio file per track, as REAPER 7.86 was seen to treat them: audio that is offline or missing has sample rate 0 and
+  // length 0. Losing focus takes media offline without moving the project counter; action 40101 moves it when it had work to do.
+  const MEDIA = `
+    src, onlined = {}, 0
+    for i, t in ipairs(w.tracks) do
+      src[i] = { path = "/a/" .. t.name .. ".wav", on_disk = true, online = true, kind = "WAVE" }
+      t.items = { { pos = 0, len = 100, take = { midi = false, src = src[i] } } }
+    end
+    function lose_focus() for _, s in ipairs(src) do s.online = false end end
+    function missing(i) src[i].on_disk = false; src[i].online = false end
+    local function readable(s) return s.online or s.kind == "VIDEO" end
+    reaper.CountMediaItems = function() return #src end
+    reaper.GetMediaItem = function(_, i) return w.tracks[i + 1].items[1] end
+    reaper.GetMediaItemTake_Source = function(take) return take.src end
+    reaper.GetMediaSourceType = function(s) return s.kind end
+    reaper.GetMediaSourceSampleRate = function(s) return s.kind == "WAVE" and s.online and 44100 or 0 end
+    reaper.GetMediaSourceLength = function(s) return readable(s) and 4 or 0 end
+    reaper.GetMediaSourceFileName = function(s) return s.path end
+    reaper.file_exists = function(path)
+      for _, s in ipairs(src) do if s.path == path then return s.on_disk end end
+      return false
+    end
+    local run = reaper.Main_OnCommand
+    reaper.Main_OnCommand = function(id)
+      if id == 40101 then
+        onlined = onlined + 1
+        for _, s in ipairs(src) do if not readable(s) then w.count = w.count + 1; break end end
+        for _, s in ipairs(src) do s.online = s.on_disk end
+        return
+      end
+      for _, s in ipairs(src) do assert(not s.on_disk or readable(s), s.path .. " was offline in a render") end
+      run(id)
+      if w.focus_lost_by_render then lose_focus() end
+    end
+  `;
+
+  it('keeps the cache when media only went offline in the background', async () => {
+    await runWorld(`${MEDIA}
+      assert(render({ 0 }))
+      lose_focus()
+      local res = assert(render({ 0 }))
+      assert(onlined == 1 and src[1].online, "back online")
+      assert(#w.renders == 1 and res.tracks[1].cached, "the same audio: not rendered again")
+      w.count = w.count + 1 -- an edit, then focus is lost
+      lose_focus()
+      assert(not assert(render({ 0 })).tracks[1].cached and #w.renders == 2, "an edit still makes it stale")
+    `);
+  });
+
+  it('keeps the cache with a file that is gone, and renders again once the file is back', async () => {
+    await runWorld(`${MEDIA}
+      missing(1)
+      local first = assert(render({ 0 }))
+      assert(first.tracks[1].warnings[1]:find("Kick.wav", 1, true), "named")
+      local again = assert(render({ 0 }))
+      assert(onlined == 0, "nothing to bring online: the project is left alone")
+      assert(again.tracks[1].cached and again.tracks[1].warnings[1]:find("Kick.wav", 1, true), "cached, and still named")
+      lose_focus() -- the other files are only offline
+      assert(assert(render({ 0 })).tracks[1].cached and onlined == 1, "cached although 40101 had to run")
+      src[1].on_disk = true
+      local back = assert(render({ 0 }))
+      assert(not back.tracks[1].cached and not back.tracks[1].warnings, "rendered with the file")
+    `);
+  });
+
+  it('does not take an image or a video without sound for offline media (sample rate 0, but a length)', async () => {
+    await runWorld(`${MEDIA}
+      src[1].kind = "VIDEO"
+      assert(not assert(render({ 0, -1 })).tracks[1].warnings)
+      assert(onlined == 0, "nothing is offline")
+    `);
+  });
+
+  it('checks the media again before every render pass of one request', async () => {
+    await runWorld(`${MEDIA}
+      w.focus_lost_by_render = true
+      w.tracks[2].parent = w.tracks[1]; w.tracks[1].folder = 1; w.tracks[2].folder = -1
+      assert(render({ -1, 0, 1 }))
+      assert(#w.renders == 3, "the master, the folder and its child: three passes")
+    `);
+  });
+
+  it('checks the media before a feeder render, and keeps the master WAV it belongs to', async () => {
+    await runWorld(`${MEDIA}
+      w.real_wavs = true; w.focus_lost_by_render = true
+      w.tracks[1].fixed_lanes = true
+      local res = assert(render({ -1 }))
+      assert(#w.renders == 2 and w.files[res.tracks[1].wavPath], "master and feeder, both on disk")
+      assert(assert(render({ -1 })).tracks[1].cached and #w.renders == 2, "and cached")
+    `);
+  });
+
+  it('names missing files on the tracks that feed a master, a folder or a bus', async () => {
+    await runWorld(`${MEDIA}
+      local kick, snare, bass, keys = w.tracks[1], w.tracks[2], w.tracks[3], w.tracks[4]
+      snare.parent = kick; kick.folder = 1; snare.folder = -1
+      local function warned(i, file)
+        local list = assert(render({ i }, { fresh = true })).tracks[1].warnings
+        return list and table.concat(list, " "):find(file, 1, true) ~= nil or false
+      end
+      missing(2); missing(3)
+      assert(warned(-1, "Snare.wav") and warned(-1, "Bass.wav"), "the master, through the folder and directly")
+      assert(warned(0, "Snare.wav") and not warned(0, "Bass.wav"), "a folder names its child only")
+      assert(not warned(3, "wav"), "a track that nothing feeds")
+      -- Not heard in the master
+      bass.items[1].mute = true
+      assert(not warned(-1, "Bass.wav"), "a muted item")
+      bass.items[1].mute = nil; bass.no_main_send = true
+      assert(not warned(-1, "Bass.wav"), "no route to the master")
+      bass.sends = { keys }
+      assert(warned(-1, "Bass.wav") and warned(3, "Bass.wav"), "through a bus")
+      keys.mute = true
+      assert(not warned(-1, "Bass.wav"), "through a muted bus")
+      kick.mute = true
+      assert(not warned(-1, "Snare.wav"), "inside a muted folder")
     `);
   });
 
@@ -1125,6 +1245,7 @@ describe('fixed lanes', () => {
         reaper.GetMediaItemTake_Source = function(take) return take end
         reaper.GetMediaSourceType = function() return "WAVE" end
         reaper.GetMediaSourceSampleRate = function() return 0 end
+        reaper.GetMediaSourceLength = function() return 0 end
         reaper.GetMediaSourceFileName = function() return "/missing.wav" end
         local run = reaper.Main_OnCommand
         reaper.Main_OnCommand = function(id)
@@ -1133,7 +1254,7 @@ describe('fixed lanes', () => {
         end
         local res = assert(render({ -1 }))
         assert(#w.renders == 2 and w.files[res.tracks[1].wavPath], "master survived the feeder render")
-        assert(calls == 1, "no second state change")
+        assert(calls > 1, "the feeder render checked its media too")
       `);
     });
 

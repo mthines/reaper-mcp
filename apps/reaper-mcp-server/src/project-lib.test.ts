@@ -473,6 +473,12 @@ describe('mcp_project_lib.lua (wasmoon)', () => {
       api.GetMediaSourceParent = function(src) return src.parent end
       api.GetMediaSourceType = function(src) return src.kind end
       api.GetMediaSourceSampleRate = function(src) return src.rate end
+      local length = api.GetMediaSourceLength
+      api.GetMediaSourceLength = function(src)
+        if not src.kind then return length(src) end -- a rendered file
+        return src.len or (src.rate > 0 and 4 or 0)
+      end
+      api.file_exists = function(path) return path ~= "/a/gone.wav" end
       api.GetMediaSourceFileName = function(src) return src.path end
       local command = api.Main_OnCommand
       api.Main_OnCommand = function(id, flag)
@@ -495,6 +501,18 @@ describe('mcp_project_lib.lua (wasmoon)', () => {
         table.remove(sources, 3)
         assert(project.render_versions(api, { versions = { { name = "Full" } } }, fs, resolve).warnings == nil)
         assert(onlined == 1, "nothing offline: left alone")
+      `);
+    });
+
+    it('is left alone when only files that are gone or have no sound read as offline', async () => {
+      await runLua(`${OFFLINE}
+        sources = {
+          { path = "/a/gone.wav", kind = "WAVE", rate = 0, back = 0 },
+          { path = "/a/cover.png", kind = "VIDEO", rate = 0, back = 0, len = 1 },
+        }
+        local out = assert(project.render(api, {}, fs, resolve))
+        assert(onlined == 0, "nothing to bring online")
+        assert(out.warnings[1]:find("gone.wav", 1, true) and not out.warnings[1]:find("cover", 1, true), "an image is not missing audio")
       `);
     });
 

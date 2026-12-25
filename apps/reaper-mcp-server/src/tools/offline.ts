@@ -21,7 +21,7 @@ import { z } from 'zod/v4';
 import { basename } from 'node:path';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { RenderTrackToWavResult } from '@reaper-mcp/protocol';
-import { discardRender, renderTrack, renderTracks } from '../render.js';
+import { discardRender, renderTrack, renderTracks, renderWarnings } from '../render.js';
 import { getSidecarClient } from '../sidecar.js';
 import { alignmentSummary, logToolResult, offlineSummary, verifySummary } from '../tool-log.js';
 import { SIDECAR_NOT_INSTALLED_MSG } from '../sidecar-hint.js';
@@ -126,7 +126,7 @@ export function registerOfflineTools(server: McpServer): void {
           trackName: wav.trackName,
           startTime: start,
           endTime: end,
-          ...(wav.warnings?.length ? { warnings: wav.warnings } : {}),
+          ...renderWarnings(wav),
           ...data,
         });
       } catch (err) {
@@ -228,6 +228,7 @@ export function registerOfflineTools(server: McpServer): void {
           startTime,
           endTime: end,
           ...result,
+          ...renderWarnings(...rendered),
           currentPlayOffsetMs,
           currentPhaseInverted,
           ...(typeof delayMs === 'number' && !confident
@@ -320,7 +321,8 @@ export function registerOfflineTools(server: McpServer): void {
           timeScale: timeScale ?? 1,
           maxLagMs: maxLagMs ?? DEFAULT_MAX_LAG_MS,
         });
-        if (typeof result['error'] === 'string') return refuse(result['error']);
+        const { warnings } = renderWarnings(...rendered);
+        if (typeof result['error'] === 'string') return refuse([result['error'], ...(warnings ?? [])].join('. '));
         logToolResult('verify_edit', args, startedAt, verifySummary(edited.trackName, referenceTrack != null ? rendered[0].trackName : undefined, result));
         return text({
           trackIndex,
@@ -329,6 +331,7 @@ export function registerOfflineTools(server: McpServer): void {
           startTime,
           endTime: end,
           ...inProjectTime(result, startTime),
+          ...(warnings ? { warnings } : {}),
         });
       } catch (err) {
         return refuse(err instanceof Error ? err.message : String(err));
