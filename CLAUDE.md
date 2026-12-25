@@ -739,7 +739,7 @@ pnpm nx run-many --target=build     # Build all
 pnpm nx run-many --target=lint      # Lint all
 pnpm nx run-many --target=test      # Test all
 pnpm nx run-many --target=build,typecheck,lint,test  # All targets at once
-pnpm nx run-many --target=typecheck --skip-nx-cache  # After changing a test file: the cached typecheck ignores them
+pnpm nx run-many --target=typecheck --skip-nx-cache  # After changing a test in apps/*/src or extensions/*/src: the cached typecheck ignores tests (those in libs/ are never type-checked)
 pnpm nx affected --target=build     # Build only affected by changes
 ```
 

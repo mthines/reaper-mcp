@@ -435,7 +435,7 @@ pnpm nx run-many --target=build      # Build all
 pnpm nx run-many --target=lint       # Lint all
 pnpm nx run-many --target=test       # Test all (470+ tests)
 pnpm nx run-many --target=build,typecheck,lint,test  # Everything
-pnpm nx run-many --target=typecheck --skip-nx-cache  # After changing a test file: the cached typecheck ignores them
+pnpm nx run-many --target=typecheck --skip-nx-cache  # After changing a test in apps/*/src or extensions/*/src: the cached typecheck ignores tests (those in libs/ are never type-checked)
 ```
 
 See [DEVELOPMENT.md](../DEVELOPMENT.md) for the full dev workflow including running from source, MCP Inspector, and bridge update details.
