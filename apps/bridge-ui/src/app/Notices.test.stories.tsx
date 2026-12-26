@@ -25,6 +25,21 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** The bridge stops re-applying pitch lanes in both modes, so the user's own piano-roll edits seem to do nothing */
+export const ReadOnlySaysPitchLaneEditsWait: Story = {
+  args: { release: null, settings: { ...settings, readonly: true } },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText(/Pitch lane edits wait and apply when you turn this off/)).toBeVisible();
+  },
+};
+
+export const PauseSaysPitchLaneEditsWait: Story = {
+  args: { release: null, settings: { ...settings, paused: true } },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText(/Pitch lane edits wait and apply then/)).toBeVisible();
+  },
+};
+
 export const AFastDoubleClickOnUpdateSendsOneRequest: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
