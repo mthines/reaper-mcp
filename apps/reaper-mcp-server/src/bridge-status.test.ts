@@ -81,7 +81,7 @@ async function startBridge(setup = '', files: Record<string, string> = {}) {
         local body = f:read("a"); f:close()
         return body
       `);
-      return JSON.parse(body) as { success: boolean; error?: string; _page?: string };
+      return JSON.parse(body) as { success: boolean; error?: string; data?: unknown; _page?: string };
     },
     async set(key: string, value: string) {
       lua.global.set('V', value);
@@ -1247,6 +1247,28 @@ describe('bridge settings from the status page', () => {
     const paused = await bridge.send('_pitch_lane_apply', { laneTrackIndex: 0, dryRun: true }, A);
     expect(paused.success).toBe(false);
     expect(paused.error).toMatch(/paused by user/i);
+  });
+
+  it('read-only mode previews a plan and changes nothing, and still refuses to apply it', async () => {
+    const bridge = await startBridge('api.CF_Json_Parse = false');
+    const trackCount = async () => ((await bridge.send('list_tracks')).data as unknown[]).length;
+    const before = await trackCount();
+    const ops = JSON.stringify([{ op: 'add_track', name: 'Bass' }]);
+
+    await bridge.set('cfg_readonly', '1');
+    const preview = await bridge.send('run_plan', { ops, dryRun: true, snapshotBefore: 'pre' });
+    expect(preview.error).toBeUndefined();
+    expect(preview.data).toMatchObject({ dryRun: true, valid: true, ops: [{ op: 'add_track' }] });
+    for (const dryRun of [undefined, false, 'true', 1]) {
+      const res = await bridge.send('run_plan', { ops, dryRun });
+      expect(res.success, String(dryRun)).toBe(false);
+      expect(res.error, String(dryRun)).toMatch(/read-only mode/i);
+    }
+    expect(await trackCount()).toBe(before);
+
+    await bridge.set('cfg_readonly', '0');
+    await bridge.set('cfg_paused', '1');
+    expect((await bridge.send('run_plan', { ops, dryRun: true }, A)).error).toMatch(/paused by user/i);
   });
 
   it('reports setup health', async () => {

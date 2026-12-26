@@ -5079,6 +5079,8 @@ ext.internal_reads = {
   _get_take_pitch = true, _pitch_lane_read = true,
   _midi_pitch_profile = true, _chord_grid = true, _item_range = true,
 }
+-- Writes whose dry run returns before the first write: read-only lets them through with dryRun == true exactly
+ext.previews = { run_plan = true, _pitch_lane_apply = true }
 local function readonly_allows(cmd_type)
   if type(cmd_type) ~= "string" then return false end
   if READONLY_ALLOW[cmd_type] or ext.housekeeping[cmd_type] or ext.internal_reads[cmd_type] then return true end
@@ -5895,7 +5897,7 @@ local function run_command(cmd)
 
   local internal = type(cmd.type) == "string" and cmd.type:sub(1, 1) == "_"
   local housekeeping = type(cmd.type) == "string" and ext.housekeeping[cmd.type]
-  local preview = cmd.type == "_pitch_lane_apply" and type(cmd.params) == "table" and cmd.params.dryRun == true
+  local preview = ext.previews[cmd.type] and type(cmd.params) == "table" and cmd.params.dryRun == true
   local blocked
   if not housekeeping and cfg("cfg_paused") then
     blocked = "Paused by user in the MCP Bridge window. Ask the user to resume agent control."

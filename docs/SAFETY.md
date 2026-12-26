@@ -8,7 +8,7 @@ and the code disagree, the code wins and this page has a bug.
 
 | Guarantee | How it works | Where |
 |---|---|---|
-| **Read-only mode** | A switch in the bridge window. While on, only `get_*`, `list_*`, `read_*`, `analyze_*`, `search_*`, `measure_*`, `snapshot_list`, renders to a temp file, `play`, `stop`, cursor and time-selection moves pass. Everything else, including `record`, is refused with an error that tells the agent to ask you. Persists across REAPER restarts. | `readonly_allows()` in `reaper/mcp_bridge.lua` |
+| **Read-only mode** | A switch in the bridge window. While on, only `get_*`, `list_*`, `read_*`, `analyze_*`, `search_*`, `measure_*`, `snapshot_list`, renders to a temp file, `play`, `stop`, cursor and time-selection moves, and a `run_plan` dry run pass. Everything else, including `record`, is refused with an error that tells the agent to ask you. Persists across REAPER restarts. | `readonly_allows()` in `reaper/mcp_bridge.lua` |
 | **Pause** | A button in the bridge window. While on, every command fails until you resume. Resets when REAPER restarts. | `cfg_paused` in `reaper/mcp_bridge.lua` |
 | **One change, one undo** | Each edit runs in one undo block labelled `MCP: …`, so `undo_project` (or Cmd/Ctrl+Z) reverts exactly that edit. A multi-step edit that fails half way is undone, but only when its own block is the top undo entry, so an earlier edit is never undone by mistake. `run_plan` is all-or-nothing the same way. | `with_undo` in `reaper/mcp_*_lib.lua`, `reaper/mcp_plan_lib.lua` |
 | **Validate, then write** | Indexes, files, colors and paths are checked before the first write. A refused call changes nothing and says why. | the `*-lib.test.ts` suites |
