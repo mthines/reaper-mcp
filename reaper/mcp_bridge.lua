@@ -5895,10 +5895,11 @@ local function run_command(cmd)
 
   local internal = type(cmd.type) == "string" and cmd.type:sub(1, 1) == "_"
   local housekeeping = type(cmd.type) == "string" and ext.housekeeping[cmd.type]
+  local preview = cmd.type == "_pitch_lane_apply" and type(cmd.params) == "table" and cmd.params.dryRun == true
   local blocked
   if not housekeeping and cfg("cfg_paused") then
     blocked = "Paused by user in the MCP Bridge window. Ask the user to resume agent control."
-  elseif cfg("cfg_readonly") and not readonly_allows(cmd.type) then
+  elseif cfg("cfg_readonly") and not preview and not readonly_allows(cmd.type) then
     blocked = "Read-only mode is on in the MCP Bridge window: '" .. tostring(cmd.type)
       .. "' would change the project. Ask the user to turn read-only off."
   end

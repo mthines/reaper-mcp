@@ -1225,11 +1225,28 @@ describe('bridge settings from the status page', () => {
     const lane = await bridge.send('_pitch_lane_read', { laneTrackIndex: 0 });
     expect(lane.error ?? '').not.toMatch(/read-only mode/i);
 
-    for (const type of ['_set_take_pitch', '_pitch_lane_write', '_pitch_lane_apply']) {
+    for (const type of ['_set_take_pitch', '_pitch_lane_write', '_pitch_lane_apply', '_not_listed']) {
       const res = await bridge.send(type, { trackIndex: 0, laneTrackIndex: 0, itemIndex: 0, points: '[]', notes: '[]' });
       expect(res.success, type).toBe(false);
       expect(res.error, type).toMatch(/read-only mode/i);
     }
+  });
+
+  it('read-only mode lets a pitch lane dry run through, pause does not', async () => {
+    const bridge = await startBridge();
+    await bridge.set('cfg_readonly', '1');
+    const preview = await bridge.send('_pitch_lane_apply', { laneTrackIndex: 0, dryRun: true });
+    expect(preview.error ?? '').not.toMatch(/read-only mode/i);
+    for (const dryRun of [false, 'true', 1]) {
+      const res = await bridge.send('_pitch_lane_apply', { laneTrackIndex: 0, dryRun });
+      expect(res.error, String(dryRun)).toMatch(/read-only mode/i);
+    }
+
+    await bridge.set('cfg_readonly', '0');
+    await bridge.set('cfg_paused', '1');
+    const paused = await bridge.send('_pitch_lane_apply', { laneTrackIndex: 0, dryRun: true }, A);
+    expect(paused.success).toBe(false);
+    expect(paused.error).toMatch(/paused by user/i);
   });
 
   it('reports setup health', async () => {

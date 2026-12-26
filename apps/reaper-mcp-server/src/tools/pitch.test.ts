@@ -197,6 +197,36 @@ describe('correct_vocal_pitch', () => {
     expect(at(items[0], 11.5)).toBeCloseTo(0.3, 3);
   });
 
+  const READ_ONLY = "Read-only mode is on in the MCP Bridge window: '_set_take_pitch' would change the project. Ask the user to turn read-only off.";
+  const refuseWrites = (after = 0) => {
+    const plain = sendCommandMock.getMockImplementation()!;
+    let writes = 0;
+    sendCommandMock.mockImplementation(async (type: string, params: Record<string, unknown>) => {
+      if (type === '_set_take_pitch' && writes++ >= after) return { id: 'r', success: false, timestamp: 0, error: READ_ONLY };
+      return plain(type, params);
+    });
+  };
+
+  it('returns an error, not a result, when read-only or pause refuses the write', async () => {
+    sidecar();
+    refuseWrites();
+    const result = await tool('correct_vocal_pitch')({ trackIndex: 2, startTime: 10, endTime: 18 });
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toMatch(/read-only mode/i);
+    expect(result.content[0].text).not.toMatch(/already cleared/);
+    expect(items[0].envelope).toEqual([]);
+  });
+
+  it('says the old envelope is gone when the write is refused after replace cleared it', async () => {
+    sidecar();
+    items[0].envelope = [{ time: 11, semitones: 5 }];
+    refuseWrites(1);
+    const result = await tool('correct_vocal_pitch')({ trackIndex: 2, startTime: 10, endTime: 18, replace: true });
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toMatch(/read-only mode/i);
+    expect(result.content[0].text).toMatch(/old Pitch envelope was already cleared; undo in REAPER restores it/);
+  });
+
   it('reports a note that sits across two items instead of failing the whole call', async () => {
     sidecar();
     items = [{ position: 10, length: 1.5, pitch: 0, envelope: [] }, { position: 11.5, length: 6.5, pitch: 0, envelope: [] }];
