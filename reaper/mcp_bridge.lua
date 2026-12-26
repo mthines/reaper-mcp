@@ -4819,13 +4819,12 @@ end
 function handlers.quantize_midi(params) return ext.midi.run("quantize", params) end
 function handlers.transform_midi(params) return ext.midi.run("transform", params) end
 function handlers.import_midi_file(params) return ext.midi.run("import", params) end
--- Internal (detect_key on a MIDI track): not logged, not counted, but refused while paused,
+-- Internal (detect_key on a MIDI track): not logged, not counted. Pause still refuses it,
 -- since it answers an agent's tool call (a read, so read-only mode allows it)
 handlers["_midi_pitch_profile"] = function(params) return ext.midi.run("pitch_profile", params) end
 -- Internal, likewise: detect_chords' bar/beat grid (+ MIDI profiles), and an item's range (itemIndex)
 handlers["_chord_grid"] = function(params) return ext.midi.run("chord_grid", params) end
 handlers["_item_range"] = function(params) return ext.midi.run("item_range", params) end
-ext.paused_too = { _midi_pitch_profile = true, _chord_grid = true, _item_range = true }
 
 -- =============================================================================
 -- Arrangement: copy items, insert/remove time, copy a section, process items
@@ -5156,8 +5155,17 @@ local READONLY_ALLOW = {
   snapshot_list = true, render_track_to_wav = true, render_tracks_to_wav = true,
   play = true, stop = true, set_cursor_position = true, set_time_selection = true,
 }
+-- `_` commands used to skip pause and read-only entirely. Housekeeping still does
+-- (sessions, the page's tool log, diagnostics). Agent-facing internals do not:
+-- reads pass read-only, writes do not, and pause refuses every one of them.
+ext.housekeeping = { _session = true, _log_result = true, _bridge_diagnostics = true }
+ext.internal_reads = {
+  _get_take_pitch = true, _pitch_lane_read = true,
+  _midi_pitch_profile = true, _chord_grid = true, _item_range = true,
+}
 local function readonly_allows(cmd_type)
-  if READONLY_ALLOW[cmd_type] then return true end
+  if type(cmd_type) ~= "string" then return false end
+  if READONLY_ALLOW[cmd_type] or ext.housekeeping[cmd_type] or ext.internal_reads[cmd_type] then return true end
   for _, p in ipairs(READONLY_PREFIXES) do
     if cmd_type:sub(1, #p) == p then return true end
   end
@@ -5970,10 +5978,12 @@ local function run_command(cmd)
   local before -- what a write is about to change, for its edit view
 
   local internal = type(cmd.type) == "string" and cmd.type:sub(1, 1) == "_"
+  local housekeeping = type(cmd.type) == "string" and ext.housekeeping[cmd.type]
+  local preview = cmd.type == "_pitch_lane_apply" and type(cmd.params) == "table" and cmd.params.dryRun == true
   local blocked
-  if (not internal or ext.paused_too[cmd.type]) and cfg("cfg_paused") then
+  if not housekeeping and cfg("cfg_paused") then
     blocked = "Paused by user in the MCP Bridge window. Ask the user to resume agent control."
-  elseif not internal and cfg("cfg_readonly") and not readonly_allows(cmd.type) then
+  elseif cfg("cfg_readonly") and not preview and not readonly_allows(cmd.type) then
     blocked = "Read-only mode is on in the MCP Bridge window: '" .. tostring(cmd.type)
       .. "' would change the project. Ask the user to turn read-only off."
   end

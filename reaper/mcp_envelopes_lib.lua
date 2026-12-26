@@ -1302,8 +1302,15 @@ end
 
 -- Bridge tick: re-apply every auto lane whose targets differ from what it was last applied from.
 -- Cheap when idle (one ext read per track, a notes pass only for lanes).
+-- Pause and read-only stop the re-apply: it writes the vocal's Pitch envelope, same as _pitch_lane_apply.
 M._poll_at = 0
 function M.pitch_lane_poll(api)
+  if api.GetExtState then
+    if api.GetExtState("MCPBridge", "cfg_paused") == "1"
+      or api.GetExtState("MCPBridge", "cfg_readonly") == "1" then
+      return
+    end
+  end
   local now = api.time_precise and api.time_precise() or 0
   if now - M._poll_at < M.LANE_POLL_SECONDS then return end
   M._poll_at = now
