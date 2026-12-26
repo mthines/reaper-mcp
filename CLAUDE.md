@@ -1083,8 +1083,13 @@ open http://localhost:8099/mcp_bridge.html; curl http://127.0.0.1:8099/_/GET/EXT
   sessions in the status; the page shows connected agents, per-session chips, and Calls / Tools / Sessions views.
   Entries also carry `s` (session) and `p` (params JSON, truncated to 400 chars).
 - Settings the page writes via `/_/SET/EXTSTATE[PERSIST]/MCPBridge/<key>/<0|1>`, echoed back in `status.settings`:
-  `cfg_paused` (in-memory: every non-`_` command fails until resumed or REAPER restarts), `cfg_readonly` (persistent:
+  `cfg_paused` (in-memory: every command fails until resumed or REAPER restarts, except housekeeping
+  `_session` / `_log_result` / `_bridge_diagnostics`), `cfg_readonly` (persistent:
   only `get_`/`list_`/`read_`/`analyze_`/`search_`/`measure_` + transport/navigation pass — `readonly_allows()`,
+  which also allows housekeeping and the internal reads `_get_take_pitch` / `_pitch_lane_read` /
+  `_midi_pitch_profile` / `_chord_grid` / `_item_range`; pitch writes `_set_take_pitch` / `_pitch_lane_write` /
+  `_pitch_lane_apply` and the `pitch_lane_poll` watcher are refused, except a `_pitch_lane_apply` dry run (`dryRun: true`
+  exactly), which writes nothing; any other `_` command is refused too,
   mirrored by `commandKind()` in `src/lib/commands.ts`), `cfg_open_on_start` (persistent, overrides `OPEN_UI_ON_START`),
   `cfg_autostart` (persistent, default on: read at REAPER's launch by the block `setup` writes at the top of
   `Scripts/__startup.lua` — `AUTOSTART_BLOCK` / `ensureBridgeAutostart()` in `cli.ts` — which runs `mcp_bridge.lua` as its own
