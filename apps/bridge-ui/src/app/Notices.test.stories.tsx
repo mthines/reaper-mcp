@@ -29,14 +29,14 @@ type Story = StoryObj<typeof meta>;
 export const ReadOnlySaysPitchLaneEditsWait: Story = {
   args: { release: null, settings: { ...settings, readonly: true } },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText(/Pitch lane edits wait and apply when you turn this off/)).toBeVisible();
+    await expect(within(canvasElement).getByText(/Pitch lane edits wait until pause and read-only are both off/)).toBeVisible();
   },
 };
 
 export const PauseSaysPitchLaneEditsWait: Story = {
   args: { release: null, settings: { ...settings, paused: true } },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText(/Pitch lane edits wait and apply then/)).toBeVisible();
+    await expect(within(canvasElement).getByText(/Pitch lane edits wait until pause and read-only are both off/)).toBeVisible();
   },
 };
 
