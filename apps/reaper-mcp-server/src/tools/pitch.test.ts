@@ -227,6 +227,33 @@ describe('correct_vocal_pitch', () => {
     expect(result.content[0].text).toMatch(/old Pitch envelope was already cleared; undo in REAPER restores it/);
   });
 
+  it.each([
+    ['detection cannot run', () => { sidecar().isAvailable.mockReturnValue(false); }, {}],
+    ['detection throws', () => { sidecar().detectPitch.mockRejectedValue(new Error('sidecar died')); }, {}],
+    ['the lane holds no targets', () => { sidecar(); }, { fromTargets: 3 }],
+  ])('says the old envelope is gone when %s after replace cleared it', async (_when, arrange, extra) => {
+    arrange();
+    items[0].envelope = [{ time: 11, semitones: 5 }];
+    const result = await tool('correct_vocal_pitch')({ trackIndex: 2, startTime: 10, endTime: 18, replace: true, ...extra });
+    expect(result.isError).toBe(true);
+    expect(items[0].envelope).toEqual([]);
+    expect(result.content[0].text).toMatch(/already cleared; undo in REAPER restores it/);
+  });
+
+  it('names the cleared envelope only for the refused item when another was already written', async () => {
+    sidecar();
+    items = [
+      { position: 10, length: 3, pitch: 0, envelope: [{ time: 1, semitones: 5 }] },
+      { position: 13, length: 5, pitch: 0, envelope: [{ time: 1, semitones: 5 }] },
+    ];
+    refuseWrites(3); // two clears and the first item's write go through
+    const data = json(await tool('correct_vocal_pitch')({ trackIndex: 2, startTime: 10, endTime: 18, replace: true }));
+    expect(data.corrected).toBe(1);
+    expect(data.failed).toHaveLength(1);
+    expect(data.failed[0]).toMatchObject({ start: 15 });
+    expect(data.failed[0].reason).toMatch(/read-only mode.*already cleared/i);
+  });
+
   it('reports a note that sits across two items instead of failing the whole call', async () => {
     sidecar();
     items = [{ position: 10, length: 1.5, pitch: 0, envelope: [] }, { position: 11.5, length: 6.5, pitch: 0, envelope: [] }];
@@ -347,6 +374,12 @@ describe('create_pitch_lane', () => {
     getSidecarClientMock.mockReturnValue({ isAvailable: () => true, detectPitch: async () => ({ engine: 'yin', key: 'C', scale: 'major', notes: [] }) });
     const r = await tool('create_pitch_lane')({ trackIndex: 2, startTime: 10, endTime: 18 });
     expect(r.isError).toBe(true);
+    expect(r.content[0].text).not.toMatch(/already cleared/);
+
+    items[0].envelope = [{ time: 11, semitones: 5 }];
+    const replaced = await tool('create_pitch_lane')({ trackIndex: 2, startTime: 10, endTime: 18, replace: true });
+    expect(replaced.isError).toBe(true);
+    expect(replaced.content[0].text).toMatch(/already cleared; undo in REAPER restores it/);
   });
 });
 
