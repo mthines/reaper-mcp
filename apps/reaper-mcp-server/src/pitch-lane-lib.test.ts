@@ -49,6 +49,8 @@ function new_fake()
   function api.Undo_BeginBlock() end
   function api.Undo_EndBlock() end
   function api.UpdateArrange() end
+  api.ext = {}
+  function api.GetExtState(section, key) return api.ext[section .. "/" .. key] or "" end
   return api
 end
 `;
@@ -195,6 +197,24 @@ describe('pitch lane (wasmoon)', () => {
       assert(env.pitch_lane_write(api, { trackIndex = 0, auto = false }, ${NOTES}))
       env.pitch_lane_poll(api)
       assert(#api.written == 0)
+    `);
+  });
+
+  it('the watcher does not re-apply while paused or read-only, and catches up after', async () => {
+    await runLua(`${SETUP}
+      api.now = 1; env.pitch_lane_poll(api)
+      assert(#api.written == 1, "first apply")
+      target(60).pitch = 61
+      api.ext["MCPBridge/cfg_paused"] = "1"
+      api.now = 2; env.pitch_lane_poll(api)
+      assert(#api.written == 1, "paused: the edited target is not applied")
+      api.ext["MCPBridge/cfg_paused"] = "0"
+      api.ext["MCPBridge/cfg_readonly"] = "1"
+      api.now = 3; env.pitch_lane_poll(api)
+      assert(#api.written == 1, "read-only: still not applied")
+      api.ext["MCPBridge/cfg_readonly"] = "0"
+      api.now = 4; env.pitch_lane_poll(api)
+      assert(#api.written == 2, "resumed: the pending edit is applied")
     `);
   });
 
