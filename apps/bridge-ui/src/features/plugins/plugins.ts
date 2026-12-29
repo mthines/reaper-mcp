@@ -119,11 +119,15 @@ export function fxLabel(name: string): string {
   return parseFxName(name).title;
 }
 
-function matches(record: PluginRecord, fx: InstalledFx): boolean {
-  const target = norm(fx.name);
-  return record.matches.some((m) => norm(m) === target);
+/** One layer's records by the normalised FX names they match; the first record listed for a name wins. */
+function byMatch(records: PluginRecord[], layer: PluginRecord['layer']): Map<string, PluginRecord> {
+  const found = new Map<string, PluginRecord>();
+  for (const r of records) {
+    if (r.layer !== layer) continue;
+    for (const m of r.matches) if (!found.has(norm(m))) found.set(norm(m), r);
+  }
+  return found;
 }
-
 
 /**
  * Who makes an FX, for grouping. REAPER appends "(Vendor)" only to VST/AU/CLAP names; a JSFX's trailing
@@ -163,10 +167,14 @@ export function pluginCoverage(feed: KnowledgeFeed): PluginRow[] {
     exact.set(u.name, (exact.get(u.name) ?? 0) + u.count);
     loose.set(pluginKey(u.name), (loose.get(pluginKey(u.name)) ?? 0) + u.count);
   }
+  // Looked up, never scanned: thousands of plugins times a thousand records froze the page for seconds
+  const users = byMatch(feed.records, 'user');
+  const builtIns = byMatch(feed.records, 'built-in');
   return byPlugin(feed.installed).map((variants) => {
     const fx = variants[0];
-    const user = feed.records.find((r) => r.layer === 'user' && variants.some((v) => matches(r, v)));
-    const builtIn = feed.records.find((r) => r.layer === 'built-in' && variants.some((v) => matches(r, v)));
+    // Every format of a plugin has the same normalised name (pluginKey)
+    const user = users.get(norm(fx.name));
+    const builtIn = builtIns.get(norm(fx.name));
     const record = user ?? builtIn;
     const instances = variants.reduce((n, v) => n + (exact.get(v.name) ?? 0), 0);
     return {
@@ -184,7 +192,9 @@ export function pluginCoverage(feed: KnowledgeFeed): PluginRow[] {
 
 /** Records for plugins that aren't installed here (kept, but listed apart). */
 export function notInstalled(feed: KnowledgeFeed): PluginRecord[] {
-  return feed.records.filter((r) => !feed.installed.some((fx) => matches(r, fx)) && !(r.layer === 'built-in' && feed.records.some((u) => u.layer === 'user' && u.key.endsWith(r.key))));
+  const installed = new Set(feed.installed.map((fx) => norm(fx.name)));
+  const userKeys = new Set(feed.records.filter((r) => r.layer === 'user').map((r) => r.key));
+  return feed.records.filter((r) => !r.matches.some((m) => installed.has(norm(m))) && !(r.layer === 'built-in' && userKeys.has(`user::${r.key}`)));
 }
 
 const LOREKIT_SCOPE = 'project::reaper-mcp';

@@ -33,7 +33,7 @@ describe('lorekitUrl', () => {
   });
 });
 
-import { creatorOf, groupByCreator, pluginCoverage } from './plugins.js';
+import { creatorOf, groupByCreator, notInstalled, pluginCoverage } from './plugins.js';
 import { parseUsed } from './lorekit.js';
 
 describe('plugins in the open project', () => {
@@ -99,6 +99,41 @@ describe('plugins in the open project', () => {
     expect(parseUsed({ v: 1, fx: [{ n: 'VST: ReaComp (Cockos)', c: 2 }, { n: 'x' }, { n: 'y', c: 0 }] })).toEqual([{ name: 'VST: ReaComp (Cockos)', count: 2 }]);
     expect(parseUsed({ v: 1 })).toBeNull();
   });
+});
+
+describe('a machine with thousands of plugins', () => {
+  it('pairs 3,000 plugins with 1,000 records without freezing the page', () => {
+    const builtIn = Array.from({ length: 1_000 }, (_, i) =>
+      record({ key: `plugins::acme/plug-${i}`, name: `Plug ${i}`, vendor: 'Acme', matches: [`Plug ${i}`, `Acme Plug ${i}`, `Plug-${i} (Mono)`] }),
+    );
+    const records = [
+      ...builtIn,
+      record({ key: 'plugins::acme/plug-1-again', matches: ['Plug 1'] }), // a later record for the same plugin never wins
+      record({ key: 'user::plugins::acme/plug-2', layer: 'user', matches: ['plug_2'] }),
+      record({ key: 'user::plugins::acme/plug-999', layer: 'user', matches: ['Renamed'] }), // hides the built-in 999 it overrides
+    ];
+    // Plug 0-499 have a record, 500-2999 are other plugins; Plug 3 is installed in two formats
+    const installed = [
+      ...Array.from({ length: 3_000 }, (_, i) => ({ name: `VST3: ${i < 500 ? 'Plug' : 'Other'} ${i} (Acme) (Fx)`, type: 'VST3' })),
+      { name: 'CLAP: Plug 3 (Acme)', type: 'CLAP' },
+    ];
+
+    const start = performance.now();
+    const rows = pluginCoverage({ installed, records });
+    const elsewhere = notInstalled({ installed, records });
+    const took = performance.now() - start;
+
+    const row = (label: string) => rows.find((r) => r.label === label);
+    expect(rows).toHaveLength(3_000);
+    expect(rows.filter((r) => r.coverage === 'built-in')).toHaveLength(499);
+    expect(row('Plug 1')?.record?.key).toBe('plugins::acme/plug-1');
+    expect(row('Plug 2')).toMatchObject({ coverage: 'learned', record: { key: 'user::plugins::acme/plug-2' }, shadows: { key: 'plugins::acme/plug-2' } });
+    expect(row('Plug 3')?.variants).toHaveLength(2);
+    expect(row('Other 500')?.coverage).toBe('unknown');
+    expect(elsewhere.map((r) => r.key)).toEqual([...builtIn.slice(500, 999).map((r) => r.key), 'user::plugins::acme/plug-999']);
+    // Comparing every plugin with every record took about 7 s; a lookup takes a few ms
+    expect(took).toBeLessThan(1_000);
+  }, 120_000);
 });
 
 import { parseFxName } from './plugins.js';
