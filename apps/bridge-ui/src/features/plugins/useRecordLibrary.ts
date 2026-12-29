@@ -3,6 +3,7 @@ import { parseQuery, queryCollection } from '@reaper-mcp/collection-api';
 import { pluginCollection, type PluginRecord } from '@reaper-mcp/plugin-records';
 import { elsewhere, recordRow, type KnowledgeFeed, type PluginRow } from './plugins.js';
 import { useRecordPages } from './record-queries.js';
+import { useSettled } from '../../lib/useSettled.js';
 
 /** Typing asks once it pauses */
 const SEARCH_DELAY_MS = 300;
@@ -24,11 +25,7 @@ export interface RecordLibraryState {
  */
 export function useRecordLibrary(feed: KnowledgeFeed | undefined, query: string, scroller: HTMLElement | null, enabled: boolean): RecordLibraryState {
   const typed = query.trim().toLowerCase().replace(/\s+/g, ' ').slice(0, MAX_SEARCH).trim();
-  const [q, setQ] = useState(typed);
-  useEffect(() => {
-    const timer = setTimeout(() => setQ(typed), SEARCH_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [typed]);
+  const q = useSettled(typed, SEARCH_DELAY_MS);
 
   // Which end was seen: a page that arrives moves the end, so it has to be seen again before the next one loads
   const [end, setEnd] = useState<HTMLElement | null>(null);

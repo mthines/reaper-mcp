@@ -4,7 +4,7 @@ import { buildConstants, reactCompilerBabel, workspaceLibs } from './build-confi
 
 export default defineConfig({
   // Components run as the page ships them: through the React Compiler
-  plugins: [react({ babel: reactCompilerBabel, workspaceLibs })],
+  plugins: [react({ babel: reactCompilerBabel })],
   // The page's build-time constants (version, LoreKit token, Dash0 destination), the same values vite.config.ts bakes in
   define: buildConstants(),
   resolve: { alias: workspaceLibs },

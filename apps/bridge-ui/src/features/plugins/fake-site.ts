@@ -41,13 +41,13 @@ export function fakeSite(records: PluginRecord[], elsewhere: (url: string, init?
 
 /** Observers that see nothing until `reachEnd`, which is the viewer scrolling the watched element into view */
 export function fakeScrolling() {
-  const watching = new Set<() => void>();
+  const watching = new Set<(isIntersecting: boolean) => void>();
   vi.stubGlobal(
     'IntersectionObserver',
     class {
-      private readonly seen: () => void;
+      private readonly seen: (isIntersecting: boolean) => void;
       constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
-        this.seen = () => callback([{ isIntersecting: true }]);
+        this.seen = (isIntersecting) => callback([{ isIntersecting }]);
       }
       observe() {
         watching.add(this.seen);
@@ -57,7 +57,8 @@ export function fakeScrolling() {
       }
     },
   );
-  return { reachEnd: () => pass(() => [...watching].forEach((seen) => seen())) };
+  const scroll = (toEnd: boolean) => pass(() => [...watching].forEach((seen) => seen(toEnd)));
+  return { reachEnd: () => scroll(true), leaveEnd: () => scroll(false) };
 }
 
 /** Does something, then lets every answer and `ms` of time pass (fake timers) */

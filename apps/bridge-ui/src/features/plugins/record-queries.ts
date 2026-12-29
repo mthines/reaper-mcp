@@ -2,6 +2,7 @@ import { QueryClient, useInfiniteQuery, useQuery, type Query } from '@tanstack/r
 import type { PluginRecord } from '@reaper-mcp/plugin-records';
 import { RecordsHttpError } from './lorekit.js';
 import { fetchIndex, siteRecords, type RecordSource } from './record-source.js';
+import { useSettled } from '../../lib/useSettled.js';
 
 // The page's one copy of the built-in records: answers live in this query cache, in memory only. The site's endpoint
 // keeps them for hours and the browser's own HTTP cache covers a reload, so nothing is stored in localStorage.
@@ -14,7 +15,7 @@ export const RECORDS_RETRY_MS = 30 * MINUTE;
 
 const retryAfter = (error: unknown) => Math.max(RECORDS_RETRY_MS, error instanceof RecordsHttpError && error.retryAt ? error.retryAt - Date.now() : 0);
 /** A failed query is always stale: without this, every return to the page would ask a struggling endpoint again */
-const mayAskAgain = ({ state }: Query) => state.status !== 'error' || Date.now() - state.errorUpdatedAt >= retryAfter(state.error);
+const mayAskAgain = ({ state }: { state: Pick<Query['state'], 'status' | 'error' | 'errorUpdatedAt'> }) => state.status !== 'error' || Date.now() - state.errorUpdatedAt >= retryAfter(state.error);
 
 export const recordsClient = new QueryClient({
   defaultOptions: {
@@ -52,7 +53,8 @@ export function useRecordPages(source: RecordSource | undefined, q: string, enab
       queryFn: ({ pageParam, signal }) => (source as RecordSource).page({ ...(q && { q }), limit: PAGE_SIZE, ...(pageParam && { cursor: pageParam }) }, signal),
       initialPageParam: '',
       getNextPageParam: (last) => last.nextCursor,
-      enabled: enabled && source !== undefined,
+      // Scrolling the end into view again enables it again, which would ask for a failed list each time
+      enabled: (query) => enabled && source !== undefined && mayAskAgain(query),
       // Coming back to the window must not load every page again
       refetchOnWindowFocus: false,
       refetchOnReconnect: false,
@@ -61,12 +63,16 @@ export function useRecordPages(source: RecordSource | undefined, q: string, enab
   );
 }
 
+/** Stepping through rows with the arrow keys loads the notes of the one stopped at */
+const STEP_DELAY_MS = 200;
+
 /** `record` with its notes, loaded when it came from a list. */
 export function useFullRecord(source: RecordSource | undefined, record: PluginRecord | undefined) {
   const partial = record !== undefined && record.preview === undefined && source !== undefined;
   const key = record?.key ?? '';
-  const { data, isError, isFetching, refetch } = useQuery({ queryKey: ['plugins', source?.id, 'record', key], queryFn: ({ signal }) => (source as RecordSource).record(key, signal), enabled: partial }, recordsClient);
-  return { record: partial && data ? data : record, loading: partial && !data && isFetching, failed: partial && !data && isError && !isFetching, retry: () => void refetch() };
+  const waiting = useSettled(key, STEP_DELAY_MS) !== key;
+  const { data, isError, isFetching, refetch } = useQuery({ queryKey: ['plugins', source?.id, 'record', key], queryFn: ({ signal }) => (source as RecordSource).record(key, signal), enabled: partial && !waiting }, recordsClient);
+  return { record: partial && data ? data : record, loading: partial && !data && (isFetching || waiting), failed: partial && !data && isError && !isFetching, retry: () => void refetch() };
 }
 
 /** What contributors added after `since`: how many, whose (most first) and when the newest came. One small request, whatever the count. */

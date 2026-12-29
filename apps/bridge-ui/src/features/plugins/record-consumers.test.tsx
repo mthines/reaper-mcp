@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { summaryOf } from '@reaper-mcp/plugin-records';
 import { CommandProvider } from '../command/index.js';
 import { fakeScrolling, fakeSite, page, pass, siteRecord } from './fake-site.js';
 import { NewPlugins } from './NewPlugins.js';
@@ -72,6 +73,21 @@ describe('what reads the built-in records', () => {
     await open('VST3: Pro EQ (Acme)');
     expect(drawer().textContent).toContain('Notes of Pro EQ');
     expect(site.requests).toHaveLength(2);
+  });
+
+  it('loads only the notes of the row the arrow keys stop at', async () => {
+    const some = RECORDS.slice(1, 21);
+    await tab.show(<PluginsView feed={{ installed: some.map((r) => ({ name: `JS: ${r.name}`, type: 'JS' })), records: some.map(summaryOf), library: siteRecords }} query="" now={10_000} />);
+    await open('JS: Amy 0');
+    expect(site.requests).toEqual(['/record?key=plugins%3A%3Aacme%2Famy-0']);
+    for (let i = 0; i < 10; i++) await pass(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })), 30);
+    expect(drawer().textContent).toContain('Loading the notes…');
+    expect(site.requests).toHaveLength(1);
+    await pass(undefined, 300);
+    expect(site.requests).toHaveLength(2);
+    const stopped = decodeURIComponent(site.requests[1]).replace('/record?key=', '');
+    expect(drawer().textContent).toContain(stopped);
+    expect(drawer().textContent).toContain('Notes of Amy');
   });
 
   it('says when the notes can’t be loaded, and loads them on Try again', async () => {

@@ -73,6 +73,22 @@ describe('the list’s states', () => {
     expect(rows()).toBe(50);
   });
 
+  it('does not ask for a failed list again when the viewer scrolls away and back, or reopens the tab', async () => {
+    const site = fakeSite(RECORDS);
+    site.fail();
+    await show('plug');
+    await scrolling.reachEnd();
+    for (let i = 0; i < 5; i++) {
+      await scrolling.leaveEnd();
+      await scrolling.reachEnd();
+    }
+    await tab.leave();
+    await show('plug');
+    await scrolling.reachEnd();
+    expect(site.requests).toHaveLength(1);
+    expect(section().querySelector('[role="alert"]')?.textContent).toContain('The plugin list couldn’t be loaded.');
+  });
+
   it('keeps the rows and the search when a later page fails, and Try again loads only that page', async () => {
     const site = fakeSite(RECORDS);
     await show('plug');
