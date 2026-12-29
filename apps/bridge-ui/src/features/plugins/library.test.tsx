@@ -84,14 +84,17 @@ describe('the list of known plugins that are not installed', () => {
     await scrolling.reachEnd();
     expect(site.requests).toEqual(['?q=117&limit=50']);
     expect(listed()).toEqual(['plugins::acme/plug-117']);
+  });
 
-    // Taking the search back within the pause is typing too
+  it('loads no further page when a search is taken back before it was asked for', async () => {
+    const site = fakeSite(RECORDS);
+    await show();
+    await scrolling.reachEnd();
+    await show('1');
+    await scrolling.reachEnd();
     await show('');
-    await scrolling.reachEnd();
-    await show('117');
-    await scrolling.reachEnd();
-    expect(site.requests).toHaveLength(1);
-    expect(listed()).toEqual(['plugins::acme/plug-117']);
+    expect(site.requests).toEqual(['?limit=50']);
+    expect(listed()).toHaveLength(49);
   });
 
   it('puts the viewer’s own record in place of the built-in one, and finds it by its own name', async () => {
