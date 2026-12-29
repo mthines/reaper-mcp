@@ -10,6 +10,11 @@ stages:
             - "docs/guides/**"
             # Not libs/protocol: bridge-ui imports only types from it, and the build drops those.
             - "libs/feature-flags/**"
+            - "libs/collection-api/**"
+            - "libs/plugin-records/**"
+            # The site's one function: its entry and its code.
+            - "api/**"
+            - "apps/site-api/**"
             - "apps/reaper-mcp-server/package.json"
             - "apps/reaper-mcp-server/src/tools/knowledge.ts"
             - "apps/reaper-mcp-server/src/telemetry-consent.ts"
@@ -38,4 +43,4 @@ stages:
             - ".vercelignore"
             - ".vercel/**"
             # Not .github: the hosted build reads nothing from it.
-          why: "Vercel builds the hosted bridge UI and guides; it does not validate server-only or REAPER changes."
+          why: "Vercel builds the hosted bridge UI, guides and plugin records API; it does not validate server-only or REAPER changes."

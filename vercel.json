@@ -1,8 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "installCommand": "pnpm install --frozen-lockfile",
-  "buildCommand": "node apps/bridge-ui/scripts/snapshot-releases.mjs && node apps/bridge-ui/scripts/snapshot-contributors.mjs && BRIDGE_HOSTED=1 pnpm nx build bridge-ui --skip-nx-cache",
+  "buildCommand": "node apps/bridge-ui/scripts/snapshot-releases.mjs && node apps/bridge-ui/scripts/snapshot-contributors.mjs && BRIDGE_HOSTED=1 pnpm nx run-many --target=build --projects=bridge-ui,site-api --skip-nx-cache",
   "outputDirectory": "dist/apps/bridge-ui",
+  "functions": {
+    "api/plugins.mjs": {
+      "maxDuration": 120
+    }
+  },
   "redirects": [
     {
       "source": "/docs",
@@ -11,6 +16,10 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/api/plugins/:view(index|record)",
+      "destination": "/api/plugins?view=:view"
+    },
     {
       "source": "/",
       "destination": "/mcp_bridge_docs.html?page=docs"

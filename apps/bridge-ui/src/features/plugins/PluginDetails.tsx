@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { fxFormat, lorekitUrl, type KnowledgeFeed, type PluginRecord, type PluginRow } from './plugins.js';
 import { COVERAGE_LABEL } from './PluginsView.js';
 import { PublishRecord } from './PublishRecord.js';
+import { useFullRecord } from './record-queries.js';
+import type { RecordSource } from './record-source.js';
 import { learnPrompt } from './teach.js';
 import { formatAgo } from '../../lib/format.js';
 import { Icon, Markdown, ResizeHandle, useDrawerWidth } from '../../components/index.js';
@@ -14,12 +16,15 @@ export const order = (r: PluginRow) => (r.coverage === 'learned' ? 0 : r.coverag
 
 export function PluginDetails({
   row,
+  library,
   now,
   onClose,
   onContribute,
   publish,
 }: {
   row: PluginRow;
+  /** Where a listed record's notes are read from */
+  library?: RecordSource;
   now: number;
   onClose: () => void;
   onContribute: (record: PluginRecord) => void;
@@ -27,7 +32,10 @@ export function PluginDetails({
 }) {
   const [copied, setCopied] = useState(false);
   const width = useDrawerWidth();
-  const r: PluginRecord | undefined = row.record;
+  const { record: r, loading, failed, retry } = useFullRecord(library, row.record);
+  const { record: shadows } = useFullRecord(library, row.shadows);
+  // The names index has only the key: the name of a plugin that isn't installed comes with its full record
+  const title = r && row.variants.length === 0 ? r.name : row.label;
 
   useEffect(() => {
     // Capture phase on window, so the list's Esc (clear the filter) doesn't also run
@@ -51,12 +59,12 @@ export function PluginDetails({
   };
 
   return (
-    <aside className={drawerStyles.drawer} aria-label={`Plugin ${row.label}`} style={width.style}>
+    <aside className={drawerStyles.drawer} aria-label={`Plugin ${title}`} style={width.style}>
       <ResizeHandle fraction={width.fraction} onCommit={width.setFraction} />
       <div className={drawerStyles.drawerHead}>
         <div className={drawerStyles.drawerTitle}>
           <i className="kdot" data-coverage={row.coverage} />
-          <span>{row.label}</span>
+          <span>{title}</span>
         </div>
         <button className="icon-btn" onClick={onClose} aria-label="Close" title="Close (Esc)">
           ✕
@@ -64,6 +72,7 @@ export function PluginDetails({
       </div>
       <div className={drawerStyles.drawerBody}>
         <div className={cx(drawerStyles.resultBadge, styles.covBadge)} data-coverage={row.coverage}>{COVERAGE_LABEL[row.coverage]}</div>
+        {row.variants.length === 0 && <p className={drawerStyles.drawerNote}>Not installed in this REAPER.</p>}
         {row.variants.length > 1 && (
           <p className={drawerStyles.drawerNote} title={row.variants.map((v) => v.name).join('\n')}>
             Installed as {row.variants.map((v) => fxFormat(v.name) || v.type).join(', ')}, shown as one plugin.
@@ -84,36 +93,49 @@ export function PluginDetails({
               <dt>Record</dt>
               <dd className="mono">{r.key}</dd>
               <dt>Updated</dt>
-              <dd>{formatAgo(now - r.updatedAt)}</dd>
+              <dd>{r.updatedAt > 0 ? formatAgo(now - r.updatedAt) : '—'}</dd>
             </dl>
             <div className={cx(drawerStyles.codeBlock, drawerStyles.drawerGrow, styles.knRecord)}>
               <div className={drawerStyles.codeHead}>
                 <span>{r.layer === 'user' ? 'Your notes' : 'What the mixer knows'}</span>
               </div>
-              <Markdown className={styles.knMd} source={r.preview} />
+              {failed ? (
+                <p className={styles.knMd} role="alert">
+                  The notes couldn’t be loaded.{' '}
+                  <button className="btn btn-sm" onClick={retry}>
+                    Try again
+                  </button>
+                </p>
+              ) : loading ? (
+                <p className={styles.knMd} role="status">
+                  Loading the notes…
+                </p>
+              ) : (
+                <Markdown className={styles.knMd} source={r.preview ?? ''} />
+              )}
             </div>
             {lorekitUrl(r) && (
               <a className={cx(styles.knOpen, 'btn btn-block')} href={lorekitUrl(r)} target="_blank" rel="noreferrer">
                 Read the full record in LoreKit ↗
               </a>
             )}
-            {r.layer === 'user' && r.source && publish && <PublishRecord key={r.key} record={r} shadows={row.shadows} publish={publish} />}
+            {r.layer === 'user' && r.source && publish && <PublishRecord key={r.key} record={r} shadows={shadows} publish={publish} />}
             {r.layer === 'user' && r.source && (
               <button className={cx(pluginsViewStyles.knContribute, 'btn btn-block')} onClick={() => onContribute(r)} title="Opens a pull request on GitHub">
                 <Icon.Share /> Contribute this record to everyone
               </button>
             )}
-            {row.shadows && (
+            {shadows && (
               <p className={drawerStyles.drawerNote}>
                 Your record overrides the{' '}
-                {lorekitUrl(row.shadows) ? (
-                  <a href={lorekitUrl(row.shadows)} target="_blank" rel="noreferrer">
+                {lorekitUrl(shadows) ? (
+                  <a href={lorekitUrl(shadows)} target="_blank" rel="noreferrer">
                     built-in one
                   </a>
                 ) : (
                   'built-in one'
                 )}{' '}
-                (<span className="mono">{row.shadows.key}</span>).
+                (<span className="mono">{shadows.key}</span>).
               </p>
             )}
           </>

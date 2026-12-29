@@ -1,0 +1,15 @@
+{
+  "name": "site-api",
+  "sourceRoot": "apps/site-api/src",
+  "projectType": "application",
+  "tags": ["type:app"],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": { "command": "node apps/site-api/build.mjs", "cwd": "{workspaceRoot}" },
+      "inputs": ["default", "^default", "{workspaceRoot}/apps/reaper-mcp-server/src/tools/knowledge.ts"],
+      "outputs": ["{workspaceRoot}/dist/apps/site-api"],
+      "cache": true
+    }
+  }
+}

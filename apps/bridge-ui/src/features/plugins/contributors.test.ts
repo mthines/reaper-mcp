@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { contributions, newestContribution, unseen } from './contributors.js';
 import { DEMO_KNOWLEDGE, demoKnowledge } from '../../demo/demo-plugins.js';
-import { parseRecord } from './lorekit.js';
+import { parseRecord } from '@reaper-mcp/plugin-records';
 import type { PluginRecord } from './plugins.js';
 
 const rec = (key: string, contributors: string[] | undefined, updatedAt: number, layer: PluginRecord['layer'] = 'built-in'): PluginRecord => ({

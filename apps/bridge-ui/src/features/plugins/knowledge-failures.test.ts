@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { fetchRecords, LoreKitHttpError } from './lorekit.js';
+import { fetchUserRecords, RecordsHttpError } from './lorekit.js';
 import { loadFailureReason, outageReporter } from './knowledge-failures.js';
 import type { KnowledgeFailureReason } from '../../lib/analytics.js';
 
-/** The reason a real fetchRecords call fails with, for a LoreKit that answers `status`, or never answers. */
+/** The reason a real fetchUserRecords call fails with, for a LoreKit that answers `status`, or never answers. */
 async function reasonFor(answer: (() => Response) | 'unreachable' | 'not-json'): Promise<KnowledgeFailureReason> {
   const real = globalThis.fetch;
   globalThis.fetch = (async () => {
@@ -12,7 +12,7 @@ async function reasonFor(answer: (() => Response) | 'unreachable' | 'not-json'):
     return answer();
   }) as typeof fetch;
   try {
-    await fetchRecords('https://lorekit.test', 'lk_ro_x', 'built-in');
+    await fetchUserRecords('https://lorekit.test', 'lk_ro_x');
     return 'other';
   } catch (e) {
     return loadFailureReason(e);
@@ -33,7 +33,7 @@ describe('why a knowledge load failed', () => {
 
   it('puts anything else in other, and never carries the error text', () => {
     expect(loadFailureReason(new Error('Use a read-only LoreKit token (lk_ro_…)'))).toBe('other');
-    expect(loadFailureReason(new LoreKitHttpError(502, 'LoreKit answered 502'))).toBe('http_5xx');
+    expect(loadFailureReason(new RecordsHttpError(502, 'LoreKit answered 502'))).toBe('http_5xx');
   });
 });
 
@@ -41,7 +41,7 @@ describe('outageReporter', () => {
   it('sends one failure for several failed refreshes in a row, and again after a load that worked', () => {
     const sent: KnowledgeFailureReason[] = [];
     const outage = outageReporter((r) => sent.push(r));
-    const down = new LoreKitHttpError(503, 'LoreKit answered 503');
+    const down = new RecordsHttpError(503, 'LoreKit answered 503');
 
     outage.failed(down);
     outage.failed(down);

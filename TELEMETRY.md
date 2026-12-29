@@ -69,7 +69,9 @@ The bridge status page (`mcp_bridge.html`, opened from REAPER) sends its own pse
 
 It never sends plugin, track, project or agent session names, what you type in the search box, your LoreKit tokens, the page's address (host or LAN IP, or the folder you opened the file from: a page opened as a file reports only that it was a file), or the bridge's polling. The page also tells your browser to pass on no previous-page address when you move between its views. That covers only what the page itself sends: a visit that arrives from another page carries whatever that page passes along, such as the website's address when you use its "Back to the bridge" link, or the full address of an older version of this page.
 
-Turn it off under **Settings → Privacy → Share usage statistics** on the page. It is also off when your browser sends Global Privacy Control or Do Not Track, and in the `?demo` preview. The page keeps its own setting, so `reaper-mcp telemetry off` doesn't switch it off. The code is in [`apps/bridge-ui/src/lib/analytics.ts`](apps/bridge-ui/src/lib/analytics.ts).
+Separately from these statistics, the Plugins tab reads the plugins everyone shares from `reaper-mcp.vercel.app`. Which plugins you have installed is worked out on the page and never sent. When the page is open it asks on its own for the names of all known plugins, and for how many were added since you last looked at the new plugins (it sends the date of the newest one you have seen). Beyond that, the site gets what you ask it for: the search text while the Plugins tab is open, and the record's name (such as `fabfilter/pro-q-3`) when you open a known plugin. Like any website, it also sees your IP address. No random id goes with these requests.
+
+Turn the statistics off under **Settings → Privacy → Share usage statistics** on the page. It is also off when your browser sends Global Privacy Control or Do Not Track, and in the `?demo` preview. The page keeps its own setting, so `reaper-mcp telemetry off` doesn't switch it off. The code is in [`apps/bridge-ui/src/lib/analytics.ts`](apps/bridge-ui/src/lib/analytics.ts).
 
 ## The website's guides and changelog
 

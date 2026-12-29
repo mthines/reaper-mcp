@@ -1,0 +1,6 @@
+{
+  "name": "plugin-records",
+  "sourceRoot": "libs/plugin-records/src",
+  "projectType": "library",
+  "tags": ["type:lib"]
+}

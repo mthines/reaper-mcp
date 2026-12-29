@@ -1,0 +1,6 @@
+{
+  "name": "collection-api",
+  "sourceRoot": "libs/collection-api/src",
+  "projectType": "library",
+  "tags": ["type:lib"]
+}

@@ -1,96 +1,39 @@
 import { formatContribution, parseContribution, type ContributedRecord } from './plugin-contributions.mjs';
 import type { InstalledFx, PluginRecord, PublishResult, UsedFx } from './plugins.js';
+import { parseRecord, type LoreKitEntry } from '@reaper-mcp/plugin-records';
 
-// Plugin knowledge straight from LoreKit's REST API (it allows browser origins; the /mcp endpoint the
-// server uses does not). Built-in records come with the public read-only token bundled at build time;
-// the viewer's own `user::` records only with their own read-only token. Members of the reaper-mcp
-// org can also publish their records into the built-in layer with an lk_rw_ token (publishRecord).
+// The viewer's own plugin records, straight from LoreKit's REST API with their own read-only token (it allows
+// browser origins; the /mcp endpoint the server uses does not). The built-in ones come from the site's cached
+// endpoint instead (record-source.ts). Members of the reaper-mcp org can also publish their records into the
+// built-in layer with an lk_rw_ token (publishRecord).
 
 export const LOREKIT_SCOPE = 'project::reaper-mcp';
 /** The LoreKit org that owns the built-in layer; LoreKit checks write membership on every publish */
 export const BUILTIN_ORG = 'reaper-mcp';
 
-/** A row from GET /memories */
-export interface LoreKitEntry {
-  id: string;
-  key: string;
-  value?: string;
-  tags?: string[];
-  updated_at?: string;
-}
-
-const tagValue = (tags: string[], name: string) => tags.find((t) => t.startsWith(`${name}::`))?.slice(name.length + 2);
-
-/** The body of one `## Heading` section, without the heading. */
-function section(value: string, heading: RegExp): string | undefined {
-  const lines = value.split('\n');
-  const start = lines.findIndex((l) => /^##\s/.test(l) && heading.test(l));
-  if (start < 0) return undefined;
-  const end = lines.findIndex((l, i) => i > start && /^##?\s/.test(l));
-  return lines.slice(start + 1, end < 0 ? undefined : end).join('\n').trim();
-}
-
-/** The record's Markdown without its title and the summary lines the drawer already shows as facts. */
-export function recordBody(value: string): string {
-  return value
-    .replace(/^\s*#\s+.*\n?/, '')
-    .split('\n')
-    .filter((l) => !/^\s*\*\*(Category|Matches FX):\*\*/.test(l))
-    .join('\n')
-    .trim();
-}
-
-/** Turn a plugin-knowledge row into the record the Plugins view shows; null for anything else. */
-export function parseRecord(entry: LoreKitEntry): PluginRecord | null {
-  const tags = entry.tags ?? [];
-  const user = entry.key.startsWith('user::plugins::');
-  if (!user && !entry.key.startsWith('plugins::')) return null;
-  if (!tags.includes('plugin-knowledge')) return null;
-  if (!user && !tags.includes('layer::built-in')) return null;
-  const value = entry.value ?? '';
-  const preference = Number(tagValue(tags, 'preference'));
-  const learned = section(value, /learned notes/i);
-  return {
-    id: entry.id,
-    key: entry.key,
-    name: value.match(/^#\s+(.+)$/m)?.[1].trim() ?? entry.key.split('/').pop() ?? entry.key,
-    vendor: value.match(/\*\*Vendor:\*\*\s*([^·\n]+)/)?.[1].trim() ?? tagValue(tags, 'vendor') ?? '',
-    category: tagValue(tags, 'category') ?? 'other',
-    style: tagValue(tags, 'style'),
-    preference: Number.isFinite(preference) ? preference : undefined,
-    layer: user ? 'user' : 'built-in',
-    matches: tags.filter((t) => t.startsWith('fx::')).map((t) => t.slice(4)),
-    contributors: tags.filter((t) => t.startsWith('contributor::')).map((t) => t.slice('contributor::'.length)),
-    notes: learned ? learned.split('\n').filter((l) => /^(-|\*)\s/.test(l)).length : undefined,
-    updatedAt: entry.updated_at ? Date.parse(entry.updated_at) : 0,
-    preview: recordBody(value),
-    source: user ? { value, tags } : undefined,
-  };
-}
-
-/** LoreKit answered, with a status that is not a success: the status is what the page reports, never the text. */
-export class LoreKitHttpError extends Error {
+/** LoreKit or the site answered, with a status that is not a success: the status is what the page reports, never the text. */
+export class RecordsHttpError extends Error {
   constructor(readonly status: number, message: string, readonly retryAt?: number) {
     super(message);
-    this.name = 'LoreKitHttpError';
+    this.name = 'RecordsHttpError';
   }
 }
 
 // Keep server deadlines for this page's lifetime, even when a refresh replaces the hook's effects.
-// Do not persist a personal token or share its deadline with another layer, API, or token.
-type RecordLayer = PluginRecord['layer'];
+// Do not persist a personal token or share its deadline with another API or token.
 const retryDeadlines = new Map<string, number>();
-const retryKey = (api: string, token: string, layer: RecordLayer) => JSON.stringify([api, token, layer]);
+const retryKey = (api: string, token: string) => JSON.stringify([api, token]);
 
-export function recordsRetryAt(api: string, token: string, layer: RecordLayer): number {
+export function recordsRetryAt(api: string, token: string): number {
   const now = Date.now();
   for (const [key, at] of retryDeadlines) {
     if (at <= now) retryDeadlines.delete(key);
   }
-  return retryDeadlines.get(retryKey(api, token, layer)) ?? -Infinity;
+  return retryDeadlines.get(retryKey(api, token)) ?? -Infinity;
 }
 
-function retryAfterDeadline(header: string | null): number | undefined {
+/** When a Retry-After header says to come back, in ms; undefined for none or one that can't be read */
+export function retryAfterDeadline(header: string | null): number | undefined {
   if (!header) return undefined;
   const now = Date.now();
   if (/^\d+$/.test(header)) {
@@ -104,16 +47,16 @@ function retryAfterDeadline(header: string | null): number | undefined {
   return Number.isFinite(at) ? at : undefined;
 }
 
-/** One layer's plugin records: `plugins::` (built-in) or `user::plugins::` (the token owner's own). */
-export async function fetchRecords(api: string, token: string, layer: RecordLayer, signal?: AbortSignal): Promise<PluginRecord[]> {
+/** The token owner's own plugin records. */
+export async function fetchUserRecords(api: string, token: string, signal?: AbortSignal): Promise<PluginRecord[]> {
   if (!token.startsWith('lk_ro_')) throw new Error('Use a read-only LoreKit token (lk_ro_…)');
   const records: PluginRecord[] = [];
   let cursor: string | undefined;
   for (let page = 0; page < 20; page++) {
     const q = new URLSearchParams({
       scope: LOREKIT_SCOPE,
-      key_prefix: layer === 'user' ? 'user::plugins::' : 'plugins::',
-      tags: layer === 'user' ? 'plugin-knowledge' : 'plugin-knowledge,layer::built-in',
+      key_prefix: 'user::plugins::',
+      tags: 'plugin-knowledge',
       tags_mode: 'all',
       limit: '100',
     });
@@ -121,15 +64,15 @@ export async function fetchRecords(api: string, token: string, layer: RecordLaye
     const res = await fetch(`${api}/memories?${q}`, { headers: { Authorization: `Bearer ${token}`, 'X-LoreKit-Client': 'api' }, signal });
     if (!res.ok) {
       const retryAt = res.status === 429 ? retryAfterDeadline(res.headers.get('Retry-After')) : undefined;
-      if (retryAt !== undefined && retryAt > Date.now() && retryAt > recordsRetryAt(api, token, layer)) {
-        retryDeadlines.set(retryKey(api, token, layer), retryAt);
+      if (retryAt !== undefined && retryAt > Date.now() && retryAt > recordsRetryAt(api, token)) {
+        retryDeadlines.set(retryKey(api, token), retryAt);
       }
-      throw new LoreKitHttpError(res.status, res.status === 401 || res.status === 403 ? 'LoreKit refused the token' : `LoreKit answered ${res.status}`, retryAt);
+      throw new RecordsHttpError(res.status, res.status === 401 || res.status === 403 ? 'LoreKit refused the token' : `LoreKit answered ${res.status}`, retryAt);
     }
     const body = (await res.json()) as { entries?: LoreKitEntry[]; hasMore?: boolean; nextCursor?: string | null };
     for (const e of body.entries ?? []) {
       const r = parseRecord(e);
-      if (r && r.layer === layer) records.push(r);
+      if (r && r.layer === 'user') records.push(r);
     }
     if (!body.hasMore || !body.nextCursor) break;
     cursor = body.nextCursor;

@@ -256,7 +256,7 @@ export function App() {
       <BridgeBoundary resetKey={`${state}-${reachable}`}>
         {status ? (
           <>
-            {knowledge && <NewPlugins records={knowledge.records} open={newPluginsOpen} onOpenChange={openNewPlugins} />}
+            {knowledge?.library && <NewPlugins source={knowledge.library} open={newPluginsOpen} onOpenChange={openNewPlugins} />}
             <Notices status={status} settings={settings} onSet={changeSetting('notice')} request={request} release={updateAvailable} onSkip={skipUpdate} onWhatsNew={openChangelog('notice')} />
             <div className={styles.overview}>
               <Stats status={status} log={log} now={now} series={series} />

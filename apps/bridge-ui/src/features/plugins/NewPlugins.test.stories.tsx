@@ -25,22 +25,24 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const drawerOf = (canvas: ReturnType<typeof within>) => canvas.findByRole('complementary', { name: 'New plugins' });
+/** Long enough for a banner that should not be there to have drawn */
+const settled = () => new Promise((resolve) => setTimeout(resolve, 100));
 const body = (c: HTMLElement) => within(c.ownerDocument.body);
 
 export const ThanksTheContributorsAndCountsTheNewPlugins: Story = {
   play: async ({ canvasElement }) => {
-    const banner = within(canvasElement).getByRole('status');
+    const banner = await within(canvasElement).findByRole('status');
     await expect(banner).toHaveTextContent('6 new plugins');
     await expect(banner).toHaveTextContent('@KristjanKruusPriv');
     await expect(banner).toHaveTextContent('@viNclinedv');
-    await expect(within(canvasElement).getByRole('button', { name: /See what/ })).toBeVisible();
+    await expect(await within(canvasElement).findByRole('button', { name: /See what/ })).toBeVisible();
   },
 };
 
 export const NamesThreeContributorsAndCountsTheRest: Story = {
   args: { records: [...RECORDS.slice(0, 3), { ...RECORDS[3], contributors: ['amy'] }, { ...RECORDS[4], contributors: ['bob'] }, { ...RECORDS[5], contributors: ['cat'] }] },
   play: async ({ canvasElement }) => {
-    const banner = within(canvasElement).getByRole('status');
+    const banner = await within(canvasElement).findByRole('status');
     await expect(banner).toHaveTextContent('@KristjanKruusPriv, @amy, @bob and 1 more');
   },
 };
@@ -48,9 +50,9 @@ export const NamesThreeContributorsAndCountsTheRest: Story = {
 export const OpensTheDrawerFromTheBannerAndRemembersItWasSeen: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole('button', { name: /See what/ }));
+    await userEvent.click(await canvas.findByRole('button', { name: /See what/ }));
     const drawer = await drawerOf(canvas);
-    await expect(within(drawer).getByRole('heading', { name: /Added by @KristjanKruusPriv/ })).toHaveTextContent('4');
+    await expect(await within(drawer).findByRole('heading', { name: /Added by @KristjanKruusPriv/ })).toHaveTextContent('4');
     await expect(within(drawer).getByRole('heading', { name: /Added by @viNclinedv/ })).toHaveTextContent('3');
     await expect(within(drawer).getByRole('link', { name: /full list of supported plugins/ })).toHaveAttribute('href', expect.stringMatching(/docs\/PLUGINS\.md$/));
     await expect(canvas.queryByRole('status')).toBeNull();
@@ -64,7 +66,7 @@ export const OpensTheDrawerFromTheBannerAndRemembersItWasSeen: Story = {
 export const DismissingMarksThemSeenWithoutOpening: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole('button', { name: 'Dismiss' }));
+    await userEvent.click(await canvas.findByRole('button', { name: 'Dismiss' }));
     await expect(canvas.queryByRole('status')).toBeNull();
     await expect(canvas.getByTestId('drawer-state')).toHaveTextContent('closed');
     await expect(localStorage.getItem(SEEN_KEY)).toBe(String(NEWEST));
@@ -74,7 +76,7 @@ export const DismissingMarksThemSeenWithoutOpening: Story = {
 export const ShowsOnlyWhatArrivedSinceTheViewerLooked: Story = {
   loaders: [() => void localStorage.setItem(SEEN_KEY, String(NEWEST - 12 * 3_600_000))],
   play: async ({ canvasElement }) => {
-    const banner = within(canvasElement).getByRole('status');
+    const banner = await within(canvasElement).findByRole('status');
     // Only the 1-day-old records count: the three Waves plugins
     await expect(banner).toHaveTextContent('3 new plugins');
     await expect(banner).not.toHaveTextContent('@viNclinedv');
@@ -84,6 +86,7 @@ export const ShowsOnlyWhatArrivedSinceTheViewerLooked: Story = {
 export const ShowsNoBannerForAViewerWhoHasSeenEverything: Story = {
   loaders: [() => void localStorage.setItem(SEEN_KEY, String(NEWEST))],
   play: async ({ canvasElement }) => {
+    await settled();
     await expect(within(canvasElement).queryByRole('status')).toBeNull();
   },
 };
@@ -91,6 +94,7 @@ export const ShowsNoBannerForAViewerWhoHasSeenEverything: Story = {
 export const ShowsNoBannerWhenNobodyIsCredited: Story = {
   args: { records: RECORDS.slice(6) },
   play: async ({ canvasElement }) => {
+    await settled();
     await expect(within(canvasElement).queryByRole('status')).toBeNull();
   },
 };
@@ -115,6 +119,7 @@ export const OptsOutFromTheDrawerAndStillReachesTheList: Story = {
 export const ShowsNoBannerToAViewerWhoOptedOut: Story = {
   loaders: [() => void localStorage.setItem(BANNER_KEY, '0')],
   play: async ({ canvasElement }) => {
+    await settled();
     await expect(within(canvasElement).queryByRole('status')).toBeNull();
   },
 };
@@ -124,7 +129,7 @@ export const SearchesTheListAcrossContributors: Story = {
   play: async ({ canvasElement }) => {
     const drawer = await drawerOf(within(canvasElement));
     await userEvent.type(within(drawer).getByRole('searchbox', { name: 'Search new plugins' }), 'delay');
-    await expect(within(drawer).getByText('JS: Delay w/ Tone Control')).toBeVisible();
+    await expect(await within(drawer).findByText('JS: Delay w/ Tone Control')).toBeVisible();
     await expect(within(drawer).queryByText('Waves CLA-76')).toBeNull();
     await userEvent.clear(within(drawer).getByRole('searchbox'));
     await userEvent.type(within(drawer).getByRole('searchbox'), 'nothing matches this');
@@ -138,7 +143,7 @@ export const MarksTheNewOnesWhenTheListIsOpenedLater: Story = {
   play: async ({ canvasElement }) => {
     const drawer = await drawerOf(within(canvasElement));
     // Opened already, so these three were new when it opened; the older ones carry no mark
-    await expect(within(drawer).getAllByText('New')).toHaveLength(3);
+    await expect(await within(drawer).findAllByText('New')).toHaveLength(3);
   },
 };
 
@@ -166,7 +171,7 @@ export const TurnsTheBannerOffAndOnFromThePalette: Story = {
 export const PressingTheBannerActionTwiceFastOpensOneDrawer: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.dblClick(canvas.getByRole('button', { name: /See what/ }));
+    await userEvent.dblClick(await canvas.findByRole('button', { name: /See what/ }));
     await expect(canvas.getAllByRole('complementary', { name: 'New plugins' })).toHaveLength(1);
     await expect(canvasElement.ownerDocument.querySelectorAll('canvas').length).toBeLessThanOrEqual(1);
   },
@@ -177,7 +182,7 @@ export const ListsEverythingForASearchOfOnlySpaces: Story = {
   play: async ({ canvasElement }) => {
     const drawer = await drawerOf(within(canvasElement));
     await userEvent.type(within(drawer).getByRole('searchbox', { name: 'Search new plugins' }), '   ');
-    await expect(within(drawer).getByText('Waves CLA-76')).toBeVisible();
+    await expect(await within(drawer).findByText('Waves CLA-76')).toBeVisible();
     await expect(within(drawer).queryByText(/No plugin matches/)).toBeNull();
   },
 };
@@ -185,12 +190,13 @@ export const ListsEverythingForASearchOfOnlySpaces: Story = {
 export const ShowsNoBannerAfterARemountOnceTheListWasOpened: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole('button', { name: /See what/ }));
+    await userEvent.click(await canvas.findByRole('button', { name: /See what/ }));
     await drawerOf(canvas);
     await userEvent.keyboard('{Escape}');
     await expect(canvas.queryByRole('complementary', { name: 'New plugins' })).toBeNull();
     // A fresh page: the same storage, a new mount
     await userEvent.click(canvas.getByRole('button', { name: 'Reload page' }));
+    await settled();
     await expect(canvas.queryByRole('status')).toBeNull();
     await expect(localStorage.getItem(SEEN_KEY)).toBe(String(NEWEST));
   },
@@ -199,10 +205,11 @@ export const ShowsNoBannerAfterARemountOnceTheListWasOpened: Story = {
 export const ReachesTheBannerControlsWithTheKeyboardAndNamesEveryControl: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    await canvas.findByRole('status');
     await userEvent.tab();
-    await expect(canvas.getByRole('button', { name: /See what/ })).toHaveFocus();
+    await expect(await canvas.findByRole('button', { name: /See what/ })).toHaveFocus();
     await userEvent.tab();
-    await expect(canvas.getByRole('button', { name: 'Dismiss' })).toHaveFocus();
+    await expect(await canvas.findByRole('button', { name: 'Dismiss' })).toHaveFocus();
     await userEvent.tab({ shift: true });
     await userEvent.keyboard('{Enter}');
     const drawer = await drawerOf(canvas);
@@ -239,7 +246,7 @@ export const OpeningFromTheBannerSendsOneEventWithItsSource: Story = {
   args: { onTrack: fn() },
   play: async ({ canvasElement, args }) => {
     const spy = args.onTrack as ReturnType<typeof fn>;
-    await userEvent.click(within(canvasElement).getByRole('button', { name: /See what/ }));
+    await userEvent.click(await within(canvasElement).findByRole('button', { name: /See what/ }));
     await drawerOf(within(canvasElement));
     await expect(sent(spy)).toEqual([{ name: 'new_plugins_opened', source: 'banner' }]);
   },
@@ -262,7 +269,7 @@ export const DismissingTheBannerSendsOneEvent: Story = {
   args: { onTrack: fn() },
   play: async ({ canvasElement, args }) => {
     const spy = args.onTrack as ReturnType<typeof fn>;
-    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Dismiss' }));
+    await userEvent.click(await within(canvasElement).findByRole('button', { name: 'Dismiss' }));
     await expect(sent(spy)).toEqual([{ name: 'new_plugins_banner_dismissed' }]);
   },
 };
@@ -297,6 +304,6 @@ export const MarksTheNewOnesWhenTheRecordsLoadAfterTheDrawerOpened: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole('button', { name: 'Load the records' }));
     const drawer = await drawerOf(canvas);
-    await expect(within(drawer).getAllByText('New')).toHaveLength(7); // six plugins, one listed under both its contributors
+    await expect(await within(drawer).findAllByText('New')).toHaveLength(7); // six plugins, one listed under both its contributors
   },
 };

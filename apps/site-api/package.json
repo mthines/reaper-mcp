@@ -1,0 +1,9 @@
+{
+  "name": "@mthines/reaper-site-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@vercel/functions": "4.0.8"
+  }
+}

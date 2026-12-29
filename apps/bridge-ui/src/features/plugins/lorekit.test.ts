@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchRecords, parseInstalled, parseRecord, publishAll, publishRecord, type LoreKitEntry } from './lorekit.js';
+import { parseRecord, type LoreKitEntry } from '@reaper-mcp/plugin-records';
+import { fetchUserRecords, parseInstalled, publishAll, publishRecord } from './lorekit.js';
 
 const builtIn: LoreKitEntry = {
   id: '84daa88a-5e98-4e52-8cf2-bb3f14ce1a6f',
@@ -48,7 +49,7 @@ describe('parseRecord', () => {
   });
 });
 
-describe('fetchRecords', () => {
+describe('fetchUserRecords', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('pages through GET /memories with the token and keeps only that layer', async () => {
@@ -59,20 +60,20 @@ describe('fetchRecords', () => {
       const first = !url.includes('cursor=');
       return new Response(JSON.stringify(first ? { entries: [builtIn, user], hasMore: true, nextCursor: 'c2' } : { entries: [], hasMore: false }));
     });
-    const records = await fetchRecords('https://lk.test/v1', 'lk_ro_abc', 'built-in');
-    expect(records.map((r) => r.key)).toEqual(['plugins::fabfilter/pro-q-3']);
+    const records = await fetchUserRecords('https://lk.test/v1', 'lk_ro_abc');
+    expect(records.map((r) => r.key)).toEqual(['user::plugins::auburn-sounds/graillon-3']);
     expect(calls).toHaveLength(2);
-    expect(calls[0]).toContain('/memories?scope=project%3A%3Areaper-mcp&key_prefix=plugins%3A%3A&tags=plugin-knowledge%2Clayer%3A%3Abuilt-in&tags_mode=all');
+    expect(calls[0]).toContain('/memories?scope=project%3A%3Areaper-mcp&key_prefix=user%3A%3Aplugins%3A%3A&tags=plugin-knowledge&tags_mode=all');
     expect(calls[1]).toContain('cursor=c2');
   });
 
   it('refuses a token that could write', async () => {
-    await expect(fetchRecords('https://lk.test/v1', 'lk_rw_abc', 'user')).rejects.toThrow(/read-only/);
+    await expect(fetchUserRecords('https://lk.test/v1', 'lk_rw_abc')).rejects.toThrow(/read-only/);
   });
 
   it('says when LoreKit rejects the token', async () => {
     vi.stubGlobal('fetch', async () => new Response('{}', { status: 401 }));
-    await expect(fetchRecords('https://lk.test/v1', 'lk_ro_bad', 'user')).rejects.toThrow(/refused the token/);
+    await expect(fetchUserRecords('https://lk.test/v1', 'lk_ro_bad')).rejects.toThrow(/refused the token/);
   });
 });
 

@@ -5,6 +5,7 @@
   "type": "module",
   "dependencies": {
     "@dash0/sdk-web": "0.27.0",
+    "@tanstack/react-query": "5.109.0",
     "sonner": "2.0.7"
   },
   "devDependencies": {

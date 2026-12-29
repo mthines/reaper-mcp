@@ -4,6 +4,8 @@ import { useCommand } from '../command/index.js';
 import { track, type TrackEvent } from '../../lib/analytics.js';
 import { REPO_URL } from '../../lib/links.js';
 import { contributions, loadBannerOn, loadSeen, newestContribution, saveBannerOn, saveSeen, unseen, type Contribution } from './contributors.js';
+import { useCredited, useNews } from './record-queries.js';
+import type { RecordSource } from './record-source.js';
 import { celebrate } from './confetti.js';
 import type { PluginRecord } from './plugins.js';
 import drawerStyles from '../../styles/drawer.module.css';
@@ -19,24 +21,26 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 /**
  * Thanks the people who added plugins to the built-in layer: a banner when something credited is new to the
  * viewer, and a drawer listing every credited plugin by contributor. What the viewer has seen is one timestamp
- * and the banner can be switched off, both in localStorage; the palette reopens the list at any time. `onTrack`
+ * and the banner can be switched off, both in localStorage; the palette reopens the list at any time. The banner asks
+ * `source` only for a count and the names; the list, most of all records, loads when the drawer opens. `onTrack`
  * receives the usage events (the real `track` unless a story passes its own).
  */
-export function NewPlugins({ records, open, onOpenChange, onTrack = track }: { records: PluginRecord[]; open: boolean; onOpenChange: (open: boolean) => void; onTrack?: (event: TrackEvent) => void }) {
+export function NewPlugins({ source, open, onOpenChange, onTrack = track }: { source: RecordSource; open: boolean; onOpenChange: (open: boolean) => void; onTrack?: (event: TrackEvent) => void }) {
   const [seenThrough, setSeenThrough] = useState(loadSeen);
   const [bannerOn, setBannerOn] = useState(loadBannerOn);
-  const groups = contributions(records);
-  const fresh = unseen(records, seenThrough);
-  const newest = newestContribution(records);
+  const news = useNews(source, seenThrough, bannerOn && !open);
+  const { records, failed, retry } = useCredited(source, open, news?.newest ?? 0);
+  const groups = contributions(records ?? []);
+  const fresh = unseen(records ?? [], seenThrough);
 
-  const markSeen = () => {
+  const markSeen = (newest: number) => {
     if (newest <= seenThrough) return;
     saveSeen(newest);
     setSeenThrough(newest);
   };
   const dismiss = () => {
     onTrack({ name: 'new_plugins_banner_dismissed' });
-    markSeen();
+    markSeen(news?.newest ?? 0);
   };
   const chooseBanner = (on: boolean) => {
     onTrack({ name: 'new_plugins_banner_toggled', enabled: on });
@@ -60,25 +64,22 @@ export function NewPlugins({ records, open, onOpenChange, onTrack = track }: { r
         onOpenChange(true);
       },
     },
-    groups.length > 0,
   );
   useCommand(
     { id: 'plugins-new-banner', label: bannerOn ? 'Turn off the new plugins banner' : 'Turn on the new plugins banner', group: 'Plugins', description: 'new plugins contributors celebration notice', onSelect: () => chooseBanner(!bannerOn) },
-    groups.length > 0,
   );
 
   return (
     <>
-      {bannerOn && !open && fresh.length > 0 && <Banner fresh={fresh} groups={groups} seenThrough={seenThrough} onOpen={openList} onDismiss={dismiss} />}
-      {open && <Drawer groups={groups} fresh={new Set(fresh.map((r) => r.key))} bannerOn={bannerOn} onBanner={chooseBanner} onSeen={markSeen} onClose={() => onOpenChange(false)} />}
+      {bannerOn && !open && news !== undefined && news.total > 0 && <Banner total={news.total} contributors={news.contributors} onOpen={openList} onDismiss={dismiss} />}
+      {open && <Drawer groups={groups} fresh={new Set(fresh.map((r) => r.key))} bannerOn={bannerOn} loading={!records && !failed} failed={failed} onRetry={retry} onBanner={chooseBanner} onSeen={() => markSeen(newestContribution(records ?? []))} onClose={() => onOpenChange(false)} />}
     </>
   );
 }
 
-function Banner({ fresh, groups, seenThrough, onOpen, onDismiss }: { fresh: PluginRecord[]; groups: Contribution[]; seenThrough: number; onOpen: () => void; onDismiss: () => void }) {
-  // Thank only the people behind what is new, most prolific first
-  const keys = new Set(fresh.map((r) => r.key));
-  const thanks = groups.filter((g) => g.records.some((r) => keys.has(r.key) && r.updatedAt > seenThrough)).map((g) => `@${g.login}`);
+function Banner({ total, contributors, onOpen, onDismiss }: { total: number; contributors: string[]; onOpen: () => void; onDismiss: () => void }) {
+  // Only the people behind what is new, most prolific first
+  const thanks = contributors.map((login) => `@${login}`);
   const names = thanks.length > NAMED ? `${thanks.slice(0, NAMED).join(', ')} and ${thanks.length - NAMED} more` : thanks.length > 1 ? `${thanks.slice(0, -1).join(', ')} and ${thanks.at(-1)}` : thanks[0];
   return (
     <div className={styles.banner} role="status">
@@ -87,7 +88,7 @@ function Banner({ fresh, groups, seenThrough, onOpen, onDismiss }: { fresh: Plug
           <Icon.Spark />
         </span>
         <span className={styles.text}>
-          <b>{plural(fresh.length, 'new plugin is', 'new plugins are')} built in</b> · thank you {names} for teaching the mixer.
+          <b>{plural(total, 'new plugin is', 'new plugins are')} built in</b> · thank you {names} for teaching the mixer.
         </span>
       </span>
       <button className={styles.action} onClick={onOpen}>
@@ -100,7 +101,7 @@ function Banner({ fresh, groups, seenThrough, onOpen, onDismiss }: { fresh: Plug
   );
 }
 
-function Drawer({ groups, fresh, bannerOn, onBanner, onSeen, onClose }: { groups: Contribution[]; fresh: Set<string>; bannerOn: boolean; onBanner: (on: boolean) => void; onSeen: () => void; onClose: () => void }) {
+function Drawer({ groups, fresh, loading, failed, onRetry, bannerOn, onBanner, onSeen, onClose }: { groups: Contribution[]; fresh: Set<string>; loading: boolean; failed: boolean; onRetry: () => void; bannerOn: boolean; onBanner: (on: boolean) => void; onSeen: () => void; onClose: () => void }) {
   // What was new when it opened stays marked, though opening it is what marks it seen; a drawer opened by a link
   // before the records load waits for them, or the marks would be lost
   const [marked, setMarked] = useState<Set<string> | null>(fresh.size > 0 ? fresh : null);
@@ -135,7 +136,7 @@ function Drawer({ groups, fresh, bannerOn, onBanner, onSeen, onClose }: { groups
       </div>
       <div className={drawerStyles.drawerBody}>
         <div className={styles.hero}>
-          <h2>{plural(total, 'plugin', 'plugins')} the mixer now knows</h2>
+          <h2>{total > 0 ? `${plural(total, 'plugin', 'plugins')} the mixer now knows` : 'Plugins the mixer now knows'}</h2>
           <p>Each one comes with what it does, settings that work and the gotchas, so the mix skills use it well from the first session. Thank you to everyone who taught it.</p>
           <ul className={styles.who} aria-label="Contributors">
             {groups.map((g) => (
@@ -148,8 +149,21 @@ function Drawer({ groups, fresh, bannerOn, onBanner, onSeen, onClose }: { groups
             ))}
           </ul>
         </div>
-        <input className={styles.search} type="search" aria-label="Search new plugins" placeholder={`Search ${total} plugins…`} value={query} onChange={(ev) => setQuery(ev.target.value)} />
-        {shown.length === 0 && <p className={drawerStyles.drawerNote}>No plugin matches “{query.trim()}”.</p>}
+        <input className={styles.search} type="search" aria-label="Search new plugins" placeholder={total > 0 ? `Search ${total} plugins…` : 'Search plugins…'} value={query} onChange={(ev) => setQuery(ev.target.value)} />
+        {loading && (
+          <p className={drawerStyles.drawerNote} role="status">
+            Loading the plugins…
+          </p>
+        )}
+        {failed && (
+          <p className={drawerStyles.drawerNote} role="alert">
+            The plugins couldn’t be loaded.{' '}
+            <button className="btn btn-sm" onClick={onRetry}>
+              Try again
+            </button>
+          </p>
+        )}
+        {!loading && !failed && shown.length === 0 && q && <p className={drawerStyles.drawerNote}>No plugin matches “{query.trim()}”.</p>}
         {shown.map((g) => {
           const all = q !== '' || expanded.has(g.login);
           const list = all ? g.matching : g.matching.slice(0, SHOWN_PER_GROUP);
