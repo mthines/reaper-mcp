@@ -23,6 +23,7 @@
   .stats:not(.statsFolded) .stat:nth-of-type(-n + 2) { border-top: 0; }
   .stats:not(.statsFolded) .stat:nth-of-type(even) { border-left: 1px solid var(--line); }
   .stats:not(.statsFolded) .stat:last-of-type:nth-of-type(odd) { grid-column: span 2; }
+  .statHint { color: var(--muted); }
   .statsToggle {
     position: absolute; top: 6px; right: 6px; z-index: 1;
     display: grid; place-items: center; width: 24px; height: 24px; padding: 0;
