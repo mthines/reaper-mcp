@@ -1,4 +1,4 @@
-import type { KnowledgeFeed, PluginRecord } from '../features/plugins/index.js';
+import { localRecords, type KnowledgeFeed, type PluginRecord } from '../features/plugins/index.js';
 
 // Fixture for the Plugins view in `?demo`: the real built-in records (as of 2026-10-27), a few learned ones,
 // and an installed list shaped like a typical setup.
@@ -154,12 +154,14 @@ export function demoKnowledge(snapshot: unknown): KnowledgeFeed {
   const added: PluginRecord[] = credited
     .filter((c) => !fixtures.has(c.key))
     .map((c) => ({ key: c.key, name: c.name, vendor: c.vendor, category: c.category, layer: 'built-in', matches: [], updatedAt: c.updatedAt, preview: '', contributors: c.contributors }));
+  const records: PluginRecord[] = [
+    ...RECORDS.map((r) => ({ ...r, ...(IDS[r.key] ? { id: IDS[r.key] } : {}), ...(byKey.has(r.key) ? { contributors: byKey.get(r.key)?.contributors } : {}) })),
+    ...added,
+  ];
   return {
     installed: INSTALLED.map((name) => ({ name, type: name.split(':')[0] })),
-    records: [
-      ...RECORDS.map((r) => ({ ...r, ...(IDS[r.key] ? { id: IDS[r.key] } : {}), ...(byKey.has(r.key) ? { contributors: byKey.get(r.key)?.contributors } : {}) })),
-      ...added,
-    ],
+    records,
+    library: localRecords(records),
     ...SESSION,
   };
 }

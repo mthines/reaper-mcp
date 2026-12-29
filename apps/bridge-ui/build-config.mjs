@@ -5,17 +5,24 @@ import { fileURLToPath } from 'node:url';
 
 export const here = dirname(fileURLToPath(import.meta.url));
 
-/** `__VERSION__`, the LoreKit token and API, and the Dash0 destination, as Vite `define` entries. */
+const lib = (name) => join(here, `../../libs/${name}/src/index.ts`);
+
+/** The workspace libs the page shares with the server and the site's API: only browser-safe entries (never feature-flags' /server) */
+export const workspaceLibs = {
+  '@reaper-mcp/feature-flags': lib('feature-flags'),
+  '@reaper-mcp/collection-api': lib('collection-api'),
+  '@reaper-mcp/plugin-records': lib('plugin-records'),
+};
+
+/** `__VERSION__`, the LoreKit API, the records endpoint and the Dash0 destination, as Vite `define` entries. */
 export function buildConstants() {
   const { version } = JSON.parse(readFileSync(join(here, '../reaper-mcp-server/package.json'), 'utf-8'));
 
-  // The public read-only LoreKit token + endpoint for the built-in plugin records, read from the server's
-  // knowledge tool so there's one source of truth. The page calls LoreKit's REST API (CORS-enabled);
-  // the server's /mcp endpoint is not reachable from a browser.
+  // The LoreKit address for the viewer's own records, read from the server's knowledge tool so there's one source of
+  // truth. The page calls LoreKit's REST API (CORS-enabled); the server's /mcp endpoint is not reachable from a browser.
   const knowledgeSrc = readFileSync(join(here, '../reaper-mcp-server/src/tools/knowledge.ts'), 'utf-8');
-  const lorekitToken = knowledgeSrc.match(/BUILTIN_LOREKIT_TOKEN = '(lk_ro_[A-Za-z0-9]+)'/)?.[1];
   const lorekitMcpUrl = knowledgeSrc.match(/LOREKIT_DEFAULT_URL = '(https:\/\/[^']+)\/mcp'/)?.[1];
-  if (!lorekitToken || !lorekitMcpUrl) throw new Error('bridge-ui: could not read the LoreKit token/URL from tools/knowledge.ts');
+  if (!lorekitMcpUrl) throw new Error('bridge-ui: could not read the LoreKit URL from tools/knowledge.ts');
 
   // Usage statistics go where the server's default telemetry goes (an ingest-only token for one Dash0
   // dataset, safe to ship), read from telemetry-consent.ts so there's one source of truth. An empty token
@@ -57,8 +64,9 @@ export function buildConstants() {
     __HIGHLIGHTS_SNAPSHOT__: JSON.stringify(highlightsSnapshot),
     __CONTRIBUTORS_SNAPSHOT__: JSON.stringify(contributorsSnapshot),
     __VERSION__: JSON.stringify(version),
-    __LOREKIT_TOKEN__: JSON.stringify(lorekitToken),
     __LOREKIT_API__: JSON.stringify(lorekitMcpUrl),
+    // The built-in records' endpoint (apps/site-api); set RECORDS_API to try the page against another one
+    __RECORDS_API__: JSON.stringify(process.env.RECORDS_API || 'https://reaper-mcp.vercel.app/api/plugins'),
     __DASH0_ENDPOINT__: JSON.stringify(dash0.endpoint),
     __DASH0_DATASET__: JSON.stringify(dash0.dataset),
     __DASH0_TOKEN__: JSON.stringify(dash0.token),

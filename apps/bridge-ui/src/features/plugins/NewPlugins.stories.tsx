@@ -1,9 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { TrackEvent } from '../../lib/analytics.js';
 import { CommandProvider } from '../command/index.js';
 import { NewPlugins } from './NewPlugins.js';
 import type { PluginRecord } from './plugins.js';
+import { localRecords } from './record-source.js';
 
 const DAY = 86_400_000;
 const NOW = Date.parse('2026-12-19T12:00:00Z');
@@ -28,9 +29,10 @@ export function Harness({ records = RECORDS, startOpen = false, onTrack }: { rec
   const [open, setOpen] = useState(startOpen);
   // A reload of the page: the component mounts again and reads what is in storage
   const [mount, setMount] = useState(0);
+  const source = useMemo(() => localRecords(records), [records]);
   return (
     <div>
-      <NewPlugins key={mount} records={records} open={open} onOpenChange={setOpen} onTrack={onTrack} />
+      <NewPlugins key={mount} source={source} open={open} onOpenChange={setOpen} onTrack={onTrack} />
       <button onClick={() => setMount(mount + 1)}>Reload page</button>
       <p>
         Drawer: <span data-testid="drawer-state">{open ? 'open' : 'closed'}</span>

@@ -20,8 +20,7 @@ export const pluginCollection: Collection<PluginRecord> = {
 
 /** A record as a list shows it: everything but its notes, which are most of its size. */
 export function summaryOf(record: PluginRecord): PluginRecord {
-  const { preview: _preview, source: _source, ...summary } = record;
-  return summary;
+  return { ...record, preview: undefined, source: undefined };
 }
 
 /** The least that tells which installed plugins are known, for every record at once: key, FX names, category, vendor, preference. */

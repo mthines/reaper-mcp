@@ -1,10 +1,12 @@
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { track } from '../../lib/analytics.js';
 import { contributable, contribution } from './contribute.js';
-import { groupByCreator, notInstalled, pluginCoverage, type Coverage, type KnowledgeFeed, type PluginRecord, type PluginRow } from './plugins.js';
+import { groupByCreator, notInstalled, pluginCoverage, recordRow, type Coverage, type KnowledgeFeed, type PluginRecord, type PluginRow } from './plugins.js';
 import { isBoolean, isStringOrNull, useUrlState } from '../../lib/url-state.js';
 import { PluginDetails, order } from './PluginDetails.js';
 import { PublishAll } from './PublishAll.js';
+import { RecordLibrary } from './RecordLibrary.js';
+import { useRecordLibrary } from './useRecordLibrary.js';
 import { TeachMenu, toastText } from './TeachMenu.js';
 import { learnAllPrompt, learnPrompt } from './teach.js';
 import { useCopy } from '../../lib/useCopy.js';
@@ -35,12 +37,10 @@ function loadGrouped(): boolean {
   }
 }
 
-/** How many not-installed plugins the line names; the built-in layer lists about a thousand */
-const ELSEWHERE_SHOWN = 12;
-
 /**
  * Which installed plugins the mix skills know, and from where: your own LoreKit records win over the
- * built-in ones. Plugins in the open project are marked and listed first; unknown ones point at /learn-plugin.
+ * built-in ones. Plugins in the open project are marked and listed first; unknown ones point at /learn-plugin. The
+ * known plugins that aren't installed follow, loaded a page at a time.
  */
 export function PluginsView({ feed, query, now, onOpenSettings }: { feed: KnowledgeFeed | undefined; query: string; now: number; onOpenSettings?: () => void }) {
   const [filter, setFilter] = useUrlState<Filter>('coverage', 'all', { validate: isFilter });
@@ -48,7 +48,7 @@ export function PluginsView({ feed, query, now, onOpenSettings }: { feed: Knowle
   const [grouped, setGrouped] = useState(loadGrouped);
   // Groups the viewer opened
   const [toggled, setToggled] = useState<Set<string>>(() => new Set());
-  // The open plugin, by FX name: it opens once the feed has listed it (also after a reload)
+  // The open plugin, by FX name (one that isn't installed: by its record's key): it opens once the feed has listed it (also after a reload)
   const [openName, setOpenName] = useUrlState<string | null>('plugin', null, { validate: isStringOrNull });
   const [copied, copy] = useCopy();
   const [publishingAll, setPublishingAll] = useState(false);
@@ -60,9 +60,15 @@ export function PluginsView({ feed, query, now, onOpenSettings }: { feed: Knowle
     window.open(c.url, '_blank', 'noopener,noreferrer');
   };
   const rows = useMemo(() => (feed ? pluginCoverage(feed) : []), [feed]);
-  const open = useMemo(() => (openName === null ? null : (rows.find((r) => r.fx.name === openName) ?? null)), [rows, openName]);
+  const [scroller, setScroller] = useState<HTMLElement | null>(null);
+  const showLibrary = Boolean(feed?.library) && filter === 'all' && !inProject;
+  const library = useRecordLibrary(feed, query, scroller, showLibrary);
+  const installedOpen = useMemo(() => (openName === null ? undefined : rows.find((r) => r.fx.name === openName)), [rows, openName]);
+  const openRecord = openName === null || installedOpen ? undefined : (library.rows.find((r) => r.fx.name === openName)?.record ?? feed?.records.find((r) => r.key === openName));
+  const open = installedOpen ?? (openRecord ? recordRow(openRecord) : null);
+  const openFx = open?.fx.name;
   const setOpen = (r: PluginRow | null, mode?: 'push' | 'replace') => setOpenName(r ? r.fx.name : null, mode);
-  const elsewhere = useMemo(() => (feed ? notInstalled(feed) : []), [feed]);
+  const elsewhere = useMemo(() => (feed ? notInstalled(feed).length : 0), [feed]);
   const count = (c: Coverage) => rows.filter((r) => r.coverage === c).length;
   const usedRows = rows.filter((r) => r.used > 0);
   const q = query.trim().toLowerCase();
@@ -76,8 +82,8 @@ export function PluginsView({ feed, query, now, onOpenSettings }: { feed: Knowle
     .sort((a, b) => Number(b.used > 0) - Number(a.used > 0) || order(a) - order(b) || a.label.localeCompare(b.label));
   const groups = grouped ? groupByCreator(matching) : [];
   // Groups start collapsed; a search opens them all, and the group of the open plugin stays open
-  const isOpen = (creator: string) => Boolean(q) || creator === open?.creator || toggled.has(creator);
-  const shown = grouped ? groups.flatMap((g) => (isOpen(g.creator) ? g.rows : [])) : matching;
+  const isOpen = (creator: string) => Boolean(q) || creator === installedOpen?.creator || toggled.has(creator);
+  const shown = [...(grouped ? groups.flatMap((g) => (isOpen(g.creator) ? g.rows : [])) : matching), ...library.rows];
 
   // ↑/↓ step through the list while a plugin is open, like the Calls tab
   const onKey = useEffectEvent((ev: KeyboardEvent) => {
@@ -96,8 +102,8 @@ export function PluginsView({ feed, query, now, onOpenSettings }: { feed: Knowle
   }, []);
 
   useEffect(() => {
-    if (open) document.querySelector(`[data-fx="${CSS.escape(open.fx.name)}"]`)?.scrollIntoView({ block: 'nearest' });
-  }, [open]);
+    if (openFx) document.querySelector(`[data-fx="${CSS.escape(openFx)}"]`)?.scrollIntoView({ block: 'nearest' });
+  }, [openFx]);
 
   if (!feed) {
     return (
@@ -137,11 +143,11 @@ export function PluginsView({ feed, query, now, onOpenSettings }: { feed: Knowle
   };
   const toggleGroup = (creator: string) => {
     // Collapsing the group of the open plugin closes its details too
-    if (open?.creator === creator) setOpen(null);
+    if (installedOpen?.creator === creator) setOpen(null);
     setToggled((prev) => {
       const next = new Set(prev);
       if (next.has(creator)) next.delete(creator);
-      else if (open?.creator !== creator) next.add(creator);
+      else if (installedOpen?.creator !== creator) next.add(creator);
       return next;
     });
   };
@@ -152,7 +158,7 @@ export function PluginsView({ feed, query, now, onOpenSettings }: { feed: Knowle
         <i className="kdot" data-coverage={r.coverage} />
         <span className={styles.knName}>
           <span className={styles.knTitle}>{r.label}</span>
-          {!grouped && <span className={styles.knVendor}>{r.creator}</span>}
+          {(!grouped || r.variants.length === 0) && <span className={styles.knVendor}>{r.creator}</span>}
           {r.used > 0 && (
             <span className={styles.knUsed} title={`${r.used} instance${r.used === 1 ? '' : 's'} in the open project`}>
               in project{r.used > 1 ? ` ×${r.used}` : ''}
@@ -182,7 +188,7 @@ export function PluginsView({ feed, query, now, onOpenSettings }: { feed: Knowle
   );
 
   return (
-    <div className={cx(listStyles.rows, styles.plugins)}>
+    <div ref={setScroller} className={cx(listStyles.rows, styles.plugins)}>
       <PluginsCommands
         filter={filter}
         onFilter={(f) => chooseFilter(f)}
@@ -285,7 +291,7 @@ export function PluginsView({ feed, query, now, onOpenSettings }: { feed: Knowle
         </div>
       </div>
 
-      {matching.length === 0 && <div className={listStyles.empty}>{inProject && usedRows.length === 0 ? 'The open project has no plugins loaded.' : 'No plugins match.'}</div>}
+      {matching.length === 0 && <div className={listStyles.empty}>{inProject && usedRows.length === 0 ? 'The open project has no plugins loaded.' : showLibrary ? 'No installed plugins match.' : 'No plugins match.'}</div>}
 
       {grouped
         ? groups.map((g) => {
@@ -319,14 +325,9 @@ export function PluginsView({ feed, query, now, onOpenSettings }: { feed: Knowle
           })
         : matching.map(renderRow)}
 
-      {elsewhere.length > 0 && filter === 'all' && !inProject && !q && (
-        <div className={styles.knElsewhere}>
-          Also known but not installed here: {elsewhere.slice(0, ELSEWHERE_SHOWN).map((r) => r.name).join(', ')}
-          {elsewhere.length > ELSEWHERE_SHOWN && ` and ${(elsewhere.length - ELSEWHERE_SHOWN).toLocaleString('en')} more`}
-        </div>
-      )}
+      {showLibrary && <RecordLibrary library={library} total={q ? undefined : elsewhere} query={query.trim()} renderRow={renderRow} />}
 
-      {open && <PluginDetails row={open} now={now} onClose={() => setOpen(null)} onContribute={(r) => contribute([r])} publish={feed.publish} />}
+      {open && <PluginDetails row={open} library={feed.library} now={now} onClose={() => setOpen(null)} onContribute={(r) => contribute([r])} publish={feed.publish} />}
       {copied && (
         <div className={styles.toast} role="status">
           {toastText(copied)}

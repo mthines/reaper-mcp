@@ -1,9 +1,9 @@
 import type { KnowledgeFailureReason } from '../../lib/analytics.js';
-import { LoreKitHttpError } from './lorekit.js';
+import { RecordsHttpError } from './lorekit.js';
 
-/** Why a LoreKit load failed, from a closed set: what the page reports, so the cause can be told apart. */
+/** Why loading records failed, from a closed set: what the page reports, so the cause can be told apart. */
 export function loadFailureReason(e: unknown): KnowledgeFailureReason {
-  if (e instanceof LoreKitHttpError) {
+  if (e instanceof RecordsHttpError) {
     if (e.status === 401 || e.status === 403) return 'token_refused';
     return e.status >= 500 ? 'http_5xx' : 'http_4xx';
   }

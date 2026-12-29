@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import { DEMO_KNOWLEDGE } from '../../demo/demo-plugins.js';
 import { EXAMPLE_NOW } from '../../demo/examples.js';
-import { Plugins } from './index.js';
+import { localRecords, Plugins } from './index.js';
 
 const meta = {
   title: 'Features/Plugins/PluginsView/Tests',
@@ -41,15 +41,18 @@ export const FiltersToTheUnknownPlugins: Story = {
 
 const many = Array.from({ length: 40 }, (_, i) => ({ ...DEMO_KNOWLEDGE.records[0], key: `plugins::acme/plug-${i}`, name: `Plug ${String(i).padStart(2, '0')}`, matches: [`Plug ${i}`], id: undefined }));
 
-export const NamesOnlyAFewKnownButNotInstalledPlugins: Story = {
-  args: { feed: { ...DEMO_KNOWLEDGE, records: many } },
+export const ListsTheKnownPluginsThatAreNotInstalled: Story = {
+  args: { feed: { ...DEMO_KNOWLEDGE, records: many, library: localRecords(many) } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     // The coverage tab lives in the URL and an earlier story may have left it on another one
     await userEvent.click(canvas.getByRole('tab', { name: /^All/ }));
-    const line = canvas.getByText(/Also known but not installed here/);
-    await expect(line).toHaveTextContent('Plug 11');
-    await expect(line).not.toHaveTextContent('Plug 12');
-    await expect(line).toHaveTextContent('and 28 more');
+    const library = within(canvas.getByRole('region', { name: 'Known, not installed here' }));
+    await userEvent.click(await library.findByRole('button', { name: /Plug 39/ }));
+    const drawer = canvas.getByRole('complementary', { name: 'Plugin Plug 39' });
+    await expect(drawer).toHaveTextContent('Not installed in this REAPER.');
+    // The arrow keys step through these rows like through the installed ones
+    await userEvent.keyboard('{ArrowUp}');
+    await expect(canvas.getByRole('complementary', { name: 'Plugin Plug 38' })).toBeInTheDocument();
   },
 };

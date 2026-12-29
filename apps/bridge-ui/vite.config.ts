@@ -7,7 +7,7 @@ import { basename, extname, join, normalize } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { viteSingleFile } from 'vite-plugin-singlefile';
-import { buildConstants, here, reactCompilerBabel, referrerMetaTag } from './build-config.mjs';
+import { buildConstants, here, reactCompilerBabel, referrerMetaTag, workspaceLibs } from './build-config.mjs';
 import { devPort, reaperDev } from './vite-reaper-dev.mjs';
 import { guideShare, withShareMeta, type SharePage } from './src/lib/share-meta.js';
 import { parseGuide, renderLlmsFull, renderLlmsTxt, sortGuides, type Guide } from './src/features/docs/docs.js';
@@ -116,8 +116,7 @@ const hostedShare = (): Plugin => ({
 export default defineConfig(async ({ command }) => ({
   root: here,
   define: buildConstants(),
-  // The workspace lib the page shares with the server: only its browser-safe entry (never /server)
-  resolve: { alias: { '@reaper-mcp/feature-flags': join(here, '../../libs/feature-flags/src/index.ts') } },
+  resolve: { alias: workspaceLibs },
   plugins: [react({ babel: reactCompilerBabel }), ...(process.env.BRIDGE_HOSTED === '1' ? [] : [viteSingleFile()]), reaperDev(), hostedChangelogMedia(), hostedDocs(), hostedShare(), referrerMeta()],
   server: { host: '127.0.0.1', port: command === 'serve' ? await devPort() : 8098, strictPort: true },
   build: {

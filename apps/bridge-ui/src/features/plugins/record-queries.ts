@@ -1,0 +1,101 @@
+import { QueryClient, useInfiniteQuery, useQuery, type Query } from '@tanstack/react-query';
+import type { PluginRecord } from '@reaper-mcp/plugin-records';
+import { RecordsHttpError } from './lorekit.js';
+import { fetchIndex, siteRecords, type RecordSource } from './record-source.js';
+
+// The page's one copy of the built-in records: answers live in this query cache, in memory only. The site's endpoint
+// keeps them for hours and the browser's own HTTP cache covers a reload, so nothing is stored in localStorage.
+
+const MINUTE = 60_000;
+/** How long an answer is used before it is asked for again; the endpoint reads LoreKit no more often than this */
+export const RECORDS_TTL_MS = 6 * 60 * MINUTE;
+/** After a failure, how long before the page asks again on its own */
+export const RECORDS_RETRY_MS = 30 * MINUTE;
+
+const retryAfter = (error: unknown) => Math.max(RECORDS_RETRY_MS, error instanceof RecordsHttpError && error.retryAt ? error.retryAt - Date.now() : 0);
+/** A failed query is always stale: without this, every return to the page would ask a struggling endpoint again */
+const mayAskAgain = ({ state }: Query) => state.status !== 'error' || Date.now() - state.errorUpdatedAt >= retryAfter(state.error);
+
+export const recordsClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: RECORDS_TTL_MS,
+      gcTime: RECORDS_TTL_MS,
+      retry: false,
+      // Offline is a failure to show, not a load to wait for in silence
+      networkMode: 'always',
+      refetchOnWindowFocus: mayAskAgain,
+      refetchOnReconnect: mayAskAgain,
+    },
+  },
+});
+
+// Without a provider (the client belongs to this feature), nothing else makes it listen for the page being shown again
+recordsClient.mount();
+
+/** Keeps a page that stays open current, only while it is visible */
+const keepCurrent = ({ state }: { state: Query['state'] }) => (state.status === 'error' ? retryAfter(state.error) : RECORDS_TTL_MS);
+
+/** Every built-in record's key and FX names, to match the installed plugins with. */
+export function useRecordIndex(enabled: boolean) {
+  const { data, error } = useQuery({ queryKey: ['plugins', siteRecords.id, 'index'], queryFn: ({ signal }) => fetchIndex(signal), enabled, refetchInterval: keepCurrent }, recordsClient);
+  return { records: data, error };
+}
+
+const PAGE_SIZE = '50';
+
+/** The built-in records that match `q`, a page at a time. The first page waits for `enabled`. */
+export function useRecordPages(source: RecordSource | undefined, q: string, enabled: boolean) {
+  return useInfiniteQuery(
+    {
+      queryKey: ['plugins', source?.id, 'pages', q],
+      queryFn: ({ pageParam, signal }) => (source as RecordSource).page({ ...(q && { q }), limit: PAGE_SIZE, ...(pageParam && { cursor: pageParam }) }, signal),
+      initialPageParam: '',
+      getNextPageParam: (last) => last.nextCursor,
+      enabled: enabled && source !== undefined,
+      // Coming back to the window must not load every page again
+      refetchOnWindowFocus: false,
+      refetchOnReconnect: false,
+    },
+    recordsClient,
+  );
+}
+
+/** `record` with its notes, loaded when it came from a list. */
+export function useFullRecord(source: RecordSource | undefined, record: PluginRecord | undefined) {
+  const partial = record !== undefined && record.preview === undefined && source !== undefined;
+  const key = record?.key ?? '';
+  const { data, isError, isFetching, refetch } = useQuery({ queryKey: ['plugins', source?.id, 'record', key], queryFn: ({ signal }) => (source as RecordSource).record(key, signal), enabled: partial }, recordsClient);
+  return { record: partial && data ? data : record, loading: partial && !data && isFetching, failed: partial && !data && isError && !isFetching, retry: () => void refetch() };
+}
+
+/** What contributors added after `since`: how many, whose (most first) and when the newest came. One small request, whatever the count. */
+export function useNews(source: RecordSource, since: number, enabled: boolean) {
+  const { data } = useQuery(
+    {
+      queryKey: ['plugins', source.id, 'news', since],
+      queryFn: ({ signal }) => source.page({ credited: 'true', updatedAfter: String(since), sort: '-updated', limit: '1', facet: 'contributor' }, signal),
+      enabled,
+      refetchInterval: keepCurrent,
+    },
+    recordsClient,
+  );
+  return data && { total: data.total, contributors: data.facets?.contributor.map((c) => c.value) ?? [], newest: data.items[0]?.updatedAt ?? 0 };
+}
+
+async function allCredited(source: RecordSource, signal: AbortSignal): Promise<PluginRecord[]> {
+  const records: PluginRecord[] = [];
+  let cursor: string | null = '';
+  while (cursor !== null) {
+    const page = await source.page({ credited: 'true', sort: '-updated', limit: '100', ...(cursor && { cursor }) }, signal);
+    records.push(...page.items);
+    cursor = page.nextCursor;
+  }
+  return records;
+}
+
+/** Every record someone is thanked for: most of the list, so only for a viewer who opened it. */
+export function useCredited(source: RecordSource, enabled: boolean) {
+  const { data, isError, isFetching, refetch } = useQuery({ queryKey: ['plugins', source.id, 'credited'], queryFn: ({ signal }) => allCredited(source, signal), enabled }, recordsClient);
+  return { records: data, failed: !data && isError && !isFetching, retry: () => void refetch() };
+}

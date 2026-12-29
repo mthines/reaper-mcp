@@ -1,27 +1,7 @@
-/** One plugin knowledge record from LoreKit (built-in layer or the user's own). */
-export interface PluginRecord {
-  /** LoreKit row id, for the deep link */
-  id?: string;
-  key: string;
-  name: string;
-  vendor: string;
-  category: string;
-  style?: string;
-  /** 0-100: how strongly the skills prefer it within its category */
-  preference?: number;
-  layer: 'built-in' | 'user';
-  /** FX names this record matches (the `fx::` tags) */
-  matches: string[];
-  /** Learned notes on the record (user layer) */
-  notes?: number;
-  updatedAt: number;
-  /** GitHub logins credited for the record (the `contributor::` tags, built-in layer) */
-  contributors?: string[];
-  /** The full LoreKit row for the viewer's own records, for Contribute */
-  source?: { value: string; tags: string[] };
-  /** The record body as Markdown (rendered safely by markdown.tsx) */
-  preview: string;
-}
+import type { PluginRecord } from '@reaper-mcp/plugin-records';
+import type { RecordSource } from './record-source.js';
+
+export type { PluginRecord };
 
 /** An FX as REAPER lists it, e.g. "VST3: Pro-Q 3 (FabFilter)". */
 export interface InstalledFx {
@@ -31,7 +11,12 @@ export interface InstalledFx {
 
 export interface KnowledgeFeed {
   installed: InstalledFx[];
+  /** What the installed plugins are matched with: every built-in record and the viewer's own. A built-in one may lack its notes and proper name */
   records: PluginRecord[];
+  /** Where the built-in records are paged, searched and read in full */
+  library?: RecordSource;
+  /** Records published from this page: the library shows them only once its cached list is read again */
+  published?: PluginRecord[];
   /** False when this REAPER can't enumerate its FX (needs 6.37+) */
   installedSupported?: boolean;
   /** Whether the viewer's own LoreKit records are included */
@@ -192,9 +177,19 @@ export function pluginCoverage(feed: KnowledgeFeed): PluginRow[] {
 
 /** Records for plugins that aren't installed here (kept, but listed apart). */
 export function notInstalled(feed: KnowledgeFeed): PluginRecord[] {
+  return feed.records.filter(elsewhere(feed));
+}
+
+/** Tells whether a record is for a plugin that isn't installed here; a built-in one the viewer's own overrides doesn't count. */
+export function elsewhere(feed: KnowledgeFeed): (record: PluginRecord) => boolean {
   const installed = new Set(feed.installed.map((fx) => norm(fx.name)));
   const userKeys = new Set(feed.records.filter((r) => r.layer === 'user').map((r) => r.key));
-  return feed.records.filter((r) => !r.matches.some((m) => installed.has(norm(m))) && !(r.layer === 'built-in' && userKeys.has(`user::${r.key}`)));
+  return (r) => !r.matches.some((m) => installed.has(norm(m))) && !(r.layer === 'built-in' && userKeys.has(`user::${r.key}`));
+}
+
+/** A record as a row of its own, for a plugin that isn't installed here: it is opened by its key, and has no formats. */
+export function recordRow(record: PluginRecord): PluginRow {
+  return { fx: { name: record.key, type: '' }, variants: [], label: record.name, coverage: record.layer === 'user' ? 'learned' : 'built-in', record, used: 0, creator: record.vendor };
 }
 
 const LOREKIT_SCOPE = 'project::reaper-mcp';
