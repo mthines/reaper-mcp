@@ -6,7 +6,7 @@
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const RELEASE_PAGE = 'https://github.com/mthines/reaper-mcp/releases/tag/v';
+const RELEASES = 'https://github.com/mthines/reaper-mcp/releases/download';
 const VERSION_FILE = 'apps/reaper-mcp-server/package.json';
 
 // What the hosted build never reads. A path missing here builds, so a new folder is safe before it is listed.
@@ -21,9 +21,9 @@ const SITE = ['docs/guides/', 'apps/reaper-mcp-server/src/tools/knowledge.ts', '
 const changesSite = (path) =>
   SITE.some((p) => path.startsWith(p)) || !(NOT_SITE.some((p) => path.startsWith(p)) || /^[^/]+\.md$/.test(path));
 
-/** The HTTP status of a version's GitHub release page: 200 once it is published, 404 before. */
+/** The HTTP status of a file every GitHub release carries: 404 until it is published (the release page answers 200 from the tag on). */
 const releaseStatus = async (version) =>
-  (await fetch(`${RELEASE_PAGE}${version}`, { method: 'HEAD', signal: AbortSignal.timeout(10_000) })).status;
+  (await fetch(`${RELEASES}/v${version}/index.xml`, { method: 'HEAD', signal: AbortSignal.timeout(10_000) })).status;
 
 /** Whether Vercel should build the checkout in `cwd`, and why. */
 export async function decide({ env = process.env, cwd = process.cwd(), release = releaseStatus } = {}) {
