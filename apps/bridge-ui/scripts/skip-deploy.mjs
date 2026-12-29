@@ -1,8 +1,6 @@
-// Vercel's ignoreCommand (vercel.json): exit 0 skips the build, exit 1 builds. Every production deploy empties the CDN
-// cache the plugin records endpoint answers from, so a commit that cannot change the hosted site is not deployed.
-// The release commit is one of those until its GitHub release exists: ci.yml publishes the release and then fires the
-// deploy hook, and that second run of this script, on the same commit, is the one that builds the new changelog.
-// Whatever it cannot decide builds. Runs before `pnpm install`: Node and git only.
+// Vercel's ignoreCommand (vercel.json): exit 0 skips, exit 1 builds; whatever it cannot decide builds. A production deploy
+// empties the CDN cache /api/plugins answers from. The release commit waits for its GitHub release: ci.yml's deploy hook
+// then runs this again on the same commit. Runs before `pnpm install`: Node and git only.
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -21,7 +19,7 @@ const SITE = ['docs/guides/', 'apps/reaper-mcp-server/src/tools/knowledge.ts', '
 const changesSite = (path) =>
   SITE.some((p) => path.startsWith(p)) || !(NOT_SITE.some((p) => path.startsWith(p)) || /^[^/]+\.md$/.test(path));
 
-/** The HTTP status of a file every GitHub release carries: 404 until it is published (the release page answers 200 from the tag on). */
+/** The HTTP status of a file every release carries: 404 until it is published (the release page is 200 from the tag on). */
 const releaseStatus = async (version) =>
   (await fetch(`${RELEASES}/v${version}/index.xml`, { method: 'HEAD', signal: AbortSignal.timeout(10_000) })).status;
 
