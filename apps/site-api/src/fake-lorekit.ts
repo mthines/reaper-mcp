@@ -3,7 +3,7 @@ import { createPluginsApi, type PluginsApiOptions, type SharedCache } from './pl
 
 // Test support: a LoreKit that serves rows a hundred at a time, and a shared cache, both of which can be made to fail.
 
-export const TOKEN = 'lk_ro_secretToken';
+export const TOKEN = 'lk_ro_fake';
 
 export const row = (n: number, more: Partial<LoreKitEntry> & { category?: string; credit?: string } = {}): LoreKitEntry => {
   const id = String(n).padStart(3, '0');

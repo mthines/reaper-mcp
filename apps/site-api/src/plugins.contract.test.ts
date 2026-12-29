@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { row, rows, setUp } from './fake-lorekit.js';
+import { row, rows, setUp, TOKEN } from './fake-lorekit.js';
 
 describe('GET /api/plugins', () => {
   it('returns a page of summaries, the total and the next cursor', async () => {
@@ -42,7 +42,7 @@ describe('GET /api/plugins', () => {
     expect(answers.every((a) => a.status === 200)).toBe(true);
     // 237 rows, 100 at a time
     expect(requests).toHaveLength(3);
-    expect(new Set(requests.map((r) => r.auth))).toEqual(new Set(['Bearer lk_ro_secretToken']));
+    expect(new Set(requests.map((r) => r.auth))).toEqual(new Set([`Bearer ${TOKEN}`]));
     expect(answers.some((a) => a.text.includes('lk_ro_'))).toBe(false);
   });
 });

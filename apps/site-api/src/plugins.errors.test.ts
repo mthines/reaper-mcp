@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { memoryCache, rows, setUp, type Reply } from './fake-lorekit.js';
+import { memoryCache, rows, setUp, TOKEN, type Reply } from './fake-lorekit.js';
 
 const onSecondPage = (reply: () => Response | Promise<Response>): Reply => (q) => (q.get('cursor') ? reply() : undefined);
 const failures: [string, string, Reply][] = [
-  ['a refused token', 'token_refused', () => new Response('bad token lk_ro_secretToken', { status: 401 })],
+  ['a refused token', 'token_refused', () => new Response(`bad token ${TOKEN}`, { status: 401 })],
   ['a rate limit', 'rate_limited', () => new Response('slow down', { status: 429, headers: { 'Retry-After': '1800' } })],
   ['a server error on a later page', 'http_5xx', onSecondPage(() => new Response('stack trace', { status: 500 }))],
   ['a dead connection on a later page', 'network', onSecondPage(() => Promise.reject(new TypeError('fetch failed')))],
