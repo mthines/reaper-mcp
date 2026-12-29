@@ -17,7 +17,8 @@ async function creditedPlugins() {
   let cursor;
   do {
     const params = new URLSearchParams({ credited: 'true', limit: '100', ...(cursor && { cursor }) });
-    const res = await fetch(`${RECORDS_API}?${params}`, { signal: AbortSignal.timeout(30_000) });
+    // A cold endpoint reads all of LoreKit first: longer than it allows that (LOAD_TIMEOUT_MS), under its maxDuration (vercel.json)
+    const res = await fetch(`${RECORDS_API}?${params}`, { signal: AbortSignal.timeout(110_000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const page = await res.json();
     for (const { key, name, vendor, category, updatedAt, contributors } of page.items) {
