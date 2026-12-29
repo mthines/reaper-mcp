@@ -12,19 +12,24 @@ export type BridgeRequest = (action: BridgeAction) => false | void;
  * reloads by itself: UpdateToasts tells the person it is ready and Reload is theirs to press, so nothing is lost mid-read.
  */
 export function useBridgeRequest(status: BridgeStatus | null, developerMode: boolean): BridgeRequest {
-  const expectRestart = useRef(false);
+  const reloadAfter = useRef<'rebuild' | 'restart' | null>(null);
   const update = status?.control?.update;
   const rebuild = update?.kind === 'rebuild';
+  const state = update?.state;
   useEffect(() => {
-    if (rebuild) expectRestart.current = true;
-  }, [rebuild]);
+    if (reloadAfter.current === 'restart' || !state) return;
+    reloadAfter.current = rebuild && state === 'running' ? 'rebuild' : null;
+  }, [rebuild, state]);
   const runStartedAt = status?.startedAt;
   const startedAt = useRef(runStartedAt);
   useEffect(() => {
     if (runStartedAt === undefined || runStartedAt === startedAt.current) return;
     const restarted = startedAt.current !== undefined;
     startedAt.current = runStartedAt;
-    if (restarted && expectRestart.current) location.reload();
+    if (restarted && reloadAfter.current) {
+      reloadAfter.current = null;
+      location.reload();
+    }
   }, [runStartedAt]);
   // An update that left the bridge script as it was doesn't restart it, but the installer still replaced this page
   useEffect(() => {
@@ -44,7 +49,8 @@ export function useBridgeRequest(status: BridgeStatus | null, developerMode: boo
     if (action === 'update' && developerMode && status.control?.updateSource === 'clone' && !window.confirm(
       'Update pulls from main and may switch the bridge to that checkout. To install your local changes instead, cancel and choose Rebuild & reload.',
     )) return false;
-    if (action === 'rebuild' || action === 'restart') expectRestart.current = true;
+    if (action === 'rebuild' || action === 'restart') reloadAfter.current = action;
+    if (action === 'update' && reloadAfter.current === 'rebuild') reloadAfter.current = null;
     fetch(controlUrl(action, token), { cache: 'no-store' }).catch(() => {
       /* the bridge's status shows whether it took */
     });
