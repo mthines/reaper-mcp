@@ -147,7 +147,7 @@ export function SettingsPanel({
             <h3>Updates</h3>
             <Toggle
               label="Developer mode"
-              hint="Rebuild & reload builds your working tree as it is, uncommitted changes included, instead of offering release updates. Detected from your clone until you choose. Persists."
+              hint="Show Rebuild & reload for local changes. Update is still available for newer releases and may switch the bridge to main. Detected from your clone until you choose. Persists."
               on={settings.dev === true}
               onChange={(on) => onSet('cfg_dev', on)}
             />

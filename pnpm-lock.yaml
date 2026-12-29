@@ -133,8 +133,8 @@ importers:
         specifier: 0.27.0
         version: 0.27.0
       '@tanstack/react-query':
-        specifier: 5.109.0
-        version: 5.109.0(@types/react@19.3.0)(react@19.3.1)
+        specifier: 5.108.11
+        version: 5.108.11(@types/react@19.3.0)(react@19.3.1)
       sonner:
         specifier: 2.0.7
         version: 2.0.7(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -2165,11 +2165,11 @@ packages:
   '@swc/helpers@0.5.19':
     resolution: {integrity: sha512-QamiFeIK3txNjgUTNppE6MiG3p7TdninpZu0E0PbqVh1a9FNLT2FRhisaa4NcaX52XVhA5l7Pk58Ft7Sqi/2sA==}
 
-  '@tanstack/query-core@5.109.0':
-    resolution: {integrity: sha512-D4HU6uqb2+PQfew0sr2nPJNrN3r10DNohrrlRoqaPXu8UznIt0VlIpfVRAlihfnmt3J0clIc/inD5qja5c2Weg==}
+  '@tanstack/query-core@5.108.11':
+    resolution: {integrity: sha512-+sNEl9tmsH9Zb2uQYH72ykLzINthofxFpaJP0F4vXpER7ok+EDXeJDq4bv50rMEpADd/RsTWuVkFecUOmnfbhQ==}
 
-  '@tanstack/react-query@5.109.0':
-    resolution: {integrity: sha512-qjyRLMe2kAm2yfoKdj+epKcQ/OcFggVDvDAr1MHxrOnoRKTx9oHqdynnVXjuIG8NsP861td1QvwD4OTesUSdwg==}
+  '@tanstack/react-query@5.108.11':
+    resolution: {integrity: sha512-ehgquVaqgCi8s+HfFvqKx/EZkiO3+RdO969OsdRI5EyIN1jiHXRGymWcGyOapIaP+573eNsqOaNwzprciAKJNg==}
     peerDependencies:
       '@types/react': ^18 || ^19
       react: ^18 || ^19
@@ -6602,11 +6602,11 @@ snapshots:
     dependencies:
       tslib: 2.8.1
 
-  '@tanstack/query-core@5.109.0': {}
+  '@tanstack/query-core@5.108.11': {}
 
-  '@tanstack/react-query@5.109.0(@types/react@19.3.0)(react@19.3.1)':
+  '@tanstack/react-query@5.108.11(@types/react@19.3.0)(react@19.3.1)':
     dependencies:
-      '@tanstack/query-core': 5.109.0
+      '@tanstack/query-core': 5.108.11
       react: 19.3.1
     optionalDependencies:
       '@types/react': 19.3.0

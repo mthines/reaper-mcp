@@ -15,17 +15,13 @@ const RELEASE_TTL_MS = 6 * 3600_000; // unauthenticated GitHub API allows 60 req
 /** Where this install gets its releases: npm for an npm install (a GitHub release npm hasn't published can't be installed), GitHub for a clone */
 export type ReleaseSource = 'npm' | 'clone';
 
-/**
- * The update to offer, or null: a release newer than `current`, unless this is a developer install (it rebuilds from its
- * working tree instead), the user skipped that version, or an update is running or just failed (the notice shows its
- * progress or Try again). The header pill, ⋯ menu, palette and notice all read this.
- */
+/** Offer a newer release unless the user skipped it or the notice is handling an update. */
 export function updateOffer(
   release: Release | null,
   current: string,
-  { dev, skipped, update, ready = false }: { dev: boolean; skipped: string | null; update?: BridgeUpdate; ready?: boolean },
+  { skipped, update, ready = false }: { skipped: string | null; update?: BridgeUpdate; ready?: boolean },
 ): Release | null {
-  if (!release || dev || skipped === release.version) return null;
+  if (!release || skipped === release.version) return null;
   // An update is running, failed (the notice has Try again), or is installed and waiting for this page to reload
   if (update?.state === 'running' || update?.state === 'failed' || ready) return null;
   return compareVersions(release.version, current) > 0 ? release : null;

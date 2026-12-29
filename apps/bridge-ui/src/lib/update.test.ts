@@ -25,7 +25,7 @@ describe('updateLog', () => {
 
 describe('updateOffer', () => {
   const release = { version: '1.3.0', url: 'https://github.com/mthines/reaper-mcp/releases/tag/v1.3.0' };
-  const plain = { dev: false, skipped: null };
+  const plain = { skipped: null };
 
   it('offers a newer release', () => {
     expect(updateOffer(release, '1.2.0', plain)).toBe(release);
@@ -34,10 +34,6 @@ describe('updateOffer', () => {
   it('offers nothing when the install is current or newer', () => {
     expect(updateOffer(release, '1.3.0', plain)).toBeNull();
     expect(updateOffer(release, '1.4.0-beta.1', plain)).toBeNull();
-  });
-
-  it('offers nothing to a developer install', () => {
-    expect(updateOffer(release, '1.2.0', { dev: true, skipped: null })).toBeNull();
   });
 
   it('offers nothing while an update runs or after one failed, and offers it again once one finished', () => {
@@ -51,8 +47,8 @@ describe('updateOffer', () => {
   });
 
   it('offers nothing for the version the user skipped, and offers the next one', () => {
-    expect(updateOffer(release, '1.2.0', { dev: false, skipped: '1.3.0' })).toBeNull();
-    expect(updateOffer({ ...release, version: '1.4.0' }, '1.2.0', { dev: false, skipped: '1.3.0' })).not.toBeNull();
+    expect(updateOffer(release, '1.2.0', { skipped: '1.3.0' })).toBeNull();
+    expect(updateOffer({ ...release, version: '1.4.0' }, '1.2.0', { skipped: '1.3.0' })).not.toBeNull();
   });
 });
 
