@@ -65,6 +65,19 @@ describe('what the statistics hear of failing plugin records', () => {
     expect(failures()).toHaveLength(1);
   });
 
+  it('is a second event when the index fails too, though the search that failed is never repeated', async () => {
+    await search('');
+    await pass(undefined, 6 * HALF_HOUR);
+    site.fail((path) => path.startsWith('?q=p&'));
+    await search('p');
+    await search('plug');
+    expect(failures()).toHaveLength(1);
+    site.fail((path) => path === '/index');
+    await pass(undefined, 6 * HALF_HOUR);
+    expect(tab.el.textContent).toContain('Built-in records couldn’t be loaded');
+    expect(failures()).toHaveLength(2);
+  });
+
   it('is a new event once the search that failed first is long gone', async () => {
     site.fail((path) => path.startsWith('?q=p&'));
     await search('p');

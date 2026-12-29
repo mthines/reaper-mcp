@@ -20,20 +20,23 @@ const retryAfter = (error: unknown) => Math.min(RECORDS_TTL_MS, Math.max(RECORDS
 /** A failed query is always stale: without this, every return to the page would ask a struggling endpoint again */
 const mayAskAgain = ({ state }: { state: Pick<Query['state'], 'status' | 'error' | 'errorUpdatedAt'> }) => state.status !== 'error' || Date.now() - state.errorUpdatedAt >= retryAfter(state.error);
 
-/** The query whose failure was reported, while that outage lasts */
-let reported: Query<unknown, unknown> | undefined;
+/** The query whose failure was reported, while that outage lasts, by kind of request (index, pages, record, news, credited) */
+const reported = new Map<unknown, Query<unknown, unknown>>();
+const kindOf = (query: Query<unknown, unknown>) => query.queryKey[2];
 
-// Hears of every request but the cancelled ones. An outage is one event, and only the reported query's own success ends it:
-// while a viewer types, searches that work can alternate with ones that fail
+// Hears of every request but the cancelled ones. An outage is one event per kind that fails, so a search nobody repeats can't
+// hide a failing index; the whole site being down sends one for each kind asked for. Only the reported query's own success
+// ends it: while a viewer types, searches that work can alternate with ones that fail
 const queryCache: QueryCache = new QueryCache({
   onError: (error, query) => {
     // One dropped from the cache can't tell any more that the outage is over
-    if (reported && queryCache.get(reported.queryHash) === reported) return;
-    reported = query;
+    const known = reported.get(kindOf(query));
+    if (known && queryCache.get(known.queryHash) === known) return;
+    reported.set(kindOf(query), query);
     track({ name: 'knowledge_load_failed', layer: 'built-in', reason: loadFailureReason(error) });
   },
   onSuccess: (_data, query) => {
-    if (query === reported) reported = undefined;
+    if (reported.get(kindOf(query)) === query) reported.delete(kindOf(query));
   },
 });
 
