@@ -44,6 +44,7 @@ type Position = [value: string | number, id: string];
 
 const RESERVED = ['q', 'sort', 'limit', 'cursor', 'facet'];
 const MAX_TEXT = 200;
+const UNKNOWN_CURSOR = 'cursor is not one this endpoint returned';
 
 /** Case and accents don't matter in a search or a sort */
 const fold = (text: string) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
@@ -150,11 +151,11 @@ function readCursor(cursor: string, query: CollectionQuery): Position {
     const binary = atob(cursor.replace(/-/g, '+').replace(/_/g, '/'));
     parsed = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(binary, (c) => c.charCodeAt(0))));
   } catch {
-    throw badRequest('invalid_cursor', 'cursor is not one this endpoint returned');
+    throw badRequest('invalid_cursor', UNKNOWN_CURSOR);
   }
-  if (!Array.isArray(parsed) || parsed.length !== 3) throw badRequest('invalid_cursor', 'cursor is not one this endpoint returned');
+  if (!Array.isArray(parsed) || parsed.length !== 3) throw badRequest('invalid_cursor', UNKNOWN_CURSOR);
   const [print, value, id] = parsed as unknown[];
-  if ((typeof value !== 'string' && typeof value !== 'number') || typeof id !== 'string') throw badRequest('invalid_cursor', 'cursor is not one this endpoint returned');
+  if ((typeof value !== 'string' && typeof value !== 'number') || typeof id !== 'string') throw badRequest('invalid_cursor', UNKNOWN_CURSOR);
   if (print !== fingerprint(query)) throw badRequest('invalid_cursor', 'cursor belongs to another search, filter or sort');
   return [value, id];
 }
