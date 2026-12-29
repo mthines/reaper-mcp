@@ -29,8 +29,10 @@ Snapshots aren't automatic for everything. If you give a raw instruction outside
 
 The status window next to REAPER has two switches:
 
-- **Read-only.** It can listen, measure and advise, but not change anything. Great for "tell me what's wrong" questions. It stays on after you restart REAPER.
+- **Read-only.** It can listen, measure, advise and dry-run a plan of edits, but not change anything. Great for "tell me what's wrong" questions. It stays on after you restart REAPER.
 - **Pause.** Every request fails until you resume. One click, for when you'd rather it stopped *right now*.
+
+Tuning a vocal from a pitch lane? While either switch is on, the notes you move there wait. They apply to the vocal once both are off.
 
 `/critique` never changes anything either, whatever mode you're in.
 
