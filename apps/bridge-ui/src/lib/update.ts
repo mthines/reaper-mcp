@@ -15,10 +15,7 @@ const RELEASE_TTL_MS = 6 * 3600_000; // unauthenticated GitHub API allows 60 req
 /** Where this install gets its releases: npm for an npm install (a GitHub release npm hasn't published can't be installed), GitHub for a clone */
 export type ReleaseSource = 'npm' | 'clone';
 
-/**
- * The update to offer, or null: a release newer than `current`, unless the user skipped that version or the notice
- * is showing progress or Try again. The header pill, ⋯ menu, palette and notice all read this.
- */
+/** Offer a newer release unless the user skipped it or the notice is handling an update. */
 export function updateOffer(
   release: Release | null,
   current: string,
