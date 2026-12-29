@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "ignoreCommand": "node apps/bridge-ui/scripts/skip-deploy.mjs",
   "installCommand": "pnpm install --frozen-lockfile",
   "buildCommand": "node apps/bridge-ui/scripts/snapshot-releases.mjs && node apps/bridge-ui/scripts/snapshot-contributors.mjs && BRIDGE_HOSTED=1 pnpm nx run-many --target=build --projects=bridge-ui,site-api --skip-nx-cache",
   "outputDirectory": "dist/apps/bridge-ui",

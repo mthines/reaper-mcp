@@ -508,9 +508,10 @@ jobs:
             dist/index.xml dist/apps/bridge-ui/mcp_bridge* \
             $PRERELEASE_FLAG
 
-      # The public demo and changelog (Vercel) snapshot the GitHub releases when they build, and the release commit
-      # deploys before the release above exists. Redeploy once it does. Needs the repo secret VERCEL_DEPLOY_HOOK (a
-      # Vercel deploy hook for main); without it this is a no-op, and a failed hook never fails the release.
+      # The public demo and changelog (Vercel) snapshot the GitHub releases when they build, and Vercel skips the release
+      # commit until the release above exists (apps/bridge-ui/scripts/skip-deploy.mjs). Deploy it now. Needs the repo
+      # secret VERCEL_DEPLOY_HOOK (a Vercel deploy hook for main); without it this is a no-op, and a failed hook never
+      # fails the release.
       - name: Redeploy the public demo and changelog
         if: ${{ !contains(needs.version.outputs.version, '-beta.') }}
         env:
