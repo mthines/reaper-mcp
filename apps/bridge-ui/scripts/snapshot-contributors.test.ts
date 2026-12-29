@@ -1,38 +1,67 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { parseQuery, queryCollection } from '@reaper-mcp/collection-api';
+import { pluginCollection, type PluginRecord } from '@reaper-mcp/plugin-records';
+// @ts-expect-error plain .mjs build config
+import { RECORDS_API } from '../build-config.mjs';
 // @ts-expect-error plain .mjs build script
-import { slimContributions, readContributors } from './snapshot-contributors.mjs';
+import { readContributors } from './snapshot-contributors.mjs';
 
-const entry = (key: string, tags: string[], over: Record<string, unknown> = {}) => ({
-  key,
-  tags: ['plugin-knowledge', 'category::eq', 'layer::built-in', ...tags],
-  value: `# ${key.split('/')[1]}\n\n**Vendor:** ${key.split('/')[0].replace('plugins::', '')}\n`,
-  updated_at: '2026-12-19T10:00:00+00:00',
-  ...over,
+const record = (slug: string, contributors: string[]): PluginRecord => ({
+  id: slug,
+  key: `plugins::acme/${slug}`,
+  name: slug.toUpperCase(),
+  vendor: 'Acme',
+  category: 'eq',
+  layer: 'built-in',
+  matches: [`VST3: ${slug}`],
+  updatedAt: 1797673389261,
+  contributors,
+});
+
+const requests: string[] = [];
+/** The site's endpoint over `records`; `answer` replaces what it says to the request with that number. */
+const site = (records: PluginRecord[], answer: Record<number, () => Response | Promise<Response>> = {}) =>
+  vi.stubGlobal('fetch', async (input: string) => {
+    requests.push(input);
+    const replaced = answer[requests.length];
+    if (replaced) return replaced();
+    const url = new URL(input);
+    if (url.origin + url.pathname !== RECORDS_API) throw new Error(`Unexpected request: ${input}`);
+    return Response.json(queryCollection(pluginCollection, records, parseQuery(pluginCollection, url.searchParams)));
+  });
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  requests.length = 0;
 });
 
 describe('contributor snapshot', () => {
-  it('keeps the credited plugin records, with every login on them, and nothing else', () => {
-    const rows = slimContributions([
-      entry('plugins::acme/two', ['contributor::alice', 'contributor::bob']),
-      entry('plugins::acme/none', []),
-      entry('plugins::acme/one', ['contributor::alice']),
-      { ...entry('mixing-lessons::x', ['contributor::alice']) },
-      entry('plugins::acme/bad-date', ['contributor::alice'], { updated_at: 'never' }),
-    ]);
-    expect(rows.map((r: { key: string }) => r.key)).toEqual(['plugins::acme/one', 'plugins::acme/two']);
-    expect(rows[1]).toEqual({ key: 'plugins::acme/two', name: 'two', vendor: 'acme', category: 'eq', updatedAt: Date.parse('2026-12-19T10:00:00+00:00'), contributors: ['alice', 'bob'] });
+  it('reads every one of the endpoint’s pages, credited records only', async () => {
+    const credited = Array.from({ length: 205 }, (_, i) => record(`p${String(i).padStart(3, '0')}`, ['alice']));
+    site([...credited.reverse(), record('nobody', []), { ...record('two', ['alice', 'bob']), name: 'A Two' }]);
+    const rows = await readContributors();
+    expect(rows).toHaveLength(206);
+    expect(rows.map((r: { key: string }) => r.key)).toEqual([...rows.map((r: { key: string }) => r.key)].sort());
+    expect(rows.at(-1)).toEqual({ key: 'plugins::acme/two', name: 'A Two', vendor: 'Acme', category: 'eq', updatedAt: 1797673389261, contributors: ['alice', 'bob'] });
+    expect(requests).toHaveLength(3);
   });
 
-  it('answers null with a warning, never an error, when LoreKit cannot be read or nothing is credited yet', async () => {
+  it.each([
+    ['answers an error on a later page', { 2: () => new Response('', { status: 503 }) }, '503'],
+    ['cannot be reached', { 1: () => Promise.reject(new Error('offline')) }, 'offline'],
+    ['answers something that is no list', { 1: () => Response.json({ hello: 1 }) }, 'could not read'],
+  ])('answers null with a warning when the endpoint %s', async (_, answer, reason) => {
     const warn = vi.spyOn(console, 'warn').mockReturnValue();
-    expect(await readContributors({ list: async () => { throw new Error('LoreKit HTTP 503'); } })).toBeNull();
-    expect(await readContributors({ list: async () => new Map([['plugins::acme/none', entry('plugins::acme/none', [])]]) })).toBeNull();
-    expect(warn).toHaveBeenCalledTimes(2);
-    warn.mockRestore();
+    site(Array.from({ length: 150 }, (_, i) => record(`p${i}`, ['alice'])), answer);
+    expect(await readContributors()).toBeNull();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining(reason));
   });
 
-  it('answers the rows when records are credited', async () => {
-    const rows = await readContributors({ list: async () => new Map([['plugins::acme/one', entry('plugins::acme/one', ['contributor::alice'])]]) });
-    expect(rows).toHaveLength(1);
+  it('answers null with a warning when nobody is credited', async () => {
+    const warn = vi.spyOn(console, 'warn').mockReturnValue();
+    site([record('nobody', [])]);
+    expect(await readContributors()).toBeNull();
+    expect(warn).toHaveBeenCalledOnce();
   });
 });

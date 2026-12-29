@@ -105,7 +105,7 @@ const IDS: Record<string, string> = {
 
 // Who taught the mixer what, as the `contributor::` tags carry it: the ?demo banner thanks them. The hosted demo reads the
 // live credits from a build-time snapshot (scripts/snapshot-contributors.mjs); these real records stand in when there is none
-// (local ?demo, tests, a build that could not reach LoreKit), each credited to the person who really added it.
+// (local ?demo, tests, a build that could not reach the records endpoint), each credited to the person who really added it.
 interface Credited {
   key: string;
   name: string;

@@ -14,6 +14,9 @@ export const workspaceLibs = {
   '@reaper-mcp/plugin-records': lib('plugin-records'),
 };
 
+/** The built-in records' endpoint (apps/site-api); set RECORDS_API to try another one */
+export const RECORDS_API = process.env.RECORDS_API || 'https://reaper-mcp.vercel.app/api/plugins';
+
 /** `__VERSION__`, the LoreKit API, the records endpoint and the Dash0 destination, as Vite `define` entries. */
 export function buildConstants() {
   const { version } = JSON.parse(readFileSync(join(here, '../reaper-mcp-server/package.json'), 'utf-8'));
@@ -48,7 +51,7 @@ export function buildConstants() {
       throw new Error('bridge-ui: BRIDGE_HOSTED=1 needs apps/bridge-ui/changelog/releases.snapshot.json (node apps/bridge-ui/scripts/snapshot-releases.mjs)');
     }
     highlightsSnapshot = readJson('highlights.json');
-    // Optional: written by scripts/snapshot-contributors.mjs, absent when LoreKit was unreachable at build time
+    // Optional: written by scripts/snapshot-contributors.mjs, absent when the endpoint was unreachable at build time
     try {
       contributorsSnapshot = readJson('contributors.snapshot.json');
     } catch {
@@ -65,8 +68,7 @@ export function buildConstants() {
     __CONTRIBUTORS_SNAPSHOT__: JSON.stringify(contributorsSnapshot),
     __VERSION__: JSON.stringify(version),
     __LOREKIT_API__: JSON.stringify(lorekitMcpUrl),
-    // The built-in records' endpoint (apps/site-api); set RECORDS_API to try the page against another one
-    __RECORDS_API__: JSON.stringify(process.env.RECORDS_API || 'https://reaper-mcp.vercel.app/api/plugins'),
+    __RECORDS_API__: JSON.stringify(RECORDS_API),
     __DASH0_ENDPOINT__: JSON.stringify(dash0.endpoint),
     __DASH0_DATASET__: JSON.stringify(dash0.dataset),
     __DASH0_TOKEN__: JSON.stringify(dash0.token),
