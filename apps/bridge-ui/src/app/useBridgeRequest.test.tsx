@@ -61,11 +61,13 @@ it('leaves reload manual when a release update restarts the bridge after a faile
   expect(reload).not.toHaveBeenCalled();
 });
 
-it('reloads once for a rebuild when Update is attempted before any poll sees the job', () => {
+it('reloads once for a rebuild first seen after the retry window despite an early Update attempt', () => {
+  const now = vi.spyOn(Date, 'now').mockReturnValue(1000);
   poll(1);
   request('rebuild');
   expect(request('update', 'changelog')).toBe(false);
   expect(window.confirm).not.toHaveBeenCalled();
+  now.mockReturnValue(9001);
   poll(2); // The job can finish before any poll sees it running.
   poll(3);
 

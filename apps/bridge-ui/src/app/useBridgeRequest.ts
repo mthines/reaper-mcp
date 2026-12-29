@@ -29,8 +29,8 @@ export function useBridgeRequest(status: BridgeStatus | null, developerMode: boo
     const restarted = startedAt.current !== undefined && runStartedAt !== startedAt.current;
     startedAt.current = runStartedAt;
     if (restarted) {
-      // A fast rebuild can restart between polls, before its job appears in status.
-      const requestedRebuild = pending.current?.action === 'rebuild' && Date.now() < pending.current.retryAt;
+      // A rebuild can restart between polls. The retry window limits clicks, not reload intent.
+      const requestedRebuild = pending.current?.action === 'rebuild';
       const shouldReload = reloadAfter.current !== null || requestedRebuild;
       pending.current = null;
       reloadAfter.current = null;
