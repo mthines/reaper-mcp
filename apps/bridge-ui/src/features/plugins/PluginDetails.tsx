@@ -34,6 +34,8 @@ export function PluginDetails({
   const width = useDrawerWidth();
   const { record: r, loading, failed, retry } = useFullRecord(library, row.record);
   const { record: shadows } = useFullRecord(library, row.shadows);
+  // The names index has only the key: the name of a plugin that isn't installed comes with its full record
+  const title = r && row.variants.length === 0 ? r.name : row.label;
 
   useEffect(() => {
     // Capture phase on window, so the list's Esc (clear the filter) doesn't also run
@@ -57,12 +59,12 @@ export function PluginDetails({
   };
 
   return (
-    <aside className={drawerStyles.drawer} aria-label={`Plugin ${row.label}`} style={width.style}>
+    <aside className={drawerStyles.drawer} aria-label={`Plugin ${title}`} style={width.style}>
       <ResizeHandle fraction={width.fraction} onCommit={width.setFraction} />
       <div className={drawerStyles.drawerHead}>
         <div className={drawerStyles.drawerTitle}>
           <i className="kdot" data-coverage={row.coverage} />
-          <span>{row.label}</span>
+          <span>{title}</span>
         </div>
         <button className="icon-btn" onClick={onClose} aria-label="Close" title="Close (Esc)">
           ✕

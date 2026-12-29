@@ -77,6 +77,15 @@ describe('what reads the built-in records', () => {
     expect(site.requests).toHaveLength(2);
   });
 
+  it('names a plugin that isn’t installed, opened by its link, as its record does', async () => {
+    history.replaceState(null, '', `/?plugin=${encodeURIComponent('plugins::acme/bob-1')}`);
+    await tab.show(<Tab />);
+    await pass(undefined, 300);
+    expect(site.requests).toEqual(['/index', '/record?key=plugins%3A%3Aacme%2Fbob-1']);
+    expect(drawer().getAttribute('aria-label')).toBe('Plugin Bob 1');
+    expect(drawer().querySelector('div span')?.textContent).toBe('Bob 1');
+  });
+
   it('loads only the notes of the row the arrow keys stop at', async () => {
     const some = RECORDS.slice(1, 21);
     await tab.show(<PluginsView feed={{ installed: some.map((r) => ({ name: `JS: ${r.name}`, type: 'JS' })), records: some.map(summaryOf), library: siteRecords }} query="" now={10_000} />);
