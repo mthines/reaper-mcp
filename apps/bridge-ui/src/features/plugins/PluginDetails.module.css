@@ -6,6 +6,7 @@
 /* The record box takes the drawer's remaining height and scrolls inside it (facts and the LoreKit link stay put) */
 .knRecord { flex: 1 1 auto; min-height: 160px; display: flex; flex-direction: column; }
 .knRecord .knMd { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.knRecord .knMd:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* Rendered record Markdown (markdown.tsx) */
 .knMd { padding: 4px 12px 12px; font-size: 12.5px; line-height: 1.55; color: var(--text); user-select: text; overflow-wrap: anywhere; }

@@ -193,7 +193,7 @@ function blocks(source: string, doc?: MarkdownDoc): ReactNode[] {
       i += 2;
       while (i < lines.length && lines[i].trim().startsWith('|')) rows.push(cells(lines[i++]));
       out.push(
-        <div key={key()} className={styles.mdTable}>
+        <div key={key()} className={styles.mdTable} role="group" aria-label="Table" tabIndex={0}>
           <table>
             <thead>
               <tr>
