@@ -506,7 +506,7 @@ export function registerPitchTools(server: McpServer): void {
         });
         if (!res.success) return fail(res.error ?? '_pitch_lane_write failed');
         const lane = res.data as { laneTrackIndex: number };
-        let applied: { items?: { itemIndex: number }[] } | undefined;
+        let applied: { items?: { itemIndex: number; points: number }[] } | undefined;
         if (autoApply) {
           const done = await sendCommand('_pitch_lane_apply' as Parameters<typeof sendCommand>[0], { laneTrackIndex: lane.laneTrackIndex });
           if (!done.success) return fail(`The lane is drawn on track ${lane.laneTrackIndex}, but applying it failed: ${done.error ?? 'unknown error'}`);
@@ -514,7 +514,7 @@ export function registerPitchTools(server: McpServer): void {
           applied = rest;
         }
         logToolResult('create_pitch_lane', args, startedAt, null);
-        return text({ ...d.summary, ...lane, total: d.notes.length, autoApply, ...(applied ? { applied } : {}), ...leftCleared(measured, applied?.items ?? []) });
+        return text({ ...d.summary, ...lane, total: d.notes.length, autoApply, ...(applied ? { applied } : {}), ...leftCleared(measured, (applied?.items ?? []).filter((i) => i.points > 0)) });
       } catch (err) {
         return fail(err instanceof Error ? err.message : String(err));
       }

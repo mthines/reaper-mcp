@@ -449,6 +449,18 @@ describe('create_pitch_lane', () => {
     expect(applied).not.toHaveProperty('clearedItems');
   });
 
+  it('names the item replace left without an envelope when the applied lane wrote no points to it', async () => {
+    sidecar();
+    laneApply = { data: { corrected: 2, items: [{ itemIndex: 0, notes: 0, points: 0 }, { itemIndex: 1, notes: 2, points: 12 }], notes: [] } };
+    items = [
+      { position: 10, length: 1.5, pitch: 0, envelope: [{ time: 1, semitones: 5 }] },
+      { position: 11.5, length: 6.5, pitch: 0, envelope: [{ time: 1, semitones: 5 }] },
+    ];
+    const data = json(await tool('create_pitch_lane')({ trackIndex: 2, startTime: 10, endTime: 18, replace: true }));
+    expect(data).toMatchObject({ autoApply: true, clearedItems: [0] });
+    expect(data.note).toMatch(/already cleared; undo in REAPER restores it/);
+  });
+
   it('says so when there is nothing to draw', async () => {
     getSidecarClientMock.mockReturnValue({ isAvailable: () => true, detectPitch: async () => ({ engine: 'yin', key: 'C', scale: 'major', notes: [] }) });
     const r = await tool('create_pitch_lane')({ trackIndex: 2, startTime: 10, endTime: 18 });
