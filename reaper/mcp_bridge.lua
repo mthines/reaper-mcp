@@ -6002,7 +6002,7 @@ local function run_command(cmd)
     local ok, data_or_err, err_msg = pcall(handler, cmd.params or {})
     handler_ms = (reaper.time_precise() - handler_start) * 1000
     -- A command that may have changed the project makes every cached render stale
-    if ext.render.ok and not internal and not readonly_allows(cmd.type) then ext.render.lib.note_write() end
+    if ext.render.ok and not internal and not preview and not readonly_allows(cmd.type) then ext.render.lib.note_write() end
 
     if not ok then
       -- pcall caught a Lua runtime error — handler crashed

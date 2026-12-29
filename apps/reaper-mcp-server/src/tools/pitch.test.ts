@@ -227,8 +227,14 @@ describe('correct_vocal_pitch', () => {
     expect(result.content[0].text).toMatch(/old Pitch envelope was already cleared; undo in REAPER restores it/);
   });
 
+  const failRender = () => {
+    const plain = sendCommandMock.getMockImplementation()!;
+    sendCommandMock.mockImplementation(async (type: string, params: Record<string, unknown>) =>
+      type === 'render_track_to_wav' ? { id: 'r', success: false, timestamp: 0, error: 'render failed' } : plain(type, params));
+  };
+
   it.each([
-    ['detection cannot run', () => { sidecar().isAvailable.mockReturnValue(false); }, {}],
+    ['the render fails', () => { sidecar(); failRender(); }, {}],
     ['detection throws', () => { sidecar().detectPitch.mockRejectedValue(new Error('sidecar died')); }, {}],
     ['the lane holds no targets', () => { sidecar(); }, { fromTargets: 3 }],
   ])('says the old envelope is gone when %s after replace cleared it', async (_when, arrange, extra) => {
@@ -254,6 +260,51 @@ describe('correct_vocal_pitch', () => {
     expect(data.failed[0].reason).toMatch(/read-only mode.*already cleared/i);
   });
 
+  it('does not call the envelope of a refused item cleared when only another item had one', async () => {
+    sidecar();
+    items = [
+      { position: 10, length: 3, pitch: 0, envelope: [{ time: 1, semitones: 5 }] },
+      { position: 13, length: 5, pitch: 0, envelope: [] },
+    ];
+    refuseWrites(2); // the first item's clear and its write go through
+    const data = json(await tool('correct_vocal_pitch')({ trackIndex: 2, startTime: 10, endTime: 18, replace: true }));
+    expect(data.corrected).toBe(1);
+    expect(data.failed[0]).toMatchObject({ start: 15, reason: READ_ONLY });
+    expect(data).not.toHaveProperty('clearedItems');
+  });
+
+  it('says an old envelope is gone when the clear of the next item is refused, and how far undo goes', async () => {
+    sidecar();
+    items = [
+      { position: 10, length: 3, pitch: 0, envelope: [{ time: 1, semitones: 5 }] },
+      { position: 13, length: 5, pitch: 0, envelope: [{ time: 1, semitones: 5 }] },
+    ];
+    refuseWrites(1);
+    const result = await tool('correct_vocal_pitch')({ trackIndex: 2, startTime: 10, endTime: 18, replace: true });
+    expect(result.isError).toBe(true);
+    expect(items.map((i) => i.envelope.length)).toEqual([0, 1]);
+    expect(result.content[0].text).toMatch(/read-only mode.*already cleared.*one step per change, newest first/i);
+  });
+
+  it('names the items replace left without an envelope when no note needs correcting', async () => {
+    sidecar().detectPitch.mockResolvedValue({ engine: 'yin', key: 'C', scale: 'major', notes: [structuredClone(NOTES[1])] });
+    items[0].envelope = [{ time: 11, semitones: 5 }];
+    const data = json(await tool('correct_vocal_pitch')({ trackIndex: 2, startTime: 10, endTime: 18, replace: true }));
+    expect(data).toMatchObject({ toCorrect: 0, clearedItems: [0] });
+    expect(data.note).toMatch(/already cleared; undo in REAPER restores it/);
+  });
+
+  it('names only the items replace left without an envelope when a note crosses two items', async () => {
+    sidecar();
+    items = [
+      { position: 10, length: 1.5, pitch: 0, envelope: [{ time: 1, semitones: 5 }] },
+      { position: 11.5, length: 6.5, pitch: 0, envelope: [{ time: 1, semitones: 5 }] },
+    ];
+    const data = json(await tool('correct_vocal_pitch')({ trackIndex: 2, startTime: 10, endTime: 18, replace: true }));
+    expect(data).toMatchObject({ corrected: 1, clearedItems: [0] });
+    expect(data.note).toMatch(/already cleared/);
+  });
+
   it('reports a note that sits across two items instead of failing the whole call', async () => {
     sidecar();
     items = [{ position: 10, length: 1.5, pitch: 0, envelope: [] }, { position: 11.5, length: 6.5, pitch: 0, envelope: [] }];
@@ -273,6 +324,21 @@ describe('correct_vocal_pitch', () => {
   });
 });
 
+describe.each(['correct_vocal_pitch', 'create_pitch_lane'])('%s with replace', (name) => {
+  it.each([
+    ['the sidecar is not installed', false, { startTime: 10, endTime: 18 }, /sidecar/i],
+    ['the range is empty', true, { startTime: 18, endTime: 18 }, /endTime must be greater/],
+    ['the range is too long', true, { startTime: 10, endTime: 100_000 }, /Range too long/],
+  ])('keeps the old envelope when %s', async (_when, installed, range, reason) => {
+    sidecar().isAvailable.mockReturnValue(installed);
+    items[0].envelope = [{ time: 11, semitones: 5 }];
+    const result = await tool(name)({ trackIndex: 2, ...range, replace: true });
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toMatch(reason);
+    expect(result.content[0].text).not.toMatch(/already cleared/);
+    expect(items[0].envelope).toEqual([{ time: 11, semitones: 5 }]);
+  });
+});
 
 describe('pitchPoints', () => {
   const note = (start: number, end: number, shiftCents: number): PitchNote => ({
@@ -368,6 +434,19 @@ describe('create_pitch_lane', () => {
     const r = await tool('create_pitch_lane')({ trackIndex: 2, startTime: 10, endTime: 18 });
     expect(r.isError).toBe(true);
     expect(laneWrites).toHaveLength(0);
+  });
+
+  it('names the items replace left without an envelope when it only draws, not when the lane was applied', async () => {
+    sidecar();
+    laneApply = { data: { corrected: 2, items: [{ itemIndex: 0, notes: 3, points: 12 }], notes: [] } };
+    items[0].envelope = [{ time: 11, semitones: 5 }];
+    const drawn = json(await tool('create_pitch_lane')({ trackIndex: 2, startTime: 10, endTime: 18, replace: true, autoApply: false }));
+    expect(drawn).toMatchObject({ clearedItems: [0] });
+    expect(drawn.note).toMatch(/already cleared; undo in REAPER restores it/);
+
+    items[0].envelope = [{ time: 11, semitones: 5 }];
+    const applied = json(await tool('create_pitch_lane')({ trackIndex: 2, startTime: 10, endTime: 18, replace: true }));
+    expect(applied).not.toHaveProperty('clearedItems');
   });
 
   it('says so when there is nothing to draw', async () => {
