@@ -10,7 +10,7 @@ import styles from './Stats.module.css';
 
 const STATS_OPEN_KEY = 'mcp-bridge-stats-open';
 
-/** On narrow screens the stats fold into one compact row (label + value); the toggle shows hints and sparklines. */
+/** On narrow screens the stats fold to label + value; the toggle shows hints and sparklines. */
 export function Stats({ status, log, now, series }: { status: BridgeStatus; log: CommandEntry[]; now: number; series: Series }) {
   const lat = latencyStats(status.recent);
   const errorRate = status.commands > 0 ? (status.errors / status.commands) * 100 : 0;

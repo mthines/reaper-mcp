@@ -30,11 +30,19 @@
   }
   .statsToggle:hover { color: var(--text); background: var(--line); }
   .statsToggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  /* Folded: one row of label + value, about a fifth of the open height */
+  /* Folded: label + value only, in one row */
   .statsFolded { grid-template-columns: repeat(5, minmax(0, 1fr)); padding-right: 30px; }
   .statsFolded .stat { padding: 8px 10px; }
   .statsFolded .statLabel { font-size: 10px; letter-spacing: 0.04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .statsFolded .statValue { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .statsFolded .statHint, .statsFolded .statSpark { display: none; }
   .statsFolded .statsToggle { top: 50%; transform: translateY(-50%); }
+}
+
+/* Phones: five tiles in one row would cut their text off, so folded they sit three to a row, the toggle in the free sixth cell */
+@media (max-width: 520px) {
+  .statsFolded { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-right: 0; }
+  .statsFolded .stat:nth-of-type(-n + 3) { border-bottom: 1px solid var(--line); }
+  .statsFolded .stat:nth-of-type(4) { border-left: 0; }
+  .statsFolded .statsToggle { top: 75%; }
 }
