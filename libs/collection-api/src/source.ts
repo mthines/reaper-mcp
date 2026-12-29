@@ -4,7 +4,7 @@ export interface Snapshot<T> {
   loadedAt: number;
   /** The list is past its time, because reloading it failed */
   stale: boolean;
-  /** For a stale list whose reload failed: no newer one can be there before this time (ms) */
+  /** For a stale list whose reload failed: when the next reload is tried (ms); another instance may store a newer list sooner */
   retryAt?: number;
 }
 
