@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // @ts-expect-error plain .mjs build script
 import { decide } from './skip-deploy.mjs';
 
@@ -41,7 +41,10 @@ beforeEach(() => {
   git('init', '-q');
   deployed = commit({ [SERVER]: version('1.0.0'), 'reaper/mcp_bridge.lua': 'one', 'apps/bridge-ui/src/main.tsx': 'one' });
 });
-afterEach(() => rmSync(repo, { recursive: true, force: true }));
+afterEach(() => {
+  vi.unstubAllGlobals();
+  rmSync(repo, { recursive: true, force: true });
+});
 
 describe('release', () => {
   it('skips the version bump until its GitHub release exists, then builds the same commit', async () => {
@@ -57,6 +60,13 @@ describe('release', () => {
     commit({ 'reaper/mcp_bridge.lua': 'two' });
     commit({ [SERVER]: version('1.0.1') });
     expect(await builds(production(), async () => 200)).toBe(true);
+  });
+
+  it('skips a version that is tagged but not released', async () => {
+    commit({ [SERVER]: version('1.0.1') });
+    // GitHub answers 200 for a tag's release page, release or not
+    vi.stubGlobal('fetch', async (url: string) => ({ status: url.includes('/releases/tag/') ? 200 : 404 }));
+    expect((await decide({ env: production(), cwd: repo })).build).toBe(false);
   });
 });
 
