@@ -84,6 +84,27 @@ describe('cachedSource', () => {
     expect(shared).toEqual({ items: ['c'], loadedAt: clock });
   });
 
+  it('answers an expired list at once when it can reload in the background, also in a new instance', async () => {
+    let shared: Stored<string> | undefined;
+    const store = { read: async () => shared, write: async (list: Stored<string>) => void (shared = list) };
+    const work: Promise<void>[] = [];
+    const instance = () => cachedSource({ ttlMs: TTL, retryMs: RETRY, now: () => clock, store, background: (w) => work.push(w), load: () => (loads++, next()) });
+    // Nothing to answer with yet, so the first reader waits
+    expect(await instance().read()).toMatchObject({ items: ['a', 'b'], stale: false });
+    expect(work).toEqual([]);
+
+    clock += TTL;
+    let finish: (list: string[]) => void = () => undefined;
+    next = () => new Promise((resolve) => (finish = resolve));
+    const list = instance();
+    expect(await Promise.all([list.read(), list.read()])).toEqual(Array(2).fill({ items: ['a', 'b'], loadedAt: 10_000, stale: true }));
+    expect(loads).toBe(2);
+    finish(['c']);
+    await Promise.all(work);
+    expect(await list.read()).toEqual({ items: ['c'], loadedAt: clock, stale: false });
+    expect(loads).toBe(2);
+  });
+
   it('works without the shared copy when that fails', async () => {
     const list = cachedSource({ ttlMs: TTL, retryMs: RETRY, now: () => clock, load: next, store: { read: broken, write: broken }, onError: (e) => failures.push(e) });
     expect(await list.read()).toMatchObject({ items: ['a', 'b'], stale: false });

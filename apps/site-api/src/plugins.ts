@@ -11,6 +11,8 @@ export interface SharedCache {
 export interface PluginsApiOptions {
   lorekit: LoreKitOptions;
   shared: SharedCache;
+  /** Lets a refresh finish after the answer is sent: reading all of LoreKit's pages takes about 25 seconds */
+  background?(work: Promise<void>): void;
   log?(line: string): void;
   now?(): number;
 }
@@ -33,7 +35,7 @@ const notesKey = (key: string) => {
 };
 
 /** /api/plugins (paged list), /api/plugins/index (every record's FX names) and /api/plugins/record (one, with its notes). */
-export function createPluginsApi({ lorekit, shared, log = console.error, now }: PluginsApiOptions): (request: Request) => Promise<Response> {
+export function createPluginsApi({ lorekit, shared, background, log = console.error, now }: PluginsApiOptions): (request: Request) => Promise<Response> {
   const onError = (error: unknown) => log(JSON.stringify({ event: 'plugins_api_failed', reason: error instanceof LoreKitError ? error.reason : 'internal' }));
   const cached = async <R>(use: () => Promise<R>): Promise<R | undefined> => {
     try {
@@ -53,6 +55,7 @@ export function createPluginsApi({ lorekit, shared, log = console.error, now }: 
   const source = cachedSource<PluginRecord>({
     ttlMs: TTL_MS,
     retryMs: RETRY_MS,
+    background,
     now,
     onError,
     load: async () => {

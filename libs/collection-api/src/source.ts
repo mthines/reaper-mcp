@@ -27,6 +27,8 @@ export interface SourceOptions<T> {
   retryMs: number;
   /** A copy that outlives this process and is shared with others, asked before loading. Its failures are only reported */
   store?: Store<T>;
+  /** Keeps work going after the answer is sent. With it, an expired list is answered at once and reloaded behind the answer */
+  background?(work: Promise<void>): void;
   onError?(error: unknown): void;
   now?(): number;
 }
@@ -39,8 +41,9 @@ export interface Store<T> {
 }
 
 /** Keeps the last complete list in memory. However many readers there are, one load runs at a time. */
-export function cachedSource<T>({ load, ttlMs, retryMs, store, onError, now = Date.now }: SourceOptions<T>): CachedSource<T> {
+export function cachedSource<T>({ load, ttlMs, retryMs, store, background, onError, now = Date.now }: SourceOptions<T>): CachedSource<T> {
   let last: Stored<T> | undefined;
+  let restoring: Promise<void> | undefined;
   let loading: Promise<void> | undefined;
   let retryAt = -Infinity;
 
@@ -53,11 +56,14 @@ export function cachedSource<T>({ load, ttlMs, retryMs, store, onError, now = Da
     }
   };
 
+  const restore = async () => {
+    const stored = await shared((s) => s.read());
+    if (stored && (!last || stored.loadedAt > last.loadedAt)) last = stored;
+    restoring = undefined;
+  };
+
   const reload = async () => {
     try {
-      const stored = await shared((s) => s.read());
-      if (stored && (!last || stored.loadedAt > last.loadedAt)) last = stored;
-      if (fresh()) return;
       const loaded = { items: await load(), loadedAt: now() };
       last = loaded;
       retryAt = -Infinity;
@@ -71,13 +77,18 @@ export function cachedSource<T>({ load, ttlMs, retryMs, store, onError, now = Da
     }
   };
 
-  const fresh = () => last !== undefined && now() - last.loadedAt < ttlMs;
+  const due = () => (last === undefined || now() - last.loadedAt >= ttlMs) && now() >= retryAt;
 
   return {
     async read() {
-      if (!fresh() && now() >= retryAt) await (loading ??= reload());
+      if (due() && !loading) await (restoring ??= restore());
+      if (due()) {
+        const running = (loading ??= reload());
+        if (last && background) background(running);
+        else await running;
+      }
       if (!last) throw new SourceUnavailableError(retryAt);
-      return { ...last, stale: !fresh() };
+      return { ...last, stale: now() - last.loadedAt >= ttlMs };
     },
   };
 }
