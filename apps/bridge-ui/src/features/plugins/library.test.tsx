@@ -70,6 +70,33 @@ describe('the list of known plugins that are not installed', () => {
     expect(listed()).toEqual(['plugins::acme/plug-117']);
   });
 
+  it('loads no page of the unfiltered list while a search is typed, however long that takes', async () => {
+    const site = fakeSite(RECORDS);
+    await show();
+    // Typing empties the list until it pauses, which brings the end into view after every key
+    for (const typed of ['1', '11', '117', '11', '1', '11', '117']) {
+      await show(typed);
+      await scrolling.reachEnd();
+    }
+    expect(site.requests).toEqual([]);
+
+    await pass(undefined, 300);
+    await scrolling.reachEnd();
+    expect(site.requests).toEqual(['?q=117&limit=50']);
+    expect(listed()).toEqual(['plugins::acme/plug-117']);
+  });
+
+  it('loads no further page when a search is taken back before it was asked for', async () => {
+    const site = fakeSite(RECORDS);
+    await show();
+    await scrolling.reachEnd();
+    await show('1');
+    await scrolling.reachEnd();
+    await show('');
+    expect(site.requests).toEqual(['?limit=50']);
+    expect(listed()).toHaveLength(49);
+  });
+
   it('puts the viewer’s own record in place of the built-in one, and finds it by its own name', async () => {
     fakeSite(RECORDS);
     const mine = { records: [...feed().records, own] };
