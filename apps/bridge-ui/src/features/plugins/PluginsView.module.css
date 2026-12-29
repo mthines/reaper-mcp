@@ -82,8 +82,8 @@
   .knRowMain { grid-template-columns: 10px minmax(0, 1fr) auto 0 minmax(0, auto); }
   /* Hidden, not removed: the state keeps its own column */
   .knPref { visibility: hidden; }
-  /* The plugin's name is cut last; the vendor gets what is left */
-  .knTitle { flex: none; max-width: 100%; }
+  /* The plugin's name is cut last; the vendor gets what is left. So large because a name that gives up 0.1px already loses letters */
+  .knVendor { flex-shrink: 1000000; }
 }
 /* A phone has room for one name, in full; the details show the vendor in the record's key */
 @media (max-width: 520px) {
