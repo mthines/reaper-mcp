@@ -3,7 +3,7 @@ import { act, useLayoutEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { track } from '../lib/analytics.js';
-import type { BridgeStatus, BridgeUpdate } from '../lib/status.js';
+import type { BridgeControl, BridgeStatus, BridgeUpdate } from '../lib/status.js';
 import { useBridgeRequest, type BridgeRequest } from './useBridgeRequest.js';
 
 vi.mock('../lib/analytics.js', () => ({ track: vi.fn() }));
@@ -21,10 +21,10 @@ function Probe({ status }: { status: BridgeStatus }) {
   return null;
 }
 
-function poll(startedAt: number, update?: BridgeUpdate) {
+function poll(startedAt: number, update?: BridgeUpdate, restartCause?: BridgeControl['restartCause'], token = 'test') {
   const status: BridgeStatus = {
     v: 1, ts: startedAt, startedAt, reaperVersion: '7.86', project: '', bridgeDir: '', commands: 0, errors: 0, deferMs: 0, recent: [],
-    control: { token: 'test', canRestart: true, canUpdate: true, updateSource: 'clone', update },
+    control: { token, canRestart: true, canUpdate: true, updateSource: 'clone', update, restartCause },
   };
   act(() => root.render(<Probe status={status} />));
 }
@@ -61,17 +61,43 @@ it('leaves reload manual when a release update restarts the bridge after a faile
   expect(reload).not.toHaveBeenCalled();
 });
 
-it('reloads once for a rebuild first seen after the retry window despite an early Update attempt', () => {
+it.each(['rebuild', undefined] as const)('reloads once for a delayed rebuild with restart cause %s', (cause) => {
   const now = vi.spyOn(Date, 'now').mockReturnValue(1000);
-  poll(1);
+  poll(1, undefined, cause && 'startup');
   request('rebuild');
   expect(request('update', 'changelog')).toBe(false);
   expect(window.confirm).not.toHaveBeenCalled();
   now.mockReturnValue(9001);
-  poll(2); // The job can finish before any poll sees it running.
-  poll(3);
+  poll(2, undefined, cause); // The job can finish before any poll sees it running.
+  poll(2, undefined, cause);
+  poll(3, undefined, cause && 'startup');
 
   expect(send.mock.calls.map(([url]) => url)).toEqual(['/_/SET/EXTSTATE/MCPBridge/request/rebuild-test']);
+  expect(reload).toHaveBeenCalledTimes(1);
+});
+
+it.each(['update', 'startup', 'restart'] as const)('does not reload for %s after a dropped rebuild request', (cause) => {
+  poll(1, undefined, 'startup');
+  request('rebuild');
+  poll(2, undefined, cause);
+
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(reload).not.toHaveBeenCalled();
+});
+
+it('reloads for a confirmed rebuild even when the new bridge run starts in the same second', () => {
+  poll(1, undefined, 'startup');
+  poll(1, undefined, 'rebuild', 'next');
+  expect(reload).toHaveBeenCalledTimes(1);
+});
+
+it('reloads for an explicit restart only in the tab that requested it', () => {
+  poll(1, undefined, 'startup');
+  poll(2, undefined, 'restart');
+  expect(reload).not.toHaveBeenCalled();
+
+  request('restart');
+  poll(3, undefined, 'restart');
   expect(reload).toHaveBeenCalledTimes(1);
 });
 

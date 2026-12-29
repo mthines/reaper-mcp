@@ -5253,9 +5253,11 @@ local function update_config()
   return conf
 end
 
-local function restart_bridge()
+local function restart_bridge(cause)
   log_event("bridge_restart", {})
   reaper.set_action_options(3)
+  -- Nonpersistent ExtState survives the script restart, but not a REAPER restart.
+  reaper.SetExtState(STATUS_SECTION, "restart_cause", cause, false)
   reaper.Main_OnCommand(script_cmd_id, 0)
 end
 
@@ -5377,7 +5379,7 @@ local function check_control(now)
         if not installing then start_update(action) end
       elseif sidecar_job.flags[action] then
         if not (update and update.state == "running") then sidecar_job.start(action) end
-      elseif action == "restart" and can_restart then restart_bridge() return
+      elseif action == "restart" and can_restart then restart_bridge(action) return
       -- `reaper-mcp instance stop` off macOS: File: Quit REAPER (40004), which asks about unsaved changes itself.
       -- Only an instance obeys, so a stray request can never close the REAPER a person works in.
       elseif action == "quit" and ext.instance then log_event("bridge_quit", {}) reaper.Main_OnCommand(40004, 0) return end
@@ -5399,10 +5401,10 @@ local function check_control(now)
   if update.state == "done" then os.remove(SOURCE_CHANGES) end -- re-checked against the new install
   log_event("bridge_update_end", { exitCode = code })
   status_dirty = true
-  -- The installer replaced this script: load the new copy (the page reloads when startedAt changes)
+  -- If the installer replaced this script, load the new copy and tell the page why it restarted.
   if update.state == "done" and can_restart then
     local installed = script_path and read_file(script_path)
-    if installed and installed ~= script_source then restart_bridge() end
+    if installed and installed ~= script_source then restart_bridge(update.kind) end
   end
 end
 
@@ -5455,6 +5457,7 @@ local function control_status()
     token = control_token,
     canRestart = can_restart,
     canUpdate = can_update,
+    restartCause = status.restartCause,
     -- Where releases come from: "npm" (an npm install updates itself) or "clone" (git pull)
     updateSource = update_source,
     -- This running copy is ReaPack's (Scripts/reaper-mcp/MCP Bridge/): ReaPack, not npm or git, updates the REAPER side
@@ -6199,6 +6202,9 @@ end
 -- One function holds the whole startup: the main chunk is at Lua's 200-locals limit
 local function run_bridge()
 local function start_bridge()
+  local cause = reaper.GetExtState(STATUS_SECTION, "restart_cause")
+  reaper.DeleteExtState(STATUS_SECTION, "restart_cause", false)
+  status.restartCause = (cause == "rebuild" or cause == "update" or cause == "restart") and cause or "startup"
   local web_port = find_web_port()
   -- A build that never installed the status page (the Claude plugin) has nothing to open and no `reaper-mcp` command
   local page_installed = file_exists(reaper.GetResourcePath() .. "/reaper_www_root/mcp_bridge.html")

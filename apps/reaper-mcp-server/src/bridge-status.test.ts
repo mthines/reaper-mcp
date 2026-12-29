@@ -29,7 +29,7 @@ interface Status {
   settings: { paused: boolean; readonly: boolean; openOnStart: boolean; dev: boolean; autostart: boolean };
   health: { sws: boolean; jsfx: boolean; outdated: boolean; autostart: boolean };
   web?: { stuck: number; limit: number };
-  control: { token: string; canRestart: boolean; canUpdate: boolean; canInstallSidecar?: boolean; sidecar?: { kind: string; state: string; log?: string[] }; reapack?: boolean; changed?: boolean; update?: { kind: string; state: string } };
+  control: { token: string; canRestart: boolean; canUpdate: boolean; restartCause: string; canInstallSidecar?: boolean; sidecar?: { kind: string; state: string; log?: string[] }; reapack?: boolean; changed?: boolean; update?: { kind: string; state: string } };
 }
 
 let engine: LuaEngine | undefined;
@@ -103,6 +103,10 @@ async function startBridge(setup = '', files: Record<string, string> = {}) {
     /** REAPER quits (or the script stops): runs the bridge's atexit handler. */
     async exit() {
       await lua.doString('on_exit()');
+    },
+    /** Start the installed script again without closing REAPER or clearing ExtState. */
+    async rerun() {
+      await lua.doString(`on_exit(); dofile("${SCRIPTS}mcp_bridge.lua")`);
     },
     async file(name: string): Promise<string | null> {
       return (await lua.doString(`
@@ -1311,7 +1315,7 @@ describe('restart and update requests from the page', () => {
   it('restarts only for a request carrying this run\'s token', async () => {
     const bridge = await startBridge(SELF_RESTART);
     const { control } = await bridge.status();
-    expect(control).toMatchObject({ canRestart: true, canUpdate: false });
+    expect(control).toMatchObject({ canRestart: true, canUpdate: false, restartCause: 'startup' });
     expect(control.token).toMatch(/^[0-9a-f]{16}$/);
 
     await bridge.set('request', 'restart-0123456789abcdef');
@@ -1324,6 +1328,10 @@ describe('restart and update requests from the page', () => {
     await bridge.status();
     expect(await bridge.eval('action_options')).toBe(3); // this re-run starts the installed copy again
     expect(await bridge.eval('ran_command')).toBe(55555);
+    await bridge.rerun();
+    expect((await bridge.status()).control.restartCause).toBe('restart');
+    await bridge.rerun();
+    expect((await bridge.status()).control.restartCause).toBe('startup');
   });
 
   // setup wrote mcp_update.conf for a developer clone; the clone has scripts/update.sh
@@ -1331,6 +1339,29 @@ describe('restart and update requests from the page', () => {
     '/clone/scripts/update.sh': '',
     [`${SCRIPTS}mcp_update.conf`]: 'repo=/clone\nnode=/usr/local/bin/node\ndev=1\n',
   };
+
+  it.each(['update', 'rebuild'])('publishes %s on the new run after installing a changed script', async (kind) => {
+    const bridge = await startBridge(SELF_RESTART + '\nos.execute = function() return true end', DEV_CLONE);
+    const { control } = await bridge.status();
+    await bridge.set('request', `${kind}-${control.token}`);
+    await bridge.status();
+    await bridge.eval(`(function()
+      local script = assert(io.open("${SCRIPTS}mcp_bridge.lua", "a"))
+      script:write("\\n-- installed copy\\n"); script:close()
+      local result = assert(io.open("${BRIDGE_DIR}update.exit", "w"))
+      result:write("0\\n"); result:close()
+    end)()`);
+    await new Promise((resolve) => setTimeout(resolve, 1100)); // the bridge reads the exit file once a second
+    await bridge.status();
+    expect(await bridge.eval('ran_command')).toBe(55555);
+
+    await bridge.rerun();
+    const restarted = (await bridge.status()).control;
+    expect(restarted.restartCause).toBe(kind);
+    expect(restarted.token).not.toBe(control.token);
+    expect(restarted.update).toBeUndefined();
+    expect(await bridge.ext('restart_cause')).toBeNull();
+  });
 
   it('developer mode follows setup until the page chooses, and rebuilds the working tree', async () => {
     const bridge = await startBridge('os.execute = function(cmd) executed = cmd return true end', DEV_CLONE);

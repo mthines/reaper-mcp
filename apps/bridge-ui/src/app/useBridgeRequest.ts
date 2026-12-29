@@ -12,7 +12,7 @@ export type BridgeRequest = (action: BridgeAction, source?: Extract<TrackEvent, 
 
 /**
  * Send an update/restart request to the bridge. A restart or a developer rebuild reloads the page once the bridge comes
- * back as a new run (its startedAt changes), since the installer may have replaced this page too. A release update never
+ * back as a new run, since the installer may have replaced this page too. A release update never
  * reloads by itself: UpdateToasts tells the person it is ready and Reload is theirs to press, so nothing is lost mid-read.
  */
 export function useBridgeRequest(status: BridgeStatus | null, developerMode: boolean): BridgeRequest {
@@ -23,18 +23,22 @@ export function useBridgeRequest(status: BridgeStatus | null, developerMode: boo
   const state = update?.state;
   const jobStartedAt = update?.startedAt;
   const runStartedAt = status?.startedAt;
-  const startedAt = useRef(runStartedAt);
+  const token = status?.control?.token;
+  const restartCause = status?.control?.restartCause;
+  const lastRun = useRef({ startedAt: runStartedAt, token });
   useEffect(() => {
     if (runStartedAt === undefined) return;
-    const restarted = startedAt.current !== undefined && runStartedAt !== startedAt.current;
-    startedAt.current = runStartedAt;
+    const previous = lastRun.current;
+    const restarted = previous.startedAt !== undefined && (runStartedAt !== previous.startedAt || token !== previous.token);
+    lastRun.current = { startedAt: runStartedAt, token };
     if (restarted) {
-      // A rebuild can restart between polls. The retry window limits clicks, not reload intent.
-      const requestedRebuild = pending.current?.action === 'rebuild';
-      const shouldReload = reloadAfter.current !== null || requestedRebuild;
+      // Requests can be dropped or come from another tab. Only infer the cause for bridges that don't report it.
+      const shouldReload = restartCause === undefined
+        ? reloadAfter.current !== null || pending.current?.action === 'rebuild'
+        : restartCause === 'rebuild' || (restartCause === 'restart' && reloadAfter.current === 'restart');
       pending.current = null;
       reloadAfter.current = null;
-      if (shouldReload) {
+      if (shouldReload && !DEMO) {
         location.reload();
         return;
       }
@@ -42,8 +46,8 @@ export function useBridgeRequest(status: BridgeStatus | null, developerMode: boo
     if (!state) return;
     if (jobStartedAt !== pending.current?.previousJob) pending.current = null;
     if (reloadAfter.current !== 'restart') reloadAfter.current = rebuild && state === 'running' ? 'rebuild' : null;
-  }, [rebuild, state, jobStartedAt, runStartedAt]);
-  // An update that left the bridge script as it was doesn't restart it, but the installer still replaced this page
+  }, [rebuild, state, jobStartedAt, runStartedAt, token, restartCause]);
+  // A rebuild can replace this page without changing the bridge script or restarting it.
   useEffect(() => {
     if (update?.state !== 'done' || !rebuild || DEMO) return;
     const key = `mcp-bridge-reloaded-${update.startedAt}`;
@@ -56,11 +60,10 @@ export function useBridgeRequest(status: BridgeStatus | null, developerMode: boo
     location.reload();
   }, [update?.state, update?.startedAt, rebuild]);
   return (action, source) => {
-    const token = status?.control?.token;
     if (!token || DEMO) return undefined;
     const startsJob = action === 'update' || action === 'rebuild';
-    if (startsJob && (state === 'running' || status.control?.sidecar?.state === 'running' || (pending.current && Date.now() < pending.current.retryAt))) return false;
-    if (action === 'update' && developerMode && status.control?.updateSource === 'clone' && !window.confirm(
+    if (startsJob && (state === 'running' || status?.control?.sidecar?.state === 'running' || (pending.current && Date.now() < pending.current.retryAt))) return false;
+    if (action === 'update' && developerMode && status?.control?.updateSource === 'clone' && !window.confirm(
       'Update pulls from main and may switch the bridge to that checkout. To install your local changes instead, cancel and choose Rebuild & reload.',
     )) return false;
     // The bridge has one request slot; don't let another click replace the first choice before a poll sees it.
