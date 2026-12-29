@@ -26,14 +26,16 @@ export interface RecordLibraryState {
 export function useRecordLibrary(feed: KnowledgeFeed | undefined, query: string, scroller: HTMLElement | null, enabled: boolean): RecordLibraryState {
   const typed = query.trim().toLowerCase().replace(/\s+/g, ' ').slice(0, MAX_SEARCH).trim();
   const q = useSettled(typed, SEARCH_DELAY_MS);
+  const settled = q === typed;
 
-  // Which end was seen: a page that arrives moves the end, so it has to be seen again before the next one loads
+  // Which end was seen: a page that arrives or a search that settles moves the end, so it has to be seen again before the next one loads
   const [end, setEnd] = useState<HTMLElement | null>(null);
   const [seen, setSeen] = useState('');
   const canObserve = typeof IntersectionObserver !== 'undefined';
   const [loadedPages, setLoadedPages] = useState(0);
-  const place = `${loadedPages}:${q}`;
-  const near = enabled && (!canObserve || seen === place);
+  const place = `${loadedPages}:${settled}:${q}`;
+  // Typing empties the list until it pauses: the end coming into view then is not the viewer reaching it
+  const near = enabled && settled && (!canObserve || seen === place);
   const { data, isFetching, isError, isFetchNextPageError, hasNextPage, fetchNextPage, refetch } = useRecordPages(feed?.library, q, near);
   const pages = data?.pages ?? [];
   if (pages.length !== loadedPages) setLoadedPages(pages.length);
@@ -50,7 +52,6 @@ export function useRecordLibrary(feed: KnowledgeFeed | undefined, query: string,
     if (near && hasNextPage && !isFetching && !isError) void fetchNextPage();
   }, [near, hasNextPage, isFetching, isError, fetchNextPage]);
 
-  const settled = q === typed;
   const failed = isError && !isFetching;
   return {
     rows: feed && enabled ? libraryRows(feed, typed, settled ? pages.flatMap((p) => p.items) : []) : [],
