@@ -52,8 +52,7 @@ export function useKnowledge(enabled: boolean, userToken: string | null, publish
   const [published, setPublished] = useState<PluginRecord[]>([]);
   // Bumped after a publish so the viewer's records are read again straight away
   const [reload, setReload] = useState(0);
-  // A layer that keeps failing is one event, not one per refresh
-  const [builtInOutage] = useState(() => outageReporter((reason) => track({ name: 'knowledge_load_failed', layer: 'built-in', reason })));
+  // A layer that keeps failing is one event, not one per refresh (the built-in one's are reported in record-queries.ts)
   const [userOutage] = useState(() => outageReporter((reason) => track({ name: 'knowledge_load_failed', layer: 'user', reason })));
 
   useEffect(() => {
@@ -90,10 +89,6 @@ export function useKnowledge(enabled: boolean, userToken: string | null, publish
   const ready = enabled && installed !== null;
 
   const { records: index, error: indexError } = useRecordIndex(ready);
-  useEffect(() => {
-    if (indexError) builtInOutage.failed(indexError);
-    else if (index) builtInOutage.loaded();
-  }, [index, indexError, builtInOutage]);
   useEffect(() => {
     if (!enabled) return;
     try {

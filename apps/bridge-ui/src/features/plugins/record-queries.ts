@@ -1,5 +1,7 @@
-import { QueryClient, useInfiniteQuery, useQuery, type Query } from '@tanstack/react-query';
+import { QueryCache, QueryClient, useInfiniteQuery, useQuery, type Query } from '@tanstack/react-query';
 import type { PluginRecord } from '@reaper-mcp/plugin-records';
+import { track } from '../../lib/analytics.js';
+import { loadFailureReason } from './knowledge-failures.js';
 import { RecordsHttpError } from './lorekit.js';
 import { fetchIndex, siteRecords, type RecordSource } from './record-source.js';
 import { useSettled } from '../../lib/useSettled.js';
@@ -18,7 +20,25 @@ const retryAfter = (error: unknown) => Math.min(RECORDS_TTL_MS, Math.max(RECORDS
 /** A failed query is always stale: without this, every return to the page would ask a struggling endpoint again */
 const mayAskAgain = ({ state }: { state: Pick<Query['state'], 'status' | 'error' | 'errorUpdatedAt'> }) => state.status !== 'error' || Date.now() - state.errorUpdatedAt >= retryAfter(state.error);
 
+/** The query whose failure was reported, while that outage lasts */
+let reported: Query<unknown, unknown> | undefined;
+
+// Hears of every request but the cancelled ones. An outage is one event, and only the reported query's own success ends it:
+// while a viewer types, searches that work can alternate with ones that fail
+const queryCache: QueryCache = new QueryCache({
+  onError: (error, query) => {
+    // One dropped from the cache can't tell any more that the outage is over
+    if (reported && queryCache.get(reported.queryHash) === reported) return;
+    reported = query;
+    track({ name: 'knowledge_load_failed', layer: 'built-in', reason: loadFailureReason(error) });
+  },
+  onSuccess: (_data, query) => {
+    if (query === reported) reported = undefined;
+  },
+});
+
 export const recordsClient = new QueryClient({
+  queryCache,
   defaultOptions: {
     queries: {
       staleTime: RECORDS_TTL_MS,

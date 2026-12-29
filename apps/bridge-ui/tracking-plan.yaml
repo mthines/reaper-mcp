@@ -101,7 +101,7 @@ events:
     replaced: boolean
   bridge_state_changed:      # while the page is open; only a state that held 10 s (the bridge bounces live/stale when the tab is throttled)
     state: [live, stale, offline]
-  knowledge_load_failed:     # LoreKit records couldn't be loaded; once per outage (again after a load that worked)
+  knowledge_load_failed:     # plugin records couldn't be loaded: any request to the site for built-in ones, or LoreKit for the viewer's own; once per outage (again after the failed load worked)
     layer: [built-in, user]
     reason: [token_refused, http_4xx, http_5xx, network, parse, other]   # never the error text
   snapshot_restored:         # the bridge answered a restore from the Snapshots view (or never did: lost)
@@ -127,7 +127,7 @@ events:
 
 # What would turn red (regression signals, to set up in Dash0):
 # - bridge_ui.plugin_publish_completed with outcome != published, by outcome
-# - bridge_ui.knowledge_load_failed rate, by layer and reason (LoreKit, token or network trouble)
+# - bridge_ui.knowledge_load_failed rate, by layer and reason (site, LoreKit, token or network trouble)
 # - bridge_ui.bridge_state_changed to offline/stale, per session
 # - bridge_ui.page_error by bridge_ui.type after a release (service.version); NotFoundError by operation and translated
 
