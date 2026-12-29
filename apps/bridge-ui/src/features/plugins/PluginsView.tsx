@@ -89,7 +89,7 @@ export function PluginsView({ feed, query, now, onOpenSettings }: { feed: Knowle
   const onKey = useEffectEvent((ev: KeyboardEvent) => {
     if ((ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') || !open) return;
     if (ev.target instanceof Element && ev.target.closest('[role="dialog"]')) return;
-    if (ev.target instanceof HTMLElement && ev.target.closest('input, textarea, [role="separator"], [role="menu"]')) return;
+    if (ev.target instanceof HTMLElement && ev.target.closest('input, textarea, [role="separator"], [role="menu"], [role="region"]')) return;
     ev.preventDefault();
     const i = shown.findIndex((r) => r.fx.name === open.fx.name);
     const next = shown[i + (ev.key === 'ArrowDown' ? 1 : -1)];

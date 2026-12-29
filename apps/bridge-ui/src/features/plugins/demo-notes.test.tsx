@@ -44,6 +44,18 @@ describe('the demo’s plugin notes', () => {
     expect(site.requests).toEqual(['/record?key=plugins%3A%3Awaves%2Fcla-76']);
   });
 
+  it('leaves the arrow keys to the notes while they have focus, and steps through the list otherwise', async () => {
+    await open('plugins::fabfilter/pro-q-3');
+    const title = drawer().getAttribute('aria-label');
+    const press = (from: Element) => pass(() => from.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true })), 300);
+    const notes = drawer().querySelector<HTMLElement>('[aria-label="Notes"]');
+    expect(notes?.tabIndex).toBe(0);
+    await press(notes as HTMLElement);
+    expect(drawer().getAttribute('aria-label')).toBe(title);
+    await press(document.body);
+    expect(drawer().getAttribute('aria-label')).not.toBe(title);
+  });
+
   it('shows the real notes of a sample plugin, not the handwritten line', async () => {
     await open('plugins::fabfilter/pro-q-3');
     expect(drawer().textContent).toContain('The real notes of Pro-Q 3');
