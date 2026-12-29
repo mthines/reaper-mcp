@@ -1,6 +1,7 @@
 // Opens every command in a status feed recorded from the real bridge in the built page, in a real browser, at the
 // narrowest, default and widest drawer, and fails when a view draws outside its drawer or the page logs an error.
 // Then opens the Calls list in wide windows: a call's duration has to stay near its command and clear of the drawer.
+// Then opens narrow windows with long values in the stat tiles: no label or value may be cut off or sit under the toggle.
 //   node apps/bridge-ui/e2e/drawer-widths.mjs [dist dir] [status.json]
 // Needs `pnpm nx build bridge-ui` first and a Chromium (`pnpm --filter @mthines/reaper-bridge-ui exec playwright install chromium`).
 import http from 'node:http';
@@ -17,6 +18,7 @@ const status = JSON.parse(readFileSync(process.argv[3] ?? join(here, 'fixtures/s
 const shift = Date.now() - Math.max(...status.recent.map((e) => e.t));
 const TIME_KEYS = new Set(['t', 'ts', 'startedAt', 'first', 'last']);
 const moved = JSON.stringify(status, (k, v) => (TIME_KEYS.has(k) && typeof v === 'number' ? v + shift : v));
+let feed = moved;
 
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 // REAPER's web API: one reply line per GET/EXTSTATE in the ;-separated request
@@ -25,7 +27,7 @@ const server = http.createServer((req, res) => {
   if (url.startsWith('/_/')) {
     const lines = url.slice(3).split(';').filter((c) => c.startsWith('GET/EXTSTATE/')).map((c) => {
       const [, , section, key] = c.split('/');
-      return `EXTSTATE\t${section}\t${key}\t${key === 'status' ? moved : ''}`;
+      return `EXTSTATE\t${section}\t${key}\t${key === 'status' ? feed : ''}`;
     });
     res.writeHead(200, { 'content-type': 'text/plain' });
     res.end(lines.join('\n') + '\n');
@@ -114,6 +116,41 @@ try {
       if (duration.right > drawerLeft) failures.push(`${window}px window: ${command.text}: the drawer covers its duration`);
     }
     console.log(`    ${window}px window: ${read.length} calls checked`);
+    await ctx.close();
+  }
+
+  const long = JSON.parse(moved);
+  feed = JSON.stringify({
+    ...long, commands: 123_456, errors: 12_345, deferMs: 99.9, startedAt: Date.now() - (99 * 24 + 23) * 3_600_000,
+    recent: long.recent.map((e) => ({ ...e, ms: 1_234 })),
+  });
+  // Both sides of the stats' breakpoints (520 and 720 px)
+  for (const window of [320, 375, 430, 520, 521, 720, 721]) {
+    const ctx = await browser.newContext({ viewport: { width: window, height: 800 } });
+    await ctx.route((url) => url.origin !== origin, (route) => route.fulfill({ status: 204 }));
+    const page = await ctx.newPage();
+    await page.goto(`${origin}/mcp_bridge.html`);
+    const stats = page.locator('section').filter({ has: page.getByText('Uptime', { exact: true }) });
+    await stats.getByText('123,456').waitFor({ timeout: 10_000 });
+    const folded = await stats.evaluate((el) => {
+      const toggle = el.querySelector('button').getBoundingClientRect();
+      const texts = [...el.querySelectorAll('span')].filter((x) => x.getClientRects().length > 0);
+      const under = (x) => {
+        const range = document.createRange();
+        range.selectNodeContents(x);
+        const b = range.getBoundingClientRect();
+        return b.left < toggle.right && b.right > toggle.left && b.top < toggle.bottom && b.bottom > toggle.top;
+      };
+      return {
+        shown: texts.map((x) => x.textContent),
+        cut: texts.filter((x) => x.scrollWidth > x.clientWidth).map((x) => x.textContent),
+        covered: toggle.width > 0 ? texts.filter(under).map((x) => x.textContent) : [],
+      };
+    });
+    for (const text of ['99d 23h', '123,456', '12,345', '1234 ms', '99.9 ms']) if (!folded.shown.includes(text)) failures.push(`${window}px window: the stat tiles do not show ${text}`);
+    if (folded.cut.length) failures.push(`${window}px window: stat tiles cut off: ${folded.cut.join(', ')}`);
+    if (folded.covered.length) failures.push(`${window}px window: the stats toggle covers: ${folded.covered.join(', ')}`);
+    console.log(`    ${window}px window: ${folded.shown.length} stat texts checked`);
     await ctx.close();
   }
 } finally {
