@@ -179,6 +179,8 @@ importers:
 
   extensions/vital: {}
 
+  libs/collection-api: {}
+
   libs/extension-api: {}
 
   libs/feature-flags: {}
