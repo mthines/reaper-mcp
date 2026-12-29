@@ -152,11 +152,14 @@ export function createDemo({ now = Date.now, random = Math.random, tour = false,
     const r = random();
     const session = t - startedAt > 25 * 60_000 && r > 0.75 ? sessions[1] : r > 0.9 && t - startedAt < 25 * 60_000 ? sessions[2] : sessions[0];
     let ok = from ? from.ok : random() > 0.06;
+    const p = from ? from.p : JSON.stringify(params);
+    // The one logged command the bridge previews in read-only mode (`ext.previews` in mcp_bridge.lua)
+    const preview = c === 'run_plan' && JSON.parse(p ?? '{}').dryRun === true;
     let e = from ? from.e : ok ? undefined : ERRORS[Math.floor(random() * ERRORS.length)];
     if (settings.paused) {
       ok = false;
       e = 'Paused by user in the MCP Bridge window. Ask the user to resume agent control.';
-    } else if (settings.readonly && commandKind(c) === 'write') {
+    } else if (settings.readonly && !preview && commandKind(c) === 'write') {
       ok = false;
       e = `Read-only mode is on in the MCP Bridge window: '${c}' would change the project. Ask the user to turn read-only off.`;
     }
@@ -164,8 +167,8 @@ export function createDemo({ now = Date.now, random = Math.random, tour = false,
     if (!ok) errors += 1;
     const ms = from && !settings.paused ? base : ok || !settings.paused ? Math.round(base * (0.5 + random() * 1.5) * 100) / 100 : 0.01;
     const entry: CommandEntry = from?.src
-      ? { n, t, c, ms, ok, src: from.src, p: from.p }
-      : { n, t, c, ms, ok, s: session.id, p: from ? from.p : JSON.stringify(params) };
+      ? { n, t, c, ms, ok, src: from.src, p }
+      : { n, t, c, ms, ok, s: session.id, p };
     const result = ok ? (from ? from.r : fakeResult(c, random)) : undefined;
     if (result) entry.r = result;
     if (e) entry.e = e;

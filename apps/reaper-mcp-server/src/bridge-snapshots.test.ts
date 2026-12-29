@@ -245,6 +245,18 @@ describe('snapshots of a project that was never saved', () => {
     expect(await call(bridge, 'snapshot_list')).toMatchObject({ storageLocation: 'global', total: 1 });
   });
 
+  it('are not saved when read-only mode previews a plan with snapshotBefore, only when the plan is applied', async () => {
+    const bridge = await startBridge({}, 'project.file = ""; reaper.CF_Json_Parse = false');
+    const plan = { ops: JSON.stringify([{ op: 'add_track', name: 'Bass' }]), snapshotBefore: 'pre' };
+    await bridge.set('MCPBridge/cfg_readonly', '1');
+    expect(await call(bridge, 'run_plan', { ...plan, dryRun: true })).toMatchObject({ dryRun: true, valid: true });
+    expect(await listed(bridge)).toEqual([]);
+
+    await bridge.set('MCPBridge/cfg_readonly', '0');
+    await call(bridge, 'run_plan', plan);
+    expect(await listed(bridge)).toEqual(['pre']);
+  });
+
   it('stay in the list and can be restored after the first Save of the project', async () => {
     const bridge = await unsaved();
     await setKick(bridge, 0.25);

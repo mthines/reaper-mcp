@@ -214,6 +214,7 @@ describe('measurement results in the log', () => {
   });
   it('reuses a track\'s render until a command that writes runs, and renders several tracks in one pass', async () => {
     const bridge = await startBridge(`
+      api.CF_Json_Parse = false
       local render = {}
       api.GetTempPath = function() return "/tmp/" end
       api.GetSetProjectInfo_String = function(_, k, v, set) if set then render[k] = v end return true, render[k] or "" end
@@ -234,6 +235,11 @@ describe('measurement results in the log', () => {
 
     // Reading changes nothing: still the same render
     await bridge.send('get_project_info');
+    expect(((await render()) as Res).data?.cached).toBe(true);
+
+    // So does previewing a plan
+    const preview = await bridge.send('run_plan', { ops: JSON.stringify([{ op: 'add_track', name: 'Bass' }]), dryRun: true });
+    expect(preview.data).toMatchObject({ dryRun: true, valid: true });
     expect(((await render()) as Res).data?.cached).toBe(true);
 
     // A command that writes makes it stale

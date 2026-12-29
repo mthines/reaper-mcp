@@ -61,6 +61,22 @@ describe('the ?demo tour', () => {
     expect(Object.keys(DEMO_CALLS).filter((c) => !logged.has(c))).toEqual([]);
   });
 
+  // Without the tour every call is a random one; with it, half of them are the examples'
+  it.each([false, true])('read-only refuses edits but lets a plan preview through, as the bridge does (tour: %s)', (tour) => {
+    const demo = createDemo({ tour, random: seededRandom(1) });
+    const before = demo.tick().status.commands;
+    demo.set('cfg_readonly', true);
+    const refused = new Map<string, Set<boolean>>();
+    for (let i = 0; i < 4000; i++) {
+      for (const e of demo.tick().status.recent) {
+        if (e.n > before) refused.set(e.c, (refused.get(e.c) ?? new Set()).add(/^Read-only mode/.test(e.e ?? '')));
+      }
+    }
+    expect([...(refused.get('run_plan') ?? [])]).toEqual([false]);
+    expect([...(refused.get('add_fx') ?? [])]).toEqual([true]);
+    if (tour) expect([...(refused.get('align_audio_to_guide') ?? [])]).toEqual([true]);
+  });
+
   it('logs the calls in time order, newest first', () => {
     const { log = [] } = createDemo({ tour: true, random: seededRandom(1) }).tick();
     expect(log.every((e, i) => i === 0 || log[i - 1].t >= e.t)).toBe(true);
