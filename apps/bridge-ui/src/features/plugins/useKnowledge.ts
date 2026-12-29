@@ -71,11 +71,11 @@ export function useKnowledge(enabled: boolean, userToken: string | null, publish
         const body = await fetchText(`/_/GET/EXTSTATE/MCPBridge/used${withInstalled ? ';GET/EXTSTATE/MCPBridge/installed' : ''}`);
         if (body !== null) {
           const nextUsed = parseUsed(parseExtStateKey(body, 'used'));
-          if (!cancelled && nextUsed) setUsed(nextUsed);
+          if (!cancelled && nextUsed) setUsed((prev) => keepSame(prev, nextUsed));
           const next = withInstalled ? parseInstalled(parseExtStateKey(body, 'installed')) : null;
           if (!cancelled && next) {
             haveInstalled = true;
-            setInstalled(next);
+            setInstalled((prev) => keepSame(prev, next));
           }
         }
       }
@@ -176,5 +176,8 @@ export function useKnowledge(enabled: boolean, userToken: string | null, publish
       : undefined,
   };
 }
+
+/** The last list when a poll brought the same one, so the tab doesn't match every plugin again for nothing. */
+const keepSame = <T,>(prev: T, next: T): T => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next);
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e)).replace(/\.$/, '');

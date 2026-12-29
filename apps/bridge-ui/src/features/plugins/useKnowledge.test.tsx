@@ -20,6 +20,7 @@ let feed: KnowledgeFeed | undefined;
 let hidden = false;
 let memories: { layer: 'built-in' | 'user' | 'write'; auth: string }[];
 let limited: Partial<Record<'built-in' | 'user', Response>>;
+let bridge: string;
 
 const seen = (f: KnowledgeFeed | undefined) => {
   feed = f;
@@ -62,9 +63,10 @@ describe('useKnowledge request cadence', () => {
     feed = undefined;
     memories = [];
     limited = {};
+    bridge = bridgeBody;
     vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden);
     vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
-      if (url.startsWith('/_/')) return new Response(bridgeBody);
+      if (url.startsWith('/_/')) return new Response(bridge);
       const auth = (init?.headers as Record<string, string> | undefined)?.Authorization ?? '';
       if (init?.method === 'POST') {
         memories.push({ layer: 'write', auth });
@@ -101,6 +103,21 @@ describe('useKnowledge request cadence', () => {
     expect(loads('built-in')).toBe(1);
     await advance(5 * HOUR);
     expect(loads('built-in')).toBe(1);
+  });
+
+  it('hands out the same feed until a poll brings a different list, so the page matches plugins only when something changed', async () => {
+    cacheAge(0);
+    await mount();
+    const first = feed;
+    await advance(60_000); // the project's FX polled 12 times, the installed list twice
+    expect(feed).toBe(first);
+
+    bridge = bridgeBody.replace('"fx":[]', '"fx":[{"n":"VST3: Pro-Q 3 (FabFilter)","c":2}]');
+    await advance(5_000);
+    expect(feed?.used).toEqual([{ name: 'VST3: Pro-Q 3 (FabFilter)', count: 2 }]);
+    bridge = bridge.replace('"t":"VST3"}', '"t":"VST3"},{"n":"JS: New","t":"JS"}');
+    await advance(30_000);
+    expect(feed?.installed.map((f) => f.name)).toEqual(['VST3: Pro-Q 3 (FabFilter)', 'JS: New']);
   });
 
   it('asks for nothing while the window is hidden, and for what is due when it is shown again', async () => {
