@@ -148,6 +148,45 @@ describe('what reads the built-in records', () => {
     expect(tab.el.querySelector('[role="status"]')).toBeNull();
   });
 
+  it('reads an old list again when the drawer is reopened, once per opening, until it holds what the banner announced', async () => {
+    localStorage.setItem('mcp-bridge-plugins-seen', '9000');
+    // The CDN has the new list for the news, but still an old answer for the credited list
+    const old = site;
+    const oldAnswer = globalThis.fetch;
+    site = fakeSite([...RECORDS, siteRecord('cat-1', 'Cat 1', { contributors: ['cat'], updatedAt: 9500 })]);
+    const newAnswer = globalThis.fetch;
+    let behind = true;
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => (behind && !url.includes('updatedAfter') ? oldAnswer : newAnswer)(url, init));
+    const banner = () => tab.el.querySelector('[role="status"]')?.textContent;
+
+    await tab.show(<News />);
+    await pass(() => tab.button('See what’s new').click());
+    expect(drawer().textContent).toContain('Added by @amy');
+    expect(drawer().textContent).not.toContain('Cat 1');
+    expect(old.requests).toHaveLength(2); // the credited list is two pages
+    // Not again while it stays open, nor when the viewer comes back to the window
+    await pass(undefined, 10 * 60_000);
+    await pass(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })));
+    expect(old.requests).toHaveLength(2);
+
+    await pass(() => tab.button('Close').click());
+    expect(banner()).toContain('1 new plugin is built in · thank you @cat');
+    await pass(() => tab.button('See what’s new').click());
+    expect(old.requests).toHaveLength(4);
+    await pass(() => tab.button('Close').click());
+
+    behind = false;
+    await pass(() => tab.button('See what’s new').click());
+    expect(drawer().textContent).toContain('Cat 1New');
+    await pass(() => tab.button('Close').click());
+    expect(banner()).toBeUndefined();
+    await pass(() => tab.button('Open the list').click());
+    expect(drawer().textContent).toContain('Cat 1');
+    // The news, the credited list's two pages, and the news since Cat 1
+    expect(site.requests).toHaveLength(4);
+    expect(old.requests).toHaveLength(4);
+  });
+
   it('shows a record as built-in as soon as it is published, though the site doesn’t list it yet', async () => {
     await tab.show(<Tab />);
     const graillon = 'VST3: Graillon 3 (Auburn Sounds)';

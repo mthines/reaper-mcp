@@ -101,7 +101,7 @@ export function useFullRecord(source: RecordSource | undefined, record: PluginRe
 
 /** What contributors added after `since`: how many, whose (most first) and when the newest came. One small request, whatever the count. */
 export function useNews(source: RecordSource, since: number, enabled: boolean) {
-  const { data, dataUpdatedAt } = useQuery(
+  const { data } = useQuery(
     {
       queryKey: ['plugins', source.id, 'news', since],
       queryFn: ({ signal }) => source.page({ credited: 'true', updatedAfter: String(since), sort: '-updated', limit: '1', facet: 'contributor' }, signal),
@@ -110,7 +110,7 @@ export function useNews(source: RecordSource, since: number, enabled: boolean) {
     },
     recordsClient,
   );
-  return data && { total: data.total, contributors: data.facets?.contributor.map((c) => c.value) ?? [], newest: data.items[0]?.updatedAt ?? 0, askedAt: dataUpdatedAt };
+  return data && { total: data.total, contributors: data.facets?.contributor.map((c) => c.value) ?? [], newest: data.items[0]?.updatedAt ?? 0 };
 }
 
 async function allCredited(source: RecordSource, signal: AbortSignal): Promise<PluginRecord[]> {
@@ -124,10 +124,19 @@ async function allCredited(source: RecordSource, signal: AbortSignal): Promise<P
   return records;
 }
 
-/** Every record someone is thanked for: most of the list, so only for a viewer who opened it. A copy from before `newsAt` lacks what the news announced. */
-export function useCredited(source: RecordSource, enabled: boolean, newsAt: number) {
+/** Every record someone is thanked for: most of the list, so only for a viewer who opened it. A copy that ends before `newest` lacks what the news announced. */
+export function useCredited(source: RecordSource, enabled: boolean, newest: number) {
   const { data, isError, isFetching, refetch } = useQuery(
-    { queryKey: ['plugins', source.id, 'credited'], queryFn: ({ signal }) => allCredited(source, signal), enabled, staleTime: ({ state }) => (state.dataUpdatedAt < newsAt ? 0 : RECORDS_TTL_MS) },
+    {
+      queryKey: ['plugins', source.id, 'credited'],
+      queryFn: ({ signal }) => allCredited(source, signal),
+      enabled,
+      // Told by its content (newest first), not by when it was fetched: the CDN can answer with an old list for a while
+      staleTime: ({ state }) => ((state.data?.[0]?.updatedAt ?? 0) < newest ? 0 : RECORDS_TTL_MS),
+      // One that is still behind is read again when the drawer is next opened, not on every return to the window
+      refetchOnWindowFocus: false,
+      refetchOnReconnect: false,
+    },
     recordsClient,
   );
   return { records: data, failed: !data && isError && !isFetching, retry: () => void refetch() };
