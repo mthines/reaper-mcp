@@ -39,7 +39,7 @@
   .facts { grid-template-columns: 76px minmax(0, 1fr); gap: 9px 10px; }
   .facts .factWide { display: none; }
 }
-.facts dt { color: var(--faint); }
+.facts dt, .facts :global(.muted) { color: var(--muted); }
 .facts dd { min-width: 0; margin: 0; color: var(--text); word-break: break-word; user-select: text; }
 .facts :global(.mono) { font-size: 12px; }
 .codeBlock { border: 1px solid var(--line-2); border-radius: 10px; overflow: hidden; }

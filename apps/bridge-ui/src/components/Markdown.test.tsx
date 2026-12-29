@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
+// @vitest-environment jsdom
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Markdown, safeHref, type MarkdownDoc } from './Markdown.js';
 
 // The rendered record, inside its wrapper
@@ -104,5 +107,30 @@ describe('Markdown as a guide', () => {
   it('leaves the record renderer alone: no images, no callouts', () => {
     expect(html('![alt](x.png)\n\n> say: hi')).not.toContain('<img');
     expect(html('> say: hi')).toContain('<blockquote>');
+  });
+});
+
+describe('a table in Markdown', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('is a tab stop only while it is wider than its box', () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    let resized: () => void = vi.fn();
+    vi.stubGlobal('ResizeObserver', class { constructor(cb: () => void) { resized = cb; } observe = vi.fn(); disconnect = vi.fn(); });
+    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(500);
+    const box = vi.spyOn(Element.prototype, 'clientWidth', 'get');
+    const el = document.createElement('div');
+    const root = createRoot(el);
+    act(() => root.render(<Markdown source={'| P | Range |\n|---|---|\n| Drive | 0–10 |'} />));
+    const tabStopAt = (width: number) => {
+      box.mockReturnValue(width);
+      act(() => resized());
+      return el.querySelector('table')?.parentElement?.tabIndex === 0;
+    };
+    expect([300, 500, 499].map(tabStopAt)).toEqual([true, false, true]);
+    act(() => root.unmount());
   });
 });

@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { cx } from '../lib/cx.js';
 import { headingId } from '../lib/heading-id.js';
 import styles from './Markdown.module.css';
@@ -193,7 +193,7 @@ function blocks(source: string, doc?: MarkdownDoc): ReactNode[] {
       i += 2;
       while (i < lines.length && lines[i].trim().startsWith('|')) rows.push(cells(lines[i++]));
       out.push(
-        <div key={key()} className={styles.mdTable}>
+        <ScrollingTable key={key()}>
           <table>
             <thead>
               <tr>
@@ -212,7 +212,7 @@ function blocks(source: string, doc?: MarkdownDoc): ReactNode[] {
               ))}
             </tbody>
           </table>
-        </div>,
+        </ScrollingTable>,
       );
       continue;
     }
@@ -269,6 +269,24 @@ function blocks(source: string, doc?: MarkdownDoc): ReactNode[] {
     );
   }
   return out;
+}
+
+/** A table's box: a tab stop only while the table is wider than it, so the keyboard can scroll it sideways. */
+function ScrollingTable({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [scrolls, setScrolls] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => setScrolls(el.scrollWidth > el.clientWidth));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div ref={ref} className={styles.mdTable} {...(scrolls ? { role: 'group', 'aria-label': 'Table, scroll sideways', tabIndex: 0 } : {})}>
+      {children}
+    </div>
+  );
 }
 
 /** Split a table row on unescaped pipes; `\|` stays a literal pipe in the cell. */

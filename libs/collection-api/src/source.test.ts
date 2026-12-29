@@ -64,7 +64,7 @@ describe('cachedSource', () => {
     await list.read();
     clock += TTL;
     next = broken;
-    expect(await list.read()).toEqual({ items: ['a', 'b'], loadedAt: 10_000, stale: true });
+    expect(await list.read()).toEqual({ items: ['a', 'b'], loadedAt: 10_000, stale: true, retryAt: clock + RETRY });
     expect([loads, failures.length]).toEqual([2, 1]);
 
     clock += RETRY - 1;

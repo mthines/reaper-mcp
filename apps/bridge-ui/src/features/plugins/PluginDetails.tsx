@@ -89,7 +89,7 @@ export function PluginDetails({
               <dt>Preference</dt>
               <dd>{r.preference ?? '—'}/100</dd>
               <dt>Matches FX</dt>
-              <dd className="mono">{r.matches.join(', ')}</dd>
+              <dd className="mono">{r.matches.join(', ') || '—'}</dd>
               <dt>Record</dt>
               <dd className="mono">{r.key}</dd>
               <dt>Updated</dt>
@@ -111,7 +111,10 @@ export function PluginDetails({
                   Loading the notes…
                 </p>
               ) : (
-                <Markdown className={styles.knMd} source={r.preview ?? ''} />
+                // Long notes scroll in here, so the keyboard has to reach the box
+                <div className={styles.knMd} role="region" aria-label="Notes" tabIndex={0}>
+                  <Markdown source={r.preview ?? ''} />
+                </div>
               )}
             </div>
             {lorekitUrl(r) && (
