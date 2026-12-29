@@ -1,4 +1,4 @@
-import { ApiError, cachedSource, collectionEndpoint, endpoint, type Stored } from '@reaper-mcp/collection-api';
+import { ApiError, cachedSource, collectionEndpoint, endpoint, SourceUnavailableError, type Stored } from '@reaper-mcp/collection-api';
 import { pluginCollection, summaryOf, toIndexRow, type PluginRecord } from '@reaper-mcp/plugin-records';
 import { LoreKitError, readRecord, readRecords, type LoreKitOptions } from './lorekit.js';
 
@@ -28,6 +28,7 @@ const CACHE = { browser: 5 * 60, cdn: 6 * HOUR };
 const NOTE_SHARDS = 32;
 // The version is the stored shape's: raise it when that changes
 const LIST_KEY = 'plugins:v1:list';
+const RETRY_KEY = 'plugins:v1:retry-at';
 const notesKey = (key: string) => {
   let hash = 0;
   for (const char of key) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) >>> 0;
@@ -35,7 +36,7 @@ const notesKey = (key: string) => {
 };
 
 /** /api/plugins (paged list), /api/plugins/index (every record's FX names) and /api/plugins/record (one, with its notes). */
-export function createPluginsApi({ lorekit, shared, background, log = console.error, now }: PluginsApiOptions): (request: Request) => Promise<Response> {
+export function createPluginsApi({ lorekit, shared, background, log = console.error, now = Date.now }: PluginsApiOptions): (request: Request) => Promise<Response> {
   const onError = (error: unknown) => log(JSON.stringify({ event: 'plugins_api_failed', reason: error instanceof LoreKitError ? error.reason : 'internal' }));
   const cached = async <R>(use: () => Promise<R>): Promise<R | undefined> => {
     try {
@@ -52,6 +53,10 @@ export function createPluginsApi({ lorekit, shared, background, log = console.er
     await Promise.all([...shards].map(([key, notes]) => shared.set(key, notes, { ttl: SHARED_TTL })));
   };
 
+  // Notes this instance has read, each good for as long as the list names the same version of its record
+  const notes = new Map<string, { updatedAt: number; text: Promise<string> }>();
+  let notesRetryAt = -Infinity;
+
   const source = cachedSource<PluginRecord>({
     ttlMs: TTL_MS,
     retryMs: RETRY_MS,
@@ -60,24 +65,42 @@ export function createPluginsApi({ lorekit, shared, background, log = console.er
     onError,
     load: async () => {
       const records = await readRecords(lorekit);
+      notes.clear();
+      for (const { key, updatedAt, preview = '' } of records) notes.set(key, { updatedAt, text: Promise.resolve(preview) });
       await cached(() => shareNotes(records));
       return records.map(summaryOf);
     },
     store: {
       read: () => cached(async () => (((await shared.get(LIST_KEY)) as Stored<PluginRecord> | null) ?? undefined)),
       write: async (list) => void (await cached(() => shared.set(LIST_KEY, list, { ttl: SHARED_TTL }))),
+      readRetryAt: () => cached(async () => ((await shared.get(RETRY_KEY)) as number | null) ?? undefined),
+      writeRetryAt: async (at) => void (await cached(() => shared.set(RETRY_KEY, at, { ttl: SHARED_TTL }))),
     },
   });
 
-  const notesOf = async (key: string): Promise<string> => {
+  const findNotes = async (key: string): Promise<string> => {
     const shard = (await cached(() => shared.get(notesKey(key)))) as Record<string, string> | null | undefined;
     if (shard && Object.hasOwn(shard, key)) return shard[key];
-    try {
-      return (await readRecord(lorekit, key))?.preview ?? '';
-    } catch (error) {
+    if (now() < notesRetryAt) throw new SourceUnavailableError(notesRetryAt);
+    const record = await readRecord(lorekit, key).catch((error) => {
+      notesRetryAt = (error instanceof LoreKitError && error.retryAt) || now() + RETRY_MS;
       onError(error);
-      throw new ApiError(503, 'unavailable', 'The notes are unavailable right now. Try again later.', { 'Retry-After': '60' });
-    }
+      throw new SourceUnavailableError(notesRetryAt);
+    });
+    if (!record) throw notFound();
+    return record.preview ?? '';
+  };
+
+  /** However many ask, a record's notes are looked up once: without the shared cache, every miss would be a request to LoreKit */
+  const notesOf = ({ key, updatedAt }: PluginRecord): Promise<string> => {
+    const known = notes.get(key);
+    if (known?.updatedAt === updatedAt) return known.text;
+    const entry = { updatedAt, text: findNotes(key) };
+    notes.set(key, entry);
+    entry.text.catch((error) => {
+      if (error instanceof SourceUnavailableError && notes.get(key) === entry) notes.delete(key);
+    });
+    return entry.text;
   };
 
   const shell = { source, cache: CACHE, onError };
@@ -94,8 +117,8 @@ export function createPluginsApi({ lorekit, shared, background, log = console.er
       },
       answer: async (items, key) => {
         const summary = items.find((r) => r.key === key);
-        if (!summary) throw new ApiError(404, 'not_found', 'There is no record with that key');
-        return { ...summary, preview: await notesOf(key) };
+        if (!summary) throw notFound();
+        return { ...summary, preview: await notesOf(summary) };
       },
     }),
   };
@@ -103,11 +126,16 @@ export function createPluginsApi({ lorekit, shared, background, log = console.er
   return (request) => {
     // Vercel's rewrite names the view in the query; the path does it everywhere else
     const url = new URL(request.url);
-    const view = url.pathname.match(/\/plugins\/(index|record)$/)?.[1] ?? url.searchParams.get('view') ?? 'list';
-    url.searchParams.delete('view');
-    return (Object.hasOwn(views, view) ? views[view] : views.list)(new Request(url, { method: request.method, headers: request.headers }));
+    const given = url.searchParams.getAll('view');
+    const named = given.length === 1 && (given[0] === 'index' || given[0] === 'record') ? given[0] : undefined;
+    // Any other `view` stays and is refused: ignored, each made-up value would be one more answer for the CDN to miss
+    if (named) url.searchParams.delete('view');
+    const view = url.pathname.match(/\/plugins\/(index|record)$/)?.[1] ?? named ?? 'list';
+    return views[view](new Request(url, { method: request.method, headers: request.headers }));
   };
 }
+
+const notFound = () => new ApiError(404, 'not_found', 'There is no record with that key');
 
 function only(params: URLSearchParams, ...allowed: string[]): void {
   for (const name of params.keys()) {

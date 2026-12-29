@@ -38,7 +38,13 @@ export type Stored<T> = Pick<Snapshot<T>, 'items' | 'loadedAt'>;
 export interface Store<T> {
   read(): Promise<Stored<T> | undefined>;
   write(list: Stored<T>): Promise<void>;
+  /** When a failed load may be tried again, so one process's failure is not repeated by the others. 0 after a load that worked */
+  readRetryAt(): Promise<number | undefined>;
+  writeRetryAt(retryAt: number): Promise<void>;
 }
+
+/** While waiting to load again, how often to look for a list another process loaded meanwhile */
+const LOOK_MS = 60_000;
 
 /** Keeps the last complete list in memory. However many readers there are, one load runs at a time. */
 export function cachedSource<T>({ load, ttlMs, retryMs, store, background, onError, now = Date.now }: SourceOptions<T>): CachedSource<T> {
@@ -46,6 +52,7 @@ export function cachedSource<T>({ load, ttlMs, retryMs, store, background, onErr
   let restoring: Promise<void> | undefined;
   let loading: Promise<void> | undefined;
   let retryAt = -Infinity;
+  let lookAt = -Infinity;
 
   const shared = async <R>(use: (store: Store<T>) => Promise<R>): Promise<R | undefined> => {
     try {
@@ -57,8 +64,13 @@ export function cachedSource<T>({ load, ttlMs, retryMs, store, background, onErr
   };
 
   const restore = async () => {
-    const stored = await shared((s) => s.read());
-    if (stored && (!last || stored.loadedAt > last.loadedAt)) last = stored;
+    const [stored, sharedRetryAt] = await Promise.all([shared((s) => s.read()), shared((s) => s.readRetryAt())]);
+    if (stored && (!last || stored.loadedAt > last.loadedAt)) {
+      last = stored;
+      retryAt = -Infinity;
+    }
+    retryAt = Math.max(retryAt, sharedRetryAt ?? -Infinity);
+    lookAt = now() + LOOK_MS;
     restoring = undefined;
   };
 
@@ -67,22 +79,23 @@ export function cachedSource<T>({ load, ttlMs, retryMs, store, background, onErr
       const loaded = { items: await load(), loadedAt: now() };
       last = loaded;
       retryAt = -Infinity;
-      await shared((s) => s.write(loaded));
+      await Promise.all([shared((s) => s.write(loaded)), shared((s) => s.writeRetryAt(0))]);
     } catch (error) {
       const asked = (error as { retryAt?: unknown } | null)?.retryAt;
       retryAt = typeof asked === 'number' && asked > now() ? asked : now() + retryMs;
       onError?.(error);
+      await shared((s) => s.writeRetryAt(retryAt));
     } finally {
       loading = undefined;
     }
   };
 
-  const due = () => (last === undefined || now() - last.loadedAt >= ttlMs) && now() >= retryAt;
+  const expired = () => last === undefined || now() - last.loadedAt >= ttlMs;
 
   return {
     async read() {
-      if (due() && !loading) await (restoring ??= restore());
-      if (due()) {
+      if (expired() && !loading && now() >= Math.min(lookAt, retryAt)) await (restoring ??= restore());
+      if (expired() && now() >= retryAt) {
         const running = (loading ??= reload());
         if (last && background) background(running);
         else await running;

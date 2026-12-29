@@ -12,7 +12,8 @@ export interface EndpointOptions<T, P> {
   onError?(error: unknown): void;
 }
 
-const CORS = { 'Access-Control-Allow-Origin': '*' };
+// A page on another origin can't read Retry-After unless it is exposed
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Expose-Headers': 'Retry-After' };
 const METHODS = 'GET, HEAD, OPTIONS';
 /** A stale list is offered again soon, so a recovered source shows quickly */
 const STALE_SECONDS = 60;

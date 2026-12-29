@@ -17,6 +17,7 @@ export interface LoreKitOptions {
   api: string;
   token: string;
   fetch?: typeof fetch;
+  loadTimeoutMs?: number;
 }
 
 const SCOPE = 'project::reaper-mcp';
@@ -24,14 +25,17 @@ const PAGE_SIZE = 100;
 /** Far above any real count: a guard against a cursor that never ends */
 const MAX_PAGES = 200;
 const TIMEOUT_MS = 20_000;
+/** For all pages together. Under the function's `maxDuration` (vercel.json): a read that is cut off there reports nothing and is tried again at once */
+export const LOAD_TIMEOUT_MS = 100_000;
 
 /** Every built-in plugin record, or an error: never a part of them. */
 export async function readRecords(options: LoreKitOptions): Promise<PluginRecord[]> {
   const records = new Map<string, PluginRecord>();
   const cursors = new Set<string>();
+  const deadline = AbortSignal.timeout(options.loadTimeoutMs ?? LOAD_TIMEOUT_MS);
   let cursor: string | undefined;
   do {
-    const page = await readPage(options, 'plugins::', cursor);
+    const page = await readPage(options, 'plugins::', cursor, deadline);
     for (const record of page.records) records.set(record.key, record);
     if (page.next !== undefined && cursors.has(page.next)) throw new LoreKitError('incomplete');
     cursor = page.next;
@@ -48,13 +52,14 @@ export async function readRecord(options: LoreKitOptions, key: string): Promise<
   return (await readPage(options, key)).records.find((r) => r.key === key);
 }
 
-async function readPage({ api, token, fetch: send = fetch }: LoreKitOptions, prefix: string, cursor?: string): Promise<{ records: PluginRecord[]; next?: string }> {
+async function readPage({ api, token, fetch: send = fetch }: LoreKitOptions, prefix: string, cursor?: string, deadline?: AbortSignal): Promise<{ records: PluginRecord[]; next?: string }> {
   if (!token.startsWith('lk_ro_')) throw new LoreKitError('bad_token');
   const query = new URLSearchParams({ scope: SCOPE, key_prefix: prefix, tags: 'plugin-knowledge,layer::built-in', tags_mode: 'all', limit: String(PAGE_SIZE) });
   if (cursor !== undefined) query.set('cursor', cursor);
+  const timeout = AbortSignal.timeout(TIMEOUT_MS);
   let body: { entries?: unknown; hasMore?: unknown; nextCursor?: unknown };
   try {
-    const res = await send(`${api}/memories?${query}`, { headers: { Authorization: `Bearer ${token}`, 'X-LoreKit-Client': 'api' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    const res = await send(`${api}/memories?${query}`, { headers: { Authorization: `Bearer ${token}`, 'X-LoreKit-Client': 'api' }, signal: deadline ? AbortSignal.any([deadline, timeout]) : timeout });
     if (!res.ok) throw httpError(res);
     body = await res.json();
   } catch (error) {

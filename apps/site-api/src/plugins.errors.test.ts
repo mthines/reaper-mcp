@@ -47,11 +47,45 @@ it('refuses to send a token that can write', async () => {
   expect(world.log).toEqual(['{"event":"plugins_api_failed","reason":"bad_token"}']);
 });
 
-it('answers 503 for the notes when neither the shared cache nor LoreKit has them', async () => {
+/** An instance that has the list but no way to the notes other than LoreKit */
+async function withoutNotes() {
   const world = setUp({ shared: memoryCache() });
   await world.get('/api/plugins');
-  world.shared.get = () => Promise.reject(new Error('cache down'));
-  world.reply = () => new Response('', { status: 500 });
-  const res = await world.get('/api/plugins/record?key=plugins::acme/plug-001');
-  expect([res.status, res.body.error.code, res.headers.get('Retry-After')]).toEqual([503, 'unavailable', '60']);
+  const { items } = world.shared as ReturnType<typeof memoryCache>;
+  for (const key of [...items.keys()]) if (key.includes('notes')) items.delete(key);
+  world.requests.length = 0;
+  return { world, get: world.instance() };
+}
+
+it('answers 503 for the notes when neither the shared cache nor LoreKit has them, and waits before asking again', async () => {
+  const { world, get } = await withoutNotes();
+  world.reply = () => new Response('', { status: 429, headers: { 'Retry-After': '43200' } });
+  const res = await get('/api/plugins/record?key=plugins::acme/plug-001');
+  expect([res.status, res.body.error.code]).toEqual([503, 'unavailable']);
+  expect(Number(res.headers.get('Retry-After'))).toBeGreaterThan(43_000);
+  for (const slug of ['001', '002', '003']) expect((await get(`/api/plugins/record?key=plugins::acme/plug-${slug}`)).status).toBe(503);
+  expect(world.requests).toHaveLength(1);
+});
+
+it('answers 404, not empty notes, for a record LoreKit no longer has', async () => {
+  const { world, get } = await withoutNotes();
+  world.entries = [];
+  for (let i = 0; i < 3; i++) {
+    const res = await get('/api/plugins/record?key=plugins::acme/plug-001');
+    expect([res.status, res.headers.get('Cache-Control')]).toEqual([404, 'no-store']);
+  }
+  expect(world.requests).toHaveLength(1);
+});
+
+it('gives up on LoreKit pages that together take too long', async () => {
+  let page = 0;
+  // Never the same cursor, never the last page; each one is quick enough by itself
+  const crawl = (async (_url: string, init: RequestInit) => {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    init.signal?.throwIfAborted();
+    return Response.json({ entries: rows(1), hasMore: true, nextCursor: String(++page) });
+  }) as unknown as typeof fetch;
+  const world = setUp({ lorekit: { api: 'https://lorekit.test/v1', token: 'lk_ro_x', fetch: crawl, loadTimeoutMs: 100 } });
+  expect((await world.get('/api/plugins')).status).toBe(503);
+  expect(world.log).toEqual(['{"event":"plugins_api_failed","reason":"timeout"}']);
 });

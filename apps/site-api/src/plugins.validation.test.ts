@@ -12,6 +12,9 @@ it.each([
   ['/api/plugins?cursor=nonsense', 'invalid_cursor'],
   [`/api/plugins?q=other&cursor=${cursor}`, 'invalid_cursor'],
   ['/api/plugins/index?q=x', 'unknown_parameter'],
+  ['/api/plugins?view=x1', 'unknown_parameter'],
+  ['/api/plugins/index?view=x2', 'unknown_parameter'],
+  ['/api/plugins?view=index&view=x3', 'invalid_parameter'],
   ['/api/plugins/record', 'missing_parameter'],
   ['/api/plugins/record?key=a&key=b', 'invalid_parameter'],
 ])('%s is refused before LoreKit is read', async (path, code) => {
@@ -32,4 +35,10 @@ it('answers a browser’s preflight from any origin', async () => {
   const fresh = setUp();
   const res = await fresh.get('/api/plugins/record', { method: 'OPTIONS', headers: { Origin: 'http://localhost:8099' } });
   expect([res.status, res.headers.get('Access-Control-Allow-Origin'), fresh.requests.length]).toEqual([204, '*', 0]);
+});
+
+it('lets a page on another origin read when to ask again', async () => {
+  const res = await setUp({ reply: () => new Response('', { status: 500 }) }).get('/api/plugins');
+  expect(res.headers.has('Retry-After')).toBe(true);
+  expect(res.headers.get('Access-Control-Expose-Headers')).toBe('Retry-After');
 });

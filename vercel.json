@@ -5,7 +5,7 @@
   "outputDirectory": "dist/apps/bridge-ui",
   "functions": {
     "api/plugins.mjs": {
-      "maxDuration": 60
+      "maxDuration": 120
     }
   },
   "redirects": [
