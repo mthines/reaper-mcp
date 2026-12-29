@@ -85,9 +85,10 @@
   /* The plugin's name is cut last; the vendor gets what is left */
   .knTitle { flex: none; max-width: 100%; }
 }
-/* A phone has room for one name; the details show the vendor in the record's key */
+/* A phone has room for one name, in full; the details show the vendor in the record's key */
 @media (max-width: 520px) {
   .knVendor { display: none; }
+  .knTitle { white-space: normal; overflow-wrap: anywhere; }
 }
 
 /* Contribute: share your own records as a GitHub PR */
