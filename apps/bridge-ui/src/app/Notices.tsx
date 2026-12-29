@@ -153,13 +153,15 @@ export function Notices({
     notices.push(
       <Notice key="paused" tone="warn" action={<button className="btn btn-sm" onClick={() => onSet('cfg_paused', false)}>Resume</button>}>
         <b>Agent control is paused.</b> Every command gets an error until you resume. Resets when REAPER restarts.
+        Pitch lane edits wait until pause and read-only are both off.
       </Notice>,
     );
   }
   if (settings?.readonly) {
     notices.push(
       <Notice key="readonly" tone="info" action={<button className="btn btn-sm" onClick={() => onSet('cfg_readonly', false)}>Turn off</button>}>
-        <b>Read-only mode.</b> Agents can inspect, meter and play, but not change the project.
+        <b>Read-only mode.</b> Agents can inspect, meter and play, but not change the project. Pitch lane
+        edits wait until pause and read-only are both off.
       </Notice>,
     );
   }
