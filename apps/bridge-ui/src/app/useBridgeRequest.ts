@@ -4,7 +4,10 @@ import { controlUrl, type BridgeAction } from '../lib/update.js';
 import type { BridgeStatus } from '../lib/status.js';
 import { DEMO } from './demo-mode.js';
 
-/** Returns false when the person cancels an update. */
+/** Match the update notice's retry window. */
+const REQUEST_RETRY_MS = 8000;
+
+/** Returns false when the person cancels an update or an update/rebuild is already pending or running. */
 export type BridgeRequest = (action: BridgeAction, source?: Extract<TrackEvent, { name: 'update_clicked' }>['source']) => false | void;
 
 /**
@@ -14,24 +17,32 @@ export type BridgeRequest = (action: BridgeAction, source?: Extract<TrackEvent, 
  */
 export function useBridgeRequest(status: BridgeStatus | null, developerMode: boolean): BridgeRequest {
   const reloadAfter = useRef<'rebuild' | 'restart' | null>(null);
+  const pending = useRef<{ action: 'update' | 'rebuild'; retryAt: number; previousJob: number | undefined } | null>(null);
   const update = status?.control?.update;
   const rebuild = update?.kind === 'rebuild';
   const state = update?.state;
-  useEffect(() => {
-    if (reloadAfter.current === 'restart' || !state) return;
-    reloadAfter.current = rebuild && state === 'running' ? 'rebuild' : null;
-  }, [rebuild, state]);
+  const jobStartedAt = update?.startedAt;
   const runStartedAt = status?.startedAt;
   const startedAt = useRef(runStartedAt);
   useEffect(() => {
-    if (runStartedAt === undefined || runStartedAt === startedAt.current) return;
-    const restarted = startedAt.current !== undefined;
+    if (runStartedAt === undefined) return;
+    const restarted = startedAt.current !== undefined && runStartedAt !== startedAt.current;
     startedAt.current = runStartedAt;
-    if (restarted && reloadAfter.current) {
+    if (restarted) {
+      // A fast rebuild can restart between polls, before its job appears in status.
+      const requestedRebuild = pending.current?.action === 'rebuild' && Date.now() < pending.current.retryAt;
+      const shouldReload = reloadAfter.current !== null || requestedRebuild;
+      pending.current = null;
       reloadAfter.current = null;
-      location.reload();
+      if (shouldReload) {
+        location.reload();
+        return;
+      }
     }
-  }, [runStartedAt]);
+    if (!state) return;
+    if (jobStartedAt !== pending.current?.previousJob) pending.current = null;
+    if (reloadAfter.current !== 'restart') reloadAfter.current = rebuild && state === 'running' ? 'rebuild' : null;
+  }, [rebuild, state, jobStartedAt, runStartedAt]);
   // An update that left the bridge script as it was doesn't restart it, but the installer still replaced this page
   useEffect(() => {
     if (update?.state !== 'done' || !rebuild || DEMO) return;
@@ -47,11 +58,14 @@ export function useBridgeRequest(status: BridgeStatus | null, developerMode: boo
   return (action, source) => {
     const token = status?.control?.token;
     if (!token || DEMO) return undefined;
+    const startsJob = action === 'update' || action === 'rebuild';
+    if (startsJob && (state === 'running' || status.control?.sidecar?.state === 'running' || (pending.current && Date.now() < pending.current.retryAt))) return false;
     if (action === 'update' && developerMode && status.control?.updateSource === 'clone' && !window.confirm(
       'Update pulls from main and may switch the bridge to that checkout. To install your local changes instead, cancel and choose Rebuild & reload.',
     )) return false;
-    if (action === 'rebuild' || action === 'restart') reloadAfter.current = action;
-    if (action === 'update' && reloadAfter.current === 'rebuild') reloadAfter.current = null;
+    // The bridge has one request slot; don't let another click replace the first choice before a poll sees it.
+    if (startsJob) pending.current = { action, retryAt: Date.now() + REQUEST_RETRY_MS, previousJob: jobStartedAt };
+    if (action === 'restart') reloadAfter.current = action;
     fetch(controlUrl(action, token), { cache: 'no-store' }).catch(() => {
       /* the bridge's status shows whether it took */
     });
