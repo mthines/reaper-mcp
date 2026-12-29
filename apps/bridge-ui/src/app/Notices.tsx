@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from 'react';
 import { failureReason, updateLog, type Release } from '../lib/update.js';
-import { track } from '../lib/analytics.js';
 import { type BridgeSettings, type BridgeStatus, type SettingKey, webSocketLevel } from '../lib/status.js';
 import type { BridgeRequest } from './useBridgeRequest.js';
 import { load, save } from '../lib/storage.js';
@@ -69,7 +68,7 @@ export function Notices({
   } else if (update?.state === 'failed') {
     const log = updateLog(update);
     notices.push(
-      <Notice key="update" tone="bad" action={<button className="btn btn-sm" onClick={() => request(rebuild ? 'rebuild' : 'update')}>Try again</button>}>
+      <Notice key="update" tone="bad" action={<button className="btn btn-sm" onClick={() => (rebuild ? request('rebuild') : request('update', 'notice'))}>Try again</button>}>
         <b>{rebuild ? 'The rebuild didn’t finish.' : 'The update didn’t finish.'}</b> {failureReason(log) ?? 'See tmp/install.log in your reaper-mcp folder.'}
         {log.length > 1 && (
           <details className={styles.noticeDetails}>
@@ -91,8 +90,7 @@ export function Notices({
                 className="btn btn-sm"
                 disabled={updateRequested || control.sidecar?.state === 'running'}
                 onClick={() => {
-                  track({ name: 'update_clicked', source: 'notice' });
-                  if (request('update') === false) return;
+                  if (request('update', 'notice') === false) return;
                   setUpdateRequested(true);
                   // The bridge answers within a second; if it never does, let the person try again
                   setTimeout(() => setUpdateRequested(false), 8000);

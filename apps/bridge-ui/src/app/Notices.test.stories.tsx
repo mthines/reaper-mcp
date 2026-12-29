@@ -47,7 +47,7 @@ export const AFastDoubleClickOnUpdateSendsOneRequest: Story = {
     const update = canvas.getByRole('button', { name: 'Update' });
     await userEvent.dblClick(update);
     await expect(args.request).toHaveBeenCalledTimes(1);
-    await expect(args.request).toHaveBeenCalledWith('update');
+    await expect(args.request).toHaveBeenCalledWith('update', 'notice');
     await expect(canvas.getByRole('button', { name: 'Starting…' })).toBeDisabled();
   },
 };

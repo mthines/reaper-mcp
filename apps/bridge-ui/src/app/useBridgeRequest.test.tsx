@@ -2,8 +2,11 @@
 import { act, useLayoutEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { track } from '../lib/analytics.js';
 import type { BridgeStatus, BridgeUpdate } from '../lib/status.js';
 import { useBridgeRequest, type BridgeRequest } from './useBridgeRequest.js';
+
+vi.mock('../lib/analytics.js', () => ({ track: vi.fn() }));
 
 let root: Root;
 let request: BridgeRequest;
@@ -47,7 +50,7 @@ it('leaves reload manual when a release update restarts the bridge after a faile
   request('rebuild');
   poll(1, { kind: 'rebuild', state: 'running', startedAt: 2, log: [] });
   poll(1, { kind: 'rebuild', state: 'failed', startedAt: 2, log: [] });
-  request('update');
+  request('update', 'changelog');
   poll(1, { kind: 'update', state: 'running', startedAt: 3, log: [] });
   poll(4);
 
@@ -65,6 +68,18 @@ it('reloads once when a requested rebuild restarts the bridge', () => {
   poll(3);
 
   expect(reload).toHaveBeenCalledTimes(1);
+});
+
+it.each(['notice', 'palette', 'changelog'] as const)('tracks an update from %s only once it is sent', (source) => {
+  poll(1);
+  vi.mocked(window.confirm).mockReturnValueOnce(false);
+  expect(request('update', source)).toBe(false);
+  expect(send).not.toHaveBeenCalled();
+  expect(track).not.toHaveBeenCalled();
+
+  request('update', source);
+  expect(send.mock.calls).toEqual([['/_/SET/EXTSTATE/MCPBridge/request/update-test', { cache: 'no-store' }]]);
+  expect(vi.mocked(track).mock.calls).toEqual([[{ name: 'update_clicked', source }]]);
 });
 
 it('reloads once when a rebuild completes without restarting the bridge', () => {

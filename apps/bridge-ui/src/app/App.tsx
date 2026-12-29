@@ -212,7 +212,7 @@ export function App() {
         onSet={changeSetting('settings')}
         onOpenSettings={settings ? openSettings(true) : undefined}
         onOpenChangelog={openChangelog('palette')}
-        onUpdate={updateAvailable && status?.control?.canUpdate && status.control.sidecar?.state !== 'running' ? () => { track({ name: 'update_clicked', source: 'palette' }); request('update'); } : undefined}
+        onUpdate={updateAvailable && status?.control?.canUpdate && status.control.sidecar?.state !== 'running' ? () => request('update', 'palette') : undefined}
         updateVersion={updateAvailable?.version}
         overview={overview}
         onToggleOverview={status ? toggleOverview : undefined}
@@ -353,7 +353,7 @@ export function App() {
           busy={status?.control?.sidecar?.state === 'running' || status?.control?.update?.state === 'running'}
           reapack={status?.control?.reapack === true}
           update={status?.control?.update}
-          onUpdate={() => request('update')}
+          onUpdate={() => request('update', 'changelog')}
           installableUpTo={updateReady ? __VERSION__ : status?.control?.updateSource === 'npm' ? (release?.version ?? __VERSION__) : undefined}
           onClose={() => {
             changelogClosedVia('close');

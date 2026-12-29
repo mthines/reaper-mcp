@@ -208,10 +208,7 @@ function UpdateCard({
             className="btn btn-sm"
             disabled={busy}
             title={busy ? 'An install is running. Update when it finishes.' : undefined}
-            onClick={() => {
-              track({ name: 'update_clicked', source: 'changelog' });
-              onUpdate();
-            }}
+            onClick={onUpdate}
           >
             {failed ? 'Try again' : 'Update'}
           </button>

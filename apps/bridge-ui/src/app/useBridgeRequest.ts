@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react';
+import { track, type TrackEvent } from '../lib/analytics.js';
 import { controlUrl, type BridgeAction } from '../lib/update.js';
 import type { BridgeStatus } from '../lib/status.js';
 import { DEMO } from './demo-mode.js';
 
 /** Returns false when the person cancels an update. */
-export type BridgeRequest = (action: BridgeAction) => false | void;
+export type BridgeRequest = (action: BridgeAction, source?: Extract<TrackEvent, { name: 'update_clicked' }>['source']) => false | void;
 
 /**
  * Send an update/restart request to the bridge. A restart or a developer rebuild reloads the page once the bridge comes
@@ -43,7 +44,7 @@ export function useBridgeRequest(status: BridgeStatus | null, developerMode: boo
     }
     location.reload();
   }, [update?.state, update?.startedAt, rebuild]);
-  return (action) => {
+  return (action, source) => {
     const token = status?.control?.token;
     if (!token || DEMO) return undefined;
     if (action === 'update' && developerMode && status.control?.updateSource === 'clone' && !window.confirm(
@@ -54,6 +55,7 @@ export function useBridgeRequest(status: BridgeStatus | null, developerMode: boo
     fetch(controlUrl(action, token), { cache: 'no-store' }).catch(() => {
       /* the bridge's status shows whether it took */
     });
+    if (action === 'update' && source) track({ name: 'update_clicked', source });
     return undefined;
   };
 }
