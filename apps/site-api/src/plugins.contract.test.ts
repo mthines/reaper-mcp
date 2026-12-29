@@ -36,6 +36,16 @@ describe('GET /api/plugins', () => {
     expect((await get('/api/plugins?contributor=octocat&category=reverb')).body.total).toBe(0);
   });
 
+  it('lets no answer outlive the list it came from', async () => {
+    let clock = 1_000_000;
+    const { get } = setUp({ now: () => clock });
+    await get('/api/plugins');
+    clock += 2 * 3_600_000;
+    for (const path of ['/api/plugins?credited=true', '/api/plugins/index', '/api/plugins/record?key=plugins::acme/plug-001']) {
+      expect((await get(path)).headers.get('Cache-Control')).toBe('public, max-age=300, s-maxage=14400, stale-while-revalidate=60');
+    }
+  });
+
   it('reads LoreKit once for 200 different queries, with a read-only token it never shows', async () => {
     const { get, requests } = setUp();
     const answers = await Promise.all(Array.from({ length: 200 }, (_, n) => get(`/api/plugins?q=${n}&limit=${1 + (n % 100)}`)));

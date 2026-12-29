@@ -77,11 +77,27 @@ describe('collectionEndpoint', () => {
   it('can be read from any origin and reused by the CDN', async () => {
     const ok = await call(cityApi, 'cities', { headers: { Origin: 'http://localhost:8099' } });
     expect(ok.headers.get('Access-Control-Allow-Origin')).toBe('*');
-    expect(ok.headers.get('Cache-Control')).toBe('public, max-age=30, s-maxage=600, stale-while-revalidate=600');
+    expect(ok.headers.get('Cache-Control')).toBe('public, max-age=30, s-maxage=600, stale-while-revalidate=60');
     const preflight = await call(cityApi, 'cities', { method: 'OPTIONS' });
     expect([preflight.status, preflight.headers.get('Access-Control-Allow-Methods')]).toEqual([204, 'GET, HEAD, OPTIONS']);
     const head = await call(cityApi, 'cities', { method: 'HEAD' });
     expect([head.status, head.body]).toEqual([200, null]);
+  });
+
+  it.each([
+    ['fresh', 0, 'public, max-age=300, s-maxage=7000, stale-while-revalidate=60'],
+    ['half-aged', 3_500_900, 'public, max-age=300, s-maxage=3500, stale-while-revalidate=60'],
+    ['nearly expired', 6_830_000, 'public, max-age=170, s-maxage=170, stale-while-revalidate=60'],
+    ['about to expire', 6_990_000, 'public, max-age=60, s-maxage=60, stale-while-revalidate=60'],
+  ])('lets an answer from a %s list be reused only as long as the list is', async (_name, age, header) => {
+    let clock = 1_000_000;
+    const now = () => clock;
+    const source = cachedSource({ load: async () => atlas, ttlMs: 7_000_000, retryMs: 5_000, now });
+    const api = collectionEndpoint({ collection: cities, source, view: (c) => c.name, cache: { browser: 300, cdn: 7000 }, now });
+    await call(api, 'cities');
+    clock += age;
+    // An answer nobody asked for before is no fresher than the list behind it
+    expect((await call(api, 'cities?q=lyon')).headers.get('Cache-Control')).toBe(header);
   });
 
   it('answers every failure in one shape that is never cached', async () => {

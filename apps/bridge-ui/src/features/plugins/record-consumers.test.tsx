@@ -27,11 +27,13 @@ function News() {
   const [open, setOpen] = useState(false);
   return (
     <CommandProvider>
+      <button onClick={() => setOpen(true)}>Open the list</button>
       <NewPlugins source={siteRecords} open={open} onOpenChange={setOpen} onTrack={() => undefined} />
     </CommandProvider>
   );
 }
 
+const HOUR = 60 * 60_000;
 let tab: ReturnType<typeof page>;
 let site: ReturnType<typeof fakeSite>;
 let archived: boolean;
@@ -110,6 +112,29 @@ describe('what reads the built-in records', () => {
     expect([...drawer().querySelectorAll('h3')].map((h) => h.textContent)).toEqual(['Added by @amy130', 'Added by @bob2']);
     expect(drawer().textContent).toContain('132 plugins the mixer now knows');
     expect(localStorage.getItem('mcp-bridge-plugins-seen')).toBe('9000');
+    await pass(() => tab.button('Close').click());
+    expect(tab.el.querySelector('[role="status"]')).toBeNull();
+  });
+
+  it('lists the plugin the banner announces, though the list was read before it was added', async () => {
+    localStorage.setItem('mcp-bridge-plugins-seen', '9000');
+    await tab.show(<News />);
+    await pass(undefined, 3 * HOUR);
+    await pass(() => tab.button('Open the list').click());
+    await pass(() => tab.button('Close').click());
+    const read = site.requests.length;
+    await pass(() => tab.button('Open the list').click());
+    await pass(() => tab.button('Close').click());
+    expect(site.requests).toHaveLength(read);
+
+    site = fakeSite([...RECORDS, siteRecord('cat-1', 'Cat 1', { contributors: ['cat'], updatedAt: 9500 })]);
+    await pass(undefined, 3.5 * HOUR);
+    await pass(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })));
+    expect(tab.el.querySelector('[role="status"]')?.textContent).toContain('1 new plugin is built in · thank you @cat');
+
+    await pass(() => tab.button('See what’s new').click());
+    expect(drawer().textContent).toContain('Added by @cat');
+    expect(drawer().textContent).toContain('Cat 1New');
     await pass(() => tab.button('Close').click());
     expect(tab.el.querySelector('[role="status"]')).toBeNull();
   });

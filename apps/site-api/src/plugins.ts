@@ -117,7 +117,7 @@ export function createPluginsApi({ lorekit, shared, background, log = console.er
     return entry.text;
   };
 
-  const shell = { source, cache: CACHE, onError };
+  const shell = { source, cache: CACHE, onError, now };
   const views: Record<string, (request: Request) => Promise<Response>> = {
     list: collectionEndpoint({ ...shell, collection: pluginCollection, view: (r) => r }),
     index: endpoint({ ...shell, parse: (params) => only(params), answer: (items) => ({ records: items.map(toIndexRow) }) }),

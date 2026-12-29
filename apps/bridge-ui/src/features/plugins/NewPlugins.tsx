@@ -29,7 +29,7 @@ export function NewPlugins({ source, open, onOpenChange, onTrack = track }: { so
   const [seenThrough, setSeenThrough] = useState(loadSeen);
   const [bannerOn, setBannerOn] = useState(loadBannerOn);
   const news = useNews(source, seenThrough, bannerOn && !open);
-  const { records, failed, retry } = useCredited(source, open);
+  const { records, failed, retry } = useCredited(source, open, news?.total ? news.askedAt : 0);
   const groups = contributions(records ?? []);
   const fresh = unseen(records ?? [], seenThrough);
 
