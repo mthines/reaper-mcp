@@ -220,6 +220,9 @@ reaper-mcp/
 | `@mthines/reaper-bridge-ui` | `apps/bridge-ui` | Vite + React Compiler → single HTML | Bridge status page served by REAPER's web interface |
 | `@reaper-mcp/protocol` | `libs/protocol` | `@nx/js:tsc` | Shared command/response types |
 | `@reaper-mcp/feature-flags` | `libs/feature-flags` | none (bundled into its consumers) | Flag registry, bucketing, OpenFeature provider; server and page both import it |
+| `@mthines/reaper-site-api` | `apps/site-api` | esbuild → `dist/apps/site-api`, re-exported by `api/*.mjs` | The hosted site's API: the cached plugin records at `/api/plugins` |
+| `@reaper-mcp/collection-api` | `libs/collection-api` | none (bundled) | Search, filters, sorting, cursor paging and caching for any list endpoint, from one definition per list |
+| `@reaper-mcp/plugin-records` | `libs/plugin-records` | none (bundled) | The plugin record: parsing a LoreKit row, and how the list is searched; site-api and the page import it |
 
 ## MCP Tools (193 total)
 
@@ -1133,17 +1136,19 @@ open http://localhost:8099/mcp_bridge.html; curl http://127.0.0.1:8099/_/GET/EXT
   and republished only on change (`.jsfx-inc` libraries are skipped). FX in the open project (track, master, input and
   take FX, by original name via `fx_name`) go to ExtState `MCPBridge/used` as `{v, fx:[{n,c}]}`, recounted when the
   project state changes; the page polls `used` every 5s and `installed` every 30s. Rows group by creator (record vendor,
-  else REAPER's `(Vendor)` suffix), project plugins first, with Teach prompts per row, per creator and for all. Plugin records come straight from LoreKit's **REST** API
-  (`GET /memories`, which allows browser origins — the server's `/mcp` endpoint does not): the built-in layer with the
-  public token, which `build-config.mjs` reads out of `tools/knowledge.ts` at build time, and the viewer's own `user::` records
-  only with their own `lk_ro_` token from Settings (kept in `~/.config/reaper-mcp/lorekit.json` by the bridge; the `lk_rw_` publish token stays in localStorage, as REAPER's web port answers anyone who reaches it, `reaper/mcp_prefs_lib.lua`, so the dev server, REAPER's page and an installed app share it; localStorage is the offline copy). Records link into
-  LoreKit by row id. **Load budget** (the public token's free-tier quota is shared by every install): the built-in layer is one
-  LoreKit page load (about 0.5 MB) per 6 hours per browser origin, not a poll. `builtin-cache.ts` keeps the last answer in
-  localStorage (`mcp_bridge.builtin_records`, keyed by the LoreKit address and the page version, so a new release loads once),
-  every window of the origin reuses it, a stale copy is painted at once and reloaded only while the page is visible
-  (`visibilitychange` plus a local 5 min check that makes no request), and a failed load keeps the shown records and waits
-  30 min. A publish forces one reload. The user layer reloads every 10 min but never while the page is hidden.
-  Never add a fixed-interval network poll for built-in records; tests: `builtin-cache.test.ts`, `useKnowledge.test.tsx`. The tab stays hidden until the bridge has published its list. **Contribute N** (with a token, when you have
+  else REAPER's `(Vendor)` suffix), project plugins first, with Teach prompts per row, per creator and for all. The built-in records come from the hosted
+  site's cached endpoint, `https://reaper-mcp.vercel.app/api/plugins` (`apps/site-api`, set `RECORDS_API` at build time to try another); the viewer's own `user::` records
+  come from LoreKit's **REST** API (`GET /memories`, which allows browser origins; the server's `/mcp` endpoint does not), only
+  with their own `lk_ro_` token from Settings (kept in `~/.config/reaper-mcp/lorekit.json` by the bridge; the `lk_rw_` publish token stays in localStorage, as REAPER's web port answers anyone who reaches it, `reaper/mcp_prefs_lib.lua`, so the dev server, REAPER's page and an installed app share it; localStorage is the offline copy). Records link into
+  LoreKit by row id. **Load budget** (LoreKit's quota and Vercel's free plan are shared by every install): the page keeps answers in one TanStack Query cache
+  in memory (`record-queries.ts`), never in localStorage. `/api/plugins/index` (every record's key and FX names, once per 6 h and only while the page is visible) is
+  matched with the installed plugins **in the page**: their names are never sent. `/api/plugins?q=&limit=50&cursor=` fills the **Known, not installed here**
+  list as its end scrolls into view (`useRecordLibrary.ts`, searched on the server), `/api/plugins/record?key=` loads a plugin's notes when it is opened, and the new plugins banner asks for one
+  count; only opening its drawer loads the credited list. A failure waits 30 min before the page asks again by itself. A record published from the page shows as
+  built-in at once (`published` in `useKnowledge.ts`), while the endpoint lists it after its next read of LoreKit (up to 6 h, longer behind the CDN).
+  The endpoint is one Vercel function (`api/plugins.mjs`, three paths by a rewrite) that reads all of LoreKit's pages at most every 6 h, answers an old list at once and refreshes behind it, and shares lists between
+  instances through Vercel's Runtime Cache. Its search, filters, sorting, cursors and caching are `libs/collection-api`: another list needs only a definition like `pluginCollection` in `libs/plugin-records`.
+  Never add a fixed-interval network poll for built-in records; tests: `record-cache.test.tsx`, `library.test.tsx`, `useKnowledge.test.tsx`, `apps/site-api/src/*.test.ts`. The tab stays hidden until the bridge has published its list. **Contribute N** (with a token, when you have
   `user::` records) opens GitHub's new-file page with them as one file under `knowledge/contributions/` (format and
   checks: `apps/bridge-ui/src/features/plugins/plugin-contributions.mjs`), so GitHub forks and opens the PR. The `plugin-contributions`
   workflow (`pull_request_target`, never runs PR code) comments what would be published; the maintainer's
