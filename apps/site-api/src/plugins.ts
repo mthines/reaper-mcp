@@ -1,4 +1,4 @@
-import { ApiError, cachedSource, collectionEndpoint, endpoint, SourceUnavailableError, type Stored } from '@reaper-mcp/collection-api';
+import { ApiError, cachedSource, collectionEndpoint, endpoint, retryTime, SourceUnavailableError, type Stored } from '@reaper-mcp/collection-api';
 import { pluginCollection, summaryOf, toIndexRow, type PluginRecord } from '@reaper-mcp/plugin-records';
 import { LoreKitError, readRecord, readRecords, type LoreKitOptions } from './lorekit.js';
 
@@ -21,6 +21,8 @@ const HOUR = 3600;
 /** How often the records are read from LoreKit: 11 requests each time, whatever the traffic */
 const TTL_MS = 6 * HOUR * 1000;
 const RETRY_MS = 5 * 60 * 1000;
+/** Records an instance reads one at a time in an hour, when the shared cache has lost their notes: about two full reads */
+const MAX_RECORD_READS = 20;
 /** Kept well past the TTL, so an outage is bridged with the last list even by a new instance */
 const SHARED_TTL = 7 * 24 * HOUR;
 const CACHE = { browser: 5 * 60, cdn: 6 * HOUR };
@@ -54,8 +56,16 @@ export function createPluginsApi({ lorekit, shared, background, log = console.er
   };
 
   // Notes this instance has read, each good for as long as the list names the same version of its record
-  const notes = new Map<string, { updatedAt: number; text: Promise<string> }>();
-  let notesRetryAt = -Infinity;
+  const notes = new Map<string, { updatedAt: number; text: Promise<string>; until: number }>();
+  let recordReads = { since: -Infinity, count: 0 };
+
+  // One wait for all of LoreKit: the list and a record's notes are asked for with the same token
+  let ownRetryAt = 0;
+  const readRetryAt = async () => Math.max(ownRetryAt, ((await cached(() => shared.get(RETRY_KEY))) as number | null | undefined) ?? 0);
+  const writeRetryAt = async (at: number) => {
+    ownRetryAt = at;
+    await cached(() => shared.set(RETRY_KEY, at, { ttl: SHARED_TTL }));
+  };
 
   const source = cachedSource<PluginRecord>({
     ttlMs: TTL_MS,
@@ -66,26 +76,31 @@ export function createPluginsApi({ lorekit, shared, background, log = console.er
     load: async () => {
       const records = await readRecords(lorekit);
       notes.clear();
-      for (const { key, updatedAt, preview = '' } of records) notes.set(key, { updatedAt, text: Promise.resolve(preview) });
+      for (const { key, updatedAt, preview = '' } of records) notes.set(key, { updatedAt, text: Promise.resolve(preview), until: Infinity });
       await cached(() => shareNotes(records));
       return records.map(summaryOf);
     },
     store: {
       read: () => cached(async () => (((await shared.get(LIST_KEY)) as Stored<PluginRecord> | null) ?? undefined)),
       write: async (list) => void (await cached(() => shared.set(LIST_KEY, list, { ttl: SHARED_TTL }))),
-      readRetryAt: () => cached(async () => ((await shared.get(RETRY_KEY)) as number | null) ?? undefined),
-      writeRetryAt: async (at) => void (await cached(() => shared.set(RETRY_KEY, at, { ttl: SHARED_TTL }))),
+      readRetryAt,
+      writeRetryAt,
     },
   });
 
   const findNotes = async (key: string): Promise<string> => {
     const shard = (await cached(() => shared.get(notesKey(key)))) as Record<string, string> | null | undefined;
     if (shard && Object.hasOwn(shard, key)) return shard[key];
-    if (now() < notesRetryAt) throw new SourceUnavailableError(notesRetryAt);
-    const record = await readRecord(lorekit, key).catch((error) => {
-      notesRetryAt = (error instanceof LoreKitError && error.retryAt) || now() + RETRY_MS;
+    const retryAt = await readRetryAt();
+    if (now() < retryAt) throw new SourceUnavailableError(retryAt);
+    if (now() - recordReads.since >= HOUR * 1000) recordReads = { since: now(), count: 0 };
+    if (recordReads.count >= MAX_RECORD_READS) throw new SourceUnavailableError(recordReads.since + HOUR * 1000);
+    recordReads.count++;
+    const record = await readRecord(lorekit, key).catch(async (error) => {
+      const next = retryTime(error, now(), RETRY_MS);
       onError(error);
-      throw new SourceUnavailableError(notesRetryAt);
+      await writeRetryAt(next);
+      throw new SourceUnavailableError(next);
     });
     if (!record) throw notFound();
     return record.preview ?? '';
@@ -94,12 +109,11 @@ export function createPluginsApi({ lorekit, shared, background, log = console.er
   /** However many ask, a record's notes are looked up once: without the shared cache, every miss would be a request to LoreKit */
   const notesOf = ({ key, updatedAt }: PluginRecord): Promise<string> => {
     const known = notes.get(key);
-    if (known?.updatedAt === updatedAt) return known.text;
-    const entry = { updatedAt, text: findNotes(key) };
+    if (known?.updatedAt === updatedAt && now() < known.until) return known.text;
+    const entry = { updatedAt, text: findNotes(key), until: Infinity };
     notes.set(key, entry);
-    entry.text.catch((error) => {
-      if (error instanceof SourceUnavailableError && notes.get(key) === entry) notes.delete(key);
-    });
+    // A record that is gone is remembered for a while; any other failure has its own wait
+    entry.text.catch((error) => (entry.until = error instanceof ApiError ? now() + RETRY_MS : 0));
     return entry.text;
   };
 

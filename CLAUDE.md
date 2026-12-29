@@ -1147,7 +1147,7 @@ open http://localhost:8099/mcp_bridge.html; curl http://127.0.0.1:8099/_/GET/EXT
   count; only opening its drawer loads the credited list. A failure waits 30 min before the page asks again by itself. A record published from the page shows as
   built-in at once (`published` in `useKnowledge.ts`), while the endpoint lists it after its next read of LoreKit (up to 6 h, longer behind the CDN).
   The endpoint is one Vercel function (`api/plugins.mjs`, three paths by a rewrite) that reads all of LoreKit's pages at most every 6 h, answers an old list at once and refreshes behind it, and shares lists between
-  instances through Vercel's Runtime Cache. Its search, filters, sorting, cursors and caching are `libs/collection-api`: another list needs only a definition like `pluginCollection` in `libs/plugin-records`.
+  instances through Vercel's Runtime Cache. After a failure every instance waits as long as LoreKit asks, at most an hour. Its search, filters, sorting, cursors and caching are `libs/collection-api`: another list needs only a definition like `pluginCollection` in `libs/plugin-records`.
   Never add a fixed-interval network poll for built-in records; tests: `record-cache.test.tsx`, `library.test.tsx`, `useKnowledge.test.tsx`, `apps/site-api/src/*.test.ts`. The tab stays hidden until the bridge has published its list. **Contribute N** (with a token, when you have
   `user::` records) opens GitHub's new-file page with them as one file under `knowledge/contributions/` (format and
   checks: `apps/bridge-ui/src/features/plugins/plugin-contributions.mjs`), so GitHub forks and opens the PR. The `plugin-contributions`

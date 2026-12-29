@@ -13,7 +13,8 @@ export const RECORDS_TTL_MS = 6 * 60 * MINUTE;
 /** After a failure, how long before the page asks again on its own */
 export const RECORDS_RETRY_MS = 30 * MINUTE;
 
-const retryAfter = (error: unknown) => Math.max(RECORDS_RETRY_MS, error instanceof RecordsHttpError && error.retryAt ? error.retryAt - Date.now() : 0);
+/** Never past the TTL: a timer of more than 24 days fires at once */
+const retryAfter = (error: unknown) => Math.min(RECORDS_TTL_MS, Math.max(RECORDS_RETRY_MS, error instanceof RecordsHttpError && error.retryAt ? error.retryAt - Date.now() : 0));
 /** A failed query is always stale: without this, every return to the page would ask a struggling endpoint again */
 const mayAskAgain = ({ state }: { state: Pick<Query['state'], 'status' | 'error' | 'errorUpdatedAt'> }) => state.status !== 'error' || Date.now() - state.errorUpdatedAt >= retryAfter(state.error);
 

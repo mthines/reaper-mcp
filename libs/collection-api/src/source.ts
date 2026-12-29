@@ -43,6 +43,15 @@ export interface Store<T> {
   writeRetryAt(retryAt: number): Promise<void>;
 }
 
+/** The longest wait after a failure. A shared wait outlives a deployment, so a fixed cause must not have to sit out a day */
+const MAX_WAIT_MS = 3_600_000;
+
+/** When to try again after `error`: at its `retryAt` when it has one, else after `retryMs`, and within the hour. */
+export function retryTime(error: unknown, now: number, retryMs: number): number {
+  const asked = (error as { retryAt?: unknown } | null)?.retryAt;
+  return Math.min(typeof asked === 'number' && asked > now ? asked : now + retryMs, now + MAX_WAIT_MS);
+}
+
 /** While waiting to load again, how often to look for a list another process loaded meanwhile */
 const LOOK_MS = 60_000;
 
@@ -81,8 +90,7 @@ export function cachedSource<T>({ load, ttlMs, retryMs, store, background, onErr
       retryAt = -Infinity;
       await Promise.all([shared((s) => s.write(loaded)), shared((s) => s.writeRetryAt(0))]);
     } catch (error) {
-      const asked = (error as { retryAt?: unknown } | null)?.retryAt;
-      retryAt = typeof asked === 'number' && asked > now() ? asked : now() + retryMs;
+      retryAt = retryTime(error, now(), retryMs);
       onError?.(error);
       await shared((s) => s.writeRetryAt(retryAt));
     } finally {

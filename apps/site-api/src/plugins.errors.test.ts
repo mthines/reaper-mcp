@@ -48,8 +48,8 @@ it('refuses to send a token that can write', async () => {
 });
 
 /** An instance that has the list but no way to the notes other than LoreKit */
-async function withoutNotes() {
-  const world = setUp({ shared: memoryCache() });
+async function withoutNotes(now?: () => number) {
+  const world = setUp({ shared: memoryCache(), now });
   await world.get('/api/plugins');
   const { items } = world.shared as ReturnType<typeof memoryCache>;
   for (const key of [...items.keys()]) if (key.includes('notes')) items.delete(key);
@@ -62,19 +62,42 @@ it('answers 503 for the notes when neither the shared cache nor LoreKit has them
   world.reply = () => new Response('', { status: 429, headers: { 'Retry-After': '43200' } });
   const res = await get('/api/plugins/record?key=plugins::acme/plug-001');
   expect([res.status, res.body.error.code]).toEqual([503, 'unavailable']);
-  expect(Number(res.headers.get('Retry-After'))).toBeGreaterThan(43_000);
+  // A day's quota is asked about again within the hour
+  expect(Number(res.headers.get('Retry-After'))).toBeGreaterThan(3500);
+  expect(Number(res.headers.get('Retry-After'))).toBeLessThanOrEqual(3600);
   for (const slug of ['001', '002', '003']) expect((await get(`/api/plugins/record?key=plugins::acme/plug-${slug}`)).status).toBe(503);
+  // Nor does another instance
+  expect((await world.instance()('/api/plugins/record?key=plugins::acme/plug-004')).status).toBe(503);
   expect(world.requests).toHaveLength(1);
 });
 
+it('reads at most 20 records one by one in an hour, however many different ones are asked for', async () => {
+  let clock = 1_000_000;
+  const { world, get } = await withoutNotes(() => clock);
+  const ask = (n: number) => get(`/api/plugins/record?key=plugins::acme/plug-${String(n).padStart(3, '0')}`);
+  const statuses = [];
+  for (let n = 0; n < 100; n++) statuses.push((await ask(n)).status);
+  expect(statuses).toEqual([...Array(20).fill(200), ...Array(80).fill(503)]);
+  expect(world.requests).toHaveLength(20);
+  clock += 3_600_000;
+  expect((await ask(99)).status).toBe(200);
+});
+
 it('answers 404, not empty notes, for a record LoreKit no longer has', async () => {
-  const { world, get } = await withoutNotes();
+  let clock = 1_000_000;
+  const { world, get } = await withoutNotes(() => clock);
+  const entries = world.entries;
   world.entries = [];
   for (let i = 0; i < 3; i++) {
     const res = await get('/api/plugins/record?key=plugins::acme/plug-001');
     expect([res.status, res.headers.get('Cache-Control')]).toEqual([404, 'no-store']);
   }
   expect(world.requests).toHaveLength(1);
+
+  // It may have been LoreKit's mistake
+  world.entries = entries;
+  clock += 5 * 60_000;
+  expect((await get('/api/plugins/record?key=plugins::acme/plug-001')).status).toBe(200);
 });
 
 it('gives up on LoreKit pages that together take too long', async () => {

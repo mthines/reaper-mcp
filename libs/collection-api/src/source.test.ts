@@ -132,6 +132,15 @@ describe('cachedSource', () => {
     expect((await instance().read()).items).toEqual(['newer']);
   });
 
+  it('waits no longer than an hour, whatever the failure asks', async () => {
+    const { instance } = sharedStore();
+    next = () => Promise.reject(Object.assign(new Error('limited'), { retryAt: clock + 86_400_000 }));
+    await expect(instance().read()).rejects.toMatchObject({ retryAt: clock + 3_600_000 });
+    clock += 3_600_000;
+    next = async () => ['back'];
+    expect((await instance().read()).items).toEqual(['back']);
+  });
+
   it('takes a list another instance loaded while it waits to retry, looking at most once a minute', async () => {
     const { shared, store, instance } = sharedStore();
     let looks = 0;
