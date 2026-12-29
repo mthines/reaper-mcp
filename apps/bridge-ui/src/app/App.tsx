@@ -108,7 +108,7 @@ export function App() {
   const [usageStats, setUsageStatsState] = useState<UsageStatsState>(() => startAnalytics(Boolean(DEMO), view));
   const chooseUsageStats = (on: boolean) => setUsageStatsState(setUsageStats(on, Boolean(DEMO)));
   // `?install`: opened from the bridge window's Install button, so show the install setting straight away
-  const request = useBridgeRequest(status);
+  const request = useBridgeRequest(status, settings?.dev === true);
   const [settingsOpen, setSettingsOpen] = useUrlState('settings', false, { validate: isBoolean });
   // Developer tools (feature flags): developer mode only, so the param does nothing once that is off
   const [developerOpen, setDeveloperOpen] = useUrlState('developer', false, { validate: isBoolean });
@@ -116,7 +116,7 @@ export function App() {
   const [newPluginsOpen, setNewPluginsOpen] = useUrlState('newplugins', false, { validate: isBoolean });
   // What's new: the drawer, and the releases it reads once it opens
   const [changelogOpen, setChangelogOpen] = useUrlState('changelog', false, { validate: isBoolean });
-  const liveRelease = useLatestRelease(!DEMO && settings?.dev !== true, status?.control?.updateSource ?? 'clone');
+  const liveRelease = useLatestRelease(!DEMO, status?.control?.updateSource ?? 'clone');
   const release = DEMO ? DEMO_LATEST : liveRelease;
   // One offer for the pill, the ⋯ menu, the palette and the notice (rules in updateOffer)
   const [skipped, setSkipped] = useState(() => load(UPDATE_SKIP_KEY));
@@ -126,7 +126,7 @@ export function App() {
   };
   const updateReady = useUpdateReady();
   const missingPart = status ? missingSidecar(status.recent) : null;
-  const updateAvailable = updateOffer(release, __VERSION__, { dev: settings?.dev === true, skipped, update: status?.control?.update, ready: updateReady });
+  const updateAvailable = updateOffer(release, __VERSION__, { skipped, update: status?.control?.update, ready: updateReady });
   const changelogClosedVia = useChangelogReadTime(changelogOpen);
   const releases = useReleases(changelogOpen, DEMO_RELEASES);
   const highlights = useHighlights(changelogOpen);
@@ -349,8 +349,8 @@ export function App() {
           releases={releases}
           highlights={highlights}
           current={__VERSION__}
-          canUpdate={status?.control?.canUpdate === true && settings?.dev !== true}
-          busy={status?.control?.sidecar?.state === 'running'}
+          canUpdate={status?.control?.canUpdate === true}
+          busy={status?.control?.sidecar?.state === 'running' || status?.control?.update?.state === 'running'}
           reapack={status?.control?.reapack === true}
           update={status?.control?.update}
           onUpdate={() => request('update')}

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import { exampleFeed } from '../demo/feed.js';
 import { Notices } from './Notices.js';
+import type { BridgeRequest } from './useBridgeRequest.js';
 
 const { status } = exampleFeed();
 const settings = { paused: false, readonly: false, openOnStart: true, dev: false, ...status.settings };
@@ -47,6 +48,18 @@ export const AFastDoubleClickOnUpdateSendsOneRequest: Story = {
     await userEvent.dblClick(update);
     await expect(args.request).toHaveBeenCalledTimes(1);
     await expect(args.request).toHaveBeenCalledWith('update');
+    await expect(canvas.getByRole('button', { name: 'Starting…' })).toBeDisabled();
+  },
+};
+
+export const CancellingAnUpdateLeavesTheButtonAvailable: Story = {
+  args: { request: fn<BridgeRequest>().mockReturnValueOnce(false) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const update = canvas.getByRole('button', { name: 'Update' });
+    await userEvent.click(update);
+    await expect(update).toBeEnabled();
+    await userEvent.click(update);
     await expect(canvas.getByRole('button', { name: 'Starting…' })).toBeDisabled();
   },
 };

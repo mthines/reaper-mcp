@@ -3,14 +3,15 @@ import { controlUrl, type BridgeAction } from '../lib/update.js';
 import type { BridgeStatus } from '../lib/status.js';
 import { DEMO } from './demo-mode.js';
 
-export type BridgeRequest = (action: BridgeAction) => void;
+/** Returns false when the person cancels an update. */
+export type BridgeRequest = (action: BridgeAction) => false | void;
 
 /**
  * Send an update/restart request to the bridge. A restart or a developer rebuild reloads the page once the bridge comes
  * back as a new run (its startedAt changes), since the installer may have replaced this page too. A release update never
  * reloads by itself: UpdateToasts tells the person it is ready and Reload is theirs to press, so nothing is lost mid-read.
  */
-export function useBridgeRequest(status: BridgeStatus | null): BridgeRequest {
+export function useBridgeRequest(status: BridgeStatus | null, developerMode: boolean): BridgeRequest {
   const expectRestart = useRef(false);
   const update = status?.control?.update;
   const rebuild = update?.kind === 'rebuild';
@@ -39,10 +40,14 @@ export function useBridgeRequest(status: BridgeStatus | null): BridgeRequest {
   }, [update?.state, update?.startedAt, rebuild]);
   return (action) => {
     const token = status?.control?.token;
-    if (!token || DEMO) return;
+    if (!token || DEMO) return undefined;
+    if (action === 'update' && developerMode && status.control?.updateSource === 'clone' && !window.confirm(
+      'Update pulls from main and may switch the bridge to that checkout. To install your local changes instead, cancel and choose Rebuild & reload.',
+    )) return false;
     if (action === 'rebuild' || action === 'restart') expectRestart.current = true;
     fetch(controlUrl(action, token), { cache: 'no-store' }).catch(() => {
       /* the bridge's status shows whether it took */
     });
+    return undefined;
   };
 }

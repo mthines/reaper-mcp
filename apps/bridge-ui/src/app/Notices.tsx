@@ -26,7 +26,7 @@ export function Notices({
   settings: BridgeSettings | null;
   onSet: (key: SettingKey, on: boolean) => void;
   request: BridgeRequest;
-  /** A stable release newer than this install that the user hasn't skipped (never in developer mode), or null */
+  /** A stable release newer than this install that the user hasn't skipped, or null */
   release: Release | null;
   /** Skip this version: no more offers until a newer one */
   onSkip: (version: string) => void;
@@ -92,7 +92,7 @@ export function Notices({
                 disabled={updateRequested || control.sidecar?.state === 'running'}
                 onClick={() => {
                   track({ name: 'update_clicked', source: 'notice' });
-                  request('update');
+                  if (request('update') === false) return;
                   setUpdateRequested(true);
                   // The bridge answers within a second; if it never does, let the person try again
                   setTimeout(() => setUpdateRequested(false), 8000);
@@ -223,4 +223,3 @@ export function Notices({
   }
   return notices.length ? <div className={styles.notices}>{notices}</div> : null;
 }
-

@@ -9,7 +9,7 @@ export interface BridgeSettings {
   paused: boolean;
   readonly: boolean;
   openOnStart: boolean;
-  /** Developer mode: Rebuild & reload instead of release updates. Absent on bridges older than it */
+  /** Developer mode enables Rebuild & reload in addition to release updates. Absent on bridges older than it */
   dev?: boolean;
   /**
    * Start with REAPER: the startup block `reaper-mcp setup` writes into Scripts/__startup.lua runs the
