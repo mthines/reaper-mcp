@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseQuery, queryCollection } from '@reaper-mcp/collection-api';
 import { pluginCollection, type PluginRecord } from '@reaper-mcp/plugin-records';
+// @ts-expect-error plain .mjs build config
+import { RECORDS_API } from '../build-config.mjs';
 // @ts-expect-error plain .mjs build script
 import { readContributors } from './snapshot-contributors.mjs';
 
@@ -24,7 +26,7 @@ const site = (records: PluginRecord[], answer: Record<number, () => Response | P
     const replaced = answer[requests.length];
     if (replaced) return replaced();
     const url = new URL(input);
-    if (url.origin + url.pathname !== 'https://reaper-mcp.vercel.app/api/plugins') throw new Error(`Unexpected request: ${input}`);
+    if (url.origin + url.pathname !== RECORDS_API) throw new Error(`Unexpected request: ${input}`);
     return Response.json(queryCollection(pluginCollection, records, parseQuery(pluginCollection, url.searchParams)));
   });
 
