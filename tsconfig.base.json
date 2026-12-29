@@ -21,6 +21,8 @@
     "paths": {
       "@reaper-mcp/protocol": ["libs/protocol/src/index.ts"],
       "@reaper-mcp/extension-api": ["libs/extension-api/src/index.ts"],
+      "@reaper-mcp/collection-api": ["libs/collection-api/src/index.ts"],
+      "@reaper-mcp/plugin-records": ["libs/plugin-records/src/index.ts"],
       "@reaper-mcp/feature-flags": ["libs/feature-flags/src/index.ts"],
       "@reaper-mcp/feature-flags/server": ["libs/feature-flags/src/server.ts"]
     }

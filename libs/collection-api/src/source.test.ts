@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { cachedSource, SourceUnavailableError } from './index.js';
+import { cachedSource, SourceUnavailableError, type Stored } from './index.js';
 
 const TTL = 1000;
 const RETRY = 300;
@@ -63,6 +63,31 @@ describe('cachedSource', () => {
     next = async () => ['back'];
     expect(await list.read()).toMatchObject({ items: ['back'], stale: false });
     expect(loads).toBe(3);
+  });
+
+  it('starts from the shared copy, loads only when that is old, and shares what it loaded', async () => {
+    let shared: Stored<string> | undefined;
+    const store = { read: async () => shared, write: async (list: Stored<string>) => void (shared = list) };
+    const instance = () => cachedSource({ ttlMs: TTL, retryMs: RETRY, now: () => clock, store, load: () => (loads++, next()) });
+    await instance().read();
+    expect([loads, shared]).toEqual([1, { items: ['a', 'b'], loadedAt: 10_000 }]);
+
+    clock += TTL - 1;
+    expect((await instance().read()).items).toEqual(['a', 'b']);
+    expect(loads).toBe(1);
+
+    clock += 1;
+    next = broken;
+    expect(await instance().read()).toMatchObject({ items: ['a', 'b'], stale: true });
+    next = async () => ['c'];
+    expect((await instance().read()).items).toEqual(['c']);
+    expect(shared).toEqual({ items: ['c'], loadedAt: clock });
+  });
+
+  it('works without the shared copy when that fails', async () => {
+    const list = cachedSource({ ttlMs: TTL, retryMs: RETRY, now: () => clock, load: next, store: { read: broken, write: broken }, onError: (e) => failures.push(e) });
+    expect(await list.read()).toMatchObject({ items: ['a', 'b'], stale: false });
+    expect(failures).toHaveLength(2);
   });
 
   it('has nothing to answer with when the first load fails, and waits as long as the failure asks', async () => {

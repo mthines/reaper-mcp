@@ -6,7 +6,7 @@ export interface EndpointOptions<T, P> {
   source: CachedSource<T>;
   /** Reads the request's parameters, or throws an `ApiError`. Runs before the source is touched */
   parse(params: URLSearchParams): P;
-  answer(items: readonly T[], request: P): unknown;
+  answer(items: readonly T[], request: P): unknown | Promise<unknown>;
   /** How long an answer may be reused, in seconds: by the browser, and by the CDN in front */
   cache: { browser: number; cdn: number };
   onError?(error: unknown): void;
@@ -28,7 +28,7 @@ export function endpoint<T, P>({ source, parse, answer, cache, onError }: Endpoi
       const parsed = parse(new URL(request.url).searchParams);
       const { items, stale } = await source.read();
       const [browser, cdn] = stale ? [STALE_SECONDS, STALE_SECONDS] : [cache.browser, cache.cdn];
-      return respond(200, answer(items, parsed), { 'Cache-Control': `public, max-age=${browser}, s-maxage=${cdn}, stale-while-revalidate=${cdn}` });
+      return respond(200, await answer(items, parsed), { 'Cache-Control': `public, max-age=${browser}, s-maxage=${cdn}, stale-while-revalidate=${cdn}` });
     } catch (error) {
       const failure = toApiError(error);
       // Only what nobody expected: a bad request is the caller's, and the source reports its own failures
