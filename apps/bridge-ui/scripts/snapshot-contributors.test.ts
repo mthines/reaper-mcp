@@ -37,11 +37,11 @@ afterEach(() => {
 describe('contributor snapshot', () => {
   it('reads every one of the endpoint’s pages, credited records only', async () => {
     const credited = Array.from({ length: 205 }, (_, i) => record(`p${String(i).padStart(3, '0')}`, ['alice']));
-    site([...credited.reverse(), record('nobody', []), record('two', ['alice', 'bob'])]);
+    site([...credited.reverse(), record('nobody', []), { ...record('two', ['alice', 'bob']), name: 'A Two' }]);
     const rows = await readContributors();
     expect(rows).toHaveLength(206);
     expect(rows.map((r: { key: string }) => r.key)).toEqual([...rows.map((r: { key: string }) => r.key)].sort());
-    expect(rows.at(-1)).toEqual({ key: 'plugins::acme/two', name: 'TWO', vendor: 'Acme', category: 'eq', updatedAt: 1797673389261, contributors: ['alice', 'bob'] });
+    expect(rows.at(-1)).toEqual({ key: 'plugins::acme/two', name: 'A Two', vendor: 'Acme', category: 'eq', updatedAt: 1797673389261, contributors: ['alice', 'bob'] });
     expect(requests).toHaveLength(3);
   });
 
