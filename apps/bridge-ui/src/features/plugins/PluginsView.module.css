@@ -88,6 +88,8 @@
 /* A phone has room for one name, in full; the details show the vendor in the record's key */
 @media (max-width: 520px) {
   .knVendor { display: none; }
+  /* The "in project" chip goes under a name it has no room beside */
+  .knName { flex-wrap: wrap; row-gap: 2px; }
   .knTitle { white-space: normal; overflow-wrap: anywhere; }
 }
 
