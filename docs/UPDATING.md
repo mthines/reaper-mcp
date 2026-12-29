@@ -41,8 +41,9 @@ page: Update ──► ExtState MCPBridge/request/update-<token> ──► Lua b
   cannot resolve (`ETARGET`; 0.83.1 and 0.83.2 sat in that state for a while). The server (`update-check.ts`) and the page
   (`installableNpmVersion()` in `apps/bridge-ui/src/lib/update.ts`) use the same rule, so the page never offers what the
   command cannot install. For an npm install the page asks npm (`control.updateSource: "npm"`); for a clone it asks GitHub.
-- **Developer mode** (`dev=1`, a clone on a branch other than `main`, or with local changes) hides the release notice and shows
-  **Rebuild & reload** instead (`update.sh --rebuild`). An npm install never rebuilds.
+- **Developer mode** keeps **Update** available. On a clone, the page asks for confirmation because **Update** pulls from `main`
+  and may switch the bridge to that checkout. If the working tree has changed since the last install, **Rebuild & reload**
+  installs it as it is (`update.sh --rebuild`) without pulling. An npm install never rebuilds.
 - **Windows:** the bridge-started updater is off; `reaper-mcp update` works from a terminal (npm is run through a shell there).
   This path has not been run on Windows.
 - **Telemetry:** `update_finished {result: ready|current|failed, source}` `update_reload_clicked {source}` and `update_whats_new_shown {source}`
