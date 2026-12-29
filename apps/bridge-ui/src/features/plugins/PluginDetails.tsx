@@ -89,7 +89,7 @@ export function PluginDetails({
               <dt>Preference</dt>
               <dd>{r.preference ?? '—'}/100</dd>
               <dt>Matches FX</dt>
-              <dd className="mono">{r.matches.join(', ')}</dd>
+              <dd className="mono">{r.matches.join(', ') || '—'}</dd>
               <dt>Record</dt>
               <dd className="mono">{r.key}</dd>
               <dt>Updated</dt>

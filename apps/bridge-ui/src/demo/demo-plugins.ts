@@ -1,4 +1,4 @@
-import { localRecords, type KnowledgeFeed, type PluginRecord } from '../features/plugins/index.js';
+import { localRecords, siteRecords, type KnowledgeFeed, type PluginRecord } from '../features/plugins/index.js';
 
 // Fixture for the Plugins view in `?demo`: the real built-in records (as of 2026-10-27), a few learned ones,
 // and an installed list shaped like a typical setup.
@@ -166,4 +166,26 @@ export function demoKnowledge(snapshot: unknown): KnowledgeFeed {
   };
 }
 
+/** Offline, for stories and tests; the running demo adds the real notes with `withSiteNotes` */
 export const DEMO_KNOWLEDGE: KnowledgeFeed = demoKnowledge(__CONTRIBUTORS_SNAPSHOT__);
+
+/** `feed` with each built-in record's real notes, read from the site's cached endpoint when a plugin is opened, as the bridge's page does */
+export function withSiteNotes(feed: KnowledgeFeed): KnowledgeFeed {
+  const records = feed.records.map((r) => (r.layer === 'built-in' ? { ...r, preview: undefined } : r));
+  return {
+    ...feed,
+    records,
+    library: {
+      ...localRecords(records),
+      record: async (key, signal) => {
+        try {
+          return await siteRecords.record(key, signal);
+        } catch (error) {
+          const own = feed.records.find((r) => r.key === key);
+          if (own?.preview) return own;
+          throw error;
+        }
+      },
+    },
+  };
+}

@@ -35,8 +35,8 @@ describe.each(failures)('%s', (_name, reason, reply) => {
     for (const get of [world.get, world.instance()]) {
       const res = await get('/api/plugins');
       expect([res.status, res.body.total]).toEqual([200, 237]);
-      // Offered again within a minute, so a recovery shows
-      expect(res.headers.get('Cache-Control')).toContain('s-maxage=60');
+      // Reused until LoreKit is asked again, and no longer: a recovery shows then
+      expect(res.headers.get('Cache-Control')).toContain(`s-maxage=${reason === 'rate_limited' ? 3600 : 300},`);
     }
   });
 });

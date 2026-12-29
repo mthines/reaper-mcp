@@ -100,6 +100,27 @@ describe('collectionEndpoint', () => {
     expect((await call(api, 'cities?q=lyon')).headers.get('Cache-Control')).toBe(header);
   });
 
+  it('lets a list that could not be reloaded be reused until the next try, when a newer one can be there', async () => {
+    let clock = 1_000_000;
+    const now = () => clock;
+    const work: Promise<void>[] = [];
+    let load = async () => atlas;
+    const source = cachedSource({ load: () => load(), ttlMs: 600_000, retryMs: 5_000, now, background: (w) => work.push(w) });
+    const api = collectionEndpoint({ collection: cities, source, view: (c) => c.name, cache: { browser: 300, cdn: 3000 }, now });
+    const lifetime = async () => (await call(api, 'cities')).headers.get('Cache-Control');
+    await lifetime();
+    clock += 600_000;
+    load = () => Promise.reject(Object.assign(new Error('limited'), { retryAt: clock + 1_800_000 }));
+    // The reload runs behind this answer, so a new list may be there in a moment
+    expect(await lifetime()).toBe('public, max-age=60, s-maxage=60, stale-while-revalidate=60');
+    await Promise.all(work);
+    expect(await lifetime()).toBe('public, max-age=300, s-maxage=1800, stale-while-revalidate=60');
+    clock += 1_700_000;
+    expect(await lifetime()).toBe('public, max-age=100, s-maxage=100, stale-while-revalidate=60');
+    clock += 90_000;
+    expect(await lifetime()).toBe('public, max-age=60, s-maxage=60, stale-while-revalidate=60');
+  });
+
   it('answers every failure in one shape that is never cached', async () => {
     const down = collectionEndpoint({ collection: cities, view: (c) => c, cache, source: from<City>(() => Promise.reject(new Error('password=hunter2'))) });
     const failures = [

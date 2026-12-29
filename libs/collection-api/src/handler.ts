@@ -28,9 +28,10 @@ export function endpoint<T, P>({ source, parse, answer, cache, onError, now = Da
     try {
       if (request.method !== 'GET' && request.method !== 'HEAD') throw new ApiError(405, 'method_not_allowed', 'This endpoint is read-only', { Allow: METHODS });
       const parsed = parse(new URL(request.url).searchParams);
-      const { items, loadedAt, stale } = await source.read();
+      const { items, loadedAt, stale, retryAt = 0 } = await source.read();
       // Every answer from one list expires with it: two pages kept for different times would contradict each other
-      const cdn = stale ? STALE_SECONDS : Math.max(STALE_SECONDS, cache.cdn - Math.floor((now() - loadedAt) / 1000));
+      const left = stale ? Math.ceil((retryAt - now()) / 1000) : cache.cdn - Math.floor((now() - loadedAt) / 1000);
+      const cdn = Math.min(cache.cdn, Math.max(STALE_SECONDS, left));
       const browser = Math.min(cache.browser, cdn);
       return respond(200, await answer(items, parsed), { 'Cache-Control': `public, max-age=${browser}, s-maxage=${cdn}, stale-while-revalidate=${STALE_SECONDS}` });
     } catch (error) {

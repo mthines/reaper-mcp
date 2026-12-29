@@ -4,6 +4,8 @@ export interface Snapshot<T> {
   loadedAt: number;
   /** The list is past its time, because reloading it failed */
   stale: boolean;
+  /** For a stale list whose reload failed: no newer one can be there before this time (ms) */
+  retryAt?: number;
 }
 
 export interface CachedSource<T> {
@@ -109,7 +111,7 @@ export function cachedSource<T>({ load, ttlMs, retryMs, store, background, onErr
         else await running;
       }
       if (!last) throw new SourceUnavailableError(retryAt);
-      return { ...last, stale: now() - last.loadedAt >= ttlMs };
+      return { ...last, stale: expired(), ...(expired() && retryAt > now() && { retryAt }) };
     },
   };
 }

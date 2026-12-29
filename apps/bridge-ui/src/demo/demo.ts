@@ -1,7 +1,7 @@
 import type { BridgeSettings, BridgeStatus, SettingKey } from '../lib/status.js';
 
 import { DEMO_CALLS } from './demo-calls.js';
-import { DEMO_KNOWLEDGE } from './demo-plugins.js';
+import { DEMO_KNOWLEDGE, withSiteNotes } from './demo-plugins.js';
 import { DRAWER_EXAMPLES, EDIT_EXAMPLES, MEASUREMENT_EXAMPLES, type Example } from './examples.js';
 import { LOG_MAX } from '../lib/log.js';
 import { commandKind, speedOf, type CommandEntry } from '../lib/commands.js';
@@ -121,6 +121,7 @@ const PLAIN_CALLS: CommandEntry[] = Object.entries(DEMO_CALLS).flatMap(([c, para
  * keeps drawing new calls from them, so every tool and every view the page can show is one click away.
  */
 export function createDemo({ now = Date.now, random = Math.random, tour = false, instance }: { now?: () => number; random?: () => number; tour?: boolean; /** Draw the page of a second REAPER with this name (`?demo&instance=background`) */ instance?: string } = {}): Demo {
+  const knowledge = withSiteNotes(DEMO_KNOWLEDGE);
   const startedAt = now() - 47 * 60_000;
   let n = 0;
   let errors = 0;
@@ -237,7 +238,7 @@ export function createDemo({ now = Date.now, random = Math.random, tour = false,
           sessions: [...sessions].sort((a, b) => b.last - a.last),
           settings: { ...settings },
           health: { sws: true, jsfx: true, autostart: true, outdated: typeof location !== 'undefined' && new URLSearchParams(location.search).has('outdated') },
-          knowledge: DEMO_KNOWLEDGE,
+          knowledge,
         },
         history: { v: 1, size: BUCKET_MS, b: [...buckets.values()].sort((a, b) => a[0] - b[0]) },
         longHistory: { v: 1, tiers: long.map((map, i) => ({ size: LONG_SIZES[i], b: [...map.values()].sort((a, b) => a[0] - b[0]) })) },
