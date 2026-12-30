@@ -20,6 +20,10 @@ Each profile lists a target range per characteristic of the checklist
 (`knowledge/reference/influences.md`, `influences-drums.md`). `match.<drummer>` is the share of that
 drummer's targets a part meets, so every arm is scored against every drummer.
 
+After the runs, review changed `fills.landing` to leave out a fill the part ends on, which no crash could
+follow. The numbers are recomputed from the same notes; during the runs `drum_grid_to_midi` still counted
+that fill.
+
 ## What it shows
 
 | Share of the drummer's own targets met | none | name only | saved records |
