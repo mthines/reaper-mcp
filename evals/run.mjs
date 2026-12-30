@@ -72,7 +72,7 @@ if (!opts.report) {
       if (existsSync(file)) continue;
       await spec.setup(reaper);
       const res = await runAgent({
-        prompt: arm.prompt, model: opts.model ?? spec.model,
+        prompt: arm.prompt, model: opts.model ?? spec.model, timeoutMs: spec.timeoutMs,
         records: (arm.records ?? []).map((r) => join(caseDir, 'fixtures/records', r)),
       });
       const record = {

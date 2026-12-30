@@ -41,7 +41,8 @@ spaces** (4/4 in 16ths = 16 tokens).
 | `x` | muted dead note, ghost velocity |
 | `1+5+1'` | degrees joined by `+` sound together; a shape no hand can hold on the strings is refused |
 
-`1` sits at the lowest place above the instrument's lowest note (`low`, default E1). A note that would fall
+`1` sits at the lowest place above the instrument's lowest note (`low`, default E1). Each `'` is one octave
+from there, so on a guitar a line high up the neck is `''` or `'''`. A note that would fall
 outside `low`..`high` moves by octaves and the answer says how many did.
 
 ## Playing it on a real instrument

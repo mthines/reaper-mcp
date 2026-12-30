@@ -16,9 +16,9 @@ const near = (beats, beat) => beats.some((b) => Math.abs(b - beat) <= TOGETHER);
 const share = (xs, test) => (xs.length ? xs.filter(test).length / xs.length : 0);
 
 /** The three parts, by track name; past the 16 bars is left out */
-export function partsOf(output) {
+export function partsOf(output, bars = BARS) {
   const part = (name) => notesOf({ ...output, tracks: output.tracks.filter((t) => name.test(t.name)) })
-    .filter((n) => n.beat < BARS * BEATS_PER_BAR - 0.06);
+    .filter((n) => n.beat < bars * BEATS_PER_BAR - 0.06);
   return { guitar: part(/guitar/i), bass: part(/bass/i), drums: part(/drum/i) };
 }
 
@@ -50,8 +50,8 @@ function stops(events) {
   return out;
 }
 
-export function connection(output) {
-  const { guitar, bass, drums } = partsOf(output);
+export function connection(output, bars = BARS) {
+  const { guitar, bass, drums } = partsOf(output, bars);
   const events = guitarEvents(guitar);
   const onsets = events.map((e) => e.beat);
   const muted = events.filter((e) => e.technique === 'mute').map((e) => e.beat);
@@ -64,10 +64,10 @@ export function connection(output) {
   return {
     'kick.on_chugs': share(kicks, (k) => near(muted, k)),
     'bass.follows': share(bassBeats, (b) => near(onsets, b)),
-    'stops.per_8_bars': (shared.length * 8) / BARS,
-    'technique.changes': events.filter((e, i) => i > 0 && e.technique !== events[i - 1].technique).length / BARS,
+    'stops.per_8_bars': (shared.length * 8) / bars,
+    'technique.changes': events.filter((e, i) => i > 0 && e.technique !== events[i - 1].technique).length / bars,
     'guitar.palm_mutes': share(events, (e) => e.technique === 'mute'),
-    'guitar.slides': (events.filter((e) => e.technique === 'slide').length * 8) / BARS,
-    'guitar.hits_per_bar': events.length / BARS,
+    'guitar.slides': (events.filter((e) => e.technique === 'slide').length * 8) / bars,
+    'guitar.hits_per_bar': events.length / bars,
   };
 }

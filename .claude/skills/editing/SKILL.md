@@ -116,7 +116,8 @@ influence has no effect on any other request: don't read it.
    Against existing music, never change the key, tempo or form already there. Then read the pattern
    records the job needs: the same key plus the types its checklist names (drums `/grooves`, `/fills`,
    `/polyrhythms`, `/cymbals`; bass `/riffs`, `/fills`; guitar `/riffs`, `/leads`, `/chords`, `/fills`).
-3. Follow "Using an influence" in `influences.md`: start from the traits that identify the player most.
+3. Follow "Using an influence" in `influences.md`: the record adds to what you know of them and corrects
+   it, never replaces it. Then start from the traits that identify the player most.
    Drums, bass and guitar: write a new grid and convert it (`drum_grid_to_midi`, or `note_grid_to_midi` with
    the project's chords), check the `characteristics` it returns (guitar returns none: check the targets
    yourself) and revise, then `import_midi_file`. Piano and synth have no grid converter: write the notes

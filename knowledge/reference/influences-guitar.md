@@ -17,12 +17,13 @@ grids; no measures and no eval of its own yet. The unit column is what a measure
 | `articulation.harmonics` | Natural and pinch harmonics | per 8 bars |
 | `lead.share` | Lead lines against rhythm playing | share of bars with single-note lines |
 | `fills.per_8_bars` | Embellishments between riff statements | per 8 bars |
+| `layer.second_guitar` | A second guitar over or under the riff: high, tapped or ambient | share of bars it sounds |
 | `tone.sound` | Tone, pickups, amp, effects | not measurable |
 
 ## Pattern records
 
 Note grids ([`note-grid.md`](note-grid.md)) with `instrument: "guitar"`: `riffs`, `leads`, `chords`,
-`fills`. Mark palm mutes `:mute` and slides `:slide`; a note without either is picked.
+`fills`. A second guitar's layer goes in `leads`, as its own patterns, written high (`''`, `'''`). Mark palm mutes `:mute` and slides `:slide`; a note without either is picked.
 
 Playable: six to eight strings, one note per string at a time, chord shapes within a hand's stretch (about
 four frets), and position shifts a hand can make at the tempo. Articulations go through the loaded

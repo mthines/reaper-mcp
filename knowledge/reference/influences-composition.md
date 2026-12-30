@@ -10,8 +10,11 @@ what they do together (a drum part can be plain on its own and right).
 | Writing | Do |
 |---------|----|
 | A section or a song in the band's style | Read the composition record **first**: take key, tempo, meter, form and texture from it, then read each instrument's profile |
-| More than one part | Read it first; write the leading part, then the others against it |
+| More than one part | Read it first; write the leading part, then the others against it. A layer it names (a second guitar, synth) gets its own track |
 | One part against music that is already there | Use only what fits (lock, this part's role, its moves). **Don't change the key, tempo or form already there** |
+
+**The record adds to what you know of the band** and corrects it; it never replaces it
+([`influences.md`](influences.md), "Using an influence").
 
 **Use habits where they fit.** Each move says how often and in which section. A passage takes the moves of
 the sections it has; it does not put every move into every section.

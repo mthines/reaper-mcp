@@ -12,7 +12,7 @@ argument-hint: '<artist or band> <drums|bass|guitar|piano|synth|composition> [yo
 license: MIT
 metadata:
   author: mthines
-  version: '2.3.0'
+  version: '2.4.0'
   workflow_type: applied
   tags:
     - influences
@@ -96,6 +96,12 @@ Bass and guitar: the records their checklist describes, as note grids in chord d
 together. Follow `influences-composition.md`: research every song-writing heading there, rank three to five
 signature moves with how often and in which section each happens, and save one profile record with no
 pattern records. Recordings the user supplied settle form, tempo, key, meter and soft/heavy contrast.
+
+**Don't narrow the player.** A later part reads the record on top of what the writer already knows, and a
+guess or an example can pull that down. Leave guessed limits (register, density, cymbals, number of parts,
+what to avoid) as `-`. Write each example where the player really plays it on the neck or kit: in a note
+grid `'` is only one octave above the lowest string's root, so a lead or ambient line high up is `''` or
+`'''`. Ask what sits on top of the riff (a second guitar, a synth) and give it its own rows and patterns.
 
 Make the examples as dense and particular as the player is: a fill record of plain tom runs teaches
 nothing. Write them yourself to show the traits (`origin::original`); never reconstruct a specific

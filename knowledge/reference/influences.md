@@ -91,6 +91,8 @@ Keep it short: one line per row. Examples go in the pattern records.
 ## Sources
 ```
 
+- **Guessed limits narrow the part.** Don't write a guessed target for register, density, cymbals, the
+  number of parts or anything to avoid; leave `-`.
 - **Target** is a range `low..high` in the checklist's unit, or `-` when the row is not measurable or unknown.
 - **Do this** is concrete: what, how often, where.
 - **Evidence** is one of:
@@ -107,6 +109,15 @@ and one fenced grid block.
 
 Only when the request names one ("influenced by X", "like X would play it", "X-style drums").
 A saved influence changes nothing about any other request: don't list, read or mention it.
+
+**A record adds to what you already know about the artist and corrects it. It never replaces it.** Before
+reading, decide how you would write the part from your own knowledge of them: its register, the voices or
+cymbals, the layers, how sections differ. Then apply the record to that:
+
+- **measured, user and researched** rows correct you where you disagree.
+- **guessed** rows, and anything the record leaves unsaid, never limit you.
+- A stored pattern shows one habit. Its register, density, cymbals, number of parts and length are not the
+  artist's limits; if your own idea of them reaches further, keep it.
 
 1. Read the profile: `memory.read { scope: "project::reaper-mcp", key: "user::influences::<id>" }`.
    None saved: say so in one line, offer `/add-influence`, and write from general knowledge.
@@ -129,8 +140,10 @@ A saved influence changes nothing about any other request: don't list, read or m
 **Playable.** Write what the player can physically play (the checklist says what that means), and use the
 loaded plugin's own note map and keyswitches from its plugin record (`/learn-plugin`).
 
-**How strongly.** Default is **heavy**: every trait applies, including what to avoid, and the influence
-beats your own habits (only the user's words in this request beat it). **Light**: write the part you
+**A layer the record calls for** (a second guitar, a synth) is its own part on its own track.
+
+**How strongly.** Default is **heavy**: every measured, user and researched trait applies, including what
+to avoid, and beats your own habits (only the user's words in this request beat it). **Light**: write the part you
 would have written and take only the two or three most identifying traits; name them.
 
 **Blending two.** Read both profiles. Assign each trait to one of them ("kick and feel from A, cymbals and
