@@ -6,7 +6,7 @@ compares arms over several runs.
 
 | Case | Question |
 |------|----------|
-| [`drum-influences`](./drum-influences/) | Does a saved drum influence change the MIDI written, only when asked for? Results: [`report.md`](./drum-influences/results/report.md) |
+| [`drum-influences`](./drum-influences/) | Does a saved drum influence change the MIDI written, only when asked for? [What it shows and what it does not](./drum-influences/README.md) |
 
 ## Run
 
@@ -26,7 +26,7 @@ node evals/run.mjs drum-influences --records   # re-make the fixtures with the s
 A run keeps the files it already has, so delete `results/raw/` to measure a change from scratch.
 Every run gets a throwaway `HOME` and a local LoreKit store seeded from the case's fixtures: your
 skills, settings and LoreKit records are neither read nor written. A full `drum-influences` run is
-about 50 agent runs and costs about $10. Not part of CI; CI only tests the runner and the measures
+48 agent runs (64 with `light` and `blend`), about an hour and $10. Not part of CI; CI only tests the runner and the measures
 (`evals/lib/*.test.mjs`).
 
 ## Add a case
