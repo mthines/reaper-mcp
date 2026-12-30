@@ -30,6 +30,9 @@ a target with that range, and the measure counts a stop only when bass and kick 
 recordings were measured. A one-run preview, not counted, had been seen at the time (8.5 stops per 8 bars
 with no influence, 6.5 with the records, both counted the old way).
 
+One reading bug was fixed after the first counted run: a keyswitch 0.06 beats before its note was read as
+none. The report is computed from the saved notes, so every run is read the same way.
+
 ## Records
 
 `fixtures/records/` holds what `/add-influence` saved, with the measured numbers put in afterwards.

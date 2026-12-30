@@ -122,8 +122,9 @@ test('the bass measures merge the two bass tracks, count which plays where, and 
 test('the connection measures read the guitar technique from its keyswitch and count stops the band shares', () => {
   const note = (startPosition, pitch, duration = 0.25) => ({ startPosition, pitch, duration, velocity: 100 });
   const track = (name, notes) => ({ name, items: [{ position: 0, notes }] });
-  // Muted chug at beat 0, slide at beat 1, picked at beat 2; the guitar rests 0.25-1, 1.25-2
-  const guitar = [note(0, 24, 0.02), note(0.02, 33), note(0.98, 25, 0.02), note(1, 40), note(2, 45)];
+  // Muted chug at beat 0, slide at beat 1, picked at beat 2; the guitar rests 0.25-1, 1.25-2. A live writer put a
+  // keyswitch 0.06 beats ahead of its note
+  const guitar = [note(0, 24, 0.02), note(0.02, 33), note(0.94, 25, 0.02), note(1, 40), note(2, 45)];
   const out = { tempo: 110, tracks: [track('Guitar', guitar), track('Bass', [note(0, 33), note(1.5, 33)]), track('Drums', [note(0, 36), note(2.5, 36)])] };
   const c = connection(out);
   assert.equal(c['kick.on_chugs'], 0.5);

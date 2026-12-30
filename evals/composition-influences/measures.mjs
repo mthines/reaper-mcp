@@ -10,6 +10,8 @@ export const GUITAR = { low: 27, high: 88 };
 export const KEYSWITCH = { mute: 24, slide: 25 };
 
 const TOGETHER = 0.07;
+/** A keyswitch this far before a note, at most a 32nd, is that note's */
+const SWITCH_LEAD = 0.13;
 const near = (beats, beat) => beats.some((b) => Math.abs(b - beat) <= TOGETHER);
 const share = (xs, test) => (xs.length ? xs.filter(test).length / xs.length : 0);
 
@@ -30,7 +32,7 @@ export function guitarEvents(notes) {
       last.end = Math.max(last.end, n.beat + n.duration);
       continue;
     }
-    const found = switches.find((k) => k.beat <= n.beat + 0.01 && n.beat - k.beat <= 0.06);
+    const found = switches.find((k) => k.beat <= n.beat + 0.01 && n.beat - k.beat <= SWITCH_LEAD);
     const technique = Object.keys(KEYSWITCH).find((t) => KEYSWITCH[t] === found?.pitch) ?? 'pick';
     events.push({ beat: n.beat, end: n.beat + n.duration, technique });
   }
