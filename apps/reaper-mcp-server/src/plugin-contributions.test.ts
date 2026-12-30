@@ -502,4 +502,20 @@ describe('influence contributions', () => {
     await expect(read(profile, {})).rejects.toThrow(/plugins::<vendor>/);
     await expect(read(profile)).resolves.toHaveLength(1);
   });
+
+  it.each([
+    ['profile', 'influences::erra/drums', '# ERRA drums\n\n## Sound\n\n', 'section:Sound'],
+    ['pattern record', 'influences::erra/drums/fills', '## Tom run\n\n', 'section:Tom run'],
+  ])('resolves a conflict in an influence %s and reads it back', async (_kind, key, start, field) => {
+    const { publishContributions } = await import(resolve(root, 'scripts/publish-plugin-contributions.mjs'));
+    const h = harness();
+    const conflictsFile = `${h.dir}/conflicts.json`;
+    const resolutionsFile = `${h.dir}/resolutions.json`;
+    const tags = ['influence', 'influence::erra/drums'];
+    h.seed(key, `${start}Big room.`, tags);
+    await publishContributions([{ key, tags, value: `${start}Dry and close.` }], { ...h.options, conflictsFile });
+    writeFileSync(resolutionsFile, JSON.stringify({ resolutions: [{ key, field, decision: 'take_incoming', reason: 'newer' }] }));
+    expect(await applyResolutions(conflictsFile, resolutionsFile, { ...h.options, publish: true })).toMatchObject({ applied: 1 });
+    expect(h.stored.get(key)!.value).toContain('Dry and close.');
+  });
 });
