@@ -116,6 +116,10 @@ influence has no effect on any other request: don't read it.
    (`insert_midi_notes`) and check them against the targets yourself. Heavy unless the user asks for
    light; two names are a blend.
 
+**Preview:** when `list_tool_categories` returns `previewFeatures` with `influence-styles`, also follow
+`reference/influence-styles.md` (next to `influences.md`): built-in influences, the user's own style built
+on others, and a default style saved in their preferences.
+
 ## Writing and rewriting MIDI
 
 - **Drum parts:** write a grid (`~/.claude/knowledge/reference/drum-grid.md`) and convert it with `drum_grid_to_midi`

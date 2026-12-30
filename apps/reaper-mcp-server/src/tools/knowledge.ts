@@ -2,6 +2,7 @@ import { z } from 'zod/v4';
 import { SpanStatusCode, trace } from '@opentelemetry/api';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { noteLoggedFailure } from '../call-outcome.js';
+import { evaluateServerFlag } from '../flags.js';
 import { emitLog } from '../telemetry.js';
 import { answerFromSnapshot, loadSnapshot } from './builtin-knowledge-snapshot.js';
 
@@ -246,8 +247,11 @@ function isBuiltIn(entry: LoreKitEntry): boolean {
   return Boolean(entry.tags?.includes(BUILTIN_TAG));
 }
 
-function isBuiltInKey(key: string): boolean {
-  return key.startsWith(KEY_PREFIXES.plugins) || key.startsWith(KEY_PREFIXES.lessons);
+/** Influences are a preview: without the flag they are neither listed nor readable. */
+const INFLUENCE_PREFIX = 'influences::';
+
+function isBuiltInKey(key: string, influences: boolean): boolean {
+  return key.startsWith(KEY_PREFIXES.plugins) || key.startsWith(KEY_PREFIXES.lessons) || (influences && key.startsWith(INFLUENCE_PREFIX));
 }
 
 const UNKNOWN_RECORD_NOTE = 'LoreKit did not answer and the fallback has no record for this key. LoreKit may have it: the record is UNKNOWN, not missing. Do not bootstrap it; ask again when LoreKit answers.';
@@ -279,7 +283,8 @@ export function registerKnowledgeTools(server: McpServer): void {
     },
     async ({ kind = 'all', tags, query, limit }) => {
       try {
-        const wantKey = (key: string) => kind === 'all' ? isBuiltInKey(key) : key.startsWith(KEY_PREFIXES[kind]);
+        const influences = await evaluateServerFlag('influence-styles');
+        const wantKey = (key: string) => kind === 'all' ? isBuiltInKey(key, influences) : key.startsWith(KEY_PREFIXES[kind]);
         let entries: LoreKitEntry[];
         let answer: KnowledgeAnswer;
         if (query) {
@@ -287,7 +292,8 @@ export function registerKnowledgeTools(server: McpServer): void {
           answer = await callLoreKit('memory.search', { q: query, scopes: [BUILTIN_SCOPE], tags: searchTags, limit: limit ?? 5 });
           entries = (answer.data as { entries?: LoreKitEntry[] } | null)?.entries ?? [];
         } else {
-          const listTags = tags?.length ? tags : kind === 'all' ? Object.values(BUCKET_TAGS) : [BUCKET_TAGS[kind]];
+          const everything = [...Object.values(BUCKET_TAGS), ...(influences ? ['influence'] : [])];
+          const listTags = tags?.length ? tags : kind === 'all' ? everything : [BUCKET_TAGS[kind]];
           answer = await callLoreKit('memory.list', { scope: BUILTIN_SCOPE, tags: listTags, view: 'summary', limit: limit ?? 50 });
           entries = (answer.data as { entries?: LoreKitEntry[] } | null)?.entries ?? [];
         }
@@ -308,7 +314,7 @@ export function registerKnowledgeTools(server: McpServer): void {
       key: z.string().describe('Built-in key, e.g. "plugins::fabfilter/pro-q-3"'),
     },
     async ({ key }) => {
-      if (!isBuiltInKey(key)) {
+      if (!isBuiltInKey(key, await evaluateServerFlag('influence-styles'))) {
         return fail(new Error('Key must start with "plugins::" or "mixing-lessons::" (user:: keys live in your own LoreKit memory).'));
       }
       try {

@@ -1,5 +1,6 @@
 import { z } from 'zod/v4';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { evaluateServerFlag } from '../flags.js';
 
 /**
  * Tool category definitions for progressive discovery.
@@ -240,10 +241,12 @@ export function registerCategoryTools(server: McpServer): void {
         toolCount: cat.tools.length,
         tools: cat.tools,
       }));
+      // Skills have no other way to see a flag: they follow a preview's instructions only when it is listed here.
+      const preview = (await evaluateServerFlag('influence-styles')) ? { previewFeatures: ['influence-styles'] } : {};
       return {
         content: [{
           type: 'text',
-          text: JSON.stringify({ categories, totalTools: categories.reduce((sum, c) => sum + c.toolCount, 0) }, null, 2),
+          text: JSON.stringify({ categories, totalTools: categories.reduce((sum, c) => sum + c.toolCount, 0), ...preview }, null, 2),
         }],
       };
     },

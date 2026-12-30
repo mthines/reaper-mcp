@@ -24,8 +24,8 @@ describe('parseRegistry', () => {
     expect(flag.experiment?.enabled).toBe(false);
   });
 
-  it('ships an empty registry that validates', () => {
-    expect(FLAG_REGISTRY).toEqual([]);
+  it('ships a registry that validates, with every flag off by default', () => {
+    expect(FLAG_REGISTRY.filter((f) => f.defaultVariant !== 'off')).toEqual([]);
   });
 
   it.each([
