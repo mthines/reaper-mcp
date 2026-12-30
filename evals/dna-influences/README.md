@@ -6,6 +6,27 @@ with two guitars? Name only is the arm to beat, and both arms get the same four 
 It exists because of a listening result on the earlier `composition-influences` runs (see that README): the
 clips missed "the ambient/high tapping guitars. They're low in the mix but always there it feels like."
 
+## What it shows
+
+8 runs, 4 per arm: [`results/report.md`](./results/report.md).
+
+| Mean of 4 runs | name only | saved records |
+|----------------|-----------|---------------|
+| Semitones the second guitar sits above the first | 14.5 (-3, -1, 41, 21) | 41.5 (38 to 46) |
+| Second-guitar velocity against the first | -3 | -35 |
+| Second-guitar notes that do not double the first | 0.36 | 0.84 |
+| Half-time bars (recordings: 0.33-0.77) | 0.13 | 0.61 |
+| Backbeat bars (recordings: 0.06-0.33) | 0.84 | 0.28 |
+| Crash and china hits per bar | 2.3 | 1.7 |
+
+With records the second guitar is a separate, high, quiet part in every run; by name alone it is that in half of
+them. Of the three expectations only "quieter" passes. "Higher" is in the right direction but within
+run-to-run variation, and "sounds in more bars" cannot be tested: the prompt asks for all four parts, so both
+arms play it throughout.
+
+**The records still dry out the cymbals** (fewer crashes and china, more closed hats), though less than before.
+The stored grooves still ride the hats.
+
 ## What the earlier records narrowed
 
 Read from the saved runs of `composition-influences` (16 bars, name only against records):
