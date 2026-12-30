@@ -234,6 +234,11 @@ export function drumGrid(source: string, options: DrumGridOptions = {}): DrumPar
     sections.push({ meter: `${num}/${den}`, step: block.stepName, bars: barCount * block.repeat });
   }
 
+  // Timing can push a hit of the last step past the last bar line: it lands just before the line instead, as an
+  // early hit on the first step lands on beat 0
+  for (const hit of hits) {
+    if (hit.beat >= start) hit.beat = start - FLAM_BEATS;
+  }
   hits.sort((a, b) => a.beat - b.beat);
   const lanes: Record<string, number> = {};
   const last: Record<string, { beat: number; index: number }> = {};
@@ -261,9 +266,7 @@ export function drumGrid(source: string, options: DrumGridOptions = {}): DrumPar
     kept.push(note);
   }
   // A late hit on the last step must not ring past the last bar line, or the item runs longer than its bars
-  for (const note of kept) {
-    if (note.start < start) note.length = Math.min(note.length, start - note.start);
-  }
+  for (const note of kept) note.length = Math.min(note.length, start - note.start);
 
   return { notes: kept, bars, lengthBeats: start, lanes, sections };
 }
