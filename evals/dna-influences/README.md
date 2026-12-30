@@ -3,11 +3,10 @@
 Do ERRA's saved composition DNA and instrument records add to what the name alone gets, in a 24-bar passage
 with two guitars? Name only is the arm to beat, and both arms get the same four tracks.
 
-It exists because of a listening result on the earlier `composition-influences` runs (one run per arm, kept
-apart from any score): the name-only clip sounded "a lot like ERRA", the clip with saved records "a little",
-and both missed "the ambient/high tapping guitars. They're low in the mix but always there it feels like."
+It exists because of a listening result on the earlier `composition-influences` runs (see that README): the
+clips missed "the ambient/high tapping guitars. They're low in the mix but always there it feels like."
 
-## Why the earlier records did worse
+## What the earlier records narrowed
 
 Read from the saved runs of `composition-influences` (16 bars, name only against records):
 
