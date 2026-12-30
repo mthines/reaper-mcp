@@ -101,6 +101,9 @@ export function drumStats(input: DrumHit[], span: Span): Record<string, number> 
   ];
   const secondHalf = timekeeping.filter((h) => h.at >= end / 2 - EPS);
 
+  // Fills the part goes on after. With fills but none of these, there is no landing figure to give
+  const landable = fills.filter((f) => f.landing !== null);
+
   return rounded({
     ...coreStats(hits, voices, span),
     'groove.halftime': share(fourFour, (b) => snareAt(b, 2) && !snareAt(b, 1) && !snareAt(b, 3)),
@@ -128,6 +131,6 @@ export function drumStats(input: DrumHit[], span: Span): Record<string, number> 
     'fills.snare': share(fills, (f) => f.snare),
     'fills.cymbals': share(fills, (f) => f.cymbals),
     'fills.drums': mean(fills.map((f) => f.drums)),
-    'fills.landing': share(fills.filter((f) => f.landing !== null), (f) => f.landing === true),
+    ...((landable.length || !fills.length) && { 'fills.landing': share(landable, (f) => f.landing === true) }),
   });
 }

@@ -54,6 +54,8 @@ describe('drumStats', () => {
     // Bar 2 opens on a crash, bar 3 does not, and no bar follows the third fill
     expect(landing(`${rest} | x... .... .... .... | ${rest}`)).toBe(0.5);
     expect(landing(`${rest} | x... .... .... .... | x... .... .... ....`)).toBe(1);
+    // The only fill ends the part: no figure, not a miss
+    expect(statsOf(grid(`snare | ${rest} | ${fill} |`), 2)).not.toHaveProperty(['fills.landing']);
   });
 
   it.each([
