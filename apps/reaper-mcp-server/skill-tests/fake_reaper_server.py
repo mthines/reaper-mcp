@@ -26,7 +26,7 @@ def track(index):
 def wave_of(t, rate, length_s):
     out = np.zeros(int(length_s * rate))
     beat = 60 / state["tempo"]
-    if t.get("mute") or t.get("quirk") == "dead":
+    if t.get("mute") or t.get("quirk") == "dead" or (t.get("quirk") == "unloaded" and not t.get("loaded")):
         return out
     for item in t["items"]:
         for n in item["notes"]:
@@ -101,6 +101,8 @@ def call(name, args):
         return {}
     if name == "get_track_properties":
         return {"fxList": [{"index": i, "name": f, "enabled": True, "preset": ""} for i, f in enumerate(track(args["trackIndex"])["fx"])]}
+    if name == "set_track_info":
+        return {}
     if name == "set_fx_offline":
         t = track(args["trackIndex"])  # only offline and back reloads; "online" on an online plugin does nothing
         if args["offline"]:

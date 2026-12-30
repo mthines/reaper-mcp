@@ -91,7 +91,8 @@ python3 CLIPS close   --instance clips         # ends that REAPER without saving
 `render` brings offline plugins online, unfreezes part tracks, turns their fixed lanes off,
 imports each part and reads it back, and renders each clip's mix plus each part alone. For a part
 on several tracks (a doubled guitar) each render also writes every side's stem: a side that is mute
-while the other plays is reloaded and rendered again, and reported if it stays mute. Anything
+while the other plays is reloaded and rendered again, and reported if it stays mute. A part that
+renders silent on its own gets the same reload. Anything
 else on the instance goes through your `reaper-clips` connection if it is loaded, or
 `python3 CLIPS call --instance clips <tool> '<json>'`.
 

@@ -432,6 +432,18 @@ def test_render_and_video_give_each_clip_its_own_tempo(tmp_path):
     assert lengths["b"] == pytest.approx(0.5 + bars * 4 * 60 / 90 + 3, abs=0.01)
 
 
+def test_render_setup_names_a_track_for_both_kinds_of_tool(tmp_path):
+    job = blank_job(tmp_path)
+    spec = json.loads((tmp_path / "job.json").read_text())
+    spec["setup"] = [{"tool": "set_track_info", "args": {"track": "drums", "masterSend": False}}]
+    (tmp_path / "job.json").write_text(json.dumps(spec))
+    notes.prepare(job)
+    fake = Fake(tmp_path)
+    fake.run("render")
+    sent = next(args for name, args in fake.calls() if name == "set_track_info")
+    assert sent == {"track": 1, "trackIndex": 1, "masterSend": False}
+
+
 def test_render_refuses_another_project_than_the_jobs_copy(tmp_path):
     job = blank_job(tmp_path)
     notes.prepare(job)
@@ -481,6 +493,17 @@ def test_render_revives_a_doubled_side_that_drops_out(tmp_path):
     assert sorted(p.name for p in (tmp_path / "renders").glob("*.wav")) == ["a.guitar.wav", "a.wav"]
     offline = [c[1]["fxIndex"] for c in fake.calls() if c[0] == "set_fx_offline" and c[1]["offline"] == 1]
     assert set(offline) == {1}  # only the effect is reloaded, never the instrument
+
+
+def test_render_revives_a_part_alone_on_a_track_whose_effect_loads_mute(tmp_path):
+    midi(tmp_path / "a.mid", [(beat, 0.5, 40, 100) for beat in range(8)])
+    job = make_job(tmp_path, [{"name": "right", "tracks": ["R"]}], [{"name": "a", "parts": {"right": "a.mid"}}])
+    (tmp_path / "project").mkdir()
+    notes.prepare(job)
+    fake = Fake(tmp_path, tracks=[{"name": "R", "fx": ["VST3i: Synth", "VST3: Amp"], "items": [], "quirk": "unloaded"}])
+    result = fake.run("render")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "a: silent (attempt 1)" in result.stdout
 
 
 def test_render_comes_back_to_a_doubled_side_that_starts_slowly(tmp_path):

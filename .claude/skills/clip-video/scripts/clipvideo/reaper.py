@@ -299,11 +299,12 @@ def _setup(job: Job, client: Client, say):
     for step in job.setup:
         args = dict(step.get("args", {}))
         if "track" in args and "trackIndex" not in args:
-            name = args.pop("track")
+            name = args["track"]
             index = -1 if name == "master" else _find_track(client.call("list_tracks"), name, "setup")
             if index is None:
                 raise JobError(f"setup {step['tool']}: no track called {name!r}")
-            args["trackIndex"] = index
+            # some tools call it `trackIndex`, others `track` (set_track_info): give both, the other is ignored
+            args["track"] = args["trackIndex"] = index
         client.call(step["tool"], args, timeout=300)
         say(f"setup: {step['tool']} {json.dumps(step.get('args', {}))}")
 
@@ -324,19 +325,20 @@ def _reload_effects(job: Job, client: Client, tracks: set):
             wait_ready(client, 600)
 
 
+def _chain(tracks: list, index: int) -> list:
+    """The track and the folders above it."""
+    out = []
+    while index >= 0:
+        out.append(index)
+        index = tracks[index].get("parentIndex", -1)
+    return out
+
+
 def _sides(client: Client, indexes: list) -> list:
     """For a part on several tracks: per track, (its whole signal chain up through its folders, the outermost
     track that only this side runs through: its stem is the side)."""
     tracks = client.call("list_tracks")
-
-    def chain(index):
-        out = []
-        while index >= 0:
-            out.append(index)
-            index = tracks[index].get("parentIndex", -1)
-        return out
-
-    chains = [chain(i) for i in indexes]
+    chains = [_chain(tracks, i) for i in indexes]
     shared = set(chains[0]).intersection(*chains[1:])
     own = [[i for i in c if i not in shared] or c[:1] for c in chains]
     return [(set(c), o[-1]) for c, o in zip(chains, own)]
@@ -393,14 +395,24 @@ def _render_one(client: Client, name: str, folder: str, sides: list) -> dict:
             "warnings": reply.get("warnings", []), "dropped": dropped, "sideGapDb": round(gap, 1)}
 
 
-def _render_checked(job: Job, client: Client, name: str, folder: str, sides: list, reload: set, say) -> dict:
-    """Render until every side of a doubled part is there. A plugin can load mute or go mute after a render
-    (seen with a second amp sim); reloading its effects brings it back. What was reloaded stays on the list."""
+def _mute(result: dict, alone: set) -> bool:
+    """A side of a doubled part dropped out, or a part heard alone (on the tracks `alone`) made no sound."""
+    return bool(result["dropped"] or (alone and result["silent"]))
+
+
+def _render_checked(job: Job, client: Client, name: str, folder: str, sides: list, alone: set, reload: set, say) -> dict:
+    """Render until every side of a doubled part, or a part heard alone, is there. A plugin can load mute or go
+    mute after a render (seen with a second amp sim); reloading its effects brings it back. What was reloaded
+    stays on the list."""
     for attempt in range(ATTEMPTS):
         _reload_effects(job, client, reload)
         result = _render_one(client, name, folder, sides)
-        if not result["dropped"]:
+        if not _mute(result, alone):
             return result
+        if not result["dropped"]:
+            reload |= alone
+            say(f"{name}: silent (attempt {attempt + 1}); reloading its effects")
+            continue
         names = client.call("list_tracks")
         for tracks, top in sides:
             if top in result["dropped"]:
@@ -475,8 +487,11 @@ def render(job: Job, client: Client, say) -> dict:
         key = only.name if only else "mix"
         name = f"{clip.name}.{only.name}" if only else clip.name
         sides = [side for p in ([only] if only else played) for side in doubled.get(p.name, [])]
-        result = _render_checked(job, client, name, folder, sides, reload, say)
-        if result["dropped"] and name not in again:  # a slow starter is often fine once the others are done
+        single = only or (played[0] if len(played) == 1 else None)
+        chains = client.call("list_tracks")
+        alone = {i for track in parts[single.name] for i in _chain(chains, track)} if single else set()
+        result = _render_checked(job, client, name, folder, sides, alone, reload, say)
+        if _mute(result, alone) and name not in again:  # a slow starter is often fine once the others are done
             again.add(name)
             queue.append((clip, only))
             say(f"{name}: will render again after the others")
