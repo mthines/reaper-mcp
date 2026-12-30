@@ -28,6 +28,8 @@ export const GM_NOTE_MAP: NoteMap = {
 const FLAM_BEATS = 0.05;
 /** Consecutive hits no further apart than this alternate through a lane's note list (two feet, two hands) */
 const ALTERNATE_WITHIN_BEATS = 0.25;
+/** Hits of one pitch closer than this are one hit: under the closest written pair (a flam after a 1/32t step) */
+const SAME_HIT_BEATS = 0.03;
 const MAX_BARS = 256;
 const EPS = 1e-6;
 
@@ -244,17 +246,24 @@ export function drumGrid(source: string, options: DrumGridOptions = {}): DrumPar
     last[h.lane] = { beat: h.beat, index };
     return { start: h.beat, length: h.length, channel, pitch: pitches[index], velocity: h.velocity };
   });
-  // Two notes of one pitch must not overlap: the earlier one's note-off would cut the later one
+  // Two lanes on one pitch hitting the same step make one note, the louder. Other notes of one pitch must not
+  // overlap: the earlier one's note-off would cut the later one
   const open = new Map<number, SmfNote>();
+  const kept: SmfNote[] = [];
   for (const note of notes) {
     const prev = open.get(note.pitch);
-    if (prev && prev.start + prev.length > note.start) prev.length = Math.max(1 / 960, note.start - prev.start);
+    if (prev && note.start - prev.start < SAME_HIT_BEATS) {
+      prev.velocity = Math.max(prev.velocity, note.velocity);
+      continue;
+    }
+    if (prev && prev.start + prev.length > note.start) prev.length = note.start - prev.start;
     open.set(note.pitch, note);
+    kept.push(note);
   }
   // A late hit on the last step must not ring past the last bar line, or the item runs longer than its bars
-  for (const note of notes) {
+  for (const note of kept) {
     if (note.start < start) note.length = Math.min(note.length, start - note.start);
   }
 
-  return { notes, bars, lengthBeats: start, lanes, sections };
+  return { notes: kept, bars, lengthBeats: start, lanes, sections };
 }

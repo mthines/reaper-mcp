@@ -80,6 +80,12 @@ describe('drumGrid', () => {
     expect(() => drumGrid(source)).toThrow(message);
   });
 
+  it('writes one note, the louder, when two lanes hit one pitch on the same step', () => {
+    const part = drumGrid('meter: 4/4\nstep: 1/4\ncrash | g... |\ncrash_2 | X... |', { noteMap: { crash: 49, crash_2: 49 } });
+    expect(part.notes).toHaveLength(1);
+    expect(part.notes[0].velocity).toBeGreaterThanOrEqual(112);
+  });
+
   it('keeps notes of one pitch from overlapping', () => {
     const part = drumGrid('meter: 4/4\nstep: 1/32\nsnare | f....................... ........ |');
     const [grace, main] = part.notes;
