@@ -30,8 +30,9 @@ const FLAM_BEATS = 0.05;
 const ALTERNATE_WITHIN_BEATS = 0.25;
 /** Hits of one pitch closer than this are one hit: under the closest written pair (a flam after a 1/32t step) */
 const SAME_HIT_BEATS = 0.03;
-/** No hit starts closer to the end of the part than this: under the closest written one (a double in a 1/32t step) */
-const END_MARGIN_BEATS = 1 / 32;
+/** No hit starts closer to the end of the part than this. Kept small: the room it takes from a late last stroke is
+ * room the stroke before it closes, until the two merge */
+const END_MARGIN_BEATS = 1 / 240;
 const MAX_BARS = 256;
 const EPS = 1e-6;
 
