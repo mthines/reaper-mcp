@@ -29,9 +29,12 @@ General MIDI names, 90 BPM, 8 bars).
 
 ## What it does not show
 
-- **That the records add much for a famous band.** `name-only` (the model's own idea of Sleep Token) matches
-  `requested` on ghost notes, half-time and kick syncopation. Only china and splash hits differed (p = 0.03).
-  Kick syncopation passed in round 1 and not in round 2.
+- **That the records add much for a famous band.** For Sleep Token the saved records add little over the
+  model's own knowledge: `name-only` matches `requested` on ghost notes, half-time and kick syncopation. Of the
+  four expectations written for this comparison only china and splash hits passed (p = 0.03). Hi-hat hits on
+  the off 16ths (1.5% with the records, 15% from the name alone, p < 0.001) and velocity spread (29.9 vs 28.7,
+  p = 0.004) differ too, but no requested-vs-name-only expectation was written for either beforehand. Kick
+  syncopation passed in round 1 and not in round 2.
 - **That a part sounds like the real drummer.** Both profiles come from web research and guesses, not audio,
   and the judge's two descriptions were written from those profiles.
 - **Much variation for a plain style.** 70% of the bars in `contrast` parts equal a stored bar (11% without
