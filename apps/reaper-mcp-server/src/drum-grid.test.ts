@@ -95,8 +95,27 @@ describe('drumGrid', () => {
     expect(grace.start + grace.length).toBeLessThanOrEqual(main.start + 1e-9);
   });
 
+  it.each([62.4, 70, 80, 100])('keeps a last-step stroke in order and before the bar line when %d ms late', (ms) => {
+    // At 120 BPM the last 1/32 is 62.5 ms before the line: 62.4 is under half a tick before it
+    for (const [symbol, count] of [['x', 1], ['f', 2], ['r', 2]] as const) {
+      const { notes } = drumGrid(`meter: 4/4\nstep: 1/32\ntiming: +${ms}\nkick | ${'.'.repeat(31)}${symbol} |`, { bpm: 120 });
+      const ticks = notes.map((n) => Math.round(n.start * 960));
+      expect(ticks, symbol).toHaveLength(count);
+      expect(ticks[0], symbol).toBeLessThanOrEqual(ticks[count - 1]);
+      expect(new Set(ticks).size, symbol).toBe(count);
+      expect(ticks[count - 1], symbol).toBeLessThan(4 * 960);
+      if (symbol === 'f') expect(notes[0].velocity).toBeLessThan(notes[1].velocity);
+    }
+  });
+
+  it('leaves the closest written hits to the bar line where they are', () => {
+    const part = drumGrid(`meter: 4/4\nstep: 1/32t\nkick | ${'.'.repeat(47)}r |`);
+    expect(at(part.notes)).toEqual([[3.9167, 36], [3.9583, 36]]);
+  });
+
   it.each([
     ['ends before the bar line', 'step: 1/16\nkick | xx.. .... .... .... |'],
+    ['lands within half a tick of the bar line', 'step: 1/32\ntiming: +62.4..+62.4\nkick | ........ ........ ........ .......x |'],
     ['rings past the bar line', 'step: 1/16\ntiming: +80..+80\nkick | .... .... .... ...x |'],
     ['is pushed past the bar line by its timing', 'step: 1/32\ntiming: +80..+80\nkick | ........ ........ ........ .......x |'],
   ])('writes a .mid as long as its bars when the last hit %s', async (_, body) => {

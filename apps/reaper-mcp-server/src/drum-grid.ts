@@ -30,6 +30,8 @@ const FLAM_BEATS = 0.05;
 const ALTERNATE_WITHIN_BEATS = 0.25;
 /** Hits of one pitch closer than this are one hit: under the closest written pair (a flam after a 1/32t step) */
 const SAME_HIT_BEATS = 0.03;
+/** No hit starts closer to the end of the part than this: under the closest written one (a double in a 1/32t step) */
+const END_MARGIN_BEATS = 1 / 32;
 const MAX_BARS = 256;
 const EPS = 1e-6;
 
@@ -180,6 +182,7 @@ export function drumGrid(source: string, options: DrumGridOptions = {}): DrumPar
   const sections: DrumPart['sections'] = [];
   let start = 0;
   let bars = 0;
+  const end = blocks.reduce((sum, b) => sum + ((b.meter[0] * 4) / b.meter[1]) * b.lanes[0].bars.length * b.repeat, 0);
 
   for (const block of blocks) {
     const [num, den] = block.meter;
@@ -212,15 +215,17 @@ export function drumGrid(source: string, options: DrumGridOptions = {}): DrumPar
           for (const [s, symbol] of [...l.bars[bar]].entries()) {
             if (symbol === '.' || symbol === '-') continue;
             const offset = timing ? (between(timing) * bpm!) / 60000 : 0;
-            const beat = start + s * block.step + offset;
+            // A flam reaches back from its beat and a double reaches forward. Timing moves the whole stroke, only as
+            // far as all of it stays inside the part, so its hits keep their order
+            const lead = symbol === 'f' ? FLAM_BEATS : 0;
+            const tail = symbol === 'r' ? block.step / 2 : 0;
+            const beat = Math.min(Math.max(start + s * block.step + offset, lead), end - END_MARGIN_BEATS - tail);
             const add = (at: number, key: string, length: number) =>
-              hits.push({ lane: l.lane, beat: Math.max(0, at), velocity: Math.round(between(vel[key])), length });
+              hits.push({ lane: l.lane, beat: at, velocity: Math.round(between(vel[key])), length });
             const length = Math.min(block.step * 0.9, 0.2);
             if (symbol === 'f') {
-              // The grace note leads; on the first beat there is no room before it, so the main hit waits instead
-              const main = Math.max(beat, FLAM_BEATS);
-              add(main - FLAM_BEATS, 'g', FLAM_BEATS * 0.9);
-              add(main, 'x', length);
+              add(beat - FLAM_BEATS, 'g', FLAM_BEATS * 0.9);
+              add(beat, 'x', length);
             } else if (symbol === 'r') {
               add(beat, 'x', length / 2);
               add(beat + block.step / 2, 'x', length / 2);
@@ -234,11 +239,6 @@ export function drumGrid(source: string, options: DrumGridOptions = {}): DrumPar
     sections.push({ meter: `${num}/${den}`, step: block.stepName, bars: barCount * block.repeat });
   }
 
-  // Timing can push a hit of the last step past the last bar line: it lands just before the line instead, as an
-  // early hit on the first step lands on beat 0
-  for (const hit of hits) {
-    if (hit.beat >= start) hit.beat = start - FLAM_BEATS;
-  }
   hits.sort((a, b) => a.beat - b.beat);
   const lanes: Record<string, number> = {};
   const last: Record<string, { beat: number; index: number }> = {};
@@ -265,7 +265,7 @@ export function drumGrid(source: string, options: DrumGridOptions = {}): DrumPar
     open.set(note.pitch, note);
     kept.push(note);
   }
-  // A late hit on the last step must not ring past the last bar line, or the item runs longer than its bars
+  // No note rings past the last bar line, or the item runs longer than its bars
   for (const note of kept) note.length = Math.min(note.length, start - note.start);
 
   return { notes: kept, bars, lengthBeats: start, lanes, sections };
