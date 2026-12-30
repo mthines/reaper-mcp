@@ -994,13 +994,13 @@ open http://localhost:8099/mcp_bridge.html; curl http://127.0.0.1:8099/_/GET/EXT
   Params: `view`, `range`, `span` (dragged timeline span), `filter` (all/errors), `q` (search; replaces, never pushes, written to the URL 300 ms after typing pauses via
   `debounceMs` while the page updates at once; each view keeps its own search, so switching views never carries one over),
   `agent`, `entry` (open command by `n`), `sort` (Tools), `settings`, `developer` (Developer drawer open), `changelog` (What's new open), `newplugins` (the new plugins drawer open) and `release` (the release a version click links to: scrolled to and highlighted), on the docs page `gallery` + `card` (a guide gallery's full screen view, by title and card name; opening and closing push, moving between cards replaces), and on Plugins `coverage`, `inProject`, `plugin`
-  (open plugin by FX name). Opening, closing or switching a drawer by click (a row, "Previous call") pushes; ↑/↓ between rows replaces. `view` and `range` default
+  (open plugin by FX name), on Influences `layer` (the source filter) and `influence` (open influence by id). Opening, closing or switching a drawer by click (a row, "Previous call") pushes; ↑/↓ between rows replaces. `view` and `range` default
   to the last pick in localStorage, so the bridge's bare `mcp_bridge.html` opens where you left off. Use it for any new
   state a viewer would want to go back to or share (tabs, filters, an open drawer); keep transient UI (hover, drag,
   copied flags) and per-viewer preferences (grouping, tokens) in `useState`/localStorage. Give each param a
   `validate` guard so a stale or hand-edited link falls back to the default, and keep keys unique across views.
 - Command palette and shortcuts (`src/features/command/`, rules in `.claude/rules/command-palette.md`): ⌘K opens the palette, `?` the shortcut sheet,
-  `g` then `c`/`t`/`a`/`p`/`s` go to Calls/Tools/Sessions/Plugins/Snapshots, `/` `f` `p` `j` `k` `c` act in the view. Every view and
+  `g` then `c`/`t`/`a`/`p`/`i`/`s` go to Calls/Tools/Sessions/Plugins/Influences (flag on)/Snapshots, `/` `f` `p` `j` `k` `c` act in the view. Every view and
   action registers with `useCommand` (palette entry); only frequent ones get a key. A new view, tab or action adds its command in the same change.
 - Search (`parseQuery()` / `matchesQuery()` in `src/lib/search.ts`): space-separated terms, all must match. A word matches the
   command name, error or params text; `key:value` matches one param exactly (`trackIndex:6` is not 16; quote values
