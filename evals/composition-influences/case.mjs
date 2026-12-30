@@ -6,6 +6,7 @@ import { influenceArms, influenceReads, compare, profile, recordsArm, nameArm } 
 import { notesOf } from '../lib/midi.mjs';
 import { drumMeasures } from '../drum-influences/measures.mjs';
 import { BARS, GUITAR, KEYSWITCH, TEMPO, connection, partsOf } from './measures.mjs';
+import { clearProject } from '../lib/project.mjs';
 
 const PROMPT = 'In the open REAPER project are three empty tracks: "Guitar" feeds a seven-string guitar in drop D# ' +
   `(lowest note D#1, MIDI ${GUITAR.low}) with keyswitches: a note at MIDI ${KEYSWITCH.mute} just before a note palm-mutes ` +
@@ -73,9 +74,7 @@ export default async function compositionInfluences(caseDir) {
     arms,
 
     async setup(reaper) {
-      const tracks = await reaper.call('list_tracks');
-      for (let i = tracks.length - 1; i >= 0; i--) await reaper.call('delete_track', { track: i });
-      await reaper.call('set_project_tempo', { bpm: TEMPO });
+      await clearProject(reaper, TEMPO);
       for (const name of ['Guitar', 'Bass', 'Drums']) await reaper.call('add_track', { name });
     },
 

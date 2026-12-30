@@ -7,6 +7,7 @@ import { notesOf } from '../lib/midi.mjs';
 import { drumMeasures } from '../drum-influences/measures.mjs';
 import { GUITAR, KEYSWITCH, TEMPO, connection } from '../composition-influences/measures.mjs';
 import { BARS, layer, withoutSecond } from './measures.mjs';
+import { clearProject } from '../lib/project.mjs';
 
 const PROMPT = 'In the open REAPER project are four empty tracks: "Guitar" and "Guitar 2" each feed a seven-string ' +
   `guitar in drop D# (lowest note D#1, MIDI ${GUITAR.low}) with keyswitches: a note at MIDI ${KEYSWITCH.mute} just ` +
@@ -68,9 +69,7 @@ export default async function dnaInfluences(caseDir) {
     ],
 
     async setup(reaper) {
-      const tracks = await reaper.call('list_tracks');
-      for (let i = tracks.length - 1; i >= 0; i--) await reaper.call('delete_track', { track: i });
-      await reaper.call('set_project_tempo', { bpm: TEMPO });
+      await clearProject(reaper, TEMPO);
       for (const track of TRACKS) await reaper.call('add_track', { name: track });
     },
 
