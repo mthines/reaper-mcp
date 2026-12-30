@@ -20,7 +20,7 @@ const REGISTRY_INPUT = [
   {
     key: 'influence-styles',
     description:
-      'Preview of shared influences: your own style built on other influences, built-in influence records, contributing yours, and /mixer and /mastering reading an influence\'s sound notes.',
+      'Preview of shared influences: your own style built on other influences, built-in influence records, contributing yours, /mixer and /mastering reading an influence\'s sound notes, and the Influences view on the bridge page.',
     type: 'boolean',
     variants: { off: false, on: true },
     defaultVariant: 'off',

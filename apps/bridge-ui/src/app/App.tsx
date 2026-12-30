@@ -17,7 +17,7 @@ import { useBridgeRequest } from './useBridgeRequest.js';
 import { useErrorNotifications } from './useErrorNotifications.js';
 import { useHistory } from './useHistory.js';
 import { useSettings } from './useSettings.js';
-import { useFlagRows } from './useFlag.js';
+import { useFlag, useFlagRows } from './useFlag.js';
 import { useSharedFlags } from './useSharedFlags.js';
 import { DISCORD_URL, REPO_URL, guideUrl, hereUrl } from '../lib/links.js';
 import { load, save } from '../lib/storage.js';
@@ -28,11 +28,13 @@ import { inSpan, type Span } from '../lib/timeline.js';
 import { labelSessions } from '../lib/sessions.js';
 import { Log, VIEW_KEY, isSpanOrNull, isView, loadView, type View } from '../features/log/index.js';
 import { NewPlugins, useKnowledge, useLoreKitTokens } from '../features/plugins/index.js';
+import { useInfluences } from '../features/influences/index.js';
 import { SETTING_NAME, Settings } from '../features/settings/index.js';
 import { Developer } from '../features/developer/index.js';
 import { InstallBanner } from '../components/index.js';
 import { Changelog, availableUpdate, parseReleases, useHighlights, useReleases } from '../features/changelog/index.js';
 import { exampleReleaseJson } from '../demo/examples.js';
+import { DEMO_INFLUENCES } from '../demo/demo-influences.js';
 import { updateOffer, useLatestRelease, useUpdateReady, type Release } from '../lib/update.js';
 import { UpdateToasts } from './UpdateToasts.js';
 import { Sidecar } from '../features/sidecar/index.js';
@@ -154,6 +156,10 @@ export function App() {
   };
   const liveKnowledge = useKnowledge(!DEMO, loreToken, publishToken);
   const knowledge = DEMO ? status?.knowledge : liveKnowledge;
+  // The Influences view (preview): read only while it is open, and only with the flag on
+  const influencesOn = useFlag('influence-styles');
+  const liveInfluences = useInfluences(!DEMO && influencesOn && view === 'influences', loreToken);
+  const influences = !influencesOn ? undefined : DEMO ? DEMO_INFLUENCES : liveInfluences;
   // One drawer at a time on the right
   const openNewPlugins = (open: boolean) => {
     if (open) {
@@ -282,6 +288,7 @@ export function App() {
               onClearSelection={() => setSelection(null)}
               sessions={sessions}
               knowledge={knowledge}
+              influences={influences}
               snapshots={snapshotsServed ? { ...snapshots, blocked: blockedBy(settings) } : undefined}
               onOpenSettings={settings ? openSettings(false) : undefined}
               view={view}

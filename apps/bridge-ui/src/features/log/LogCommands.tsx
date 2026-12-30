@@ -1,8 +1,8 @@
 import { useCommand } from '../command/index.js';
 import type { View } from './Log.js';
 
-/** `g` then a letter: the views, in tab order. Letters are mnemonic: Calls, Tools, Agents (sessions), Plugins, Snapshots */
-const GO_KEYS: Record<View, string> = { calls: 'c', tools: 't', sessions: 'a', plugins: 'p', snapshots: 's' };
+/** `g` then a letter: the views, in tab order. Letters are mnemonic: Calls, Tools, Agents (sessions), Plugins, Influences, Snapshots */
+const GO_KEYS: Record<View, string> = { calls: 'c', tools: 't', sessions: 'a', plugins: 'p', influences: 'i', snapshots: 's' };
 
 function GoCommand({ view, label, onView }: { view: View; label: string; onView: (v: View) => void }) {
   useCommand({ id: `go-${view}`, label: `Go to ${label}`, group: 'Go to', shortcut: ['g', GO_KEYS[view]], description: 'view tab', onSelect: () => onView(view) });
@@ -67,7 +67,7 @@ export function LogCommands({
   useCommand({ contextual: true, id: 'calls-copy', label: 'Copy visible rows', group: 'Calls', onSelect: onCopy }, calls && canCopy);
   // Destructive for this page's log (the bridge keeps its history): palette only, never a bare key
   useCommand({ contextual: true, id: 'calls-clear', label: 'Clear the log', group: 'Calls', description: 'the bridge keeps its history', onSelect: onClear }, calls && canClear);
-  useCommand({ contextual: true, id: 'timeline-clear-span', label: 'Clear the timeline selection', group: 'Timeline', hint: 'Esc', onSelect: onClearSpan }, hasSpan && view !== 'plugins' && view !== 'snapshots');
+  useCommand({ contextual: true, id: 'timeline-clear-span', label: 'Clear the timeline selection', group: 'Timeline', hint: 'Esc', onSelect: onClearSpan }, hasSpan && (view === 'calls' || view === 'tools' || view === 'sessions'));
   useCommand(
     {
       contextual: true,

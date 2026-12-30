@@ -11,7 +11,12 @@ import { TeachMenu } from './TeachMenu.js';
 export const Plugins = Object.assign(PluginsView, { Details: PluginDetails, TeachMenu, PublishRecord, PublishAll });
 
 export { NewPlugins };
-export { localRecords, siteRecords, type RecordSource } from './record-source.js';
+export { fetchSite, localRecords, siteRecords, type RecordSource } from './record-source.js';
+export { mayAskAgain, recordsClient } from './record-queries.js';
+export { fetchUserEntries, RecordsHttpError, recordsRetryAt } from './lorekit.js';
+export { newContributionFile } from './contribute.js';
+export { formatContribution, parseContribution, type ContributedRecord } from './plugin-contributions.mjs';
+export { toastText } from './TeachMenu.js';
 export { pluginCoverage, type Coverage, type InstalledFx, type KnowledgeFeed, type PluginRecord, type PluginRow, type PublishResult, type UsedFx } from './plugins.js';
 export { LOREKIT_PUBLISH_TOKEN_KEY, loadLoreKitToken, saveLoreKitToken, useKnowledge } from './useKnowledge.js';
 export { parseSharedTokens, saveSharedTokensUrl, useLoreKitTokens } from './sharedTokens.js';

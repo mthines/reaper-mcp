@@ -71,7 +71,8 @@ material it is. A cover, a transcription or a sample of someone else is `origin:
 
 Anyone can propose an influence as a built-in one. Share the profile and its `origin::original` or
 `origin::mine` pattern records; **never an `origin::transcribed` record**. A style can only be shared
-when every source it is built on is built-in or in the same contribution.
+when every source it is built on is built-in or in the same contribution. The bridge page's Influences view
+has a Contribute button on the user's own ones that builds the file below; without the page, do it by hand.
 
 1. Write one Markdown file, a header and the record's text for each:
 

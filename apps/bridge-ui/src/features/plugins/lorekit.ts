@@ -47,16 +47,16 @@ export function retryAfterDeadline(header: string | null): number | undefined {
   return Number.isFinite(at) ? at : undefined;
 }
 
-/** The token owner's own plugin records. */
-export async function fetchUserRecords(api: string, token: string, signal?: AbortSignal): Promise<PluginRecord[]> {
+/** The token owner's own records under one key prefix and tag, every page of them. */
+export async function fetchUserEntries(api: string, token: string, keyPrefix: string, tag: string, signal?: AbortSignal): Promise<LoreKitEntry[]> {
   if (!token.startsWith('lk_ro_')) throw new Error('Use a read-only LoreKit token (lk_ro_…)');
-  const records: PluginRecord[] = [];
+  const entries: LoreKitEntry[] = [];
   let cursor: string | undefined;
   for (let page = 0; page < 20; page++) {
     const q = new URLSearchParams({
       scope: LOREKIT_SCOPE,
-      key_prefix: 'user::plugins::',
-      tags: 'plugin-knowledge',
+      key_prefix: keyPrefix,
+      tags: tag,
       tags_mode: 'all',
       limit: '100',
     });
@@ -70,14 +70,17 @@ export async function fetchUserRecords(api: string, token: string, signal?: Abor
       throw new RecordsHttpError(res.status, res.status === 401 || res.status === 403 ? 'LoreKit refused the token' : `LoreKit answered ${res.status}`, retryAt);
     }
     const body = (await res.json()) as { entries?: LoreKitEntry[]; hasMore?: boolean; nextCursor?: string | null };
-    for (const e of body.entries ?? []) {
-      const r = parseRecord(e);
-      if (r && r.layer === 'user') records.push(r);
-    }
+    entries.push(...(body.entries ?? []));
     if (!body.hasMore || !body.nextCursor) break;
     cursor = body.nextCursor;
   }
-  return records;
+  return entries;
+}
+
+/** The token owner's own plugin records. */
+export async function fetchUserRecords(api: string, token: string, signal?: AbortSignal): Promise<PluginRecord[]> {
+  const entries = await fetchUserEntries(api, token, 'user::plugins::', 'plugin-knowledge', signal);
+  return entries.map(parseRecord).filter((r): r is PluginRecord => r?.layer === 'user');
 }
 
 /** The built-in record a `user::` record becomes, checked exactly like a contributed file. */
