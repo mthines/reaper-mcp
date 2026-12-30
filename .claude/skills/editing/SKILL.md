@@ -118,7 +118,8 @@ influence has no effect on any other request: don't read it.
 
 **Preview:** when `list_tool_categories` returns `previewFeatures` with `influence-styles`, also follow
 `reference/influence-styles.md` (next to `influences.md`): built-in influences, the user's own style built
-on others, and a default style saved in their preferences.
+on others, and a default style saved in their preferences. With the preview on, that saved default counts as
+naming the style: this section then applies to a part whose request names no influence.
 
 ## Writing and rewriting MIDI
 

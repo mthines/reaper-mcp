@@ -58,7 +58,8 @@ No web research for a user's own style.
 
 **As the default.** When the user wants their style used without naming it, save it as a user
 preference (`memory-protocol.md`, "User preferences"): "Write parts in my-style unless I name another
-influence". It then applies to every part you write, until they name another or ask for none.
+influence". It then applies to every part you write, until they name another or ask for none. The preference is their
+standing request, so it counts as naming the style even when a request names no influence.
 
 ## The user's own playing
 
