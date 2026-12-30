@@ -128,6 +128,7 @@ Workflow: [knowledge/workflows/transient-lighting.md](../knowledge/workflows/tra
 | `analyze_stereo_bands` | Stereo correlation per frequency band: a wide or out-of-phase low end, a band that cancels in mono |
 | `measure_masking` | Where 2–8 tracks fight for the same frequencies, and which one to cut where |
 | `separate_stems` | Split a track or a file into drums, bass, other and vocals (or 6 stems) with Demucs, optionally as new tracks under a folder. Needs `reaper-mcp setup-sidecar --with-separation` |
+| `measure_reference_audio` | Numbers about your own recording of a song (drum hits, bass register; with your stems also note length and kick/guitar lock), for `/add-influence`; every audio file made from it is deleted, yours are only read |
 
 ### MIDI Editing (14 tools)
 
@@ -151,6 +152,7 @@ Workflow: [knowledge/workflows/transient-lighting.md](../knowledge/workflows/tra
 | `transform_midi` | Transpose, velocity (set/scale/add/clamp), humanize (seeded), lengths (set/scale/legato) |
 | `import_midi_file` | Import a .mid file as MIDI items, one call, no dialog |
 | `drum_grid_to_midi` | A drum grid (meter, subdivision incl. triplets, lanes by drum name) → a .mid on the kit's note map; format in `knowledge/reference/drum-grid.md` |
+| `note_grid_to_midi` | A bass note grid (chord degrees per step, articulations) over a chord progression → a .mid, with keyswitches; format in `knowledge/reference/note-grid.md` |
 | `transcribe_voice_sketch` | Humming/beatboxing → quantized melody, tentative percussion, tempo/key, and a generated band arrangement. Optional MIDI, sampled mix, and separate instrument stems |
 | `detect_key` | The key of a MIDI track, a track's audio (read before track FX, rendered when that can't be read), one media item or an audio file, with confidence and the chroma |
 | `detect_chords` | The chords per bar or beat of a MIDI track, a track's audio (read before track FX, rendered when that can't be read), one media item or an audio file: progression, roman numerals, bass notes for a bass line. Audio uses the chord model when installed (`reaper-mcp setup-sidecar --with-chords`: sevenths and inversions from a full mix), else chroma templates |

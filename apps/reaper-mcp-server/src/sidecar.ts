@@ -327,6 +327,8 @@ export interface SidecarClient {
   separationStatus(): Promise<{ installed: boolean; message: string }>;
   /** Split a file into stems (Demucs). Runs for minutes on long audio: pass a timeout. */
   separate(params: SeparateParams, timeoutMs: number): Promise<Record<string, unknown>>;
+  /** Numbers about the user's recording; audio made from it is deleted before the answer. */
+  measureReference(params: Record<string, unknown>, timeoutMs: number): Promise<Record<string, unknown>>;
   /** 12 pitch-class energies, C first, normalized so the largest is 1. */
   chroma(params: ChromaParams): Promise<ChromaResult>;
   /** Whether the chord model is installed (setup-sidecar --with-chords), with the install hint. */
@@ -418,6 +420,10 @@ class SidecarClientImpl implements SidecarClient {
 
   separationStatus(): Promise<{ installed: boolean; message: string }> {
     return this.call('separation_status', {}) as Promise<{ installed: boolean; message: string }>;
+  }
+
+  measureReference(params: Record<string, unknown>, timeoutMs: number): Promise<Record<string, unknown>> {
+    return this.call('measure_reference', params, Math.max(timeoutMs, ANALYZE_TIMEOUT_MS)) as Promise<Record<string, unknown>>;
   }
 
   separate(params: SeparateParams, timeoutMs: number): Promise<Record<string, unknown>> {

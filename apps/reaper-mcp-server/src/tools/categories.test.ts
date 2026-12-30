@@ -169,7 +169,7 @@ describe('category tools', () => {
       const result = await tools['enable_tool_category'].handler({ category: 'midi' });
       const content = (result as { content: Array<{ text: string }> }).content[0].text;
       const parsed = JSON.parse(content) as { toolCount: number; tools: string[] };
-      expect(parsed.toolCount).toBe(22);
+      expect(parsed.toolCount).toBe(23);
       expect(parsed.tools).toContain('transcribe_voice_sketch');
     });
   });

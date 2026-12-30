@@ -4,7 +4,10 @@
 export function notesOf(output) {
   const notes = output.tracks.flatMap((t) => t.items.flatMap((item) => item.notes
     .filter((n) => !n.muted)
-    .map((n) => ({ pitch: n.pitch, velocity: n.velocity, beat: (item.position * output.tempo) / 60 + n.startPosition }))));
+    .map((n) => ({
+      pitch: n.pitch, velocity: n.velocity, beat: (item.position * output.tempo) / 60 + n.startPosition,
+      ...(n.duration !== undefined && { duration: n.duration }),
+    }))));
   return notes.sort((a, b) => a.beat - b.beat || a.pitch - b.pitch);
 }
 

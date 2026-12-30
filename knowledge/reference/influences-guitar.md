@@ -1,8 +1,7 @@
 # Guitar influences
 
-The guitar checklist, on top of the shared core in [`influences.md`](influences.md). Checklist only so
-far: no pattern converter, no measures and no eval yet, so a profile saves traits without grid patterns.
-The unit column is what a measure would count.
+The guitar checklist, on top of the shared core in [`influences.md`](influences.md). Patterns are note
+grids; no measures and no eval of its own yet. The unit column is what a measure would count.
 
 | Id | What it describes | Unit |
 |----|-------------------|------|
@@ -20,6 +19,11 @@ The unit column is what a measure would count.
 | `fills.per_8_bars` | Embellishments between riff statements | per 8 bars |
 | `tone.sound` | Tone, pickups, amp, effects | not measurable |
 
-Pattern records: `riffs`, `leads`, `chords`, `fills`. Playable: six to eight strings, one note per string
-at a time, chord shapes within a hand's stretch (about four frets low on the neck), and position shifts a
-hand can make at the tempo. Articulations go through the loaded plugin's keyswitches (its plugin record).
+## Pattern records
+
+Note grids ([`note-grid.md`](note-grid.md)) with `instrument: "guitar"`: `riffs`, `leads`, `chords`,
+`fills`. Mark palm mutes `:mute` and slides `:slide`; a note without either is picked.
+
+Playable: six to eight strings, one note per string at a time, chord shapes within a hand's stretch (about
+four frets), and position shifts a hand can make at the tempo. Articulations go through the loaded
+plugin's keyswitches (its plugin record).
