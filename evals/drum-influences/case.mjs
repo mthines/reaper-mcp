@@ -54,6 +54,9 @@ export default async function drumInfluences(caseDir) {
       { id: 'name-only', prompt: influencedBy('Sleep Token'), records: [] },
       // Phil Rudd's records saved under Sleep Token's name: tells the records apart from the model's idea of the name
       { id: 'swapped', prompt: influencedBy('Sleep Token'), records: ['swapped'] },
+      // The strength and blend settings; run with --arms light,blend
+      { id: 'light', optional: true, prompt: `${PROMPT} Make it lightly influenced by Sleep Token.`, records: BOTH },
+      { id: 'blend', optional: true, prompt: `${PROMPT} Blend two influences: the kick pattern from Sleep Token, everything else from Phil Rudd.`, records: BOTH },
     ],
 
     async setup(reaper) {
@@ -99,6 +102,12 @@ export default async function drumInfluences(caseDir) {
         ({ arm: 'requested', against: 'name-only', measure, direction: '>' })),
       ...['ghosts', 'kick_syncopation', 'halftime', 'hat_sixteenths'].map((measure) =>
         ({ arm: 'swapped', against: 'name-only', measure, direction: '<' })),
+      // Light: less of the influence than heavy
+      ...['ghosts', 'kick_syncopation', 'velocity_sd'].map((measure) => ({ arm: 'light', against: 'requested', measure, direction: '<' })),
+      // Blend: the kick follows Sleep Token, the backbeat and ghost notes follow Phil Rudd
+      { arm: 'blend', against: 'contrast', measure: 'kick_syncopation', direction: '>' },
+      { arm: 'blend', against: 'requested', measure: 'ghosts', direction: '<' },
+      { arm: 'blend', against: 'requested', measure: 'halftime', direction: '<' },
     ],
 
     checks: [
