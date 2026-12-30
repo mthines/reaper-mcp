@@ -363,6 +363,7 @@ export const MCP_TOOL_NAMES = [
   'import_midi_file',
   'drum_grid_to_midi',
   'note_grid_to_midi',
+  'measure_reference_audio',
   'detect_key',
   'detect_chords',
   'transcribe_voice_sketch',

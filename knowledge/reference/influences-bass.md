@@ -6,7 +6,10 @@ The bass checklist, on top of the shared core in [`influences.md`](influences.md
 | Id | What it describes | Unit |
 |----|-------------------|------|
 | `lock.kick` | Locking to the kick | share of notes on a kick hit |
-| `lock.guitar` | Following the guitar riff, or leaving it | not measurable without the riff |
+| `lock.guitar` | Following the guitar riff, or leaving it | share of notes on a guitar hit |
+| `synth.soft` | Synth bass in soft sections | share of soft bars with synth bass |
+| `synth.heavy` | Synth bass in heavy sections | share of heavy bars with synth bass |
+| `synth.layered` | Synth bass and bass guitar at once | share of bars with both |
 | `register.low` | Register and tuning | share of notes below the open E |
 | `register.octaves` | Octave jumps | per 8 bars |
 | `length.short` | Note length: short and muted, or ringing | share of notes shorter than an 8th |
@@ -24,6 +27,11 @@ All are note grids ([`note-grid.md`](note-grid.md)), in chord degrees, never not
 
 - `riffs`: 6-10, by section (verse, chorus, heavy section, soft section), each 2-4 bars
 - `fills`: 6-12, each labelled by type, length and where it is used
+
+A player who uses both a synth bass and a bass guitar writes them as **two parts** (two grids, two
+tracks, e.g. `Bass` and `Synth Bass`), so each can feed its own instrument. Label each riff with the one
+that plays it, and say in the profile, per section, which plays and whether they layer. `synth.*` compare
+the two parts, so one grid's `characteristics` cannot return them. The sound itself is not in the notes.
 
 `slides.per_8_bars` counts `:slide` tokens; in MIDI it shows only through a plugin's slide keyswitch.
 Playable: one note at a time unless a chord is meant, four or five
