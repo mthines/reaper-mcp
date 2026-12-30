@@ -56,10 +56,10 @@ describe('a new function instance', () => {
 });
 
 describe('the deployment', () => {
-  it('has one function, which all three paths reach', async () => {
+  it('has one function, which every path reaches', async () => {
     expect(readdirSync(join(root, 'api'))).toEqual(['plugins.mjs']);
     const { rewrites } = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8')) as { rewrites: { source: string; destination: string }[] };
-    expect(rewrites.filter((r) => r.source.startsWith('/api/'))).toEqual([{ source: '/api/plugins/:view(index|record)', destination: '/api/plugins?view=:view' }]);
+    expect(rewrites.filter((r) => r.source.startsWith('/api/'))).toEqual([{ source: '/api/plugins/:view(index|record|influences)', destination: '/api/plugins?view=:view' }]);
     // As the function sees a rewritten request
     const { get } = setUp();
     expect((await get('/api/plugins?view=index')).body.records).toHaveLength(237);
