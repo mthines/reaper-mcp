@@ -6,6 +6,7 @@ How the mix skills recall and persist what they know.
 |------|-------|
 | **Reference knowledge** — genres, workflows, reference material | `~/.claude/knowledge/` (symlink to the repo's `knowledge/`, versioned in git) |
 | **Plugin knowledge + process lessons** | **LoreKit**, scope `project::reaper-mcp`, via the `memory.*` MCP tools — in two layers, below |
+| **Musical influences** — how a player plays (profile + drum grids) | **LoreKit**, same scope, `user::influences::…` — see `influences.md`; read only when a request names one |
 | **User preferences** — how this person likes to work with music and REAPER | **LoreKit**, same scope, a short list read at the start of every task — see [User preferences](#user-preferences) |
 
 ## The two layers

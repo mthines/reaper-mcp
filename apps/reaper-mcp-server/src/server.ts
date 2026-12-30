@@ -43,6 +43,7 @@ import { registerMixcheckTools } from './tools/mixcheck.js';
 import { registerMixingTools } from './tools/mixing.js';
 import { registerAlignTools } from './tools/align.js';
 import { registerCompositionTools } from './tools/composition.js';
+import { registerDrumGridTools } from './tools/drum-grid.js';
 import { registerVoiceSketchTools } from './tools/voice-sketch.js';
 import { registerKnowledgeTools } from './tools/knowledge.js';
 import { registerPluginResearchTools } from './tools/plugin-research.js';
@@ -318,6 +319,7 @@ export function createServer(profile: Profile = resolveProfile()): McpServer {
   registerMixingTools(server);
   registerAlignTools(server);
   registerCompositionTools(server);
+  registerDrumGridTools(server);
   registerVoiceSketchTools(server);
   registerKnowledgeTools(server);
   registerPluginResearchTools(server);

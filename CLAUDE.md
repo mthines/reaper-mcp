@@ -112,6 +112,7 @@ reaper-mcp/
   plugins/reaper-mcp/         # The Claude plugin (directory listing): plugin.json, .mcp.json (pinned npx launcher), README with the privacy policy; `REAPER_MCP_DISTRIBUTION=plugin` makes telemetry opt-in and lets `serve` install the bridge on first start. `scripts/pin-plugin.mjs` pins it to a published release; see docs/PLUGIN-DIRECTORY.md (a local server can't be listed as a connector or .mcpb)
   libs/extension-api/         # The API extensions are written against (types, manifest check, VST3 state helpers); see docs/EXTENSIONS.md
   libs/feature-flags/         # Feature flags (LoreKit parity): hand-authored registry (src/registry.ts, empty until a flag gates something), zod schema, FNV-1a bucketing for percentage rollouts and A/B tests, pure resolver, OpenFeature provider + OTel hook (src/server.ts, server only); `src/index.ts` is browser-safe and what the page imports. Generated: src/generated/ + generated/, by scripts/gen-feature-flags.mjs (--check fails on drift). See docs/FEATURE-FLAGS.md
+  evals/                      # Behaviour evals on a live REAPER (`node evals/run.mjs <case>`): shared runner in lib/, one directory per case; see evals/README.md
   extensions/vital/           # Opt-in extension: read/edit Vital patches (settings, mod matrix, LFOs, wavetables); built to dist/index.mjs
   extensions/helix/           # Opt-in extension: build/edit/validate Helix .hlx presets (donor + real blocks, snapshots), checked import into Helix Native; knowledge/ holds the Helix docs
   libs/protocol/              # Shared TypeScript types (compiled with tsc)
@@ -148,6 +149,7 @@ reaper-mcp/
     editing/SKILL.md          # /editing — MIDI, arrangement, comping, A/B variants in fixed lanes
     teach/SKILL.md            # /teach — beginner mode (slash-only): explains each change, links the REAPER concept, how to do it by hand, bridge page link (knowledge/reference/teaching.md)
     learn-plugin/SKILL.md     # /learn-plugin — research + live-probe a plugin via plugin-researcher, ask only the gaps (LoreKit)
+    add-influence/SKILL.md    # /add-influence — research how a drummer plays, save a profile + drum grids as LoreKit influence records (knowledge/reference/influences.md)
     make-plugin/SKILL.md      # /make-plugin — make the user a plugin (JSFX + shared UI toolkit): spec, write_jsfx, load, measure, iterate; examples/ holds four
     new-extension/SKILL.md    # /new-extension — build an extension for a plugin's internals: probe its state, write tools + tests, prove them live
     mix-memory/SKILL.md       # /mix-memory — recall / consolidate / promote memory
@@ -209,6 +211,7 @@ reaper-mcp/
 
 - **`knowledge/`** (genres, workflows, reference) — curated markdown read on demand by the mix skills; symlinked into `~/.claude/knowledge` in a clone, copied there by `install-skills` from an npm install.
 - **Plugin knowledge and process lessons** live in **LoreKit**, scope `project::reaper-mcp` — one record per plugin (tags `plugin-knowledge`, `category::…`, `preference::…`, `fx::…`) and lessons (`loop::mixing-lessons`), in two layers: the **built-in** layer (keys `plugins::<vendor>/<plugin>` / `mixing-lessons::<slug>`, owned by the `reaper-mcp` LoreKit org, tag `layer::built-in`, read by everyone through the server's `list_builtin_knowledge` / `get_builtin_knowledge` tools) and each user's own layer on top (keys `user::plugins::…` / `user::mixing-lessons::…`, tag `layer::user`, via the user's own LoreKit `memory.*`, hosted or local: `reaper-mcp init --lorekit local` registers `lorekit mcp` over `~/.lorekit`, no account, and there is no other local store; the Plugins tab does not show local notes). The user's record wins. The skills only ever write `user::` keys; the maintainer moves records into the built-in layer with `/mix-memory publish`.
+- **Musical influences** (`user::influences::<artist>/drums…`, user layer only, drum grids): written by `/add-influence`, read by `/editing` only when a request names one. Contract: `knowledge/reference/influences.md`; grid format: `knowledge/reference/drum-grid.md`.
 - **`docs/PLUGINS.md`** lists every built-in plugin record (table between `<!-- plugin-list:start/end -->`, rebuilt by `node scripts/plugin-list.mjs`, never by hand). A publisher's `/mix-memory publish` (and `/learn-plugin`, which offers to publish) rebuild it in the clone; the `Plugin list` workflow rebuilds it on `main` after every `Plugin contributions` run and daily (direct publishes from the bridge page). Contract: `knowledge/reference/memory-protocol.md`.
 
 ## Workspace Packages
@@ -224,7 +227,7 @@ reaper-mcp/
 | `@reaper-mcp/collection-api` | `libs/collection-api` | none (bundled) | Search, filters, sorting, cursor paging and caching for any list endpoint, from one definition per list |
 | `@reaper-mcp/plugin-records` | `libs/plugin-records` | none (bundled) | The plugin record: parsing a LoreKit row, and how the list is searched; site-api and the page import it |
 
-## MCP Tools (193 total)
+## MCP Tools (194 total)
 
 Every tool that takes a `trackIndex` (except media item, MIDI, item/take, track-template, `measure_track_alignment` and `verify_edit` tools) accepts `-1` for the **master track**; track references (`track`, `from`, `to`) also accept an exact name, a `"{GUID}"`, or `"master"`.
 
@@ -292,12 +295,13 @@ Every tool that takes a `trackIndex` (except media item, MIDI, item/take, track-
 | `get_midi_item_properties` | `tools/midi.ts` | Get MIDI item properties (position, length, note/CC count, mute, loop) |
 | `set_midi_item_properties` | `tools/midi.ts` | Set MIDI item properties (position, length, mute, loop source) |
 
-### Composition (6)
+### Composition (7)
 
 | Tool | File | Description |
 |------|------|-------------|
 | `quantize_midi` | `tools/composition.ts` | Snap notes to the project grid: grid (beats), strength, swing, window, `lengths` keep/quantize; all notes or a selection (indexes, pitch range, channel) |
 | `transform_midi` | `tools/composition.ts` | Transpose (refused out of 0-127), velocity set/scale/add + clamp, humanize (seeded), length set/scale/legato |
+| `drum_grid_to_midi` | `tools/drum-grid.ts` | A drum grid (`knowledge/reference/drum-grid.md`: meter, step incl. triplets, lanes by drum name, velocity and timing ranges) → a .mid on the kit's note map, placed with `import_midi_file`. Server only (`drum-grid.ts`), no REAPER |
 | `import_midi_file` | `tools/composition.ts` | Import a .mid (type 0/1, ≤5 MB, ≤20000 notes) without REAPER's dialog: merged onto a track or one new named track per file track; file tempo reported, not applied |
 | `transcribe_voice_sketch` | `tools/voice-sketch.ts` | Voice recording → detected notes, tempo/key and a generated band arrangement; optional MIDI + sampled stems. See [usage and limits](docs/TOOLS.md#voice-recording-to-an-arrangement) |
 | `detect_key` | `tools/composition.ts` | Key from a track's MIDI notes (drums skipped) or the track's audio (read before track FX and fader, rendered when it can't be) / an audio file (sidecar chroma): key, confidence, relative, top 3, 12-bin chroma; `itemIndex` reads one item's range |
@@ -591,7 +595,7 @@ its source or a control label. Generated plugins themselves contain no telemetry
 
 | Tool | File | Description |
 |------|------|-------------|
-| `list_tool_categories` | `tools/categories.ts` | List all tool categories with descriptions and tool names (compact — avoids loading all 193 schemas) |
+| `list_tool_categories` | `tools/categories.ts` | List all tool categories with descriptions and tool names (compact — avoids loading all 194 schemas) |
 | `enable_tool_category` | `tools/categories.ts` | Get full tool list for a category; signals intent to use that category |
 | `disable_tool_category` | `tools/categories.ts` | Semantic context-budget hint that a category is no longer needed |
 
