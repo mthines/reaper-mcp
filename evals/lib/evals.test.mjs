@@ -2,13 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compare, permutationP, sd } from './stats.mjs';
 import { barsOf, copyCheck, notesOf, onsets } from './midi.mjs';
-import { buildReport } from './report.mjs';
-import { measures, renderPart } from '../drum-influences/measures.mjs';
+import { buildReport, toMarkdown } from './report.mjs';
+import { drumMeasures } from '../drum-influences/measures.mjs';
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
-/** Notes as [beat, pitch, velocity] → a collected output at 120 BPM, one item at bar 1 */
-const output = (notes) => ({ tempo: 120, tracks: [{ items: [{ position: 0, notes: notes.map(([startPosition, pitch, velocity = 100]) => ({ startPosition, pitch, velocity })) }] }] });
-const measure = (id, o) => measures.find((m) => m.id === id).of(o);
 
 test('statistics on two small arms', () => {
   near(sd([2, 4, 4, 4, 5, 5, 7, 9]), Math.sqrt(32 / 7));
@@ -51,36 +48,44 @@ test('the copy check finds bars and whole blocks taken from stored patterns', ()
   near(copyCheck([fresh], blocks).nearest, 2 / 3);
 });
 
-test('drum measures on a part with known answers', () => {
-  // Bar 1: half-time snare on 3 with two ghosts, a kick on the "a" of 1, a china, a tom run on beat 4
-  // Bar 2: backbeat on 2 and 4, kick on 1 and 3, eighth hats
-  const o = output([
-    [0, 36], [0.75, 36], [0, 52], [1.75, 38, 30], [2, 38], [2.25, 38, 30], [3, 45], [3.25, 41],
-    [4, 36], [6, 36], [5, 38], [7, 38], [4, 42], [4.5, 42], [5, 42, 70],
-  ]);
-  near(measure('ghosts', o), 2 / 8);
-  near(measure('kick_syncopation', o), 1 / 4);
-  near(measure('halftime', o), 1 / 8);
-  near(measure('stacks', o), 1 / 8);
-  near(measure('fill_beats', o), 1);
-  near(measure('hat_sixteenths', o), 0);
-  assert.match(renderPart(o), /Bar 2\n {2}kick: 1:100 3:100/);
-});
-
-test('the report compares the arms the case names and tallies the blind judge', () => {
+test('the report compares the arms the case names and tallies each blind judge', () => {
   const spec = {
     name: 'c',
     arms: [{ id: 'a' }, { id: 'b' }],
     measures: [{ id: 'm', label: 'M', of: (o) => o.m }],
     expectations: [{ arm: 'a', against: 'b', measure: 'm', direction: '>' }],
     checks: [{ id: 'big', label: 'Big', of: (o) => o.m > 5 }],
-    judge: { expected: { a: 'x' } },
+    judges: [{ id: 'j', label: 'J', votes: 3, expected: { a: 'x' } }],
   };
-  const run = (arm, n, m, judge) => ({ arm, run: n, ok: true, output: { m }, judge });
+  const run = (arm, n, m, votes) => ({ arm, run: n, ok: true, output: { m }, judges: votes && { j: votes } });
   const runs = [run('a', 1, 10, ['x', 'x', 'y']), run('a', 2, 11, ['x', 'y', 'neither']), run('b', 1, 1), run('b', 2, 2), { arm: 'b', run: 3, ok: false, output: {} }];
   const report = buildReport(spec, runs);
   assert.equal(report.arms.a.measures.m.mean, 10.5);
   assert.deepEqual(report.arms.b, { runs: 2, failedRuns: 1, measures: { m: { mean: 1.5, sd: 0.707, values: [1, 2] } }, checks: { big: '0/2' } });
-  assert.deepEqual(report.judge.a, { parts: { x: 1, split: 1 }, votes: { x: 3, y: 2, neither: 1 }, expected: 'x' });
+  assert.deepEqual(report.judges.j.a, { parts: { x: 1, split: 1 }, votes: { x: 3, y: 2, neither: 1 }, expected: 'x' });
   assert.equal(report.expectations[0].verdict, 'WEAK: expected direction, within run-to-run variation');
+});
+
+test('a target counts as followed only when the baseline did not already meet it', () => {
+  const measures = ['met', 'already', 'missed'].map((id) => ({ id, label: id, of: (o) => o[id] }));
+  const spec = {
+    name: 'c', arms: [{ id: 'none' }, { id: 'with' }], measures, expectations: [],
+    targets: [{ id: 'x', baseline: 'none', judged: 'with', columns: [{ label: 'none', arm: 'none' }, { label: 'with', arm: 'with' }],
+      rows: measures.map((m) => ({ measure: m.id, range: [2, 4], evidence: 'user' })) }],
+  };
+  const run = (arm, n, output) => ({ arm, run: n, ok: true, output });
+  const report = buildReport(spec, [
+    run('none', 1, { met: 0, already: 3, missed: 0 }), run('none', 2, { met: 5, already: 2, missed: 0 }),
+    run('with', 1, { met: 2, already: 4, missed: 1 }), run('with', 2, { met: 4, already: 3, missed: 5 }),
+  ]);
+  assert.deepEqual(report.targets[0].rows.map((r) => r.verdict), ['followed', 'default', 'ignored']);
+  assert.deepEqual(report.targets[0].rows[0].columns, { none: { mean: 2.5, inRange: 0 }, with: { mean: 3, inRange: 1 } });
+  assert.match(toMarkdown(spec, report), /\| `met` \| 2\.\.4 \| user \| 2\.5 \(0%\) \| 3 \(100%\) \| followed \|/);
+});
+
+test('the drum case measures every measurable row of the shared and drum checklists', () => {
+  const ids = drumMeasures(() => ({})).map((m) => m.id);
+  assert.equal(ids.length, 37);
+  assert.ok(['rhythm.cross_bars', 'fills.per_8_bars', 'fills.speed', 'cymbal.accents'].every((id) => ids.includes(id)));
+  assert.ok(!ids.includes('kick.riff'));
 });

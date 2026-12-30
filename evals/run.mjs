@@ -82,20 +82,23 @@ if (!opts.report) {
         output: await spec.collect(reaper),
       };
       res.cleanup();
-      if (record.ok && spec.judge) {
-        record.judge = [];
-        for (let vote = 0; vote < spec.judge.votes; vote++) {
-          record.judge.push(await judge({
-            model: spec.judge.model, question: spec.judge.question, material: spec.judge.render(record.output),
-            options: spec.judge.options, seed: run * 31 + vote * 7 + arm.id.length,
-          }));
+      if (record.ok && spec.judges) {
+        record.judges = {};
+        for (const j of spec.judges) {
+          record.judges[j.id] = [];
+          for (let vote = 0; vote < j.votes; vote++) {
+            record.judges[j.id].push(await judge({
+              model: j.model, question: j.question, material: j.render(record.output),
+              options: j.options, seed: run * 31 + vote * 7 + arm.id.length,
+            }));
+          }
         }
       }
       // One line per run, so a committed set stays small enough to review and to diff on GitHub
       writeFileSync(file, `${JSON.stringify(record)}\n`);
       console.log(`${arm.id} #${run}: ${record.ok ? 'ok' : record.error} $${res.costUsd.toFixed(2)} ${res.turns} turns ` +
         spec.measures.map((m) => `${m.id}=${Math.round(m.of(record.output, record) * 100) / 100}`).join(' ') +
-        (record.judge ? ` judge=${record.judge.join(',')}` : ''));
+        Object.entries(record.judges ?? {}).map(([id, picks]) => ` ${id}=${picks.join(',')}`).join(''));
     }
   }
   await reaper.close();

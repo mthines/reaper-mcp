@@ -4,12 +4,23 @@ import { compare, mean, sd } from './stats.mjs';
 
 const round = (x) => (Number.isFinite(x) ? Math.round(x * 1000) / 1000 : String(x));
 
+/**
+ * Whether a target was met because of the influence: in range in 3 of 4 runs where the baseline was not
+ * ("followed"), in range without it too ("default"), in range in 1 of 4 runs or fewer ("ignored").
+ */
+function targetVerdict(judged, baseline) {
+  if (!judged) return 'not run';
+  if (baseline?.inRange >= 0.75) return judged.inRange >= 0.75 ? 'default' : 'partly';
+  if (judged.inRange >= 0.75) return 'followed';
+  return judged.inRange <= 0.25 ? 'ignored' : 'partly';
+}
+
 export function buildReport(spec, runs) {
   const arms = spec.arms.map((a) => a.id).filter((id) => runs.some((r) => r.arm === id));
   const of = (arm) => runs.filter((r) => r.arm === arm && r.ok).sort((a, b) => a.run - b.run);
   const values = (measure, arm) => of(arm).map((r) => measure.of(r.output, r));
 
-  const report = { case: spec.name, arms: {}, expectations: [], judge: null };
+  const report = { case: spec.name, arms: {}, expectations: [], judges: null, targets: null };
   for (const arm of arms) {
     report.arms[arm] = {
       runs: of(arm).length,
@@ -28,20 +39,37 @@ export function buildReport(spec, runs) {
     const c = compare(values(measure, e.arm), values(measure, e.against), e.direction);
     report.expectations.push({ ...e, mean: round(c.mean), againstMean: round(c.againstMean), d: round(c.d), p: round(c.p), verdict: c.verdict });
   }
-  if (spec.judge) {
-    report.judge = Object.fromEntries(arms.map((arm) => {
+  if (spec.judges) {
+    report.judges = Object.fromEntries(spec.judges.map((j) => [j.id, Object.fromEntries(arms.map((arm) => {
       const picks = {};
-      for (const r of of(arm)) for (const pick of r.judge ?? []) picks[pick] = (picks[pick] ?? 0) + 1;
       // A part's verdict is the pick most of its votes agree on
       const parts = {};
       for (const r of of(arm)) {
-        if (!r.judge?.length) continue;
-        const count = (x) => r.judge.filter((p) => p === x).length;
-        const top = [...r.judge].sort((a, b) => count(b) - count(a))[0];
-        const verdict = count(top) * 2 > r.judge.length ? top : 'split';
+        const votes = r.judges?.[j.id];
+        if (!votes?.length) continue;
+        for (const pick of votes) picks[pick] = (picks[pick] ?? 0) + 1;
+        const count = (x) => votes.filter((p) => p === x).length;
+        const top = [...votes].sort((a, b) => count(b) - count(a))[0];
+        const verdict = count(top) * 2 > votes.length ? top : 'split';
         parts[verdict] = (parts[verdict] ?? 0) + 1;
       }
-      return [arm, { parts, votes: picks, expected: spec.judge.expected[arm] ?? null }];
+      return [arm, { parts, votes: picks, expected: j.expected[arm] ?? null }];
+    }))]));
+  }
+  if (spec.targets) {
+    report.targets = spec.targets.map((t) => ({
+      id: t.id,
+      rows: t.rows.map((row) => {
+        const measure = spec.measures.find((m) => m.id === row.measure);
+        if (!measure) throw new Error(`${t.id}: no measure "${row.measure}" for its target`);
+        const [low, high] = row.range;
+        const columns = Object.fromEntries(t.columns.filter((c) => arms.includes(c.arm)).map((c) => {
+          const xs = values(measure, c.arm);
+          const inRange = xs.filter((x) => x >= low - 1e-9 && x <= high + 1e-9).length;
+          return [c.label, { mean: round(mean(xs)), inRange: xs.length ? round(inRange / xs.length) : 0 }];
+        }));
+        return { ...row, columns, verdict: targetVerdict(columns[t.judged], columns[t.baseline]) };
+      }),
     }));
   }
   return report;
@@ -63,10 +91,20 @@ export function toMarkdown(spec, report) {
     out.push('', '## Per-run checks (runs passing)', '',
       table(['Check', ...arms], spec.checks.map((c) => [c.label, ...arms.map((a) => report.arms[a].checks[c.id])])));
   }
-  if (report.judge) {
-    out.push('', '## Blind judge (parts per pick, majority of votes)', '',
-      table(['Arm', 'Expected', 'Picks'], arms.map((a) => [a, report.judge[a].expected ?? '—',
-        Object.entries(report.judge[a].parts).map(([k, v]) => `${k}: ${v}`).join(', ') || '—'])));
+  for (const j of spec.judges ?? []) {
+    out.push('', `## Blind judge: ${j.label} (parts per pick, majority of ${j.votes} votes)`, '',
+      table(['Arm', 'Expected', 'Picks'], arms.map((a) => [a, report.judges[j.id][a].expected ?? '—',
+        Object.entries(report.judges[j.id][a].parts).map(([k, v]) => `${k}: ${v}`).join(', ') || '—'])));
+  }
+  for (const t of report.targets ?? []) {
+    const spec_ = spec.targets.find((x) => x.id === t.id);
+    const labels = spec_.columns.map((c) => c.label).filter((l) => t.rows[0]?.columns[l]);
+    const counts = {};
+    for (const r of t.rows) counts[r.verdict] = (counts[r.verdict] ?? 0) + 1;
+    out.push('', `## ${t.id}: target against result`, '',
+      `Mean, and the share of runs in range. Verdicts on \`${spec_.judged}\` against \`${spec_.baseline}\`: ${Object.entries(counts).map(([k, v]) => `${v} ${k}`).join(', ')}.`, '',
+      table(['Characteristic', 'Target', 'Source', ...labels, 'Verdict'], t.rows.map((r) =>
+        [`\`${r.measure}\``, `${r.range[0]}..${r.range[1]}`, r.evidence, ...labels.map((l) => `${r.columns[l].mean} (${Math.round(r.columns[l].inRange * 100)}%)`), r.verdict])));
   }
   const failed = arms.filter((a) => report.arms[a].failedRuns);
   if (failed.length) out.push('', `Failed runs: ${failed.map((a) => `${a} ${report.arms[a].failedRuns}`).join(', ')}.`);
