@@ -39,9 +39,9 @@ function resolveEntry(entry, decisions) {
   }
   value = addProvenance(value, notes);
   if (value.length > MAX_VALUE_CHARS) throw new Error(`${entry.key}: the record would be over ${MAX_VALUE_CHARS} characters`);
-  // An influence pattern record (influences::<artist>/<instrument>/<type>) is `## ` sections with no title
-  const [title, what] = /^influences::(?:[^/]+\/){2}/.test(entry.key) ? [/^##\s+\S/, '"## Pattern name" section'] : [/^#\s+\S/, '"# Title"'];
-  if (!title.test(value)) throw new Error(`${entry.key}: the record must start with a ${what}`);
+  // An influence pattern record (influences::<artist>/<instrument>/<type>) needs a `## ` section; a title or notes may come first
+  const [start, problem] = /^influences::(?:[^/]+\/){2}/.test(entry.key) ? [/^##\s+\S/m, 'needs a "## Pattern name" section'] : [/^#\s+\S/, 'must start with a "# Title"'];
+  if (!start.test(value)) throw new Error(`${entry.key}: the record ${problem}`);
   return { value, tags };
 }
 

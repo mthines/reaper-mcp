@@ -48,8 +48,9 @@ function checkInfluence(label, [, id, patterns], tags, value, errors) {
   if (patterns && !tags.some((t) => INFLUENCE_ORIGINS.includes(t))) errors.push(`${label}: a pattern record needs ${INFLUENCE_ORIGINS.join(' or ')}.`);
   const allowed = ['influence', `influence::${id}`, 'origin::transcribed', ...INFLUENCE_ORIGINS];
   for (const t of tags) if (!allowed.includes(t)) errors.push(`${label}: tag ${JSON.stringify(t.slice(0, 80))} is not allowed.`);
-  if (!(patterns ? /^##\s+\S/ : /^#\s+\S/).test(value)) {
-    errors.push(`${label}: the record must start with a ${patterns ? '"## Pattern name" section' : '"# Artist instrument" title'}.`);
+  // A pattern record may open with a title or conversion notes; its patterns are the `## ` sections
+  if (!(patterns ? /^##\s+\S/m : /^#\s+\S/).test(value)) {
+    errors.push(`${label}: the record ${patterns ? 'needs a "## Pattern name" section' : 'must start with a "# Artist instrument" title'}.`);
   }
 }
 

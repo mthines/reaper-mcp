@@ -490,6 +490,15 @@ describe('influence contributions', () => {
   });
 
   it.each([
+    ['a title', '# ERRA bass fills'],
+    ['conversion notes', 'Original riffs. Convert with instrument bass.'],
+  ])('accepts an influence pattern record that opens with %s', async (_label, first) => {
+    const text = record('influences::erra/drums/fills', ['influence', 'influence::erra/drums', 'origin::original'], `${first}\n\n## Tom run\nDown the toms.`);
+    await expect(read(text)).resolves.toHaveLength(1);
+  });
+
+  it.each([
+    ['an influence pattern record with no section', record('influences::erra/drums/fills', ['influence', 'influence::erra/drums', 'origin::original'], '# ERRA drum fills\nDown the toms.'), /## Pattern name/],
     ['transcribed influence patterns', pattern(['origin::transcribed']), /transcribed/],
     ['influence patterns without an origin', pattern([]), /origin/],
     ['an influence tag that names another record', pattern(['origin::original'], 'influences::erra/drums/fills', 'tesseract/drums'), /influence::erra\/drums/],
@@ -506,6 +515,7 @@ describe('influence contributions', () => {
   it.each([
     ['profile', 'influences::erra/drums', '# ERRA drums\n\n## Sound\n\n', 'section:Sound'],
     ['pattern record', 'influences::erra/drums/fills', '## Tom run\n\n', 'section:Tom run'],
+    ['titled pattern record', 'influences::erra/drums/fills', '# ERRA drum fills\n\n## Tom run\n\n', 'section:Tom run'],
   ])('resolves a conflict in an influence %s and reads it back', async (_kind, key, start, field) => {
     const { publishContributions } = await import(resolve(root, 'scripts/publish-plugin-contributions.mjs'));
     const h = harness();
