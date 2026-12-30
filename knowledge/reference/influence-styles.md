@@ -103,8 +103,10 @@ record's origin. Refuse an `origin::transcribed` record.
 
 Only when the request names an influence ("mix it like ERRA", "master it in my style").
 
-1. Read the profile (yours, then built-in) and take its `## Sound` section. A style without one uses the
-   `## Sound` of its `Built on` sources, the first that has one.
+1. Read the profile (yours, then built-in) of the instrument the request names; when it names none, of
+   each instrument in the session that has one (`<name>/drums`, `bass`, `guitar`, `piano`, `synth`). Take
+   each `## Sound` section for its own instrument; on the mix bus, combine them and say where they
+   disagree. A style without one uses the `## Sound` of its `Built on` sources, the first that has one.
 2. Use it as the direction for tone, space and dynamics. Measure as usual: the meters and the loudness
    target still decide levels, and a description never outranks what you measure.
 3. No Sound section anywhere: say so in one line and mix as usual. Never infer a sound from the playing
