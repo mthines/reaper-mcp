@@ -36,7 +36,8 @@ export default async function neutralInfluences() {
   const recordsDir = new URL(`${RECORDS}/`, import.meta.url).pathname;
   const drumsOnly = (o) => ({ ...o, tracks: o.tracks.filter((t) => t.name === 'Drums') });
 
-  // What makes a part ERRA's, as far as notes show it: fixed before any run, from the records' own targets
+  // What makes a part ERRA's, as far as notes show it, from the records' own targets: fixed before any run, except
+  // layer.speed, added before the records arm was rerun
   const targets = [
     { measure: 'tempo.bpm', range: [110, 135], evidence: 'measured (five songs)' },
     { measure: 'guitar.lowest', range: [23, 29], evidence: 'measured tuning (drop D# to drop F)' },

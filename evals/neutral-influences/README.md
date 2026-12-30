@@ -6,7 +6,8 @@ This one asks for 16 bars for two guitars, bass and drums and nothing else: no g
 and a starting tempo of 120 BPM the run may change.
 
 Three arms, 4 runs each: no influence, ERRA by name, ERRA with saved records (the ones in
-`../dna-influences/fixtures/records/`). The expectations and ERRA's targets were fixed before any run.
+`../dna-influences/fixtures/records/`). The expectations and ERRA's targets were fixed before any run, except the second guitar's speed, added before the
+records arm was rerun (the other two arms' notes were already saved).
 
 ## What it shows
 
