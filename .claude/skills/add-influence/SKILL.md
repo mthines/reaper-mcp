@@ -7,11 +7,11 @@ description: >
   of the player, and optionally audio or MIDI. /editing then writes parts in that style when asked. Drums,
   bass, guitar, piano and synth (patterns for drums and bass so far). Use when asked to "add an influence",
   "learn how <player> plays", "save <band>'s drum style", or "/add-influence <artist> <instrument>".
-argument-hint: '<artist or band> <drums|bass|guitar|piano|synth> [your own description] [audio or MIDI file]'
+argument-hint: '<artist or band> <drums|bass|guitar|piano|synth|composition> [your own description] [audio or MIDI file]'
 license: MIT
 metadata:
   author: mthines
-  version: '2.2.0'
+  version: '2.3.0'
   workflow_type: applied
   tags:
     - influences
@@ -88,7 +88,10 @@ Patterns are grids, not prose, in the pattern records the instrument's checklist
 - `polyrhythms`: the cross-rhythms they use, each over enough bars to show it resolving
 - `cymbals`: how they accent: small crashes, splashes, chinas, bell, hat openness
 
-Bass: the `riffs` and `fills` records its checklist describes, as note grids in chord degrees.
+Bass and guitar: the records their checklist describes, as note grids in chord degrees.
+
+`composition` is the band, not a player: follow `influences-composition.md` (which part leads, how the
+parts lock together), and save a profile only, with no pattern records.
 
 Make the examples as dense and particular as the player is: a fill record of plain tom runs teaches
 nothing. Write them yourself to show the traits (`origin::original`); never reconstruct a specific
@@ -98,7 +101,7 @@ song's part from memory. Meters and subdivisions: the ones the player uses.
 `characteristics` it returns with your targets, so the examples show what the profile says. The `.mid` it
 writes is only the check; place nothing in the project.
 
-Guitar, piano and synth have no grid converter yet: save the profile, say that it has no patterns.
+Piano and synth have no grid converter yet: save the profile, say that it has no patterns.
 
 ## 5. Save
 

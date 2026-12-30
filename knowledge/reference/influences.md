@@ -7,12 +7,14 @@ An influence is how one player plays one instrument, saved so a part can be writ
 |------------|-----------|-----------------------|
 | `drums` | [`influences-drums.md`](influences-drums.md) | drum grids, measured, tested on a live REAPER (`evals/drum-influences`) |
 | `bass` | [`influences-bass.md`](influences-bass.md) | note grids, measured, tested on a live REAPER (`evals/bass-influences`) |
-| `guitar` | [`influences-guitar.md`](influences-guitar.md) | checklist only |
+| `guitar` | [`influences-guitar.md`](influences-guitar.md) | note grids; no measures or eval of its own yet |
 | `piano` | [`influences-piano.md`](influences-piano.md) | checklist only |
 | `synth` | [`influences-synth.md`](influences-synth.md) | checklist only |
+| `composition` | [`influences-composition.md`](influences-composition.md) | how a band's parts relate: previews only (`evals/composition-influences`) |
 
 A request that names a band but no instrument ("make it like TesseracT") means the record for the
-instrument of the part being written.
+instrument of the part being written. **More than one part, or a part written against existing ones:** read
+the band's `composition` record first and follow it, then each instrument's.
 
 ## Records
 

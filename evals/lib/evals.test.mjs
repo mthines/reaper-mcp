@@ -4,6 +4,7 @@ import { compare, permutationP, sd } from './stats.mjs';
 import { barsOf, copyCheck, notesOf, onsets } from './midi.mjs';
 import { buildReport, toMarkdown } from './report.mjs';
 import { bassMeasures, hitsOf, playable, synthStats } from '../bass-influences/measures.mjs';
+import { connection } from '../composition-influences/measures.mjs';
 import { drumMeasures } from '../drum-influences/measures.mjs';
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
@@ -116,4 +117,19 @@ test('the bass measures merge the two bass tracks, count which plays where, and 
   assert.ok(playable(output([note(0, 28), note(0.5, 35)], [note(0, 28, 8), note(0.5, 35, 8)])));
   assert.ok(!playable(output([note(0, 28, 2), note(0.5, 35)])));
   assert.ok(!playable(output([note(0, 22)])));
+});
+
+test('the connection measures read the guitar technique from its keyswitch and count stops the band shares', () => {
+  const note = (startPosition, pitch, duration = 0.25) => ({ startPosition, pitch, duration, velocity: 100 });
+  const track = (name, notes) => ({ name, items: [{ position: 0, notes }] });
+  // Muted chug at beat 0, slide at beat 1, picked at beat 2; the guitar rests 0.25-1, 1.25-2
+  const guitar = [note(0, 24, 0.02), note(0.02, 33), note(0.98, 25, 0.02), note(1, 40), note(2, 45)];
+  const out = { tempo: 110, tracks: [track('Guitar', guitar), track('Bass', [note(0, 33), note(1.5, 33)]), track('Drums', [note(0, 36), note(2.5, 36)])] };
+  const c = connection(out);
+  assert.equal(c['kick.on_chugs'], 0.5);
+  assert.equal(c['bass.follows'], 0.5);
+  assert.equal(c['guitar.palm_mutes'], 1 / 3);
+  assert.equal(c['technique.changes'], 2 / 16);
+  // Of the two silences, the bass plays inside the second
+  assert.equal(c['stops.per_8_bars'], 0.5);
 });
