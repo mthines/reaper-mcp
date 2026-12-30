@@ -32,7 +32,7 @@ for each of these.
 | `fills.snare` | Snare bursts | share of fills, 0-1 |
 | `fills.cymbals` | Cymbal accents inside the fill | share of fills, 0-1 |
 | `fills.drums` | How many drums a fill moves across | drums per fill |
-| `fills.landing` | Landing on a crash, china or splash | share of fills, 0-1 |
+| `fills.landing` | Landing on a crash, china or splash (a fill the part ends on is left out) | share of fills, 0-1 |
 | `rhythm.cross_limb` | Which limb carries a polyrhythm, over which pulse | not measurable |
 | `meter.odd` | Odd meters | not measurable |
 

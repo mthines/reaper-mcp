@@ -87,7 +87,9 @@ export function drumStats(input: DrumHit[], span: Span): Record<string, number> 
       snare: share(handLanes, (l) => SNARE.includes(l)) >= 0.8,
       cymbals: hits.some((h) => ACCENTS.includes(h.key) && h.at >= from && h.at <= to),
       drums: new Set(handLanes).size,
-      landing: hits.some((h) => CRASHES.includes(h.key) && h.at > to && h.at <= to + 0.51),
+      // null: the part ends before the cymbal this fill would land on, so it says nothing either way
+      landing: hits.some((h) => CRASHES.includes(h.key) && h.at > to && h.at <= to + 0.51) ? true
+        : to + 0.51 < end ? false : null,
     };
   });
 
@@ -126,6 +128,6 @@ export function drumStats(input: DrumHit[], span: Span): Record<string, number> 
     'fills.snare': share(fills, (f) => f.snare),
     'fills.cymbals': share(fills, (f) => f.cymbals),
     'fills.drums': mean(fills.map((f) => f.drums)),
-    'fills.landing': share(fills, (f) => f.landing),
+    'fills.landing': share(fills.filter((f) => f.landing !== null), (f) => f.landing === true),
   });
 }

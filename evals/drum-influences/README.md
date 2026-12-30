@@ -24,9 +24,9 @@ drummer's targets a part meets, so every arm is scored against every drummer.
 
 | Share of the drummer's own targets met | none | name only | saved records |
 |---|---|---|---|
-| Sleep Token | 0.35 | 0.51 | **0.86** (earlier records: 0.47) |
+| Sleep Token | 0.35 | 0.53 | **0.86** (earlier records: 0.47) |
 | TesseracT | 0.52 | 0.75 | 0.79 |
-| ERRA | 0.66 | 0.75 | 0.71 |
+| ERRA | 0.67 | 0.75 | 0.71 |
 
 - **Sleep Token's records shape the part well beyond the name.** 4.9 fills per 8 bars against 1.9, fills
   0.9 beats long against 1.5, 6.6 hits per beat against 5.3, 4.8 accents per bar against 2.2; all pass.

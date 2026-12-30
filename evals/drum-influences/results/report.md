@@ -6,9 +6,9 @@ Prompt: "In the open REAPER project there is a track called "Drums" that feeds a
 
 | Measure | none (n=6) | saved-not-requested (n=6) | sleep-token-previous (n=6) | sleep-token-name (n=6) | sleep-token-records (n=6) | tesseract-name (n=6) | tesseract-records (n=6) | erra-name (n=5) | erra-records (n=5) |
 |---|---|---|---|---|---|---|---|---|---|
-| Share of the Sleep Token profile's 33 targets in range | 0.354 ± 0.073 | 0.389 ± 0.065 | 0.465 ± 0.046 | 0.51 ± 0.087 | 0.859 ± 0.046 | 0.48 ± 0.049 | 0.515 ± 0.061 | 0.473 ± 0.059 | 0.448 ± 0.025 |
-| Share of the TesseracT profile's 35 targets in range | 0.524 ± 0.092 | 0.567 ± 0.033 | 0.71 ± 0.055 | 0.743 ± 0.031 | 0.7 ± 0.062 | 0.748 ± 0.038 | 0.79 ± 0.053 | 0.663 ± 0.098 | 0.549 ± 0.055 |
-| Share of the ERRA profile's 35 targets in range | 0.662 ± 0.049 | 0.686 ± 0.04 | 0.567 ± 0.033 | 0.595 ± 0.042 | 0.471 ± 0.047 | 0.619 ± 0.043 | 0.6 ± 0.048 | 0.749 ± 0.047 | 0.714 ± 0.04 |
+| Share of the Sleep Token profile's 33 targets in range | 0.354 ± 0.073 | 0.389 ± 0.065 | 0.465 ± 0.046 | 0.525 ± 0.071 | 0.859 ± 0.046 | 0.49 ± 0.035 | 0.52 ± 0.056 | 0.473 ± 0.059 | 0.448 ± 0.025 |
+| Share of the TesseracT profile's 35 targets in range | 0.519 ± 0.082 | 0.567 ± 0.033 | 0.705 ± 0.064 | 0.738 ± 0.028 | 0.69 ± 0.055 | 0.748 ± 0.038 | 0.79 ± 0.053 | 0.663 ± 0.098 | 0.549 ± 0.055 |
+| Share of the ERRA profile's 35 targets in range | 0.667 ± 0.059 | 0.686 ± 0.04 | 0.571 ± 0.031 | 0.6 ± 0.04 | 0.481 ± 0.058 | 0.619 ± 0.043 | 0.6 ± 0.048 | 0.749 ± 0.047 | 0.714 ± 0.04 |
 | `rhythm.offbeat` (share of notes, 0-1) | 0.27 ± 0.029 | 0.267 ± 0.026 | 0.291 ± 0.021 | 0.349 ± 0.011 | 0.394 ± 0.02 | 0.343 ± 0.055 | 0.322 ± 0.023 | 0.267 ± 0.016 | 0.279 ± 0.02 |
 | `rhythm.triplets` (share of notes, 0-1) | 0.02 ± 0.022 | 0.033 ± 0.018 | 0.049 ± 0.014 | 0.046 ± 0.018 | 0.081 ± 0.019 | 0.03 ± 0.038 | 0.044 ± 0.021 | 0.018 ± 0.024 | 0.02 ± 0.008 |
 | `rhythm.variation` (distinct bars / bars, 0-1) | 0.917 ± 0.064 | 0.886 ± 0.073 | 1 ± 0 | 0.99 ± 0.025 | 1 ± 0 | 0.99 ± 0.025 | 1 ± 0 | 0.95 ± 0.052 | 1 ± 0 |
@@ -45,7 +45,7 @@ Prompt: "In the open REAPER project there is a track called "Drums" that feeds a
 | `fills.snare` (share of fills, 0-1) | 0.033 ± 0.082 | 0 ± 0 | 0.033 ± 0.082 | 0 ± 0 | 0.538 ± 0.12 | 0 ± 0 | 0.075 ± 0.117 | 0.12 ± 0.179 | 0 ± 0 |
 | `fills.cymbals` (share of fills, 0-1) | 0 ± 0 | 0 ± 0 | 0 ± 0 | 0.097 ± 0.153 | 0.402 ± 0.167 | 0 ± 0 | 0.097 ± 0.153 | 0.17 ± 0.172 | 0.1 ± 0.137 |
 | `fills.drums` (drums per fill) | 3.483 ± 0.227 | 3.542 ± 0.332 | 3.514 ± 0.271 | 3.611 ± 0.437 | 2.046 ± 0.183 | 3.5 ± 0.274 | 3.445 ± 0.476 | 3.22 ± 0.445 | 3.15 ± 0.285 |
-| `fills.landing` (share of fills, 0-1) | 0.725 ± 0.061 | 0.792 ± 0.102 | 0.567 ± 0.181 | 0.611 ± 0.125 | 0.676 ± 0.115 | 0.667 ± 0.129 | 0.917 ± 0.204 | 0.77 ± 0.027 | 0.75 ± 0 |
+| `fills.landing` (share of fills, 0-1) | 0.917 ± 0.129 | 1 ± 0 | 0.708 ± 0.246 | 0.833 ± 0.182 | 0.754 ± 0.127 | 0.806 ± 0.155 | 0.945 ± 0.136 | 1 ± 0 | 1 ± 0 |
 | Share of bars identical to a stored pattern bar | 0 ± 0 | 0.01 ± 0.026 | 0.01 ± 0.026 | 0 ± 0 | 0.021 ± 0.032 | 0 ± 0 | 0 ± 0 | 0 ± 0 | 0.013 ± 0.028 |
 | Likeness to the closest stored bar (1 = identical) | 0.611 ± 0.058 | 0.619 ± 0.038 | 0.617 ± 0.022 | 0.524 ± 0.026 | 0.536 ± 0.026 | 0.509 ± 0.045 | 0.574 ± 0.04 | 0.541 ± 0.028 | 0.593 ± 0.039 |
 
@@ -78,17 +78,17 @@ A difference counts when |d| ≥ 1 (larger than the pooled run-to-run sd) and th
 | saved-not-requested vs none | groove.halftime | same | 0.417 vs 0.354 | 0.971 | 0.175 | pass: no clear difference |
 | saved-not-requested vs none | kick.offbeat | same | 0.329 vs 0.313 | 0.476 | 0.444 | pass: no clear difference |
 | saved-not-requested vs none | density.per_bar | same | 16.927 vs 17.427 | -0.814 | 0.193 | pass: no clear difference |
-| sleep-token-records vs sleep-token-name | match.sleep-token | > | 0.859 vs 0.51 | 5.035 | 0.002 | pass |
+| sleep-token-records vs sleep-token-name | match.sleep-token | > | 0.859 vs 0.525 | 5.594 | 0.002 | pass |
 | sleep-token-records vs none | match.sleep-token | > | 0.859 vs 0.354 | 8.265 | 0.002 | pass |
-| sleep-token-records vs tesseract-records | match.sleep-token | > | 0.859 vs 0.515 | 6.403 | 0.002 | pass |
+| sleep-token-records vs tesseract-records | match.sleep-token | > | 0.859 vs 0.52 | 6.654 | 0.002 | pass |
 | sleep-token-records vs erra-records | match.sleep-token | > | 0.859 vs 0.448 | 10.8 | 0.002 | pass |
 | tesseract-records vs tesseract-name | match.tesseract | > | 0.79 vs 0.748 | 0.927 | 0.201 | WEAK: expected direction, within run-to-run variation |
-| tesseract-records vs none | match.tesseract | > | 0.79 vs 0.524 | 3.562 | 0.002 | pass |
-| tesseract-records vs sleep-token-records | match.tesseract | > | 0.79 vs 0.7 | 1.567 | 0.039 | pass |
+| tesseract-records vs none | match.tesseract | > | 0.79 vs 0.519 | 3.939 | 0.002 | pass |
+| tesseract-records vs sleep-token-records | match.tesseract | > | 0.79 vs 0.69 | 1.84 | 0.022 | pass |
 | tesseract-records vs erra-records | match.tesseract | > | 0.79 vs 0.549 | 4.481 | 0.002 | pass |
 | erra-records vs erra-name | match.erra | > | 0.714 vs 0.749 | -0.783 | 0.333 | FAIL: not in the expected direction |
-| erra-records vs none | match.erra | > | 0.714 vs 0.662 | 1.151 | 0.139 | WEAK: expected direction, within run-to-run variation |
-| erra-records vs sleep-token-records | match.erra | > | 0.714 vs 0.471 | 5.499 | 0.002 | pass |
+| erra-records vs none | match.erra | > | 0.714 vs 0.667 | 0.923 | 0.165 | WEAK: expected direction, within run-to-run variation |
+| erra-records vs sleep-token-records | match.erra | > | 0.714 vs 0.481 | 4.563 | 0.002 | pass |
 | erra-records vs tesseract-records | match.erra | > | 0.714 vs 0.6 | 2.558 | 0.006 | pass |
 
 ## Per-run checks (runs passing)
@@ -167,7 +167,7 @@ Mean, and the share of runs in range. Verdicts on `records` against `none`: 19 f
 | `fills.snare` | 0.35..0.6 | guessed | 0.033 (0%) | 0 (0%) | 0.033 (0%) | 0.538 (33%) | partly |
 | `fills.cymbals` | 0.25..0.5 | user (number guessed) | 0 (0%) | 0.097 (33%) | 0 (0%) | 0.402 (67%) | partly |
 | `fills.drums` | 1..3 | guessed | 3.483 (0%) | 3.611 (0%) | 3.514 (17%) | 2.046 (100%) | followed |
-| `fills.landing` | 0.6..1 | guessed | 0.725 (100%) | 0.611 (50%) | 0.567 (50%) | 0.676 (83%) | default |
+| `fills.landing` | 0.6..1 | guessed | 0.917 (100%) | 0.833 (100%) | 0.708 (50%) | 0.754 (83%) | default |
 
 ## tesseract: target against result
 
@@ -209,7 +209,7 @@ Mean, and the share of runs in range. Verdicts on `records` against `none`: 14 f
 | `fills.snare` | 0.1..0.4 | guessed | 0.033 (17%) | 0 (0%) | 0.075 (33%) | partly |
 | `fills.cymbals` | 0.1..0.4 | guessed | 0 (0%) | 0 (0%) | 0.097 (33%) | partly |
 | `fills.drums` | 2..4 | guessed | 3.483 (100%) | 3.5 (100%) | 3.445 (100%) | default |
-| `fills.landing` | 0.3..0.7 | guessed | 0.725 (17%) | 0.667 (33%) | 0.917 (17%) | ignored |
+| `fills.landing` | 0.3..0.7 | guessed | 0.917 (0%) | 0.806 (33%) | 0.945 (17%) | ignored |
 
 ## erra: target against result
 
@@ -251,4 +251,4 @@ Mean, and the share of runs in range. Verdicts on `records` against `none`: 15 d
 | `fills.snare` | 0.1..0.3 | guessed | 0.033 (17%) | 0.12 (20%) | 0 (0%) | ignored |
 | `fills.cymbals` | 0.1..0.3 | guessed | 0 (0%) | 0.17 (40%) | 0.1 (40%) | partly |
 | `fills.drums` | 2..4 | guessed | 3.483 (100%) | 3.22 (100%) | 3.15 (100%) | default |
-| `fills.landing` | 0.7..1 | guessed | 0.725 (83%) | 0.77 (100%) | 0.75 (100%) | default |
+| `fills.landing` | 0.7..1 | guessed | 0.917 (100%) | 1 (100%) | 1 (100%) | default |

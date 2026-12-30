@@ -18,26 +18,26 @@
           ]
         },
         "match.tesseract": {
-          "mean": 0.524,
-          "sd": 0.092,
+          "mean": 0.519,
+          "sd": 0.082,
           "values": [
             0.543,
             0.457,
             0.543,
             0.429,
-            0.686,
+            0.657,
             0.486
           ]
         },
         "match.erra": {
-          "mean": 0.662,
-          "sd": 0.049,
+          "mean": 0.667,
+          "sd": 0.059,
           "values": [
             0.686,
             0.657,
             0.657,
             0.6,
-            0.743,
+            0.771,
             0.629
           ]
         },
@@ -474,15 +474,15 @@
           ]
         },
         "fills.landing": {
-          "mean": 0.725,
-          "sd": 0.061,
+          "mean": 0.917,
+          "sd": 0.129,
           "values": [
             0.75,
+            1,
+            1,
+            1,
             0.75,
-            0.75,
-            0.75,
-            0.6,
-            0.75
+            1
           ]
         },
         "copied": {
@@ -991,15 +991,15 @@
           ]
         },
         "fills.landing": {
-          "mean": 0.792,
-          "sd": 0.102,
+          "mean": 1,
+          "sd": 0,
           "values": [
-            0.75,
-            0.75,
-            0.75,
-            0.75,
             1,
-            0.75
+            1,
+            1,
+            1,
+            1,
+            1
           ]
         },
         "copied": {
@@ -1052,26 +1052,26 @@
           ]
         },
         "match.tesseract": {
-          "mean": 0.71,
-          "sd": 0.055,
+          "mean": 0.705,
+          "sd": 0.064,
           "values": [
             0.771,
             0.714,
             0.657,
             0.743,
-            0.629,
+            0.6,
             0.743
           ]
         },
         "match.erra": {
-          "mean": 0.567,
-          "sd": 0.033,
+          "mean": 0.571,
+          "sd": 0.031,
           "values": [
             0.629,
             0.571,
             0.543,
             0.571,
-            0.543,
+            0.571,
             0.543
           ]
         },
@@ -1508,15 +1508,15 @@
           ]
         },
         "fills.landing": {
-          "mean": 0.567,
-          "sd": 0.181,
+          "mean": 0.708,
+          "sd": 0.246,
           "values": [
-            0.4,
-            0.75,
+            0.5,
+            1,
             0.75,
             0.5,
-            0.667,
-            0.333
+            1,
+            0.5
           ]
         },
         "copied": {
@@ -1557,22 +1557,22 @@
       "failedRuns": 0,
       "measures": {
         "match.sleep-token": {
-          "mean": 0.51,
-          "sd": 0.087,
+          "mean": 0.525,
+          "sd": 0.071,
           "values": [
             0.576,
             0.606,
-            0.455,
+            0.485,
             0.576,
-            0.455,
-            0.394
+            0.485,
+            0.424
           ]
         },
         "match.tesseract": {
-          "mean": 0.743,
-          "sd": 0.031,
+          "mean": 0.738,
+          "sd": 0.028,
           "values": [
-            0.771,
+            0.743,
             0.714,
             0.771,
             0.714,
@@ -1581,10 +1581,10 @@
           ]
         },
         "match.erra": {
-          "mean": 0.595,
-          "sd": 0.042,
+          "mean": 0.6,
+          "sd": 0.04,
           "values": [
-            0.571,
+            0.6,
             0.6,
             0.629,
             0.657,
@@ -2025,15 +2025,15 @@
           ]
         },
         "fills.landing": {
-          "mean": 0.611,
-          "sd": 0.125,
+          "mean": 0.833,
+          "sd": 0.182,
           "values": [
+            1,
+            1,
             0.667,
-            0.75,
-            0.5,
-            0.75,
-            0.5,
-            0.5
+            1,
+            0.667,
+            0.667
           ]
         },
         "copied": {
@@ -2086,27 +2086,27 @@
           ]
         },
         "match.tesseract": {
-          "mean": 0.7,
-          "sd": 0.062,
+          "mean": 0.69,
+          "sd": 0.055,
           "values": [
-            0.714,
+            0.686,
             0.6,
             0.743,
             0.657,
             0.714,
-            0.771
+            0.743
           ]
         },
         "match.erra": {
-          "mean": 0.471,
-          "sd": 0.047,
+          "mean": 0.481,
+          "sd": 0.058,
           "values": [
             0.486,
             0.4,
             0.457,
-            0.486,
+            0.514,
             0.457,
-            0.543
+            0.571
           ]
         },
         "rhythm.offbeat": {
@@ -2542,15 +2542,15 @@
           ]
         },
         "fills.landing": {
-          "mean": 0.676,
-          "sd": 0.115,
+          "mean": 0.754,
+          "sd": 0.127,
           "values": [
-            0.7,
-            0.818,
-            0.5,
-            0.636,
             0.778,
-            0.625
+            0.9,
+            0.556,
+            0.7,
+            0.875,
+            0.714
           ]
         },
         "copied": {
@@ -2591,12 +2591,12 @@
       "failedRuns": 0,
       "measures": {
         "match.sleep-token": {
-          "mean": 0.48,
-          "sd": 0.049,
+          "mean": 0.49,
+          "sd": 0.035,
           "values": [
             0.485,
-            0.455,
-            0.394,
+            0.485,
+            0.424,
             0.515,
             0.515,
             0.515
@@ -3059,15 +3059,15 @@
           ]
         },
         "fills.landing": {
-          "mean": 0.667,
-          "sd": 0.129,
+          "mean": 0.806,
+          "sd": 0.155,
           "values": [
             0.75,
-            0.5,
-            0.5,
+            0.667,
+            0.667,
+            1,
             0.75,
-            0.75,
-            0.75
+            1
           ]
         },
         "copied": {
@@ -3108,15 +3108,15 @@
       "failedRuns": 0,
       "measures": {
         "match.sleep-token": {
-          "mean": 0.515,
-          "sd": 0.061,
+          "mean": 0.52,
+          "sd": 0.056,
           "values": [
             0.545,
             0.455,
             0.545,
             0.606,
             0.485,
-            0.455
+            0.485
           ]
         },
         "match.tesseract": {
@@ -3576,15 +3576,15 @@
           ]
         },
         "fills.landing": {
-          "mean": 0.917,
-          "sd": 0.204,
+          "mean": 0.945,
+          "sd": 0.136,
           "values": [
             1,
             1,
             1,
             1,
             1,
-            0.5
+            0.667
           ]
         },
         "copied": {
@@ -4054,14 +4054,14 @@
           ]
         },
         "fills.landing": {
-          "mean": 0.77,
-          "sd": 0.027,
+          "mean": 1,
+          "sd": 0,
           "values": [
-            0.75,
-            0.75,
-            0.8,
-            0.75,
-            0.8
+            1,
+            1,
+            1,
+            1,
+            1
           ]
         },
         "copied": {
@@ -4529,14 +4529,14 @@
           ]
         },
         "fills.landing": {
-          "mean": 0.75,
+          "mean": 1,
           "sd": 0,
           "values": [
-            0.75,
-            0.75,
-            0.75,
-            0.75,
-            0.75
+            1,
+            1,
+            1,
+            1,
+            1
           ]
         },
         "copied": {
@@ -4831,8 +4831,8 @@
       "measure": "match.sleep-token",
       "direction": ">",
       "mean": 0.859,
-      "againstMean": 0.51,
-      "d": 5.035,
+      "againstMean": 0.525,
+      "d": 5.594,
       "p": 0.002,
       "verdict": "pass"
     },
@@ -4853,8 +4853,8 @@
       "measure": "match.sleep-token",
       "direction": ">",
       "mean": 0.859,
-      "againstMean": 0.515,
-      "d": 6.403,
+      "againstMean": 0.52,
+      "d": 6.654,
       "p": 0.002,
       "verdict": "pass"
     },
@@ -4886,8 +4886,8 @@
       "measure": "match.tesseract",
       "direction": ">",
       "mean": 0.79,
-      "againstMean": 0.524,
-      "d": 3.562,
+      "againstMean": 0.519,
+      "d": 3.939,
       "p": 0.002,
       "verdict": "pass"
     },
@@ -4897,9 +4897,9 @@
       "measure": "match.tesseract",
       "direction": ">",
       "mean": 0.79,
-      "againstMean": 0.7,
-      "d": 1.567,
-      "p": 0.039,
+      "againstMean": 0.69,
+      "d": 1.84,
+      "p": 0.022,
       "verdict": "pass"
     },
     {
@@ -4930,9 +4930,9 @@
       "measure": "match.erra",
       "direction": ">",
       "mean": 0.714,
-      "againstMean": 0.662,
-      "d": 1.151,
-      "p": 0.139,
+      "againstMean": 0.667,
+      "d": 0.923,
+      "p": 0.165,
       "verdict": "WEAK: expected direction, within run-to-run variation"
     },
     {
@@ -4941,8 +4941,8 @@
       "measure": "match.erra",
       "direction": ">",
       "mean": 0.714,
-      "againstMean": 0.471,
-      "d": 5.499,
+      "againstMean": 0.481,
+      "d": 4.563,
       "p": 0.002,
       "verdict": "pass"
     },
@@ -6028,19 +6028,19 @@
           "evidence": "guessed",
           "columns": {
             "none": {
-              "mean": 0.725,
+              "mean": 0.917,
               "inRange": 1
             },
             "name": {
-              "mean": 0.611,
-              "inRange": 0.5
+              "mean": 0.833,
+              "inRange": 1
             },
             "previous": {
-              "mean": 0.567,
+              "mean": 0.708,
               "inRange": 0.5
             },
             "records": {
-              "mean": 0.676,
+              "mean": 0.754,
               "inRange": 0.833
             }
           },
@@ -6842,15 +6842,15 @@
           "evidence": "guessed",
           "columns": {
             "none": {
-              "mean": 0.725,
-              "inRange": 0.167
+              "mean": 0.917,
+              "inRange": 0
             },
             "name": {
-              "mean": 0.667,
+              "mean": 0.806,
               "inRange": 0.333
             },
             "records": {
-              "mean": 0.917,
+              "mean": 0.945,
               "inRange": 0.167
             }
           },
@@ -7652,15 +7652,15 @@
           "evidence": "guessed",
           "columns": {
             "none": {
-              "mean": 0.725,
-              "inRange": 0.833
+              "mean": 0.917,
+              "inRange": 1
             },
             "name": {
-              "mean": 0.77,
+              "mean": 1,
               "inRange": 1
             },
             "records": {
-              "mean": 0.75,
+              "mean": 1,
               "inRange": 1
             }
           },

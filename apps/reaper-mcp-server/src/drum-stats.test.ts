@@ -43,8 +43,17 @@ describe('drumStats', () => {
     ), 4);
     expect(s).toMatchObject({
       'fills.per_8_bars': 4, 'fills.length': 1.5, 'fills.speed': 4, 'fills.phrase_end': 0.5, 'fills.linear': 0.5,
-      'fills.kick_hands': 0.5, 'fills.toms': 0.5, 'fills.snare': 0.5, 'fills.drums': 2.5, 'fills.landing': 0.5,
+      'fills.kick_hands': 0.5, 'fills.toms': 0.5, 'fills.snare': 0.5, 'fills.drums': 2.5,
     });
+  });
+
+  it('counts a landing only for fills the part goes on after', () => {
+    const fill = '.... .... .... xxxx';
+    const rest = '.... .... .... ....';
+    const landing = (crash: string) => statsOf(grid(`snare | ${fill} | ${fill} | ${fill} |`, `crash | ${crash} |`), 3)['fills.landing'];
+    // Bar 2 opens on a crash, bar 3 does not, and no bar follows the third fill
+    expect(landing(`${rest} | x... .... .... .... | ${rest}`)).toBe(0.5);
+    expect(landing(`${rest} | x... .... .... .... | x... .... .... ....`)).toBe(1);
   });
 
   it.each([
