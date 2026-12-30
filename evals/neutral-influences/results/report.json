@@ -35,6 +35,16 @@
             1
           ]
         },
+        "layer.speed": {
+          "mean": 1.414,
+          "sd": 0.333,
+          "values": [
+            1.219,
+            1.203,
+            1.328,
+            1.906
+          ]
+        },
         "layer.height": {
           "mean": -1,
           "sd": 1.155,
@@ -166,13 +176,13 @@
           ]
         },
         "match.erra": {
-          "mean": 0.804,
-          "sd": 0.122,
+          "mean": 0.75,
+          "sd": 0.114,
           "values": [
-            0.857,
-            0.929,
-            0.786,
-            0.643
+            0.8,
+            0.867,
+            0.733,
+            0.6
           ]
         }
       },
@@ -213,6 +223,16 @@
             1,
             1,
             1
+          ]
+        },
+        "layer.speed": {
+          "mean": 1.637,
+          "sd": 0.405,
+          "values": [
+            1.719,
+            1.266,
+            1.391,
+            2.172
           ]
         },
         "layer.height": {
@@ -346,13 +366,13 @@
           ]
         },
         "match.erra": {
-          "mean": 0.679,
-          "sd": 0.149,
+          "mean": 0.65,
+          "sd": 0.167,
           "values": [
-            0.5,
-            0.643,
-            0.714,
-            0.857
+            0.467,
+            0.6,
+            0.667,
+            0.867
           ]
         }
       },
@@ -366,13 +386,13 @@
       "failedRuns": 0,
       "measures": {
         "tempo.bpm": {
-          "mean": 128,
-          "sd": 1.633,
+          "mean": 128.5,
+          "sd": 1,
           "values": [
-            126,
             128,
-            130,
-            128
+            128,
+            128,
+            130
           ]
         },
         "guitar.lowest": {
@@ -395,144 +415,154 @@
             1
           ]
         },
-        "layer.height": {
-          "mean": 42.25,
-          "sd": 3.5,
+        "layer.speed": {
+          "mean": 3.324,
+          "sd": 0.189,
           "values": [
-            46,
-            41,
+            3.234,
+            3.422,
+            3.531,
+            3.109
+          ]
+        },
+        "layer.height": {
+          "mean": 45,
+          "sd": 4.761,
+          "values": [
             38,
-            44
+            46,
+            48,
+            48
           ]
         },
         "kick.on_chugs": {
-          "mean": 0.786,
-          "sd": 0.016,
+          "mean": 0.757,
+          "sd": 0.024,
           "values": [
-            0.77,
-            0.776,
-            0.792,
-            0.805
+            0.782,
+            0.759,
+            0.725,
+            0.761
           ]
         },
         "bass.follows": {
-          "mean": 1,
-          "sd": 0,
+          "mean": 0.934,
+          "sd": 0.046,
           "values": [
             1,
-            1,
-            1,
-            1
+            0.892,
+            0.924,
+            0.921
           ]
         },
         "cymbal.wash": {
-          "mean": 1.375,
-          "sd": 0.198,
+          "mean": 2.156,
+          "sd": 0.355,
           "values": [
+            2.313,
+            2.375,
             1.625,
-            1.188,
-            1.25,
-            1.438
+            2.313
           ]
         },
         "rhythm.triplets": {
-          "mean": 0.004,
-          "sd": 0.009,
+          "mean": 0,
+          "sd": 0,
           "values": [
             0,
-            0.017,
+            0,
             0,
             0
           ]
         },
         "groove.halftime": {
-          "mean": 0.75,
-          "sd": 0.135,
+          "mean": 0.672,
+          "sd": 0.06,
           "values": [
-            0.75,
+            0.625,
             0.688,
-            0.938,
+            0.75,
             0.625
           ]
         },
         "groove.backbeat": {
-          "mean": 0.141,
-          "sd": 0.107,
+          "mean": 0.25,
+          "sd": 0,
           "values": [
-            0.125,
-            0.188,
-            0,
+            0.25,
+            0.25,
+            0.25,
             0.25
           ]
         },
         "kick.per_bar": {
-          "mean": 7.453,
-          "sd": 0.406,
+          "mean": 7.328,
+          "sd": 0.358,
           "values": [
-            7.063,
-            7.25,
+            7.75,
+            7,
             7.5,
-            8
+            7.063
           ]
         },
         "kick.offbeat": {
-          "mean": 0.422,
-          "sd": 0.011,
+          "mean": 0.426,
+          "sd": 0.023,
           "values": [
+            0.427,
+            0.455,
             0.425,
-            0.422,
-            0.433,
-            0.406
+            0.398
           ]
         },
         "kick.bursts": {
-          "mean": 6.25,
-          "sd": 2.533,
+          "mean": 4.5,
+          "sd": 0.707,
           "values": [
+            5.5,
             4.5,
-            7,
             4,
-            9.5
+            4
           ]
         },
         "fills.per_8_bars": {
-          "mean": 0.625,
-          "sd": 0.25,
+          "mean": 1,
+          "sd": 0.408,
           "values": [
+            1,
+            1,
             0.5,
-            0.5,
-            0.5,
-            1
+            1.5
           ]
         },
         "fills.length": {
-          "mean": 1,
-          "sd": 0,
+          "mean": 1.063,
+          "sd": 0.125,
           "values": [
             1,
-            1,
+            1.25,
             1,
             1
           ]
         },
         "fills.speed": {
-          "mean": 4.5,
-          "sd": 1,
+          "mean": 4,
+          "sd": 0,
           "values": [
             4,
             4,
             4,
-            6
+            4
           ]
         },
         "match.erra": {
-          "mean": 0.875,
-          "sd": 0.068,
+          "mean": 0.917,
+          "sd": 0.033,
           "values": [
-            0.929,
-            0.929,
-            0.786,
-            0.857
+            0.933,
+            0.933,
+            0.933,
+            0.867
           ]
         }
       },
@@ -548,10 +578,10 @@
       "against": "none",
       "measure": "match.erra",
       "direction": ">",
-      "mean": 0.679,
-      "againstMean": 0.804,
-      "d": -0.919,
-      "p": 0.314,
+      "mean": 0.65,
+      "againstMean": 0.75,
+      "d": -0.701,
+      "p": 0.457,
       "verdict": "FAIL: not in the expected direction"
     },
     {
@@ -559,10 +589,10 @@
       "against": "none",
       "measure": "match.erra",
       "direction": ">",
-      "mean": 0.875,
-      "againstMean": 0.804,
-      "d": 0.722,
-      "p": 0.543,
+      "mean": 0.917,
+      "againstMean": 0.75,
+      "d": 1.987,
+      "p": 0.057,
       "verdict": "WEAK: expected direction, within run-to-run variation"
     },
     {
@@ -581,9 +611,9 @@
       "against": "none",
       "measure": "layer.height",
       "direction": ">",
-      "mean": 42.25,
+      "mean": 45,
       "againstMean": -1,
-      "d": 16.596,
+      "d": 13.279,
       "p": 0.029,
       "verdict": "pass"
     },
@@ -592,10 +622,10 @@
       "against": "erra-name",
       "measure": "match.erra",
       "direction": ">",
-      "mean": 0.875,
-      "againstMean": 0.679,
-      "d": 1.697,
-      "p": 0.086,
+      "mean": 0.917,
+      "againstMean": 0.65,
+      "d": 2.219,
+      "p": 0.057,
       "verdict": "WEAK: expected direction, within run-to-run variation"
     },
     {
@@ -603,9 +633,31 @@
       "against": "erra-name",
       "measure": "layer.height",
       "direction": ">",
-      "mean": 42.25,
+      "mean": 45,
       "againstMean": 18.5,
-      "d": 2.481,
+      "d": 2.693,
+      "p": 0.029,
+      "verdict": "pass"
+    },
+    {
+      "arm": "erra-records",
+      "against": "erra-name",
+      "measure": "layer.speed",
+      "direction": ">",
+      "mean": 3.324,
+      "againstMean": 1.637,
+      "d": 5.345,
+      "p": 0.029,
+      "verdict": "pass"
+    },
+    {
+      "arm": "erra-records",
+      "against": "none",
+      "measure": "layer.speed",
+      "direction": ">",
+      "mean": 3.324,
+      "againstMean": 1.414,
+      "d": 7.063,
       "p": 0.029,
       "verdict": "pass"
     }
@@ -632,7 +684,7 @@
               "inRange": 0.75
             },
             "records": {
-              "mean": 128,
+              "mean": 128.5,
               "inRange": 1
             }
           },
@@ -685,6 +737,29 @@
           "verdict": "default"
         },
         {
+          "measure": "layer.speed",
+          "range": [
+            2,
+            4
+          ],
+          "evidence": "user",
+          "columns": {
+            "none": {
+              "mean": 1.414,
+              "inRange": 0
+            },
+            "name": {
+              "mean": 1.637,
+              "inRange": 0.25
+            },
+            "records": {
+              "mean": 3.324,
+              "inRange": 1
+            }
+          },
+          "verdict": "followed"
+        },
+        {
           "measure": "kick.on_chugs",
           "range": [
             0.8,
@@ -701,8 +776,8 @@
               "inRange": 0
             },
             "records": {
-              "mean": 0.786,
-              "inRange": 0.25
+              "mean": 0.757,
+              "inRange": 0
             }
           },
           "verdict": "ignored"
@@ -724,7 +799,7 @@
               "inRange": 0.75
             },
             "records": {
-              "mean": 1,
+              "mean": 0.934,
               "inRange": 1
             }
           },
@@ -747,7 +822,7 @@
               "inRange": 1
             },
             "records": {
-              "mean": 0.004,
+              "mean": 0,
               "inRange": 1
             }
           },
@@ -770,8 +845,8 @@
               "inRange": 0.5
             },
             "records": {
-              "mean": 0.75,
-              "inRange": 0.75
+              "mean": 0.672,
+              "inRange": 1
             }
           },
           "verdict": "followed"
@@ -793,8 +868,8 @@
               "inRange": 0.25
             },
             "records": {
-              "mean": 0.141,
-              "inRange": 0.75
+              "mean": 0.25,
+              "inRange": 1
             }
           },
           "verdict": "followed"
@@ -816,7 +891,7 @@
               "inRange": 1
             },
             "records": {
-              "mean": 7.453,
+              "mean": 7.328,
               "inRange": 1
             }
           },
@@ -839,7 +914,7 @@
               "inRange": 1
             },
             "records": {
-              "mean": 0.422,
+              "mean": 0.426,
               "inRange": 1
             }
           },
@@ -862,8 +937,8 @@
               "inRange": 0.75
             },
             "records": {
-              "mean": 6.25,
-              "inRange": 0.75
+              "mean": 4.5,
+              "inRange": 1
             }
           },
           "verdict": "default"
@@ -885,8 +960,8 @@
               "inRange": 1
             },
             "records": {
-              "mean": 0.625,
-              "inRange": 1
+              "mean": 1,
+              "inRange": 0.75
             }
           },
           "verdict": "default"
@@ -908,7 +983,7 @@
               "inRange": 0.5
             },
             "records": {
-              "mean": 1,
+              "mean": 1.063,
               "inRange": 1
             }
           },
@@ -931,8 +1006,8 @@
               "inRange": 1
             },
             "records": {
-              "mean": 4.5,
-              "inRange": 0.75
+              "mean": 4,
+              "inRange": 1
             }
           },
           "verdict": "default"

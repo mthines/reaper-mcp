@@ -55,3 +55,6 @@ and reviews.
 
 These 8 runs came before the runner kept runs apart. Their transcripts, checked while they ran, show no read
 outside the run's own HOME and no listing of regions or markers.
+
+The second guitar's records changed after these runs (faster lines, at the listener's request), so
+`results/` shows the records as they were. `neutral-influences` has the records arm rerun.

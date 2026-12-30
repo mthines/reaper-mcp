@@ -14,15 +14,22 @@ Three arms, 4 runs each: no influence, ERRA by name, ERRA with saved records (th
 
 | Mean of 4 runs | none | name only | saved records |
 |----------------|------|-----------|---------------|
-| Share of ERRA's 14 targets met | 0.80 | 0.68 | 0.88 |
-| Semitones the second guitar sits above the first | -1 | 19 | 42 |
-| Half-time bars | 0.45 | 0.55 | 0.75 |
-| Crash and china hits per bar | 2.1 | 2.2 | 1.4 |
+| Second-guitar notes per beat (2 = 8ths, 4 = 16ths) | 1.4 | 1.6 | 3.3 |
+| Semitones the second guitar sits above the first | -1 | 19 | 45 |
+| Share of ERRA's 15 targets met | 0.75 | 0.65 | 0.92 |
+| Half-time bars | 0.45 | 0.55 | 0.67 |
+| Crash and china hits per bar | 2.1 | 2.2 | 2.2 |
 
-The records put the second guitar higher than the other two arms in a way the runs' variation does not
-explain. Their lead on the targets does not clear it (p = 0.09 against the name), and the targets come from
-the records, which favours them. **The records still give fewer crashes and china.** Every run without an
-influence still wrote low-tuned metal at 132 BPM, so even this baseline sits close.
+The records play the second guitar faster and higher than the other two arms in a way the runs' variation does
+not explain. Their lead on the targets does not clear it (p = 0.06), and the targets come from the records,
+which favours them. Every run without an influence still wrote low-tuned metal at 132 BPM, so even this
+baseline sits close.
+
+The listener heard the first records runs and asked for the second guitar "way faster, it often plays like
+8th/16th or 8 triplet's below it". The records arm was then rerun with the changed records and a speed target of
+2 to 4 notes per beat, set before those runs. The other two arms were not rerun. The first records runs played
+1.6 to 2.2 notes per beat and 1.4 crashes and china per bar. The drum records did not change in between, so the
+cymbal difference is not explained.
 
 ## Fixed after the runs
 
