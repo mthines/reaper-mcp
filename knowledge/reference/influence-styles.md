@@ -89,7 +89,9 @@ when every source it is built on is built-in or in the same contribution.
    `https://github.com/mthines/reaper-mcp/new/main?filename=knowledge/contributions/<date>-<slug>.md`
    to paste it into. GitHub forks and opens the pull request.
 
-The maintainer reviews it. While the preview is on by override only, they publish it from a clone with
+The pull request's automated check fails on an influence while the preview is on by override only ("key must
+look like plugins::..."); tell the user that is expected. The maintainer reviews it and publishes it by hand
+from a clone with
 `REAPER_MCP_FLAGS='{"influence-styles":"on"}' node scripts/publish-plugin-contributions.mjs <file>`
 (`--publish` with their publish token).
 
