@@ -67,7 +67,7 @@ test('the report compares the arms the case names and tallies each blind judge',
 });
 
 test('a target counts as followed only when the baseline did not already meet it', () => {
-  const measures = ['met', 'already', 'missed'].map((id) => ({ id, label: id, of: (o) => o[id] }));
+  const measures = ['met', 'already', 'missed', 'broke'].map((id) => ({ id, label: id, of: (o) => o[id] }));
   const spec = {
     name: 'c', arms: [{ id: 'none' }, { id: 'with' }], measures, expectations: [],
     targets: [{ id: 'x', baseline: 'none', judged: 'with', columns: [{ label: 'none', arm: 'none' }, { label: 'with', arm: 'with' }],
@@ -75,10 +75,10 @@ test('a target counts as followed only when the baseline did not already meet it
   };
   const run = (arm, n, output) => ({ arm, run: n, ok: true, output });
   const report = buildReport(spec, [
-    run('none', 1, { met: 0, already: 3, missed: 0 }), run('none', 2, { met: 5, already: 2, missed: 0 }),
-    run('with', 1, { met: 2, already: 4, missed: 1 }), run('with', 2, { met: 4, already: 3, missed: 5 }),
+    run('none', 1, { met: 0, already: 3, missed: 0, broke: 3 }), run('none', 2, { met: 5, already: 2, missed: 0, broke: 3 }),
+    run('with', 1, { met: 2, already: 4, missed: 1, broke: 5 }), run('with', 2, { met: 4, already: 3, missed: 5, broke: 1 }),
   ]);
-  assert.deepEqual(report.targets[0].rows.map((r) => r.verdict), ['followed', 'default', 'ignored']);
+  assert.deepEqual(report.targets[0].rows.map((r) => r.verdict), ['followed', 'default', 'ignored', 'lost']);
   assert.deepEqual(report.targets[0].rows[0].columns, { none: { mean: 2.5, inRange: 0 }, with: { mean: 3, inRange: 1 } });
   assert.match(toMarkdown(spec, report), /\| `met` \| 2\.\.4 \| user \| 2\.5 \(0%\) \| 3 \(100%\) \| followed \|/);
 });

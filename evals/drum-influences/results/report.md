@@ -131,7 +131,7 @@ A difference counts when |d| ≥ 1 (larger than the pooled run-to-run sd) and th
 
 ## sleep-token: target against result
 
-Mean, and the share of runs in range. Verdicts on `records` against `none`: 19 followed, 7 default, 7 partly.
+Mean, and the share of runs in range. Verdicts on `records` against `none`: 19 followed, 7 default, 1 lost, 6 partly.
 
 | Characteristic | Target | Source | none | name | previous | records | Verdict |
 |---|---|---|---|---|---|---|---|
@@ -152,7 +152,7 @@ Mean, and the share of runs in range. Verdicts on `records` against `none`: 19 f
 | `snare.ghosts` | 2..5 | researched (number guessed) | 1.396 (17%) | 1.886 (33%) | 1.99 (83%) | 3.344 (100%) | followed |
 | `snare.ghost_velocity` | 25..38 | guessed | 32.499 (100%) | 32.411 (100%) | 32.963 (100%) | 34.633 (100%) | default |
 | `snare.flams_rolls` | 1..5 | researched (number guessed) | 0.25 (0%) | 0.5 (33%) | 0.583 (33%) | 4.083 (83%) | followed |
-| `cymbal.ride` | 0..0.3 | guessed | 0.11 (100%) | 0.044 (100%) | 0.217 (100%) | 0.487 (0%) | partly |
+| `cymbal.ride` | 0..0.3 | guessed | 0.11 (100%) | 0.044 (100%) | 0.217 (100%) | 0.487 (0%) | lost |
 | `cymbal.open_hats` | 0.1..1 | user (number guessed) | 0.084 (33%) | 0.354 (50%) | 0.115 (83%) | 0.125 (67%) | partly |
 | `cymbal.hat_accents` | 0.12..0.25 | user (number guessed) | 0.137 (17%) | 0.047 (0%) | 0.09 (33%) | 0.199 (33%) | partly |
 | `cymbal.accents` | 2.5..5.5 | user (number guessed) | 2.677 (67%) | 2.209 (17%) | 1.625 (0%) | 4.761 (100%) | followed |
@@ -171,7 +171,7 @@ Mean, and the share of runs in range. Verdicts on `records` against `none`: 19 f
 
 ## tesseract: target against result
 
-Mean, and the share of runs in range. Verdicts on `records` against `none`: 14 followed, 12 default, 6 partly, 3 ignored.
+Mean, and the share of runs in range. Verdicts on `records` against `none`: 14 followed, 12 default, 5 partly, 1 lost, 3 ignored.
 
 | Characteristic | Target | Source | none | name | records | Verdict |
 |---|---|---|---|---|---|---|
@@ -197,7 +197,7 @@ Mean, and the share of runs in range. Verdicts on `records` against `none`: 14 f
 | `cymbal.ride_lift` | 0..0.8 | guessed | 0.5 (50%) | 1 (0%) | 0.87 (33%) | partly |
 | `cymbal.open_hats` | 0..0.5 | guessed | 0.084 (100%) | 0.084 (100%) | 0.032 (100%) | default |
 | `cymbal.hat_accents` | 0.1..0.45 | guessed | 0.137 (50%) | 0.166 (50%) | 0.372 (83%) | followed |
-| `cymbal.accents` | 0.5..3 | researched (number guessed) | 2.677 (83%) | 3 (50%) | 3.751 (0%) | partly |
+| `cymbal.accents` | 0.5..3 | researched (number guessed) | 2.677 (83%) | 3 (50%) | 3.751 (0%) | lost |
 | `cymbal.stacks` | 0.5..2 | researched (number guessed) | 0.605 (83%) | 0.542 (50%) | 1.188 (100%) | default |
 | `fills.per_8_bars` | 1..2.5 | guessed | 2.083 (100%) | 2 (100%) | 1.917 (100%) | default |
 | `fills.length` | 1..4 | guessed | 1.739 (100%) | 1.453 (100%) | 1.496 (100%) | default |
@@ -213,7 +213,7 @@ Mean, and the share of runs in range. Verdicts on `records` against `none`: 14 f
 
 ## erra: target against result
 
-Mean, and the share of runs in range. Verdicts on `records` against `none`: 15 default, 6 followed, 9 partly, 5 ignored.
+Mean, and the share of runs in range. Verdicts on `records` against `none`: 15 default, 6 followed, 2 lost, 5 ignored, 7 partly.
 
 | Characteristic | Target | Source | none | name | records | Verdict |
 |---|---|---|---|---|---|---|
@@ -223,7 +223,7 @@ Mean, and the share of runs in range. Verdicts on `records` against `none`: 15 d
 | `rhythm.cross_bars` | 0.15..0.5 | researched (number guessed) | 0.063 (17%) | 0.275 (40%) | 0.313 (100%) | followed |
 | `rhythm.cross_grouping` | 3..6 | researched (number guessed) | 1.5 (50%) | 3 (100%) | 4.2 (100%) | followed |
 | `rhythm.cross_beats` | 4..12 | guessed | 1.688 (17%) | 4.175 (20%) | 5.785 (100%) | followed |
-| `density.per_bar` | 12..18 | guessed | 17.427 (100%) | 15.238 (100%) | 18.45 (20%) | partly |
+| `density.per_bar` | 12..18 | guessed | 17.427 (100%) | 15.238 (100%) | 18.45 (20%) | lost |
 | `space.rests` | 0.3..0.5 | guessed | 0.256 (0%) | 0.327 (80%) | 0.255 (20%) | ignored |
 | `dynamics.velocity_sd` | 18..27 | guessed | 24.387 (100%) | 23.456 (100%) | 23.995 (100%) | default |
 | `sections.lift` | 1..1.4 | guessed | 0.851 (0%) | 1.046 (60%) | 1.006 (40%) | partly |
@@ -240,7 +240,7 @@ Mean, and the share of runs in range. Verdicts on `records` against `none`: 15 d
 | `cymbal.open_hats` | 0..1 | guessed | 0.084 (100%) | 0 (100%) | 1.063 (60%) | partly |
 | `cymbal.hat_accents` | 0.3..0.5 | guessed | 0.137 (17%) | 0.022 (0%) | 0.184 (40%) | partly |
 | `cymbal.accents` | 1..4 | guessed | 2.677 (100%) | 3.038 (80%) | 3.4 (60%) | partly |
-| `cymbal.stacks` | 0.5..2 | researched gear, use guessed | 0.605 (83%) | 1.213 (100%) | 0.188 (20%) | partly |
+| `cymbal.stacks` | 0.5..2 | researched gear, use guessed | 0.605 (83%) | 1.213 (100%) | 0.188 (20%) | lost |
 | `fills.per_8_bars` | 1..3 | guessed | 2.083 (100%) | 2.2 (100%) | 2 (100%) | default |
 | `fills.length` | 1..2 | guessed | 1.739 (67%) | 1.598 (100%) | 1.513 (100%) | followed |
 | `fills.speed` | 4..6 | guessed | 4.352 (100%) | 4.32 (100%) | 4.998 (100%) | default |

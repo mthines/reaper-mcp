@@ -5639,7 +5639,7 @@
               "inRange": 0
             }
           },
-          "verdict": "partly"
+          "verdict": "lost"
         },
         {
           "measure": "cymbal.open_hats",
@@ -6578,7 +6578,7 @@
               "inRange": 0
             }
           },
-          "verdict": "partly"
+          "verdict": "lost"
         },
         {
           "measure": "cymbal.stacks",
@@ -7020,7 +7020,7 @@
               "inRange": 0.2
             }
           },
-          "verdict": "partly"
+          "verdict": "lost"
         },
         {
           "measure": "space.rests",
@@ -7411,7 +7411,7 @@
               "inRange": 0.2
             }
           },
-          "verdict": "partly"
+          "verdict": "lost"
         },
         {
           "measure": "fills.per_8_bars",

@@ -6,11 +6,15 @@ const round = (x) => (Number.isFinite(x) ? Math.round(x * 1000) / 1000 : String(
 
 /**
  * Whether a target was met because of the influence: in range in 3 of 4 runs where the baseline was not
- * ("followed"), in range without it too ("default"), in range in 1 of 4 runs or fewer ("ignored").
+ * ("followed"), in range without it too ("default"), met without it but in range in 1 of 4 runs or fewer
+ * with it ("lost"), in range in 1 of 4 runs or fewer and not met without it either ("ignored").
  */
 function targetVerdict(judged, baseline) {
   if (!judged) return 'not run';
-  if (baseline?.inRange >= 0.75) return judged.inRange >= 0.75 ? 'default' : 'partly';
+  if (baseline?.inRange >= 0.75) {
+    if (judged.inRange >= 0.75) return 'default';
+    return judged.inRange <= 0.25 ? 'lost' : 'partly';
+  }
   if (judged.inRange >= 0.75) return 'followed';
   return judged.inRange <= 0.25 ? 'ignored' : 'partly';
 }
