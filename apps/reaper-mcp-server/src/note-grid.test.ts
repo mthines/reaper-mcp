@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { describe, it, expect } from 'vitest';
-import { noteGrid } from './note-grid.js';
+import { fingerable, noteGrid } from './note-grid.js';
 import { bassStats } from './bass-stats.js';
 import { parseSmf } from './smf.js';
 import { registerNoteGridTools } from './tools/note-grid.js';
@@ -67,6 +67,32 @@ describe('noteGrid', () => {
     ['a keyswitch inside the range', grid('1 . . . . . . .'), { chords: ['E'], keyswitches: { mute: 30 } }, /inside the playing range/],
   ])('refuses %s', (_, source, options, message) => {
     expect(() => noteGrid(source, options)).toThrow(message);
+  });
+});
+
+describe('guitar chords', () => {
+  const guitar = { instrument: 'guitar' as const, chords: ['E'] };
+
+  it('plays joined degrees together, held and cut as one, with one keyswitch', () => {
+    const part = noteGrid(grid("1+5+1':mute 1+5+1' - . . . . ."), { ...guitar, keyswitches: { mute: 24 } });
+    expect(at(part.notes)).toEqual([
+      [0, 0.02, 24], [0, 0.23, 40], [0, 0.23, 47], [0, 0.23, 52],
+      [0.5, 0.98, 40], [0.5, 0.98, 47], [0.5, 0.98, 52],
+    ]);
+    expect(new Set(part.hits.slice(3).map((h) => h.velocity)).size).toBe(1);
+  });
+
+  it('tunes every string with low: a drop tuning reaches lower', () => {
+    expect(pitches(noteGrid(grid('1+5 . . . . . . .'), { instrument: 'guitar', chords: ['D'], low: 38 }))).toEqual([38, 45]);
+  });
+
+  it('knows what one hand can hold', () => {
+    const standard = [40, 45, 50, 55, 59, 64];
+    expect(fingerable([40, 47, 52], standard)).toBe(true); // power chord
+    expect(fingerable([48, 52, 55, 60, 64], standard)).toBe(true); // open C
+    expect(fingerable([40, 41], standard)).toBe(false); // both only on the low string
+    expect(fingerable([40, 45, 50, 55, 59, 64, 67], standard)).toBe(false); // seven notes, six strings
+    expect(() => noteGrid(grid("1+b2 . . . . . . ."), guitar)).toThrow(/no hand can hold "1\+b2"/);
   });
 });
 

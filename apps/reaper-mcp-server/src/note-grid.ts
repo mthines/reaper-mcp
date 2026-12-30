@@ -1,15 +1,22 @@
 /**
  * Note grids: the text form pitched patterns are written and stored in (knowledge/reference/note-grid.md).
  * A step is a degree of the chord under it, not a note name, so a stored riff moves to any progression.
- * One voice; chords are not written yet.
+ * One lane: a step plays one note, or several joined by `+` that one hand can finger on the strings.
  */
 
 import type { SmfNote } from './smf.js';
 import { MAX_BARS, VELOCITY, parseGrid, random, stepsPerBar } from './grid.js';
 
 export const ARTICULATIONS = ['mute', 'slide', 'hammer', 'slap', 'pop', 'tap', 'harmonic'] as const;
-/** E1 and G4: a four-string bass */
-export const BASS_RANGE = { low: 28, high: 67 };
+/** Open strings and the highest note written. Bass: E1 A1 D2 G2, up to G4. Guitar: E2 A2 D3 G3 B3 E4, up to E6 */
+export const INSTRUMENTS = {
+  bass: { strings: [28, 33, 38, 43], high: 67 },
+  guitar: { strings: [40, 45, 50, 55, 59, 64], high: 88 },
+};
+export type Instrument = keyof typeof INSTRUMENTS;
+/** Frets a hand spans in one shape, open strings aside */
+const HAND_FRETS = 4;
+const MAX_FRET = 24;
 
 const PITCH_CLASS: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
@@ -19,7 +26,8 @@ const SCALES: [RegExp, number[]][] = [
   [/^(7|9|11|13|7sus4)$/, [0, 2, 4, 5, 7, 9, 10]],
   [/^(|maj|maj7|maj9|6|add9|sus2|sus4|aug|\+)$/, MAJOR],
 ];
-const NOTE = /^([b#]?)([1-7])('*|,*)([Xxog]?)(?::([a-z]+))?$/;
+const DEGREE = /^([b#]?)([1-7])('*|,*)$/;
+const STEP = /^([^:Xog]+?)([Xxog]?)(?::([a-z]+))?$/;
 /** A keyswitch ends before the note it changes */
 const KEYSWITCH_BEATS = 0.02;
 
@@ -64,9 +72,28 @@ export interface NotePart {
   warnings: string[];
 }
 
+/** Whether one hand can hold these notes: each on its own string, the fretted ones within reach of each other */
+export function fingerable(pitches: number[], strings: number[]): boolean {
+  const place = (i: number, used: Set<number>, frets: number[]): boolean => {
+    if (i === pitches.length) return true;
+    return strings.some((open, string) => {
+      const fret = pitches[i] - open;
+      if (used.has(string) || fret < 0 || fret > MAX_FRET) return false;
+      const fretted = fret ? [...frets, fret] : frets;
+      if (fretted.length && Math.max(...fretted) - Math.min(...fretted) > HAND_FRETS) return false;
+      return place(i + 1, new Set([...used, string]), fretted);
+    });
+  };
+  return place(0, new Set(), []);
+}
+
 export interface NoteGridOptions {
   /** One chord per bar, repeated as often as the part needs. A block's own chords: setting is used when absent */
   chords?: string[];
+  instrument?: Instrument;
+  /** Open-string notes, lowest first, for another tuning or string count */
+  strings?: number[];
+  /** Lowest note: tunes every string by the same amount */
   low?: number;
   high?: number;
   /** Articulation name → the MIDI note that switches the instrument to it */
@@ -77,7 +104,11 @@ export interface NoteGridOptions {
 }
 
 export function noteGrid(source: string, options: NoteGridOptions = {}): NotePart {
-  const { low = BASS_RANGE.low, high = BASS_RANGE.high, keyswitches = {}, bpm, seed = 1, channel = 0 } = options;
+  const { instrument = 'bass', keyswitches = {}, bpm, seed = 1, channel = 0 } = options;
+  const standard = options.strings?.length ? [...options.strings].sort((a, b) => a - b) : INSTRUMENTS[instrument].strings;
+  const strings = options.low === undefined ? standard : standard.map((s) => s - standard[0] + options.low!);
+  const low = strings[0];
+  const { high = INSTRUMENTS[instrument].high } = options;
   if (high - low < 12) throw new Error('the range must span at least an octave');
   const inRange = Object.entries(keyswitches).find(([, note]) => note >= low && note <= high);
   if (inRange) throw new Error(`keyswitch "${inRange[0]}" (${inRange[1]}) is inside the playing range ${low}-${high}`);
@@ -90,10 +121,12 @@ export function noteGrid(source: string, options: NoteGridOptions = {}): NotePar
   const between = ([lo, hi]: [number, number]) => lo + next() * (hi - lo);
 
   const hits: NoteHit[] = [];
+  /** The hits of each step, what a hand plays at once */
+  const events: NoteHit[][] = [];
   const barStarts: number[] = [];
   const chords: string[] = [];
-  /** The note a `-` lengthens */
-  let held: NoteHit | null = null;
+  /** The notes a `-` lengthens */
+  let held: NoteHit[] = [];
   let start = 0;
   let moved = 0;
 
@@ -124,41 +157,55 @@ export function noteGrid(source: string, options: NoteGridOptions = {}): NotePar
         chords.push(chord.name);
         for (const [s, token] of bar.entries()) {
           if (token === '.') {
-            held = null;
+            held = [];
             continue;
           }
           if (token === '-') {
-            if (!held) throw new Error(`line ${lane.line}: "-" holds no note (bar ${barStarts.length}, step ${s + 1})`);
-            if (held.articulation !== 'mute') held.length += block.step;
+            if (!held.length) throw new Error(`line ${lane.line}: "-" holds no note (bar ${barStarts.length}, step ${s + 1})`);
+            for (const h of held) if (h.articulation !== 'mute') h.length += block.step;
             continue;
           }
           const offset = timing ? (between(timing) * bpm!) / 60000 : 0;
           const beat = Math.max(0, start + s * block.step + offset);
           const rootPitch = (pc: number) => low + ((pc - low) % 12 + 12) % 12;
-          let hit: NoteHit;
+          let event: NoteHit[];
           if (token === 'x') {
-            const pitch = hits.at(-1)?.pitch ?? rootPitch(chord.bass);
-            hit = { beat, length: Math.min(block.step / 2, 0.12), pitch, velocity: Math.round(between(vel.g)), root: chord.root, articulation: 'mute' };
+            const last = events.at(-1);
+            const pitches = last ? last.map((h) => h.pitch) : [rootPitch(chord.bass)];
+            event = pitches.map((pitch) => ({
+              beat, length: Math.min(block.step / 2, 0.12), pitch, velocity: Math.round(between(vel.g)), root: chord.root, articulation: 'mute',
+            }));
           } else {
-            const m = token.match(NOTE);
-            if (!m) throw new Error(`line ${lane.line}: "${token}" is not . - x or a degree such as 1, b7, 5, or 3'X:slide`);
-            const [, accidental, degree, octaves, symbol, articulation] = m;
+            const m = token.match(STEP);
+            const degrees = m?.[1].split('+').map((d) => d.match(DEGREE));
+            if (!m || !degrees || degrees.some((d) => !d)) {
+              throw new Error(`line ${lane.line}: "${token}" is not . - x or degrees such as 1, b7, 1+5+1', or 3'X:slide`);
+            }
+            const [, , symbol, articulation] = m;
             if (articulation && !(ARTICULATIONS as readonly string[]).includes(articulation)) {
               throw new Error(`line ${lane.line}: ":${articulation}" is not one of ${ARTICULATIONS.join(', ')}`);
             }
-            const i = Number(degree) - 1;
-            // A bare degree follows the chord; with b or # it is fixed, counted from the major scale
-            const interval = accidental ? MAJOR[i] + (accidental === '#' ? 1 : -1) : chord.scale[i];
-            const tonic = degree === '1' && !accidental ? chord.bass : chord.root;
-            let pitch = rootPitch(tonic) + interval + 12 * (octaves.startsWith(',') ? -octaves.length : octaves.length);
-            if (pitch < low || pitch > high) moved++;
-            while (pitch < low) pitch += 12;
-            while (pitch > high) pitch -= 12;
+            const velocity = Math.round(between(vel[symbol || 'x']));
             const length = articulation === 'mute' ? block.step / 2 : block.step;
-            hit = { beat, length, pitch, velocity: Math.round(between(vel[symbol || 'x'])), root: chord.root, ...(articulation && { articulation }) };
+            event = degrees.map((d) => {
+              const [, accidental, degree, octaves] = d!;
+              const i = Number(degree) - 1;
+              // A bare degree follows the chord; with b or # it is fixed, counted from the major scale
+              const interval = accidental ? MAJOR[i] + (accidental === '#' ? 1 : -1) : chord.scale[i];
+              const tonic = degree === '1' && !accidental ? chord.bass : chord.root;
+              let pitch = rootPitch(tonic) + interval + 12 * (octaves.startsWith(',') ? -octaves.length : octaves.length);
+              if (pitch < low || pitch > high) moved++;
+              while (pitch < low) pitch += 12;
+              while (pitch > high) pitch -= 12;
+              return { beat, length, pitch, velocity, root: chord.root, ...(articulation && { articulation }) };
+            });
+            if (event.length > 1 && !fingerable(event.map((h) => h.pitch), strings)) {
+              throw new Error(`line ${lane.line}: no hand can hold "${token}" on the strings ${strings.join(' ')} (bar ${barStarts.length}, chord ${chord.name})`);
+            }
           }
-          hits.push(hit);
-          held = token === 'x' ? null : hit;
+          hits.push(...event);
+          events.push(event);
+          held = token === 'x' ? [] : event;
         }
         start += barBeats;
       }
@@ -168,23 +215,28 @@ export function noteGrid(source: string, options: NoteGridOptions = {}): NotePar
 
   // A late note stays inside the part
   for (const hit of hits) hit.beat = Math.min(hit.beat, start - 0.05);
-  hits.sort((a, b) => a.beat - b.beat);
-  // One voice: a note stops where the next starts, except a hammer-on or slide, which leaves legato
-  for (const [i, hit] of hits.entries()) {
-    const after = hits[i + 1];
-    hit.length = Math.min(hit.length - Math.min(0.02, hit.length / 10), start - hit.beat);
-    if (!after) continue;
-    const legato = (after.articulation === 'hammer' || after.articulation === 'slide') && after.pitch !== hit.pitch &&
-      after.beat - (hit.beat + hit.length) < 0.05;
-    hit.length = legato ? after.beat - hit.beat + 0.01 : Math.min(hit.length, after.beat - hit.beat);
+  events.sort((a, b) => a[0].beat - b[0].beat);
+  // A step's notes stop where the next step starts, except before a hammer-on or slide, which leaves legato
+  for (const [i, event] of events.entries()) {
+    const after = events[i + 1]?.[0];
+    for (const hit of event) {
+      hit.length = Math.min(hit.length - Math.min(0.02, hit.length / 10), start - hit.beat);
+      if (!after) continue;
+      const legato = (after.articulation === 'hammer' || after.articulation === 'slide') && event.length === 1 &&
+        after.pitch !== hit.pitch && after.beat - (hit.beat + hit.length) < 0.05;
+      hit.length = legato ? after.beat - hit.beat + 0.01 : Math.min(hit.length, after.beat - hit.beat);
+    }
   }
+  hits.sort((a, b) => a.beat - b.beat || a.pitch - b.pitch);
 
   const unmapped = [...new Set(hits.flatMap((h) => (h.articulation && !(h.articulation in keyswitches) ? [h.articulation] : [])))];
-  const notes: SmfNote[] = hits.flatMap((h) => {
-    const note = { start: h.beat, length: h.length, channel, pitch: h.pitch, velocity: h.velocity };
-    const ks = h.articulation === undefined ? undefined : keyswitches[h.articulation];
-    return ks === undefined ? [note]
-      : [{ start: Math.max(0, h.beat - KEYSWITCH_BEATS), length: KEYSWITCH_BEATS, channel, pitch: ks, velocity: 100 }, note];
+  const notes: SmfNote[] = events.flatMap((event) => {
+    const [{ beat, articulation }] = event;
+    const ks = articulation === undefined ? undefined : keyswitches[articulation];
+    return [
+      ...(ks === undefined ? [] : [{ start: Math.max(0, beat - KEYSWITCH_BEATS), length: KEYSWITCH_BEATS, channel, pitch: ks, velocity: 100 }]),
+      ...event.map((h) => ({ start: h.beat, length: h.length, channel, pitch: h.pitch, velocity: h.velocity })),
+    ];
   });
 
   const warnings = [
