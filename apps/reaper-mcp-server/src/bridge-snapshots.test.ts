@@ -865,3 +865,135 @@ describe('stretch markers kept by an agent snapshot', () => {
     expect(await bridge.markers()).toBe(realigned);
   });
 });
+
+describe('snapshots of the whole mix', () => {
+  // A master and a Kick track, each with one FX of 160 parameters. As in REAPER, a track's chunk holds
+  // its volume, pan and FX, but the master's chunk does not hold its mute.
+  const BIG = `
+    local master = api.GetMasterTrack(0)
+    local tr = api.GetTrack(0, 0)
+    for _, t in ipairs({ master, tr }) do
+      local params = {}
+      for p = 0, 159 do params[p] = p / 10000 end
+      t.fx = { { name = "Big", enabled = true, params = params } }
+      t.vals.D_VOL, t.vals.D_PAN, t.vals.B_MUTE = 1, 0, 0
+    end
+    api.TrackFX_GetNumParams = function(t, fx) return 160 end
+    api.TrackFX_GetParam = function(t, fx, p) return t.fx[fx + 1].params[p], 0, 1 end
+    api.TrackFX_GetEnabled = function(t, fx) return t.fx[fx + 1].enabled end
+    api.TrackFX_GetOffline = function() return false end
+    api.TrackFX_SetOffline = function() end
+    api.TrackFX_GetPreset = function() return true, "" end
+    local chunks = {}
+    api.GetTrackStateChunk = function(t)
+      local c = { vals = {}, enabled = t.fx[1].enabled, params = {} }
+      for k, v in pairs(t.vals) do c.vals[k] = v end
+      for k, v in pairs(t.fx[1].params) do c.params[k] = v end
+      chunks[#chunks + 1] = c
+      return true, "<TRACK " .. #chunks
+    end
+    api.SetTrackStateChunk = function(t, text)
+      local c = chunks[tonumber(text:match("%d+"))]
+      for k, v in pairs(c.vals) do
+        if not (k == "B_MUTE" and t == master) then t.vals[k] = v end
+      end
+      t.fx[1].enabled = c.enabled
+      for k, v in pairs(c.params) do t.fx[1].params[k] = v end
+      return true
+    end
+  `;
+  type Bridge = Awaited<ReturnType<typeof startBridge>>;
+  const LIB = `dofile("${SCRIPTS}mcp_snapshot_lib.lua")`;
+  const big = () => startBridge({}, BIG);
+  const call = async (b: Bridge, type: string, params: Record<string, unknown> = {}) => {
+    const reply = await b.response(await b.send(type, params));
+    expect(reply, type).toMatchObject({ success: true });
+    return reply?.data as Record<string, unknown>;
+  };
+  const state = (b: Bridge) => b.lua(`
+    local out = {}
+    for _, t in ipairs({ reaper.GetMasterTrack(0), reaper.GetTrack(0, 0) }) do
+      out[#out + 1] = table.concat({ t.vals.D_VOL, t.vals.B_MUTE, tostring(t.fx[1].enabled), t.fx[1].params[3], t.fx[1].params[120] }, " ")
+    end
+    return table.concat(out, " | ")
+  `) as Promise<string>;
+  const change = (b: Bridge) => b.lua(`
+    for _, t in ipairs({ reaper.GetMasterTrack(0), reaper.GetTrack(0, 0) }) do
+      t.vals.D_VOL, t.vals.B_MUTE, t.fx[1].enabled = 0.5, 1, false
+      t.fx[1].params[3], t.fx[1].params[120] = 0.9, 0.8
+    end
+  `);
+  const bridgeSave = (fullChunk: boolean) => async (b: Bridge) => void (await call(b, 'snapshot_save', { name: 's', fullChunk }));
+  const actionSave = async (b: Bridge) => void (await b.lua(`assert(${LIB}.save_snapshot("s", ""))`));
+  const bridgeRestore = async (b: Bridge) => void (await call(b, 'snapshot_restore', { name: 's' }));
+  const actionRestore = async (b: Bridge) => void (await b.lua(`
+    local lib = ${LIB}
+    assert(lib.restore_snapshot(lib.load_snapshots()[1]))
+  `));
+  /** The values only, as a key-bound action would keep them */
+  const libValueSave = async (b: Bridge) => void (await b.lua(`
+    local lib = ${LIB}
+    local s = lib.capture_mixer_state({ fullChunk = false })
+    lib.write_file(lib.save_path("s"), '{"name":"s","timestamp":1,"mixerState":' .. lib.json_encode(s) .. '}')
+  `));
+
+  it.each([
+    ['the tool, values', bridgeSave(false), bridgeRestore],
+    ['the tool, chunks', bridgeSave(true), bridgeRestore],
+    ['the tool, values; restored by an action', bridgeSave(false), actionRestore],
+    ['the tool, chunks; restored by an action', bridgeSave(true), actionRestore],
+    ['an action, chunks', actionSave, actionRestore],
+    ['an action, chunks; restored by the tool', actionSave, bridgeRestore],
+    ['the library, values', libValueSave, actionRestore],
+  ])('brings back the master and the ordinary track (%s)', async (_how, save, restore) => {
+    const bridge = await big();
+    const before = await state(bridge);
+    await save(bridge);
+    await change(bridge);
+    await restore(bridge);
+    expect(await state(bridge)).toBe(before);
+  });
+
+  it('takes -1 as the master, and leaves the master alone when the track list has no -1', async () => {
+    const bridge = await big();
+    const onlyMaster = await call(bridge, 'snapshot_save', { name: 'm', trackIndices: [-1], stretchMarkers: true });
+    expect(onlyMaster).toMatchObject({ tracksCaptured: 0, masterCaptured: true, scoped: true, fullChunk: true });
+    const onlyKick = await call(bridge, 'snapshot_save', { name: 'k', trackIndices: [0], fullChunk: false });
+    expect(onlyKick).toMatchObject({ tracksCaptured: 1, masterCaptured: false });
+    await change(bridge);
+    const changed = (await state(bridge)).split(' | ');
+
+    expect(await call(bridge, 'snapshot_restore', { name: 'k' })).toMatchObject({ tracksRestored: 1, masterRestored: false });
+    expect((await state(bridge)).split(' | ')[0]).toBe(changed[0]);
+    expect(await call(bridge, 'snapshot_restore', { name: 'm' })).toMatchObject({ tracksRestored: 0, masterRestored: true });
+    expect((await state(bridge)).split(' | ')[0]).toBe('1 0 true 0.0003 0.012');
+  });
+
+  it('shows no track count on the status page for a snapshot of the master alone', async () => {
+    const bridge = await big();
+    await call(bridge, 'snapshot_save', { name: 'm', trackIndices: [-1] });
+    await bridge.ping(2);
+    expect((await bridge.published())?.snapshots[0]?.trackCount).toBeUndefined();
+    await bridge.request('restore', 'm');
+    const result = (await bridge.published())?.result;
+    expect(result).toMatchObject({ ok: true });
+    expect(result?.tracksRestored).toBeUndefined();
+  });
+
+  it.each([['the tool', bridgeRestore], ['an action', actionRestore]])('leaves the master alone for a file from an earlier version (%s)', async (_who, restore) => {
+    const bridge = await startBridge({ 's.json': PARAMS_B.replace('mix-B', 's') }, BIG);
+    await change(bridge);
+    const master = (await state(bridge)).split(' | ')[0];
+    await restore(bridge);
+    expect((await state(bridge)).split(' | ')[0]).toBe(master);
+    expect(await bridge.kickVolume()).toBe(0.5);
+  });
+
+  it('keeps the master when a snapshot is renamed', async () => {
+    const bridge = await big();
+    await call(bridge, 'snapshot_save', { name: 's' });
+    await call(bridge, 'snapshot_edit', { name: 's', newName: 't' });
+    await change(bridge);
+    expect(await call(bridge, 'snapshot_restore', { name: 't' })).toMatchObject({ masterRestored: true });
+  });
+});
