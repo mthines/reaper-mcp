@@ -98,8 +98,8 @@ Keep it short: one line per row. Examples go in the pattern records.
   - **guessed** — inferred from the genre or general knowledge
   - **unknown** — nothing to go on. Leave the target `-`; never fill the gap with a guess that reads as fact
 
-A pattern record is `## <name> · <labels>` sections, each one line on when to use it and one fenced
-grid block.
+A pattern record (drums only so far) is `## <name> · <labels>` sections, each one line on when to use it
+and one fenced grid block.
 
 ## Using an influence
 
@@ -112,14 +112,15 @@ A saved influence changes nothing about any other request: don't list, read or m
 3. **Start from "Identifies them most".** Those come first and are unmistakable in the part; the other
    rows fill in around them. Don't average everything into a moderate part: a ranked trait at the low end
    of its range is a trait the listener misses.
-4. Write a **new** part in grid form. Stored patterns show the player's habits; they are not bars to
+4. Write a **new** part (drums: in grid form). Stored patterns show the player's habits; they are not bars to
    reuse. Never paste a stored block, and write each fill fresh. **Before converting, compare your part
    with the stored patterns two bars at a time:** if any two bars in a row equal two bars in a row of a
    stored block (same notes on the same steps), change one of them within the traits. A copy of a
    transcribed pattern would be a copy of the song.
-5. Convert (drums: `drum_grid_to_midi` with the kit's note map and the project tempo) and **check the
+5. Drums: convert with `drum_grid_to_midi` (the kit's note map, the project tempo) and **check the
    `characteristics` it returns against the profile's targets**. Revise and convert again while a ranked
-   trait is outside its range, at most twice. Then place with `import_midi_file`.
+   trait is outside its range, at most twice. Then place with `import_midi_file`. Other instruments have no
+   grid converter: write the notes with `insert_midi_notes` and check them against the targets yourself.
 6. Say which traits shaped the part, which are only guessed, and which targets it misses.
 
 **Playable.** Write what the player can physically play (the checklist says what that means), and use the

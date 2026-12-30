@@ -110,9 +110,11 @@ influence has no effect on any other request: don't read it.
    (`Sleep Token` → `sleep-token`; no instrument named: the one of the part being written). Don't use
    `memory.search` to find it; a search can miss a record that a read returns. Then read the pattern
    records the job needs: the same key plus `/grooves`, `/fills`, `/polyrhythms` or `/cymbals`.
-3. Follow "Using an influence" in `influences.md`: start from the traits that identify the player most,
-   write a new grid, `drum_grid_to_midi`, check its `characteristics` against the targets and revise,
-   then `import_midi_file`. Heavy unless the user asks for light; two names are a blend.
+3. Follow "Using an influence" in `influences.md`: start from the traits that identify the player most.
+   Drums: write a new grid, `drum_grid_to_midi`, check its `characteristics` against the targets and
+   revise, then `import_midi_file`. Other instruments have no grid converter: write the notes
+   (`insert_midi_notes`) and check them against the targets yourself. Heavy unless the user asks for
+   light; two names are a blend.
 
 ## Writing and rewriting MIDI
 
