@@ -2,10 +2,14 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { TrackEvent } from '../../lib/analytics.js';
 import { recordsClient } from '../plugins/index.js';
 import { useInfluences, type InfluenceFeed } from './useInfluences.js';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const analytics = vi.hoisted(() => ({ track: vi.fn<(event: TrackEvent) => void>() }));
+vi.mock('../../lib/analytics.js', () => analytics);
 
 const row = (key: string) => ({ id: key, key, value: `# ${key.split('::').pop()}`, tags: ['influence'], updated_at: '2026-01-01T00:00:00Z' });
 
@@ -43,6 +47,7 @@ afterEach(() => {
   root = undefined;
   recordsClient.clear();
   vi.unstubAllGlobals();
+  analytics.track.mockClear();
 });
 
 describe('useInfluences', () => {
@@ -82,6 +87,13 @@ describe('useInfluences', () => {
     await show(true, 'lk_ro_x');
     expect(feed.problem).toBe('Built-in influences couldn’t be loaded: it answered 503. Your influences couldn’t be loaded: it answered 401.');
     expect([feed.userLayer, feed.loading, feed.builtInMissing]).toEqual(['error', false, true]);
+    // Each failure is reported under its own layer
+    expect(analytics.track.mock.calls.map(([event]) => event)).toEqual(
+      expect.arrayContaining([
+        { name: 'knowledge_load_failed', layer: 'built-in', reason: 'http_5xx' },
+        { name: 'knowledge_load_failed', layer: 'user', reason: 'token_refused' },
+      ]),
+    );
     world.site = 200;
     world.lorekit = 200;
     await act(async () => feed.retry?.());
