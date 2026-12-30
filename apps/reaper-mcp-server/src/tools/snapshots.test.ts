@@ -279,4 +279,9 @@ describe('snapshot_save parameters', () => {
     expect(schema().parse({ name: 'a', trackIndices: [-1, 0] }).trackIndices).toEqual([-1, 0]);
     expect(schema().safeParse({ name: 'a', trackIndices: [-2] }).success).toBe(false);
   });
+
+  it('sets no limit on the parameters unless the caller does', () => {
+    expect(schema().parse({ name: 'a' }).maxParamsPerFx).toBeUndefined();
+    expect(schema().parse({ name: 'a', maxParamsPerFx: 5000 }).maxParamsPerFx).toBe(5000);
+  });
 });

@@ -1674,7 +1674,8 @@ end
 local function capture_mixer_state(params)
   params = params or {}
   local include_fx_params = params.includeFxParams ~= false  -- default true
-  local max_params = params.maxParamsPerFx or 500
+  local max_params = tonumber(params.maxParamsPerFx) -- nil keeps every parameter
+  local left_out, offline_fx = {}, {}
 
   -- Optional scope: capture only these 0-based track indices (omit = all tracks).
   local scope = parse_track_indices(params.trackIndices)
@@ -1733,20 +1734,33 @@ local function capture_mixer_state(params)
         for j = 0, fx_count - 1 do
           local _, preset = reaper.TrackFX_GetPreset(track, j)
           local _, fx_name = reaper.TrackFX_GetFXName(track, j)
-          local params_data = {}
+          local offline = reaper.TrackFX_GetOffline(track, j)
+          local params_data, plugin_state, unreadable = {}, nil, nil
           if include_fx_params then
-            local param_count = reaper.TrackFX_GetNumParams(track, j)
-            local limit = math.min(param_count, max_params)
-            for p = 0, limit - 1 do
-              params_data[p + 1] = reaper.TrackFX_GetParam(track, j, p)
+            -- An offline plugin shows none of its own parameters
+            if offline then
+              offline_fx[#offline_fx + 1] = { trackIndex = i, trackName = name, fxIndex = j, fxName = fx_name }
+            end
+            local cut
+            params_data, cut, unreadable = ext.snapshots.capture_params(track, j, max_params)
+            -- The state would bring back what the limit leaves out
+            if cut == 0 then plugin_state = ext.snapshots.capture_plugin_state(track, j) end
+            if cut > 0 then
+              left_out[#left_out + 1] = {
+                trackIndex = i, trackName = name, fxIndex = j, fxName = fx_name,
+                saved = #params_data, leftOut = cut,
+              }
             end
           end
           fx_states[j + 1] = {
             name = fx_name,
             enabled = reaper.TrackFX_GetEnabled(track, j),
-            offline = reaper.TrackFX_GetOffline(track, j),
+            offline = offline,
             preset = preset or "",
             params = params_data,
+            paramCount = reaper.TrackFX_GetNumParams(track, j),
+            unreadable = unreadable,
+            state = plugin_state,
           }
         end
 
@@ -1784,7 +1798,7 @@ local function capture_mixer_state(params)
       else state.tracks[#state.tracks + 1] = track_entry end
     end
   end
-  return state
+  return state, left_out, offline_fx
 end
 
 function handlers.snapshot_save(params)
@@ -1794,9 +1808,9 @@ function handlers.snapshot_save(params)
   end
 
   local timestamp = os.time() * 1000
-  local mixer_state = capture_mixer_state({
+  local mixer_state, left_out, offline_fx = capture_mixer_state({
     includeFxParams = params.includeFxParams ~= false,
-    maxParamsPerFx = params.maxParamsPerFx or 500,
+    maxParamsPerFx = params.maxParamsPerFx,
     trackIndices = params.trackIndices,
     fullChunk = params.fullChunk,
   })
@@ -1840,6 +1854,8 @@ function handlers.snapshot_save(params)
     fullChunk = mixer_state.fullChunk == true,
     tracksCaptured = #mixer_state.tracks,
     masterCaptured = mixer_state.master ~= nil,
+    paramsLeftOut = #left_out > 0 and left_out or nil,
+    offlineFx = #offline_fx > 0 and offline_fx or nil,
     stretchMarkerItems = params.stretchMarkers == true and marker_items or nil,
   }
 end
@@ -1941,26 +1957,7 @@ function handlers.snapshot_restore(params)
         -- FX state (v2: full params; v1: bypass only)
         if version >= 2 and track_state.fx then
           for j, fx_state in ipairs(track_state.fx) do
-            local fx_idx = j - 1
-            if fx_idx < reaper.TrackFX_GetCount(track) then
-              -- Restore enabled/offline state
-              reaper.TrackFX_SetEnabled(track, fx_idx, fx_state.enabled)
-              if fx_state.offline ~= nil then
-                reaper.TrackFX_SetOffline(track, fx_idx, fx_state.offline)
-              end
-
-              -- Restore FX parameters only if plugin name matches
-              if fx_state.params and #fx_state.params > 0 then
-                local _, current_name = reaper.TrackFX_GetFXName(track, fx_idx)
-                if current_name == fx_state.name then
-                  for p, val in ipairs(fx_state.params) do
-                    reaper.TrackFX_SetParam(track, fx_idx, p - 1, val)
-                  end
-                else
-                  warnings[#warnings + 1] = "Track " .. track_state.index .. " FX " .. fx_idx .. ": name mismatch ('" .. (current_name or "?") .. "' vs '" .. (fx_state.name or "?") .. "'), skipped params"
-                end
-              end
-            end
+            ext.snapshots.restore_slot(track, j - 1, fx_state, label, warnings)
           end
         elseif track_state.fxEnabled then
           -- Legacy v1: bypass state only

@@ -348,7 +348,7 @@ export interface SnapshotSaveParams {
   name: string;
   description?: string;
   includeFxParams?: boolean;   // default true — capture all FX parameter values
-  maxParamsPerFx?: number;     // default 500 — safety cap per plugin
+  maxParamsPerFx?: number;     // limit per plugin; default: all parameters
   trackIndices?: number[];     // scope the snapshot to these tracks (-1 = master)
   fullChunk?: boolean;         // exact track chunks (default true when scoped)
   stretchMarkers?: boolean;    // also keep the stretch markers of every audio item on the captured tracks
