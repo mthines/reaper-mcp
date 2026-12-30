@@ -14,10 +14,10 @@ const TIMEOUT_MS = 90_000 + 600 * 3_000;
 export function registerReferenceTools(server: McpServer): void {
   server.tool(
     'measure_reference_audio',
-    'Measure a recording the user supplied (their own file) to see how its bass and drums are played: notes per bar, ' +
-    'note length, register, how often bass notes land with the kick and the guitar (next to the chance share), drum hits ' +
-    'per bar and triplet share. Give path (a full mix, separated here) or bassPath / drumsPath / guitarPath (their own ' +
-    'stems or multitracks). The files are only read. Separated audio goes to a private folder that is deleted before the ' +
+    'Measure a recording the user supplied (their own file) to see how its bass and drums are played: drum hits per bar ' +
+    'and triplet share, bass register; with their own recorded stems or multitracks also bass notes per bar, note length ' +
+    'and how often bass notes land with the kick and the guitar (next to the chance share). Give path (a full mix, ' +
+    'separated here) or bassPath / drumsPath / guitarPath. The files are only read. Separated audio goes to a private folder that is deleted before the ' +
     'answer, also when measuring fails: keep the numbers and the song\'s name, never audio. Never fetch audio from a ' +
     'streaming service or video site. Use this, not separate_stems (which keeps its stems), for reference songs. ' +
     'Separation from a mix is rough: say so. Requires the Python sidecar with separation.',

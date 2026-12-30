@@ -69,8 +69,9 @@ from (`measured (Caramel, verse)`), and every pattern copied from MIDI `origin::
   `guitarPath`), one call per section, with `bpm` when known. It separates, measures and deletes what it
   made. **Never use `separate_stems` for reference audio** (it keeps its stems), never copy the user's file,
   never change or delete it, and put no audio in LoreKit, the project, a report or a pull request. Keep the
-  numbers and the song's name only. It measures bass and drums; it cannot tell synth bass from bass guitar,
-  ghost notes from bleed or a tom from a snare: don't claim those from it. A missing sidecar: say what it
+  numbers and the song's name only. It measures bass and drums. From a full mix only the drums and the bass
+  register are worth keeping; bass note length and locking need their recorded stems. It cannot tell synth
+  bass from bass guitar, ghost notes from bleed or a tom from a snare: don't claim those from it. A missing sidecar: say what it
   needs (`reaper-mcp setup-sidecar --with-separation`) and go on with research.
 
 **Never fetch audio yourself** from streaming services or video sites. Without the user's files, say which

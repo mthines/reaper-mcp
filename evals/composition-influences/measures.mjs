@@ -5,8 +5,8 @@ import { notesOf } from '../lib/midi.mjs';
 export const TEMPO = 110;
 export const BARS = 16;
 export const BEATS_PER_BAR = 4;
-/** A seven-string in drop A to the top of a guitar; lower notes are keyswitches */
-export const GUITAR = { low: 33, high: 88 };
+/** A seven-string in drop G# to the top of a guitar; lower notes are keyswitches */
+export const GUITAR = { low: 32, high: 88 };
 export const KEYSWITCH = { mute: 24, slide: 25 };
 
 const TOGETHER = 0.07;
@@ -37,12 +37,12 @@ export function guitarEvents(notes) {
   return events;
 }
 
-/** Silences of the guitar of an 8th or longer, inside the passage */
+/** Cuts: silences of the guitar from an 8th to a bar, inside the passage */
 function stops(events) {
   const out = [];
   let end = 0;
   for (const e of events) {
-    if (e.beat - end >= 0.45) out.push([end, e.beat]);
+    if (e.beat - end >= 0.45 && e.beat - end <= 4) out.push([end, e.beat]);
     end = Math.max(end, e.end);
   }
   return out;

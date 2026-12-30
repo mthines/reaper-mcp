@@ -23,6 +23,8 @@ version: 1
 ---
 # ERRA composition
 
+**Measured** (four songs): after a cut, the guitar comes back on a kick 83-95% of the time in Crawl Backwards and Slow Sour Bleed (chance 17-42%); Gore of Being and Blue Reverie are inconclusive. Heavy sections have a dense, syncopated kick (7-10 a bar), open sections a sparse one (3.5-5). Guitar technique and note-by-note locking could not be measured: those rest on the user's description.
+
 **Band:** ERRA · **Typical tempo:** 135 for "Gore of Being" (one paid fan tab, unverified) · **Meters:** 4/4 drums, riffs sometimes in 5/4, 7/4 or 7/8 (researched)
 
 **Records:** profile only (no patterns; examples belong in erra/drums, erra/bass, erra/guitar, none saved by this run)
@@ -44,7 +46,7 @@ The user's own words: "the composition is important for ERRA. The drums are supe
 |----|--------|----------|---------|----------|
 | `kick.on_chugs` | 0.75..0.95 | user (number guessed) | Put kicks on the palm-muted chugs, including the fast runs where playable; snare keeps a plain backbeat | user: "Gore of Being" (no section given) |
 | `bass.follows` | 0.8..0.95 | user (number guessed) | Bass plays the riff's rhythm; follow slides too | user (general) |
-| `stops.per_8_bars` | 1..2 | guessed | Short whole-band gaps at phrase ends and into heavy sections | |
+| `stops.per_8_bars` | 0.4..1 | measured (Gore of Being, Crawl Backwards Out Of Heaven, Blue Reverie) | guitar, bass and kick all out together, typically 0.6-0.9 of a beat | |
 | `technique.changes` | 1..3 | user (number guessed) | Within a riff move between chug, fast chug (16ths), slide and quick picked notes; not a bar of nothing but one technique | "Gore of Being" |
 | `lead.part` | - | researched | Write the guitar first; Cash writes riffs and structure and Ballew writes drums to them | interviews, general |
 | `accents.shared` | - | user; researched | Kick, bass and guitar hit riff accents together; a review of "Gore of Being" says guitars, vocals and rhythm often share accents | "Gore of Being" |

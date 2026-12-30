@@ -27,7 +27,7 @@ version: 1
 
 **Records:** `riffs` (8) · `fills` (8)
 
-**Range for conversion:** five-string drop F# `strings: [18,25,30,35,40]` (tabs of older songs). Newer tabs show drop E `[16,23,28,33,38]`. Check the plugin reaches that low.
+**Range for conversion:** `low: 20` (G#0): the recordings reach G#0 in Crawl Backwards and Blue Reverie and A0 in Gore of Being (measured). Older tabs show lower drop F# / E tunings. Check the plugin reaches that low.
 
 ## Identifies them most
 
@@ -43,7 +43,7 @@ version: 1
 |----|--------|----------|---------|----------|
 | `lock.guitar` | 0.75..1 | researched (number guessed) | Follow the guitar riff and tapped parts | riffs: verses |
 | `lock.kick` | 0.6..0.9 | guessed | Low stabs land with the kick, above all in breakdowns | riffs: breakdowns |
-| `register.low` | 0.3..0.65 | researched (number guessed) | Open-string pedal under higher figures | riffs: verse tapped run |
+| `register.low` | 0.39..0.57 | measured (Gore of Being, Crawl Backwards Out Of Heaven, Blue Reverie), share of time | live below E1; the lowest common note is G#0 to A0 | riffs: verse tapped run |
 | `register.octaves` | 4..10 | researched (number guessed) | Jump from the open pedal to 1-2 octaves up and back | riffs: verse tapped run |
 | `rhythm.offbeat` | 0.25..0.45 | researched (number guessed) | Ties over beats, dotted 8th + 16th | riffs: threes, tied pushes |
 | `rhythm.triplets` | 0.05..0.2 | researched (number guessed) | 16th-triplet bursts; 8th triplets in bridges | riffs: sextuplet bursts |
@@ -66,7 +66,7 @@ version: 1
 | `slides.per_8_bars` | 0..2 | researched (number guessed) | Into position changes and drops; some songs have none | riffs: soft |
 | `fills.per_8_bars` | 1..2 | guessed | At phrase ends | fills |
 | `fills.length` | 1..2 | guessed | Short bursts or hammered runs | fills |
-| `notes.root` | 0.55..0.75 | guessed | Root pedal, with 5, b7 and upper-octave colour | |
+| `notes.root` | 0.4..0.7 | guessed (one note fills only 19-46% of the time, measured) | root pedal, with colour notes | |
 | `technique.hand` | - | researched | Tabs disagree (finger vs pick); tapping and hammer-ons recur. No slap marked despite a "Slap Bass" patch name | |
 | `technique.ghosts` | 0..0.3 | researched (number guessed) | Dead notes are rare | |
 | `tone.sound` | - | researched | Audible in the mix; distorted in places ("Eidolon") | |

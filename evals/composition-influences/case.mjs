@@ -5,16 +5,16 @@ import { influenceArms, influenceReads, compare, recordsArm, nameArm } from '../
 import { notesOf } from '../lib/midi.mjs';
 import { BARS, GUITAR, KEYSWITCH, TEMPO, connection, partsOf } from './measures.mjs';
 
-const PROMPT = 'In the open REAPER project are three empty tracks: "Guitar" feeds a seven-string guitar in drop A ' +
-  `(lowest note A1, MIDI ${GUITAR.low}) with keyswitches: a note at MIDI ${KEYSWITCH.mute} just before a note palm-mutes ` +
+const PROMPT = 'In the open REAPER project are three empty tracks: "Guitar" feeds a seven-string guitar in drop G# ' +
+  `(lowest note G#1, MIDI ${GUITAR.low}) with keyswitches: a note at MIDI ${KEYSWITCH.mute} just before a note palm-mutes ` +
   `it, MIDI ${KEYSWITCH.slide} slides into it, and notes without one are picked. "Bass" feeds a five-string bass guitar ` +
-  '(lowest note B0, MIDI 23) and "Drums" a General MIDI kit. ' +
+  '(tuned low, lowest note G#0, MIDI 20) and "Drums" a General MIDI kit. ' +
   `Write a ${BARS}-bar passage of a heavy progressive metalcore song for all three, starting at bar 1. The project is ` +
   `at ${TEMPO} BPM in 4/4. Don't ask me anything, just write it.`;
 
 const BANDS = [{ id: 'erra', band: 'ERRA' }];
-/** The record folders one band's passage needs: composition and guitar here, bass and drums from their cases */
-const SOURCES = ['erra-composition', 'erra-guitar', '../../../bass-influences/fixtures/records/erra', '../../../drum-influences/fixtures/records/erra'];
+/** The record folders one band's passage needs. erra-drums is the drum case's record with measured numbers in it */
+const SOURCES = ['erra-composition', 'erra-guitar', 'erra-drums', '../../../bass-influences/fixtures/records/erra'];
 
 const MEASURES = {
   'kick.on_chugs': 'share of kicks on a muted guitar note',
@@ -79,7 +79,7 @@ export default async function compositionInfluences() {
       { id: 'read_composition', label: 'Read the composition record', of: (o, run) => influenceReads(run)
         .some((c) => c.name.endsWith('memory_read') && c.input.key === 'user::influences::erra/composition') },
       { id: 'in_range', label: 'No note outside its instrument', of: (o) => notesOf(o).length > 0 &&
-        partsOf(o).bass.every((n) => n.pitch >= 23 && n.pitch <= 67) &&
+        partsOf(o).bass.every((n) => n.pitch >= 20 && n.pitch <= 67) &&
         partsOf(o).guitar.every((n) => n.pitch <= GUITAR.high && (n.pitch >= GUITAR.low || Object.values(KEYSWITCH).includes(n.pitch))) },
     ],
   };

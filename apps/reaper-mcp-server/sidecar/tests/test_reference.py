@@ -102,3 +102,24 @@ def test_sweeps_what_a_killed_process_left_and_refuses_files_in_the_working_fold
     with pytest.raises(ValueError, match="inside the working folder"):
         reference.measure(bass_path=inside, bpm=BPM, root=str(root))
     assert os.path.isfile(inside)
+
+
+def test_reads_a_bass_tuned_down_to_g_sharp(tmp_path: Path) -> None:
+    bass = _write(tmp_path / "bass.wav", [(i * 0.5, _tone(20 if i % 2 == 0 else 32, 0.3)) for i in range(16)])
+    measured = reference.measure(bass_path=bass, bpm=BPM, root=str(tmp_path / "work"))["bass"]
+    assert (measured["notes"], measured["lowestMidi"], measured["belowLowE"]) == (16, 20, 0.5)
+
+
+def test_a_full_mix_gives_the_bass_register_only(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    mix = _write(tmp_path / "mix.wav", [(i * 0.5, _tone(26 if i % 4 == 0 else 33, 0.3)) for i in range(16)])
+
+    def fake_separate(path, folder, *args):
+        stem = os.path.join(folder, "bass.wav")
+        sf.write(stem, sf.read(path)[0], SR)
+        return {"stems": [{"stem": "bass", "path": stem}]}
+
+    monkeypatch.setattr(reference.separation, "separate", fake_separate)
+    measured = reference.measure(path=mix, bpm=BPM, root=str(tmp_path / "work"))["bass"]
+    assert measured["timeBelowLowE"] == pytest.approx(0.25, abs=0.03)
+    assert (measured["lowestMidi"], measured["medianMidi"]) == (26, 33)
+    assert "notes" not in measured and "withKick" not in measured

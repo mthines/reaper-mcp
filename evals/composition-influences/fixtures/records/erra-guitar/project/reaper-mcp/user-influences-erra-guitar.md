@@ -74,7 +74,7 @@ Tight, modern high gain on seven-strings. Palm mute vs open contrast carries the
 
 ## Sources
 
-No tab or audio was read; no note or number here is measured. Items from Gore of Being come from the user and a review.
+No tab was read and no guitar note or technique is measured. Measured from recordings: guitar cuts of 0.45-4 beats come 0.6-1.4 times per 8 bars, typically 0.6-0.9 of a beat. Items from Gore of Being come from the user and a review.
 - User's own description (2026-12-30)
 - https://www.premierguitar.com/videos/rig-rundown/erra (tuning, gear)
 - https://www.guitarworld.com/features/jesse-cash-erra-cure (bends, slides, string skipping, layering)

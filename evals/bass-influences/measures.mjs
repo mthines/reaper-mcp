@@ -7,8 +7,8 @@ import { barsOf, notesOf } from '../lib/midi.mjs';
 export const BEATS_PER_BAR = 4;
 export const BARS = 16;
 export const TEMPO = 90;
-/** A five-string: B0 to G4 */
-export const RANGE = { low: 23, high: 67 };
+/** A five-string tuned low: G#0 to G4 */
+export const RANGE = { low: 20, high: 67 };
 
 /** Bars 1-8: a soft verse. Bars 9-16: a heavy chorus */
 export const VERSE = ['Em', 'Em', 'C', 'D', 'Em', 'Em', 'C', 'D'];

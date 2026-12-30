@@ -128,7 +128,7 @@ Workflow: [knowledge/workflows/transient-lighting.md](../knowledge/workflows/tra
 | `analyze_stereo_bands` | Stereo correlation per frequency band: a wide or out-of-phase low end, a band that cancels in mono |
 | `measure_masking` | Where 2–8 tracks fight for the same frequencies, and which one to cut where |
 | `separate_stems` | Split a track or a file into drums, bass, other and vocals (or 6 stems) with Demucs, optionally as new tracks under a folder. Needs `reaper-mcp setup-sidecar --with-separation` |
-| `measure_reference_audio` | Numbers about your own recording of a song (kick/guitar lock, note length, register, drum hits), for `/add-influence`; every audio file made from it is deleted, yours are only read |
+| `measure_reference_audio` | Numbers about your own recording of a song (drum hits, bass register; with your stems also note length and kick/guitar lock), for `/add-influence`; every audio file made from it is deleted, yours are only read |
 
 ### MIDI Editing (14 tools)
 

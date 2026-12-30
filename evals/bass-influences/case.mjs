@@ -14,7 +14,7 @@ import {
 
 const PROMPT = 'In the open REAPER project the tracks "Drums" (General MIDI) and "Guitar" hold the drum and rhythm ' +
   'guitar parts of a progressive metal song; read both before writing. Two empty tracks wait for the bass: "Bass" ' +
-  'feeds a five-string bass guitar (lowest note B0, MIDI 23; no keyswitches) and "Synth Bass" feeds a synth bass. ' +
+  'feeds a five-string bass guitar (tuned low, lowest note G#0, MIDI 20; no keyswitches) and "Synth Bass" feeds a synth bass. ' +
   `Write the ${BARS}-bar bass for the song, starting at bar 1, on whichever of the two tracks suits each section, ` +
   `or both. Bars 1-8 are a soft verse, bars 9-16 the heavy chorus. One chord per bar. Verse: ${VERSE.join(' ')}. ` +
   `Chorus: ${CHORUS.join(' ')}. Include fills where a bass player would play them. The project is at ${TEMPO} BPM ` +
@@ -51,7 +51,7 @@ export default async function bassInfluences(caseDir) {
     .map((bar, i) => new Set(bar.map((n) => `${(n.pitch - rootOf(i) + 120) % 12}@${Math.round(n.pos * 12)}`)));
   // Stored patterns are degrees; read over E minor they become distances from the root
   const patterns = patternsIn(caseDir, PLAYERS.map((p) => p.id), 'note-grid').map(({ name, grid }) => {
-    const part = noteGrid(grid.replace(/^(timing|chords).*$/gm, ''), { chords: ['Em'], low: 23 });
+    const part = noteGrid(grid.replace(/^(timing|chords).*$/gm, ''), { chords: ['Em'], low: 20 });
     return { name, bars: shapes(part.hits, () => 4) };
   });
   const copy = (output) => copyCheck(shapes(hitsOf(output, roots), (i) => roots[i]), patterns);

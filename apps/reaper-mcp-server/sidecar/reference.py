@@ -27,7 +27,7 @@ WORK_ROOT = os.path.join(os.path.expanduser("~"), ".reaper-mcp", "reference-work
 MAX_SECONDS = 600
 #: Two onsets this close were played together
 TOGETHER_S = 0.05
-BASS_FMIN, BASS_FMAX = 29.0, 400.0  # a low B is 30.9 Hz
+BASS_FMIN, BASS_FMAX = 24.0, 400.0  # a low G# (MIDI 20) is 26 Hz
 LOW_E = 28
 
 
@@ -90,6 +90,21 @@ def together(times: list[float], others: list[float], duration: float) -> dict[s
         end = max(end, min(o + TOGETHER_S, duration))
         covered += max(0.0, end - start)
     return {"share": round(hit / len(times), 3), "chance": round(covered / duration, 3) if duration else 0.0}
+
+
+def bass_register(audio: np.ndarray, sr: int) -> dict[str, Any]:
+    """Register as shares of sounding time: what still holds in a stem separated from a mix."""
+    _times, midi, voiced, _conf, _engine = pitch.contour(audio.mean(axis=0), sr, BASS_FMIN, BASS_FMAX)
+    sung = np.round(midi[voiced])
+    if not sung.size:
+        raise ValueError("No pitched notes found in the bass part")
+    return {
+        "timeBelowLowE": round(float(np.mean(sung < LOW_E)), 3),
+        "lowestMidi": int(np.percentile(sung, 2)),
+        "medianMidi": int(np.median(sung)),
+        "notMeasured": "notes, lengths and locking with kick or guitar: bass attacks can't be told apart in a "
+                       "separated stem. Give the bass as its own recorded stem for those",
+    }
 
 
 def bass_measures(audio: np.ndarray, sr: int, bpm: float) -> tuple[dict[str, Any], list[float]]:
@@ -197,7 +212,9 @@ def measure(path: str | None = None, bass_path: str | None = None, drums_path: s
         }
         if "drums" in audio:
             result["drums"] = drum_measures(*audio["drums"], bpm)
-        if "bass" in audio:
+        if "bass" in audio and path:
+            result["bass"] = bass_register(*audio["bass"])
+        elif "bass" in audio:
             result["bass"], bass_onsets = bass_measures(*audio["bass"], bpm)
             duration = audio["bass"][0].shape[1] / audio["bass"][1]
             if "drums" in audio:

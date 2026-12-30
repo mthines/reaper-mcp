@@ -116,7 +116,7 @@ test('the bass measures merge the two bass tracks, count which plays where, and 
   assert.deepEqual(synthStats(both), { 'synth.soft': 0.25, 'synth.heavy': 0, 'synth.layered': 0.0625 });
   assert.ok(playable(output([note(0, 28), note(0.5, 35)], [note(0, 28, 8), note(0.5, 35, 8)])));
   assert.ok(!playable(output([note(0, 28, 2), note(0.5, 35)])));
-  assert.ok(!playable(output([note(0, 22)])));
+  assert.ok(!playable(output([note(0, 19)])));
 });
 
 test('the connection measures read the guitar technique from its keyswitch and count stops the band shares', () => {
