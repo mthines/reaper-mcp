@@ -90,8 +90,9 @@ const PAGES = [
   ['the demo', '/mcp_bridge.html?demo&view=influences&influence=marlo-vey%2Fdrums'],
 ];
 
-// A whole page in jsdom is slow, more so while the other projects test alongside
-const TIMEOUT = { timeout: 30_000 };
+// A whole page in jsdom is slow, more so while the other projects test alongside: the first test also pays the app's
+// cold transform, and went past 30 s in CI's full test job
+const TIMEOUT = { timeout: 90_000 };
 
 describe.skipIf(shipsOn).each(PAGES)('influence-styles at its default, on %s', TIMEOUT, (_name, url) => {
   it('has no Influences view, menu entry, shortcut or palette command, and asks nobody for influences', async () => {
