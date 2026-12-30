@@ -134,9 +134,17 @@ export const DrawerHoldsContributeWhileTheBuiltInListIsMissing: Story = {
 export const DrawerStepsWithTheArrowsAndClosesOnEscape: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    const scrolled: (string | null)[] = [];
+    const scrollIntoView = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this.getAttribute('data-influence'));
+    };
     await userEvent.click(row(canvas, /June Okafor/));
     await userEvent.keyboard('{ArrowDown}');
     await expect(canvas.getByRole('complementary', { name: 'Influence My style drums' })).toBeInTheDocument();
+    // The row stepped to is brought into view
+    await waitFor(() => expect(scrolled.at(-1)).toBe('my-style/drums'));
+    Element.prototype.scrollIntoView = scrollIntoView;
     await userEvent.keyboard('{Escape}');
     await expect(drawer(canvas)).toBeNull();
   },

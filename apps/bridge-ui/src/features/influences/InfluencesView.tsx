@@ -76,6 +76,11 @@ export function InfluencesView({ feed, query, now, onOpenSettings }: { feed: Inf
     return () => window.removeEventListener('keydown', listener);
   }, []);
 
+  const shownId = open?.id;
+  useEffect(() => {
+    if (shownId) document.querySelector(`[data-influence="${CSS.escape(shownId)}"]`)?.scrollIntoView({ block: 'nearest' });
+  }, [shownId]);
+
   return (
     <div className={cx(listStyles.rows, styles.view)}>
       <InfluencesCommands filter={filter} onFilter={chooseFilter} onAdd={add} />
