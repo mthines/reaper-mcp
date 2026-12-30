@@ -78,7 +78,9 @@ export function listInfluences(own: InfluenceRecord[], builtIn: BuiltInProfile[]
 }
 
 /** What to ask the agent to use an influence: nothing uses one unless the request names it. */
-export const influencePrompt = (i: Influence) => `Write the ${i.instrument} like ${i.name} (saved influence ${i.id}).`;
+export const influencePrompt = (i: Influence) =>
+  // A `composition` record is how a whole band's parts relate, not an instrument to write
+  `Write the ${i.instrument === 'composition' ? 'parts' : i.instrument} like ${i.name} (saved influence ${i.id}).`;
 
 export const ADD_PROMPTS = {
   player: '/add-influence — save how a player plays. Ask me for the artist or band and the instrument.',

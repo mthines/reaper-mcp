@@ -29,6 +29,7 @@ describe('listInfluences', () => {
     expect(all[0].builtOn).toEqual([{ from: 'june-okafor/drums', takes: 'fills.*' }]);
     expect(all[1].builtOn).toEqual([]);
     expect(influencePrompt(all[1])).toBe('Write the drums like Marlo Vey (saved influence marlo-vey/drums).');
+    expect(influencePrompt({ ...all[1], instrument: 'composition', id: 'marlo-vey/composition' })).toBe('Write the parts like Marlo Vey (saved influence marlo-vey/composition).');
   });
 
   it('shows yours instead of a built-in one with the same id', () => {
