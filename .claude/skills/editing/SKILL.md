@@ -109,9 +109,11 @@ influence has no effect on any other request: don't read it.
    `key`, never a `refs` list):
    `memory.read { scope: "project::reaper-mcp", key: "user::influences::<artist-slug>/<instrument>" }`
    (`Sleep Token` → `sleep-token`; no instrument named: the one of the part being written). Don't use
-   `memory.search` to find it; a search can miss a record that a read returns. **Writing more than one
-   part, or a part against existing ones:** first read `user::influences::<artist-slug>/composition`; it
-   says which part leads (write that one first) and how the others lock to it. Then read the pattern
+   `memory.search` to find it; a search can miss a record that a read returns. **Writing a section or a
+   song, more than one part, or a part against existing ones:** first read
+   `user::influences::<artist-slug>/composition`, the band's habits: take key, tempo, form and texture from
+   it, write its leading part first, and use each signature move where it says, not in every section.
+   Against existing music, never change the key, tempo or form already there. Then read the pattern
    records the job needs: the same key plus the types its checklist names (drums `/grooves`, `/fills`,
    `/polyrhythms`, `/cymbals`; bass `/riffs`, `/fills`; guitar `/riffs`, `/leads`, `/chords`, `/fills`).
 3. Follow "Using an influence" in `influences.md`: start from the traits that identify the player most.

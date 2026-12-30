@@ -10,11 +10,11 @@ An influence is how one player plays one instrument, saved so a part can be writ
 | `guitar` | [`influences-guitar.md`](influences-guitar.md) | note grids; no measures or eval of its own yet |
 | `piano` | [`influences-piano.md`](influences-piano.md) | checklist only |
 | `synth` | [`influences-synth.md`](influences-synth.md) | checklist only |
-| `composition` | [`influences-composition.md`](influences-composition.md) | how a band's parts relate: previews only (`evals/composition-influences`) |
+| `composition` | [`influences-composition.md`](influences-composition.md) | a band's DNA: how it writes songs and how its parts lock |
 
 A request that names a band but no instrument ("make it like TesseracT") means the record for the
-instrument of the part being written. **More than one part, or a part written against existing ones:** read
-the band's `composition` record first and follow it, then each instrument's.
+instrument of the part being written. **A section or a song, more than one part, or a part written against
+existing ones:** read the band's `composition` record first and follow it, then each instrument's.
 
 ## Records
 
