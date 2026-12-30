@@ -48,7 +48,7 @@ Numbers in the example are illustrations: take maps, keyswitches and offsets fro
 | `tailSeconds` | Ring-out after the last bar, default 3 |
 | `subtitle` | Line under every title; `{bpm}` is replaced by the clip's tempo |
 | `output` | Folder for videos, default `out` |
-| `gainDb` | The one gain for all clips. Default: the loudest clip reaches `targetLufs` (-16, gentle on the limiter) before the limiter (-1 dBFS) |
+| `gainDb` | The one gain for all clips. Default: the loudest clip reaches `targetLufs` (-16, gentle on the limiter) before the limiter (-2 dBFS) |
 | `sampleRate` | Default 44100 |
 | `font`, `fontBold` | Font files, when the system fonts lack a script the titles use |
 | `setup` | MCP calls run before rendering (presets, parameters, faders). `"track": name` becomes `trackIndex` |

@@ -373,7 +373,7 @@ def make(job: Job, say, *, only=None, still: float | None = None) -> dict:
         lufs, peak = levels[name]
         after, after_peak = audio.loudness(out)
         entry = {"name": name, "title": clip["title"], "file": out, "seconds": round(seconds, 3), "lufsBefore": lufs,
-                 "lufs": after, "truePeak": after_peak, "limitedDb": round(max(0.0, (peak or -99) + gain - (-1.0)), 1),
+                 "lufs": after, "truePeak": after_peak, "limitedDb": round(max(0.0, (peak or -99) + gain - audio.CEILING_DB), 1),
                  "size": os.path.getsize(out)}
         clips.append(entry)
         say(f"{out}: {after} LUFS, true peak {after_peak} dBFS, up to {entry['limitedDb']} dB limited, {entry['size'] / 1e6:.1f} MB")
