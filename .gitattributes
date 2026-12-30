@@ -1,4 +1,2 @@
 # LF on every system: the tests and the Lua bridge read these files as text, and Git for Windows would check them out as CRLF
 * text=auto eol=lf
-# Recorded eval runs are data: no line diffs, which also keeps a PR readable through the files API
-evals/*/results/raw/*.json -diff linguist-generated
