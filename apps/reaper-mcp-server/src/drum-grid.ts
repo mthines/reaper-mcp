@@ -134,6 +134,10 @@ function parseBlock(text: string, firstLine: number): Block {
   if (!block.meter) throw new Error(`line ${firstLine}: the block states no meter: (for example meter: 4/4)`);
   if (!block.step) throw new Error(`line ${firstLine}: the block states no step: (for example step: 1/16)`);
   if (!block.lanes.length) throw new Error(`line ${firstLine}: the block has no lanes`);
+  for (const [key, set] of [['velocity', block.laneVelocity], ['timing', block.timing]] as const) {
+    const unknown = Object.keys(set).find((sub) => sub !== '*' && !block.lanes.some((l) => l.lane === sub));
+    if (unknown) throw new Error(`line ${firstLine}: ${key}.${unknown} names no lane in this block`);
+  }
   return block as Block;
 }
 

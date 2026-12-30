@@ -74,6 +74,8 @@ describe('drumGrid', () => {
     ['meter: 4/4\nstep: 1/4\nvelocity: x=0-200\nkick | x... |', /outside 1-127/],
     ['meter: 4/4\nstep: 1/4\nkick | x... |\nsnare | .x.. | .x.. |', /has 2 bars/],
     ['```drum-grid\nmeter: 4/4', /never closed/],
+    ['meter: 4/4\nstep: 1/4\nvelocity.hat: x=10-10\nhat_closed | x... |', /velocity\.hat names no lane/],
+    ['meter: 4/4\nstep: 1/4\ntiming.snar: +4\nsnare | x... |', /timing\.snar names no lane/],
   ])('refuses %j', (source, message) => {
     expect(() => drumGrid(source)).toThrow(message);
   });
