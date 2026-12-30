@@ -28,10 +28,24 @@ MAX_SECONDS = 600
 #: Two onsets this close were played together
 TOGETHER_S = 0.05
 BASS_FMIN, BASS_FMAX = 24.0, 400.0  # a low G# (MIDI 20) is 26 Hz
+#: SwiftF0 cannot go below 47 Hz, which loses a low B and E; YIN can
+ENGINE = "yin"
 LOW_E = 28
 
 
 def _alive(pid: int) -> bool:
+    if os.name == "nt":
+        # os.kill(pid, 0) is Ctrl+C on Windows, not a probe
+        import ctypes
+
+        kernel = ctypes.windll.kernel32
+        handle = kernel.OpenProcess(0x1000, False, pid)  # query limited information
+        if not handle:
+            return kernel.GetLastError() == 5  # access denied: it exists
+        code = ctypes.c_ulong()
+        kernel.GetExitCodeProcess(handle, ctypes.byref(code))
+        kernel.CloseHandle(handle)
+        return code.value == 259  # still active
     try:
         os.kill(pid, 0)
     except ProcessLookupError:
@@ -94,7 +108,7 @@ def together(times: list[float], others: list[float], duration: float) -> dict[s
 
 def bass_register(audio: np.ndarray, sr: int) -> dict[str, Any]:
     """Register as shares of sounding time: what still holds in a stem separated from a mix."""
-    _times, midi, voiced, _conf, _engine = pitch.contour(audio.mean(axis=0), sr, BASS_FMIN, BASS_FMAX)
+    _times, midi, voiced, _conf, _engine = pitch.contour(audio.mean(axis=0), sr, BASS_FMIN, BASS_FMAX, ENGINE)
     sung = np.round(midi[voiced])
     if not sung.size:
         raise ValueError("No pitched notes found in the bass part")
@@ -111,7 +125,7 @@ def bass_measures(audio: np.ndarray, sr: int, bpm: float) -> tuple[dict[str, Any
     """Totals and shares of the notes in a bass stem, and their onset times."""
     mono = audio.mean(axis=0)
     duration = mono.size / sr
-    times, midi, voiced, _conf, _engine = pitch.contour(mono, sr, BASS_FMIN, BASS_FMAX)
+    times, midi, voiced, _conf, _engine = pitch.contour(mono, sr, BASS_FMIN, BASS_FMAX, ENGINE)
     # A note's release is a transient too: an onset is where the level does not fall
     def level(a: float, b: float) -> float:
         seg = mono[max(0, int(a * sr)):int(b * sr)]
@@ -159,8 +173,12 @@ def drum_measures(audio: np.ndarray, sr: int, bpm: float) -> dict[str, Any]:
     def off(positions: np.ndarray, step: float) -> np.ndarray:
         return np.abs(positions / step - np.round(positions / step)) * step
 
-    # The grid's phase: the shift that puts the most hits on 8th notes
-    phase = max(np.linspace(0, 0.5, 100, endpoint=False), key=lambda p: int(np.sum(off(beats - p, 0.5) < 1 / 24)))
+    # The grid's phase: the shift that puts the most hits on 8th notes, and closest to them
+    def fit(p: float) -> tuple[int, float]:
+        d = off(beats - p, 0.5)
+        return int(np.sum(d < 1 / 24)), -float(np.sum(d[d < 1 / 24]))
+
+    phase = max(np.linspace(0, 0.5, 100, endpoint=False), key=fit)
     shifted = beats - phase
     on8 = off(shifted, 0.5) < 1 / 24
     triplet = ~on8 & (off(shifted, 1 / 6) < 1 / 32) & ~(off(shifted, 0.25) < 1 / 32)

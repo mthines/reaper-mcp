@@ -252,7 +252,7 @@ Claude: [researches, saves a profile and drum grids to LoreKit, says which trait
 You: Write an 8-bar verse groove influenced by Sleep Token
 ```
 
-The records, the shared checklist and how `/editing` uses them are in `knowledge/reference/influences.md`, with one checklist per instrument beside it; the grid formats are in `knowledge/reference/drum-grid.md` (`drum_grid_to_midi`) and `knowledge/reference/note-grid.md` (`note_grid_to_midi`, bass). Drums and bass have grid patterns and evals; guitar, piano and synth have a checklist only.
+The records, the shared checklist and how `/editing` uses them are in `knowledge/reference/influences.md`, with one checklist per instrument beside it; the grid formats are in `knowledge/reference/drum-grid.md` (`drum_grid_to_midi`) and `knowledge/reference/note-grid.md` (`note_grid_to_midi`, bass and guitar). Drums, bass and guitar have grid patterns; piano and synth have a checklist only. Only drums and ERRA's full band have eval results.
 
 ## Autonomous Mode (Allow All Tools)
 

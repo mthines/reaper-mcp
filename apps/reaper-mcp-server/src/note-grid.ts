@@ -230,9 +230,13 @@ export function noteGrid(source: string, options: NoteGridOptions = {}): NotePar
   hits.sort((a, b) => a.beat - b.beat || a.pitch - b.pitch);
 
   const unmapped = [...new Set(hits.flatMap((h) => (h.articulation && !(h.articulation in keyswitches) ? [h.articulation] : [])))];
+  // Keyswitches often latch: `normal`, when given, switches back before the first plain note
+  let switched = false;
   const notes: SmfNote[] = events.flatMap((event) => {
     const [{ beat, articulation }] = event;
-    const ks = articulation === undefined ? undefined : keyswitches[articulation];
+    let ks = articulation === undefined ? undefined : keyswitches[articulation];
+    if (articulation === undefined && switched) ks = keyswitches.normal;
+    switched = articulation !== undefined && keyswitches[articulation] !== undefined;
     return [
       ...(ks === undefined ? [] : [{ start: Math.max(0, beat - KEYSWITCH_BEATS), length: KEYSWITCH_BEATS, channel, pitch: ks, velocity: 100 }]),
       ...event.map((h) => ({ start: h.beat, length: h.length, channel, pitch: h.pitch, velocity: h.velocity })),

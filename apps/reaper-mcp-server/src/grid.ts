@@ -70,7 +70,8 @@ function parseBlock(text: string, firstLine: number, setting?: (block: Block, ke
   const block: Partial<Block> & Pick<Block, 'repeat' | 'velocity' | 'laneVelocity' | 'timing' | 'extra' | 'lanes'> =
     { repeat: 1, velocity: {}, laneVelocity: {}, timing: {}, extra: {}, lanes: [] };
   for (const [i, raw] of text.split('\n').entries()) {
-    const line = raw.replace(/\s+#.*$/, '').trim();
+    // `#4` is a degree in a note grid, not a comment
+    const line = raw.replace(/\s+#(?![1-7]).*$/, '').trim();
     const where = `line ${firstLine + i}`;
     if (!line || line.startsWith('#')) continue;
     const lane = line.match(/^([a-z][a-z0-9_]*)\s*\|(.*)$/);

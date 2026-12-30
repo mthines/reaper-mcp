@@ -123,3 +123,15 @@ def test_a_full_mix_gives_the_bass_register_only(tmp_path: Path, monkeypatch: py
     assert measured["timeBelowLowE"] == pytest.approx(0.25, abs=0.03)
     assert (measured["lowestMidi"], measured["medianMidi"]) == (26, 33)
     assert "notes" not in measured and "withKick" not in measured
+
+
+@pytest.mark.parametrize("late", [0.0, 0.03, 0.08])
+def test_triplet_share_does_not_depend_on_where_the_recording_starts(tmp_path: Path, late: float) -> None:
+    # Three of every nine hits are 16th triplets
+    beats = [bar * 4 + b for bar in range(4) for b in (0, 0.5, 1, 2, 2.5, 3, 3 + 1 / 6, 3 + 1 / 3, 3.5 + 1 / 6)]
+    # A short click: the kick tone's tail registers as a second hit
+    n = int(0.012 * SR)
+    click = (0.8 * np.random.default_rng(1).uniform(-1, 1, n) * np.exp(-np.arange(n) / (0.002 * SR))).astype(np.float32)
+    drums = _write(tmp_path / "drums.wav", [(late + b * 0.5, click) for b in beats], 8.5)
+    measured = reference.measure(drums_path=drums, bpm=BPM, root=str(tmp_path / "work"))["drums"]
+    assert measured["tripletShare"] == pytest.approx(3 / 9, abs=0.01)

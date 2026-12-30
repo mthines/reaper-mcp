@@ -49,5 +49,6 @@ outside `low`..`high` moves by octaves and the answer says how many did.
 - `low` / `high`: what the instrument and tuning allow (five-string `low: 23`). `low` tunes every string by
   the same amount; `strings` gives any tuning, e.g. seven-string drop A `[33,40,45,50,55,59,64]`.
 - `keyswitches`: the plugin's own, from its plugin record, e.g. `{"mute": 24, "slide": 26}`. Each one is
-  written just before its note. Without it `:mute` only shortens the note, `:slide` and `:hammer` only
+  written just before its note. If they latch, add `normal`, the switch back to plain notes. Without it
+  `:mute` only shortens the note, `:slide` and `:hammer` only
   overlap the note before, and the answer says which were not mapped.

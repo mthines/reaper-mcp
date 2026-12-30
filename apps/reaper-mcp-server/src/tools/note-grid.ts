@@ -37,7 +37,8 @@ export function registerNoteGridTools(server: McpServer): void {
       low: pitch.optional().describe('Lowest note: tunes every string by the same amount (bass 23 = five-string low B)'),
       high: pitch.optional().describe(`Highest note to write (bass ${INSTRUMENTS.bass.high}, guitar ${INSTRUMENTS.guitar.high})`),
       keyswitches: z.record(z.string(), pitch).optional().describe(
-        'The plugin\'s keyswitch notes from its plugin record, articulation → MIDI note, e.g. {"mute":24,"slide":26}'),
+        'The plugin\'s keyswitch notes from its plugin record, articulation → MIDI note, e.g. {"mute":24,"slide":26}; ' +
+        'if its keyswitches latch, also "normal", the one that returns to plain notes'),
       kickBeats: z.array(z.coerce.number()).max(4096).optional().describe(
         'Beats of the kick drum from the start of the part, to measure lock.kick'),
       guitarBeats: z.array(z.coerce.number()).max(4096).optional().describe(

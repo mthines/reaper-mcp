@@ -49,6 +49,17 @@ describe('noteGrid', () => {
     expect(part.warnings).toEqual([]);
   });
 
+  it('reads #4 as a degree and a spaced # as a comment', () => {
+    const part = noteGrid(grid('1 . . . . . . . | #4 . . . . . . .'), { chords: ['E'] });
+    expect([part.bars, pitches(part)]).toEqual([2, [28, 34]]);
+    expect(noteGrid(`${grid('1 . . . . . . .')} # the turn`, { chords: ['E'] }).bars).toBe(1);
+  });
+
+  it('switches a latching keyswitch back once, before the first plain note', () => {
+    const part = noteGrid(grid('1:mute 1 1 . . . . .'), { chords: ['E'], keyswitches: { mute: 12, normal: 13 } });
+    expect(part.notes.map((n) => n.pitch)).toEqual([12, 28, 13, 28, 28]);
+  });
+
   it('keeps notes on the instrument and says how many it moved', () => {
     const part = noteGrid(grid("5, . 1''' . . . . ."), { chords: ['E'], low: 28, high: 55 });
     expect(pitches(part)).toEqual([35, 52]);

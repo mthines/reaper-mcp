@@ -6,7 +6,7 @@ An influence is how one player plays one instrument, saved so a part can be writ
 | Instrument | Checklist | Patterns and measures |
 |------------|-----------|-----------------------|
 | `drums` | [`influences-drums.md`](influences-drums.md) | drum grids, measured, tested on a live REAPER (`evals/drum-influences`) |
-| `bass` | [`influences-bass.md`](influences-bass.md) | note grids, measured, tested on a live REAPER (`evals/bass-influences`) |
+| `bass` | [`influences-bass.md`](influences-bass.md) | note grids and measures; previewed on a live REAPER, no full eval run yet (`evals/bass-influences`) |
 | `guitar` | [`influences-guitar.md`](influences-guitar.md) | note grids; no measures or eval of its own yet |
 | `piano` | [`influences-piano.md`](influences-piano.md) | checklist only |
 | `synth` | [`influences-synth.md`](influences-synth.md) | checklist only |
