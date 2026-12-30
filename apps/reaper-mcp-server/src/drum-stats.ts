@@ -5,7 +5,7 @@
  */
 
 import {
-  EPS, barOf, coreStats, mean, median, offsetMs, place, positions, rounded, runs, share, whole,
+  EPS, barOf, byBar, coreStats, mean, median, offsetMs, place, positions, rounded, runs, share, whole,
   type Placed, type PlayedNote, type Span,
 } from './note-stats.js';
 
@@ -58,8 +58,8 @@ export function drumStats(input: DrumHit[], span: Span): Record<string, number> 
     all.some((m) => loudSnare(m) && m.beat - h.beat > 0.02 && m.beat - h.beat < 0.09)));
   const hits = all.filter((h) => !graces.has(h));
 
-  const fourFour = barStarts.flatMap((start, i) => (Math.abs(barEnd(i) - start - 4) < EPS
-    ? [{ start, hits: hits.filter((h) => barOf(h.at, barStarts) === i) }] : []));
+  const hitsByBar = byBar(hits, barStarts);
+  const fourFour = barStarts.flatMap((start, i) => (Math.abs(barEnd(i) - start - 4) < EPS ? [{ start, hits: hitsByBar[i] }] : []));
   const snareAt = (bar: (typeof fourFour)[number], pos: number) => bar.hits.some((h) => loudSnare(h) && Math.abs(h.at - bar.start - pos) < 0.13);
 
   const kicks = hits.filter(is(['kick']));

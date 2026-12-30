@@ -56,6 +56,13 @@ export const positions = (notes: Placed[]) => [...new Set(notes.map((n) => n.at)
 
 export const barOf = (at: number, barStarts: number[]) => Math.max(0, barStarts.filter((s) => s <= at + EPS).length - 1);
 
+/** The notes of each bar, gathered in one pass: looking them up bar by bar grows with the square of the bar count */
+export function byBar<N extends Placed>(notes: N[], barStarts: number[]): N[][] {
+  const bars: N[][] = barStarts.map(() => []);
+  for (const n of notes) bars[barOf(n.at, barStarts)]?.push(n);
+  return bars;
+}
+
 export const offsetMs = (notes: Placed[], bpm = 0) => (bpm ? mean(notes.map((n) => ((n.beat - n.at) * 60000) / bpm)) : 0);
 
 interface Figure { from: number; to: number; period: number }
@@ -63,6 +70,7 @@ interface Figure { from: number; to: number; period: number }
 /** Figures that repeat three times or more on a period that crosses the beat or bar line, in one voice */
 function crossRhythms(voice: Placed[], end: number): Figure[] {
   const units = new Set(voice.map((n) => Math.round(n.at * 12)));
+  const sorted = [...units].sort((x, y) => x - y);
   const total = Math.round(end * 12);
   const repeats = (from: number, to: number, period: number) => {
     for (let t = from; t + period <= to; t++) if (units.has(t) !== units.has(t + period)) return false;
@@ -71,11 +79,16 @@ function crossRhythms(voice: Placed[], end: number): Figure[] {
   const figures: Figure[] = [];
   for (const period of CROSS_PERIODS) {
     let a = -1;
+    // Stretches start ever later, so the first onset of one is found by walking on, not by scanning them all
+    let first = 0;
     for (let t = 0; t <= total - period; t++) {
       const match = t < total - period && units.has(t) === units.has(t + period);
       if (match && a < 0) a = t;
       if (match || a < 0) continue;
-      const inside = [...units].filter((u) => u >= a && u <= t - 1 + period).sort((x, y) => x - y);
+      while (sorted[first] < a) first++;
+      let past = first;
+      while (sorted[past] <= t - 1 + period) past++;
+      const inside = sorted.slice(first, past);
       for (const group of runs(inside, (u) => u, period)) {
         const [from, to] = [group[0], group[group.length - 1]];
         if (group.length < 4 || to - from < 3 * period) continue;
@@ -98,8 +111,8 @@ export function coreStats(notes: Placed[], voices: Placed[][], { barStarts, end,
   const barEnd = (i: number) => barStarts[i + 1] ?? end;
   const figures = voices.flatMap((voice) => crossRhythms(voice, end));
   const longest = figures.reduce<Figure | null>((best, f) => (!best || f.to - f.from > best.to - best.from ? f : best), null);
-  const shapes = barStarts.map((start, i) => notes.filter((n) => barOf(n.at, barStarts) === i)
-    .map((n) => `${n.key}@${Math.round((n.at - start) * 12)}`).sort().join());
+  const shapes = byBar(notes, barStarts).map((bar, i) => bar
+    .map((n) => `${n.key}@${Math.round((n.at - barStarts[i]) * 12)}`).sort().join());
   const velocity = mean(notes.map((n) => n.velocity));
   const firstHalf = notes.filter((n) => n.at < end / 2 - EPS).length;
   return {
