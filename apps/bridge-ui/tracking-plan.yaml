@@ -111,7 +111,7 @@ events:
     prefilled: boolean
   bridge_state_changed:      # while the page is open; only a state that held 10 s (the bridge bounces live/stale when the tab is throttled)
     state: [live, stale, offline]
-  knowledge_load_failed:     # plugin or influence records couldn't be loaded: any request to the site for built-in ones, or LoreKit for the viewer's own; once per outage (again after the failed load worked), counted apart for each kind of built-in request (names index, list, one record, news, credited list), so a site that is down sends up to five
+  knowledge_load_failed:     # plugin or influence records couldn't be loaded: any request to the site for built-in ones, or LoreKit for the viewer's own; once per outage (again after the failed load worked), counted apart for each kind of built-in request (names index, list, one record, news, credited list, influences list), so a site that is down sends up to six
     layer: [built-in, user]
     reason: [token_refused, http_4xx, http_5xx, network, parse, other]   # never the error text
   snapshot_restored:         # the bridge answered a restore from the Snapshots view (or never did: lost)
