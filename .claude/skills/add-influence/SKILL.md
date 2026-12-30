@@ -5,13 +5,13 @@ description: >
   playing characteristic, each with a target and its source (measured, user, researched, guessed or
   unknown), the traits that identify the player most, and grid patterns. Takes the user's own description
   of the player, and optionally audio or MIDI. /editing then writes parts in that style when asked. Drums,
-  bass, guitar, piano and synth (patterns for drums only so far). Use when asked to "add an influence",
+  bass, guitar, piano and synth (patterns for drums and bass so far). Use when asked to "add an influence",
   "learn how <player> plays", "save <band>'s drum style", or "/add-influence <artist> <instrument>".
-argument-hint: '<artist or band> <drums|bass|guitar|piano|synth> [your own description] [audio or MIDI file]'
+argument-hint: '<artist or band> <drums|bass|guitar|piano|synth|composition> [your own description] [audio or MIDI file]'
 license: MIT
 metadata:
   author: mthines
-  version: '2.0.0'
+  version: '2.3.0'
   workflow_type: applied
   tags:
     - influences
@@ -30,7 +30,7 @@ Save how one player plays, so a later part "influenced by X" is strongly shaped 
 `~/.claude/knowledge/reference/influences.md` (in a clone: `knowledge/reference/influences.md`) for the
 record layout, the profile format, the shared checklist and the evidence marks, then the instrument's
 checklist next to it (`influences-drums.md`, `influences-bass.md`, ...). Drum patterns use
-`drum-grid.md`.
+`drum-grid.md`, bass patterns `note-grid.md`.
 
 The records go to the user's LoreKit layer. No `memory.*` tools: read
 `reference/lorekit-setup.md`, offer to set it up, and stop if the user declines.
@@ -51,24 +51,31 @@ and guesses that disagree. Rank what they stress under "Identifies them most".
 ## 2. Research
 
 `WebSearch` / `WebFetch`, several searches: the player's name and gear interviews, lessons and
-breakdowns of their playing, cover or transcription descriptions, reviews that describe the parts. Go
-through the checklist row by row and look for each. Note the URL behind each claim. A claim no source
+breakdowns of their playing, playthroughs, tabs and transcriptions, reviews that describe the parts. Look
+song by song: which songs and sections show each trait, and who played on the record (a live member is not
+always the studio player). Go through the checklist row by row. Note the song and URL behind each claim;
+take traits from a tab, never its note sequences into a shared pattern. A claim no source
 supports is **guessed**, however sure you feel; a row you have nothing for is **unknown**.
 
 ## 3. Supplied audio or MIDI (optional)
 
-Only when the user gave a file. Label everything from it **measured**, and every pattern copied from it
-`origin::transcribed`.
+Only when the user gave a file. Label everything from it **measured**, name the song and section it came
+from (`measured (Caramel, verse)`), and every pattern copied from MIDI `origin::transcribed`.
 
 - **MIDI:** `add_track` a scratch track named `[MCP] influence <artist>`, `import_midi_file { path, trackIndex }`
   onto it (no `newTracks`: that would add other tracks), read it with `get_midi_notes`, then `delete_track` it.
   Exact notes and velocities: the best source there is.
-- **Audio:** for a full mix, `separate_stems` first and use the instrument's stem; then
-  `detect_transients`. Hits come only as low, mid and high bands, with no pitch. For drums it can measure
-  kick placement and density, the timekeeper's subdivision and how loud hits are relative to each other;
-  for another instrument only timing, density and dynamics. It cannot tell a ghost note
-  from bleed or a tom from a snare: don't claim those from it. A missing sidecar: say what it needs
-  (`reaper-mcp setup-sidecar`) and go on with research.
+- **Audio:** `measure_reference_audio { song, path }` (or their stems as `bassPath`, `drumsPath`,
+  `guitarPath`), one call per section, with `bpm` when known. It separates, measures and deletes what it
+  made. **Never use `separate_stems` for reference audio** (it keeps its stems), never copy the user's file,
+  never change or delete it, and put no audio in LoreKit, the project, a report or a pull request. Keep the
+  numbers and the song's name only. It measures bass and drums. From a full mix only the drums and the bass
+  register are worth keeping; bass note length and locking need their recorded stems. It cannot tell synth
+  bass from bass guitar, ghost notes from bleed or a tom from a snare: don't claim those from it. A missing sidecar: say what it
+  needs (`reaper-mcp setup-sidecar --with-separation`) and go on with research.
+
+**Never fetch audio yourself** from streaming services or video sites. Without the user's files, say which
+songs and sections would help most.
 
 ## 4. Write the profile and patterns
 
@@ -82,15 +89,20 @@ Patterns are grids, not prose, in the pattern records the instrument's checklist
 - `polyrhythms`: the cross-rhythms they use, each over enough bars to show it resolving
 - `cymbals`: how they accent: small crashes, splashes, chinas, bell, hat openness
 
+Bass and guitar: the records their checklist describes, as note grids in chord degrees.
+
+`composition` is the band, not a player: follow `influences-composition.md` (which part leads, how the
+parts lock together), and save a profile only, with no pattern records.
+
 Make the examples as dense and particular as the player is: a fill record of plain tom runs teaches
 nothing. Write them yourself to show the traits (`origin::original`); never reconstruct a specific
 song's part from memory. Meters and subdivisions: the ones the player uses.
 
-**Check every grid with `drum_grid_to_midi`** before saving it: fix what it refuses, and compare the
+**Check every grid with its converter** (`drum_grid_to_midi`, `note_grid_to_midi`) before saving it: fix what it refuses, and compare the
 `characteristics` it returns with your targets, so the examples show what the profile says. The `.mid` it
 writes is only the check; place nothing in the project.
 
-Other instruments have no grid converter yet: save the profile, say that it has no patterns.
+Piano and synth have no grid converter yet: save the profile, say that it has no patterns.
 
 ## 5. Save
 

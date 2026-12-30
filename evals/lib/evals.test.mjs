@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { compare, permutationP, sd } from './stats.mjs';
 import { barsOf, copyCheck, notesOf, onsets } from './midi.mjs';
 import { buildReport, toMarkdown } from './report.mjs';
+import { bassMeasures, hitsOf, playable, synthStats } from '../bass-influences/measures.mjs';
+import { connection } from '../composition-influences/measures.mjs';
 import { drumMeasures } from '../drum-influences/measures.mjs';
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
@@ -98,4 +100,40 @@ test('a run with no figure for a measure is left out of its mean and targets, no
   const report = buildReport(spec, [{ arm: 'a', run: 1, ok: true, output: { m: 1 } }, { arm: 'a', run: 2, ok: true, output: {} }]);
   assert.deepEqual(report.arms.a.measures.m, { mean: 1, sd: 0, values: [1] });
   assert.deepEqual(report.targets[0].rows[0].columns.a, { mean: 1, inRange: 1 });
+});
+
+test('the bass measures merge the two bass tracks, count which plays where, and check the bass guitar alone', () => {
+  const ids = bassMeasures(() => ({}), [], {}).map((m) => m.id);
+  assert.ok(['lock.kick', 'lock.guitar', 'synth.soft', 'synth.layered'].every((id) => ids.includes(id)));
+  assert.ok(!ids.includes('slides.per_8_bars') && !ids.includes('technique.hand'));
+  const note = (startPosition, pitch, duration = 0.5) => ({ startPosition, pitch, duration, velocity: 100 });
+  const output = (bass, synth = []) => ({ tempo: 90, tracks: [['Bass', bass], ['Synth Bass', synth]]
+    .map(([name, notes]) => ({ name, items: [{ position: 0, notes }] })) });
+  // A synth note doubling the bass guitar counts once; one a hair before bar 2 belongs to bar 2's chord
+  const both = output([note(0, 28)], [note(0.01, 40), note(3.98, 36)]);
+  assert.deepEqual(hitsOf(both, [4, 0]).map((h) => [h.pitch, h.root]), [[28, 4], [36, 0]]);
+  // Synth bass in two of the eight verse bars, over the bass guitar in one bar of sixteen
+  assert.deepEqual(synthStats(both), { 'synth.soft': 0.25, 'synth.heavy': 0, 'synth.layered': 0.0625 });
+  assert.ok(playable(output([note(0, 28), note(0.5, 35)], [note(0, 28, 8), note(0.5, 35, 8)])));
+  assert.ok(!playable(output([note(0, 28, 2), note(0.5, 35)])));
+  assert.ok(!playable(output([note(0, 19)])));
+});
+
+test('the connection measures read the guitar technique from its keyswitch and count stops the band shares', () => {
+  const note = (startPosition, pitch, duration = 0.25) => ({ startPosition, pitch, duration, velocity: 100 });
+  const track = (name, notes) => ({ name, items: [{ position: 0, notes }] });
+  // Muted chug at beat 0, slide at beat 1, picked at beat 2; the guitar rests 0.25-1, 1.25-2. A live writer put a
+  // keyswitch 0.06 beats ahead of its note
+  const guitar = [note(0, 24, 0.02), note(0.02, 33), note(0.94, 25, 0.02), note(1, 40), note(2, 45)];
+  const out = { tempo: 110, tracks: [track('Guitar', guitar), track('Bass', [note(0, 33), note(1.5, 33)]), track('Drums', [note(0, 36), note(2.5, 36)])] };
+  const c = connection(out);
+  assert.equal(c['kick.on_chugs'], 0.5);
+  assert.equal(c['bass.follows'], 0.5);
+  assert.equal(c['guitar.palm_mutes'], 1 / 3);
+  assert.equal(c['technique.changes'], 2 / 16);
+  // Of the two silences, the bass plays inside the second
+  assert.equal(c['stops.per_8_bars'], 0.5);
+  // A bass note ringing into the first one takes that stop away too
+  const ringing = { ...out, tracks: [out.tracks[0], track('Bass', [note(0, 33, 0.75), note(1.5, 33)]), out.tracks[2]] };
+  assert.equal(connection(ringing)['stops.per_8_bars'], 0);
 });

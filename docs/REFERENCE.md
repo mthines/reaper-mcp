@@ -252,7 +252,7 @@ Claude: [researches, saves a profile and drum grids to LoreKit, says which trait
 You: Write an 8-bar verse groove influenced by Sleep Token
 ```
 
-The records, the shared checklist and how `/editing` uses them are in `knowledge/reference/influences.md`, with one checklist per instrument beside it; the grid format `drum_grid_to_midi` converts is in `knowledge/reference/drum-grid.md`. Drums are the only instrument with grid patterns and evals so far.
+The records, the shared checklist and how `/editing` uses them are in `knowledge/reference/influences.md`, with one checklist per instrument beside it; the grid formats are in `knowledge/reference/drum-grid.md` (`drum_grid_to_midi`) and `knowledge/reference/note-grid.md` (`note_grid_to_midi`, bass and guitar). Drums, bass and guitar have grid patterns; piano and synth have a checklist only. Only drums and ERRA's full band have eval results.
 
 ## Autonomous Mode (Allow All Tools)
 
@@ -340,7 +340,7 @@ What differs from Claude Code:
   files in `.claude/skills/`. A client that does not load skills still has every
   tool, without the mixing workflow; pasting a skill's `SKILL.md` into the chat
   gets you most of it.
-- **Context budget:** the server lists all 194 tools (about 51k tokens of schemas)
+- **Context budget:** the server lists all 196 tools (about 51k tokens of schemas)
   at once. `list_tool_categories` gives a compact overview, but clients still load
   every schema. Local models need a context window of 64k or more.
 
@@ -397,7 +397,7 @@ out of version control.
 ```
 reaper-mcp/
 ├── apps/
-│   ├── reaper-mcp-server/        # MCP server (194 tools, esbuild bundle)
+│   ├── reaper-mcp-server/        # MCP server (196 tools, esbuild bundle)
 │   └── bridge-ui/                # Bridge status page (React → one self-contained HTML file)
 ├── libs/protocol/                # Shared TypeScript types
 ├── libs/extension-api/           # The contract extensions are written against (docs/EXTENSIONS.md)

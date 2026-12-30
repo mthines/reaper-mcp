@@ -443,6 +443,26 @@ def handle_separate(request_id: Any, params: dict) -> str:
         return _err(request_id, -32000, f"Separation failed: {exc}")
 
 
+def handle_measure_reference(request_id: Any, params: dict) -> str:
+    """
+    Numbers about a recording the user supplied; every audio file made from it is deleted before answering.
+
+    params: path (full mix) or bassPath/drumsPath/guitarPath (their stems), bpm?, startTime?, endTime?
+    """
+    import reference
+
+    try:
+        return _ok(request_id, reference.measure(
+            params.get("path"), params.get("bassPath"), params.get("drumsPath"), params.get("guitarPath"),
+            params.get("bpm"), float(params.get("startTime", 0)), params.get("endTime")))
+    except ValueError as exc:
+        return _err(request_id, -32602, str(exc))
+    except RuntimeError as exc:
+        return _err(request_id, -32000, str(exc))
+    except Exception as exc:  # noqa: BLE001
+        return _err(request_id, -32000, f"Measuring failed: {exc}")
+
+
 def handle_separation_status(request_id: Any, params: dict) -> str:
     """Whether Demucs is installed, so a caller can refuse before rendering anything."""
     import separation
@@ -615,6 +635,7 @@ METHODS = {
     "stereo_bands": handle_stereo_bands,
     "masking": handle_masking,
     "separate": handle_separate,
+    "measure_reference": handle_measure_reference,
     "separation_status": handle_separation_status,
     "chords": handle_chords,
     "chords_status": handle_chords_status,
@@ -664,6 +685,13 @@ def main() -> None:
 
     # Log startup to stderr (visible in MCP server logs)
     print(f"[reaper-mcp-sidecar] Starting — Python {sys.version}", file=sys.stderr, flush=True)
+
+    try:
+        import reference
+
+        reference.sweep()  # audio a killed measurement left behind
+    except Exception as exc:  # noqa: BLE001 - never stops the sidecar from starting
+        print(f"[reaper-mcp-sidecar] could not sweep working folders: {exc}", file=sys.stderr, flush=True)
 
     for line in sys.stdin:
         line = line.strip()
