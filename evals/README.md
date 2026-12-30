@@ -8,6 +8,7 @@ compares arms over several runs.
 |------|----------|
 | [`drum-influences`](./drum-influences/) | Does a saved drum influence change the MIDI written, only when asked for? [What it shows and what it does not](./drum-influences/README.md) |
 | [`bass-influences`](./bass-influences/) | Does a saved bass influence change the line written over a given drum part and chords, only when asked for? |
+| [`composition-influences`](./composition-influences/) | Does a saved band influence change how guitar, bass and drums connect? |
 
 ## Run
 

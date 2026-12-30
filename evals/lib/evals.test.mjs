@@ -132,4 +132,7 @@ test('the connection measures read the guitar technique from its keyswitch and c
   assert.equal(c['technique.changes'], 2 / 16);
   // Of the two silences, the bass plays inside the second
   assert.equal(c['stops.per_8_bars'], 0.5);
+  // A bass note ringing into the first one takes that stop away too
+  const ringing = { ...out, tracks: [out.tracks[0], track('Bass', [note(0, 33, 0.75), note(1.5, 33)]), out.tracks[2]] };
+  assert.equal(connection(ringing)['stops.per_8_bars'], 0);
 });

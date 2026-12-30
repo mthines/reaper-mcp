@@ -55,8 +55,10 @@ export function connection(output) {
   const muted = events.filter((e) => e.technique === 'mute').map((e) => e.beat);
   const kicks = drums.filter((n) => n.pitch === 35 || n.pitch === 36).map((n) => n.beat);
   const bassBeats = bass.map((n) => n.beat);
-  // A stop is the band's when neither bass nor kick starts inside the guitar's silence
-  const shared = stops(events).filter(([from, to]) => ![...bassBeats, ...kicks].some((b) => b > from + TOGETHER && b < to - TOGETHER));
+  // A stop is the band's when bass and kick are out too, as the recordings were measured: no kick starts inside the
+  // guitar's silence and no bass note sounds into it
+  const shared = stops(events).filter(([from, to]) => !kicks.some((k) => k > from + TOGETHER && k < to - TOGETHER) &&
+    !bass.some((n) => n.beat < to - TOGETHER && n.beat + n.duration > from + TOGETHER));
   return {
     'kick.on_chugs': share(kicks, (k) => near(muted, k)),
     'bass.follows': share(bassBeats, (b) => near(onsets, b)),
