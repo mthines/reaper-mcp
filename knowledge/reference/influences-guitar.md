@@ -1,0 +1,25 @@
+# Guitar influences
+
+The guitar checklist, on top of the shared core in [`influences.md`](influences.md). Checklist only so
+far: no pattern converter, no measures and no eval yet, so a profile saves traits without grid patterns.
+The unit column is what a measure would count.
+
+| Id | What it describes | Unit |
+|----|-------------------|------|
+| `riff.shapes` | Riff shapes and how they move | not measurable |
+| `riff.palm_mutes` | Palm-muted notes | share of notes |
+| `riff.open_chugs` | Open-string chugs | share of notes on the lowest open string |
+| `chords.voicing` | Chord voicings: power chords, extended, spread | notes per chord |
+| `register.low` | Tuning and register | share of notes below the standard low E |
+| `picking.style` | Alternate, down, sweep, fingers, thumping | not measurable |
+| `articulation.slides` | Slides | per 8 bars |
+| `articulation.bends` | Bends | per 8 bars |
+| `articulation.legato` | Hammer-ons and pull-offs | share of notes |
+| `articulation.harmonics` | Natural and pinch harmonics | per 8 bars |
+| `lead.share` | Lead lines against rhythm playing | share of bars with single-note lines |
+| `fills.per_8_bars` | Embellishments between riff statements | per 8 bars |
+| `tone.sound` | Tone, pickups, amp, effects | not measurable |
+
+Pattern records: `riffs`, `leads`, `chords`, `fills`. Playable: six to eight strings, one note per string
+at a time, chord shapes within a hand's stretch (about four frets low on the neck), and position shifts a
+hand can make at the tempo. Articulations go through the loaded plugin's keyswitches (its plugin record).
