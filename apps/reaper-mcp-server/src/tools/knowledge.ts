@@ -247,6 +247,8 @@ function isBuiltIn(entry: LoreKitEntry): boolean {
   return Boolean(entry.tags?.includes(BUILTIN_TAG));
 }
 
+const DEFAULT_SEARCH_LIMIT = 5;
+
 /** Influences are a preview: without the flag they are neither listed nor readable. */
 const INFLUENCE_PREFIX = 'influences::';
 
@@ -290,7 +292,7 @@ export function registerKnowledgeTools(server: McpServer): void {
         if (query) {
           const searchTags = kind === 'all' ? [BUILTIN_TAG] : [BUILTIN_TAG, BUCKET_TAGS[kind]];
           // hidden influence rows would use up the limit: over-fetch, then cut to what was asked
-          const searchLimit = influences || kind !== 'all' ? (limit ?? 5) : 100;
+          const searchLimit = influences || kind !== 'all' ? (limit ?? DEFAULT_SEARCH_LIMIT) : 100;
           answer = await callLoreKit('memory.search', { q: query, scopes: [BUILTIN_SCOPE], tags: searchTags, limit: searchLimit });
           entries = (answer.data as { entries?: LoreKitEntry[] } | null)?.entries ?? [];
         } else {
@@ -301,7 +303,7 @@ export function registerKnowledgeTools(server: McpServer): void {
         }
         const rows = entries
           .filter(e => isBuiltIn(e) && wantKey(e.key))
-          .slice(0, query ? (limit ?? 5) : undefined)
+          .slice(0, query ? (limit ?? DEFAULT_SEARCH_LIMIT) : undefined)
           .map(({ key, tags: t, value, preview, updated_at }) => ({ key, tags: t, ...(value !== undefined ? { value } : { preview }), updated_at }));
         return ok({ layer: 'built-in', scope: BUILTIN_SCOPE, ...provenance(answer), count: rows.length, entries: rows });
       } catch (err) {

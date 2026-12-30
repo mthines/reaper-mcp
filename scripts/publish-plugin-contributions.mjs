@@ -14,6 +14,9 @@ const READ_TOKEN = knowledge.match(/BUILTIN_LOREKIT_TOKEN = '(lk_ro_[A-Za-z0-9]+
 const MCP_URL = process.env.LOREKIT_MCP_URL || knowledge.match(/LOREKIT_DEFAULT_URL = '(https:\/\/[^']+)'/)?.[1];
 if (!READ_TOKEN || !MCP_URL) throw new Error('Could not read the LoreKit token/URL from tools/knowledge.ts');
 
+const INFLUENCE_PREFIX = 'influences::';
+const INFLUENCE_FLAG = 'influence-styles';
+
 /**
  * Influence records are a preview: taken once the `influence-styles` flag ships on, or when the
  * maintainer forces it for a run with REAPER_MCP_FLAGS.
@@ -22,11 +25,11 @@ function influencesEnabled(env) {
   const manifest = JSON.parse(readFileSync(join(here, '../libs/feature-flags/generated/flags.manifest.json'), 'utf8'));
   let forced;
   try {
-    forced = JSON.parse(env.REAPER_MCP_FLAGS ?? '{}')['influence-styles'];
+    forced = JSON.parse(env.REAPER_MCP_FLAGS ?? '{}')[INFLUENCE_FLAG];
   } catch {
     forced = undefined;
   }
-  return (forced ?? manifest.flags.find((f) => f.key === 'influence-styles')?.defaultVariant) === 'on';
+  return (forced ?? manifest.flags.find((f) => f.key === INFLUENCE_FLAG)?.defaultVariant) === 'on';
 }
 
 export function readContributions(files, source, env = process.env) {
@@ -138,7 +141,7 @@ export async function publishContributions(records, { publish = false, token = p
   if (publish && !token?.startsWith('lk_rw_')) throw new Error('--publish needs LOREKIT_PUBLISH_TOKEN (an lk_rw_ token)');
   const lore = createLoreKit({ fetchFn });
   const existing = await lore.list();
-  if (records.some((r) => r.key.startsWith('influences::'))) for (const [key, entry] of await lore.list('influences::')) existing.set(key, entry);
+  if (records.some((r) => r.key.startsWith(INFLUENCE_PREFIX))) for (const [key, entry] of await lore.list(INFLUENCE_PREFIX)) existing.set(key, entry);
   const created = [];
   const merges = [];
   const conflicts = [];
@@ -189,7 +192,7 @@ export async function publishContributions(records, { publish = false, token = p
     else done.push(want);
   }
   const stored = done.length ? await lore.list() : new Map();
-  if (done.some((w) => w.key.startsWith('influences::'))) for (const [key, entry] of await lore.list('influences::')) stored.set(key, entry);
+  if (done.some((w) => w.key.startsWith(INFLUENCE_PREFIX))) for (const [key, entry] of await lore.list(INFLUENCE_PREFIX)) stored.set(key, entry);
   for (const want of done) {
     const prior = stored.get(want.key);
     const ok = await readBackOk(lore, prior, want);
