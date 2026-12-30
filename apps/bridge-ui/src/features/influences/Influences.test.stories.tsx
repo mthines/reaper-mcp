@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { expect, fn, spyOn, userEvent, waitFor, within } from 'storybook/test';
 import { DEMO_INFLUENCES, DEMO_OWN } from '../../demo/demo-influences.js';
 import { EXAMPLE_NOW } from '../../demo/examples.js';
-import { CommandProvider } from '../command/index.js';
+import { CommandProvider, useCommand, useCommandPalette } from '../command/index.js';
 import { Log, type View } from '../log/index.js';
 import { Influences, listInfluences } from './index.js';
 
@@ -198,10 +198,11 @@ export const AddCopiesAPromptForAPlayerOrYourOwnStyle: Story = {
 };
 
 /** The view inside the log, which owns the view selector and `g` then a letter */
-function InLog() {
+function InLog({ children }: { children?: ReactNode }) {
   const [view, setView] = useState<View>('calls');
   return (
     <CommandProvider>
+      {children}
       <Log log={[]} selection={null} rangeKey="1h" onRange={fn()} oldestKept={null} older={{ more: false, loading: false }} onLoadOlder={fn()} onClearSelection={fn()} sessions={new Map()} influences={DEMO_INFLUENCES} view={view} onView={setView} paused={false} onTogglePause={fn()} onClear={fn()} now={EXAMPLE_NOW} />
     </CommandProvider>
   );
@@ -250,6 +251,32 @@ export const KeysPaletteUsesAndContributesTheOpenInfluence: Story = {
     await expect(await body.findByRole('option', { name: /use Marlo Vey drums/ })).toBeInTheDocument();
     await expect(body.queryByRole('option', { name: /Contribute/ })).toBeNull();
     open.mockRestore();
+  },
+};
+
+/** `?` as the page binds it (app/AppCommands.tsx) */
+function HelpKey() {
+  const palette = useCommandPalette();
+  useCommand({ id: 'help-shortcuts', label: 'Keyboard shortcuts', shortcut: ['?'], onSelect: () => palette?.setHelpOpen(true) });
+  return null;
+}
+
+export const KeysEscapeClosesThePaletteAndTheSheetBeforeTheDrawer: Story = {
+  render: () => <InLog><HelpKey /></InLog>,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.keyboard('gi');
+    await userEvent.click(row(canvas, /June Okafor/));
+    for (const [keys, name] of [['{Control>}k{/Control}', 'Command palette'], ['?', 'Keyboard shortcuts']]) {
+      await userEvent.keyboard(keys);
+      await body.findByRole('dialog', { name });
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(body.queryByRole('dialog')).toBeNull());
+      await expect(drawer(canvas)).not.toBeNull();
+    }
+    await userEvent.keyboard('{Escape}');
+    await expect(drawer(canvas)).toBeNull();
   },
 };
 

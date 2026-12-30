@@ -46,7 +46,8 @@ export function InfluenceDetails({
   useEffect(() => {
     // Capture phase on window, so the list's Esc (clear the search) doesn't also run
     const onKey = (ev: KeyboardEvent) => {
-      if (ev.key !== 'Escape') return;
+      // The palette and the shortcut sheet, open over the drawer, close on their own Escape
+      if (ev.key !== 'Escape' || (ev.target instanceof Element && ev.target.closest('[role="dialog"]'))) return;
       ev.stopPropagation();
       onClose();
     };
