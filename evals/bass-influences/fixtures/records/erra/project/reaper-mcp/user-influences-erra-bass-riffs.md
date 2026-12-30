@@ -4,8 +4,8 @@ key: "user::influences::erra/bass/riffs"
 tags: ["influence","influence::erra/bass","layer::user","origin::original"]
 source_agent: "add-influence"
 trigger: "manual"
-created: "2026-12-30T10:45:56.106Z"
-updated: "2026-12-30T10:45:56.106Z"
+created: "2026-12-30T12:07:19.701Z"
+updated: "2026-12-30T12:07:19.701Z"
 archived_at: null
 origin_repo: null
 origin_branch: null
@@ -15,103 +15,93 @@ expires_at: null
 seen_count: 1
 kind: "signal"
 host: "mixing"
-id: "be9988e3-a395-4ccc-a20b-56bbcaa17047"
+id: "bd11ab7e-3a67-43a9-8288-d5a593834149"
 attributes: {}
 content_type: null
 supersedes: null
 version: 1
 ---
-## Verse chug · verse, heavy
-Locked 16th chug with a changing tail.
+# ERRA bass riffs (original, in style)
+
+All are for bass guitar. Convert with `strings: [18,25,30,35,40]`.
+
+## Verse, tapped run over the open pedal · verse
+Use when the guitar plays a tapped or lead riff.
 ```note-grid
 meter: 4/4
 step: 1/16
-chords: Em Em Em C
-velocity: x=100-118 o=88-100 g=30-45
-bass | 1X . 1 . . 1 x . 1X . . 1 . 1 b7, . | 1X . 1 . . 1 x . 1X . . 5 - . 4 3 | 1X . 1 . . 1 x . 1X . . 1 . 1 b7, . | 1X . . 1 x . 1X . . 1 x . 1X . 1' . |
+chords: F#m D
+velocity: X=114-122 o=96-108 g=30-42
+bass | 1X . 1 5':tap 1'':tap b7':hammer 5':hammer . 1 1 . 5':tap 2'':tap 1'':hammer b7':hammer 5' | 1X . 1 3':tap 7':tap 5':hammer 3':hammer . 1 . 1 . 4':slide - 3':hammer 1' |
 ```
 
-## Groups of five · verse, odd grouping
-Five-16th cell across two bars.
+## Verse, threes across the beat · verse
+Dotted-8th push under a syncopated guitar riff.
 ```note-grid
 meter: 4/4
 step: 1/16
-chords: Em
-velocity: x=100-118 o=88-100 g=30-45
-bass | 1X . 1 x . 1X . 1 x . 1X . 1 x . 1X | . 1 x . 1X . 1 x . 1X . 1 x . b2X . |
+chords: F#m E
+velocity: X=114-122 o=98-108 g=30-42
+bass | 1X - . 1 - . 1 - . 5 - . b7 . 5 . | 1X - . 1 - . 3' - . 4' - . 3' . 1 x |
 ```
 
-## Half-time · breakdown
-Sparse hits, slides into the low neighbour.
+## Verse, sextuplet bursts · verse
+Where the guitar breaks into triplet runs.
+```note-grid
+meter: 4/4
+step: 1/16t
+chords: F#m D
+velocity: X=114-122 o=96-110 g=30-42
+bass | 1X - - . . . 1 1 1 1 - - . . . 1 1 1 5':hammer - - b7':hammer - - | 1X - - . . . 3':tap 5':tap 7':tap 1'' - - 1 1 1 . . . 4' - - 3':hammer - - |
+```
+
+## Chorus, anchored 8ths · chorus
+Under a sung chorus.
 ```note-grid
 meter: 4/4
 step: 1/16
-chords: E5
-velocity: x=104-122 o=90-104 g=30-45
-bass | 1X . . . . . 1X . 1X . . . . . . . | 1X . . 1 . . 1X . . . b2X:slide - - . . . | 1X . . . . . 1X . 1X . . . x x . . | 1X . . 1 . . 1X . . . b6,X:slide - - - . . |
+chords: F#m D A E
+velocity: X=110-118 o=96-106 g=30-42
+bass | 1X - . . 1 - 1 - . . 1 - 5 - 6 - | 1X - . . 1 - 1 - . . 1 - 5 - 6 - | 1X - . . 1 - 1 - . . 1 - 5 - 6 - | 1X - . . 1 - 1 - 5 - - - 4 - 2 - |
 ```
 
-## Groups of seven · breakdown
+## Chorus, tied pushes · chorus
+Second chorus or lift.
 ```note-grid
 meter: 4/4
 step: 1/16
-chords: E5
-velocity: x=104-122 o=90-104 g=30-45
-bass | 1X . . 1 . x x 1X . . 1 . x x 1X . | . 1 . x x 1X . . 1 . x x b2X - . . |
+chords: D E
+velocity: X=110-118 o=96-106 g=30-42
+bass | 1X - - 1 - - 1 - - - 1 - 1 - - - | - - 1 - 5 - - - 1X - - 1 - - 5 - |
 ```
 
-## Driving eighths · chorus
+## Breakdown, gaps and 32nd stabs · heavy
+Lock to kick and chugs.
+```note-grid
+meter: 4/4
+step: 1/32
+chords: F#m
+velocity: X=118-126 o=104-114 g=30-42
+bass | 1X:mute - - - . . . . . . . . 1 1 . . 1X - . . . . . . . . . . 1 . 1 . | . . . . 1X - . . 1 1 1 1 . . . . . . . . . . . . b2X - - - 1X - - - |
+```
+
+## Breakdown, triplet cells · heavy
+Triplet chug breakdown.
+```note-grid
+meter: 4/4
+step: 1/16t
+chords: F#m
+velocity: X=118-126 o=104-114 g=30-42
+bass | 1X - - . . . 1 1 1 . . . . . . 1X - - b2 - - 1 - - | . . . . . . 1 1 1 1X - - . . . . . . 1' - - 1 1 1 |
+```
+
+## Soft section, held roots and slides · soft
+Clean or ambient passage (the least supported of these).
 ```note-grid
 meter: 4/4
 step: 1/16
-chords: Em C G D
-velocity: x=100-114 o=90-102 g=35-45
-bass | 1X - 1 - 1 - 1 - 1 - 1 - 1 - 5, - | 1X - 1 - 1 - 1 - 1 - 1 - 2 - 3:slide - | 1X - 1 - 1 - 1 - 1 - 1 - 1 - 1' - | 1X - - 1 - - 1 - 5 - - - 3 - 2 - |
-```
-
-## Wide and held · chorus, anthemic
-```note-grid
-meter: 4/4
-step: 1/16
-chords: C D
-velocity: x=98-112 o=88-100 g=35-45
-bass | 1X - - - - - 1 - 1' - - - 5 - - - | 1X - - - - - 1 - 3 - - - 2 - 1 - |
-```
-
-## Bass forward · soft section
-```note-grid
-meter: 4/4
-step: 1/16
-chords: Cmaj7 G Em D
-velocity: x=92-102 o=70-86 g=30-40
-bass | 1 - - - - - - - 5 - - - 1' - - - | 3' - - - - - 2':slide - 1' - - - - - - - | 1 - - - - - 5 - 1' - 2' - 3' - - - | 5 - - - - - - - - - - - 3:slide - - - |
-```
-
-## Clean groove · soft verse
-```note-grid
-meter: 4/4
-step: 1/16
-chords: Am F
-velocity: x=92-102 o=72-88 g=30-40
-bass | 1 - - . . 5 - . 1' - . . b7 - 5 - | 1 - - . . 5 - . 2' - . . 1' - - - |
-```
-
-## Tapped unison into stabs · intro, heavy
-Use when the guitar taps.
-```note-grid
-meter: 4/4
-step: 1/16
-chords: Em
-velocity: x=100-114 o=84-98 g=35-45
-bass | 1:tap 5:tap 1':tap 5:tap 3':tap 5:tap 1':tap 5:tap 1:tap 5:tap 2':tap 5:tap 4':tap 5:tap 2':tap 5:tap | 1X . . 1X . . 1X . . . 1X . 1X . . . |
-```
-
-## Seven-eight · odd-meter verse
-```note-grid
-meter: 7/8
-step: 1/16
-chords: Em
-velocity: x=100-118 o=88-100 g=30-45
-bass | 1X . 1 x . 1X . 1 x . b7, . 2 . | 1X . 1 x . 1X . 1 x . b3 - 2 - |
+chords: D F#m
+velocity: X=90-98 o=70-84 g=30-42
+bass | 1o - - - - - - - . . 5o - b7o:slide - - - | 1o - - - - - - - - - . . 3o:slide - 2o - |
 ```
 

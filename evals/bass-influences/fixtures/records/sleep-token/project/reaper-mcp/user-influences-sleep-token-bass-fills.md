@@ -4,8 +4,8 @@ key: "user::influences::sleep-token/bass/fills"
 tags: ["influence","influence::sleep-token/bass","layer::user","origin::original"]
 source_agent: "add-influence"
 trigger: "manual"
-created: "2026-12-30T10:41:04.821Z"
-updated: "2026-12-30T10:41:04.821Z"
+created: "2026-12-30T12:01:23.282Z"
+updated: "2026-12-30T12:01:23.282Z"
 archived_at: null
 origin_repo: null
 origin_branch: null
@@ -15,82 +15,76 @@ expires_at: null
 seen_count: 1
 kind: "signal"
 host: "mixing"
-id: "bb5dc26d-a363-4368-9d04-83d6aa315664"
+id: "1021daf0-288d-4b4d-965e-24dad518f647"
 attributes: {}
 content_type: null
 supersedes: null
 version: 1
 ---
-Sleep Token bass fills. Original patterns; the fill is the end of the bar. Convert with low: 23.
+# Sleep Token bass fills (original)
 
-## stepwise pickup · walk, 1 beat, into a chorus
+Fills are rare (guessed): use at most about one per 8 bars. `low: 22`.
+
+## Pickup into chorus · walk · 1 bar · end of verse (Bass)
 ```note-grid
-name: stepwise pickup
 meter: 4/4
 step: 1/16
-chords: C#m
-bass | 1 - - - - - - - 1 - . . 3 2 1 b7, |
+chords: Ab
+bass | 1 - . . 1 - . . 1 - . . 5, . b7 . |
 ```
 
-## octave slide · slide, 1 beat, into a heavy section
+## Octave slide · slide · 1 beat · end of a 4 or 8 bar phrase (Bass)
 ```note-grid
-name: octave slide
 meter: 4/4
 step: 1/16
-chords: C#m
-bass | 1 - . 1 . . 1 - . . 1 . 1'X:slide - - - |
+chords: Gb
+bass | 1X - . . 1 - . . 1 - - - 1':slide - - - |
 ```
 
-## dead-note stutter · percussive, 1 beat, before a breakdown
+## Unison stabs and gap · stab · 1 bar · with guitar and drums before a breakdown (Bass)
 ```note-grid
-name: dead-note stutter
 meter: 4/4
 step: 1/16
-chords: C#m
-bass | 1 . . 1 . . 1 . . . 1 . x x 1X 1X |
+chords: Bbm
+bass | 1X . . 1 . . 1X . b2X . 1X . . . . . |
 ```
 
-## melodic turnaround · descending line, 2 beats, end of a verse
+## Synth drop · glide down · 2 beats · into a soft section (Synth Bass)
 ```note-grid
-name: melodic turnaround
 meter: 4/4
 step: 1/16
-chords: A
-bass | 1 - - - . . . . 5 - 4 - 3 - 2 - |
+chords: Bbm
+bass | 1' - - - - - - - 1:slide - - - - - - - |
 ```
 
-## high answer · upper register, 2 beats, vocal gap
+## Synth pickup · pickup · 1 beat · between soft phrases (Synth Bass)
 ```note-grid
-name: high answer
 meter: 4/4
 step: 1/16
-chords: E
-bass | 1 - - - - - . . 1' - b7 - 5:slide - - . |
+chords: Db
+bass | 1 - - - - - - - - - - - 5, - 1:slide - |
 ```
 
-## walk down · descending, 2 beats, into a soft section
+## 16th push · run · 1 beat · into a heavy section (Bass)
 ```note-grid
-name: walk down
 meter: 4/4
 step: 1/16
-chords: B
-bass | 1 - - - - - - - 5 - 4 - 3 - 2 - |
+chords: Bbm
+bass | 1X . . 1 . . 1 . 1 . . . 1 1 b3 4 |
 ```
 
-## late slide · slide, 1 beat, between any sections
+## Stop before the drop · silence · 2 beats · last bar before the heaviest hit (both)
 ```note-grid
-name: late slide
 meter: 4/4
 step: 1/16
-chords: A
-bass | 1 - - - 1 - - - 1 - . . 5:slide - - - |
+chords: Ab
+bass | 1X - - - - - - - . . . . . . . . |
 ```
 
-## drop-out and slam · silence then one hit, half a beat, before the heaviest section
+## Melodic slide ending · melodic · 2 beats · quiet outro (Bass)
 ```note-grid
-name: drop-out and slam
 meter: 4/4
 step: 1/16
-chords: C#m
-bass | 1X - . . . . . . . . . . . . 1X:slide - |
+chords: Db
+bass | 1 - - - 5 - - - 1':slide - - - 3' - - - |
 ```

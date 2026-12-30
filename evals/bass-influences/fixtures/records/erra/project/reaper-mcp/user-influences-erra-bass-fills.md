@@ -4,8 +4,8 @@ key: "user::influences::erra/bass/fills"
 tags: ["influence","influence::erra/bass","layer::user","origin::original"]
 source_agent: "add-influence"
 trigger: "manual"
-created: "2026-12-30T10:46:01.963Z"
-updated: "2026-12-30T10:46:01.963Z"
+created: "2026-12-30T12:07:25.819Z"
+updated: "2026-12-30T12:07:25.819Z"
 archived_at: null
 origin_repo: null
 origin_branch: null
@@ -15,81 +15,85 @@ expires_at: null
 seen_count: 1
 kind: "signal"
 host: "mixing"
-id: "f79dbef0-17b7-4c22-a025-6f207a0b7c03"
+id: "72323ffa-2536-4074-9d93-0582b64ed6ef"
 attributes: {}
 content_type: null
 supersedes: null
 version: 1
 ---
-## Slide up · slide, 2 beats, into a chorus
+# ERRA bass fills (original, in style)
+
+Convert with `strings: [18,25,30,35,40]`.
+
+## Tapped climb · tapping run, 1 bar, verse into chorus
 ```note-grid
 meter: 4/4
 step: 1/16
-chords: Em
-velocity: x=100-118 o=88-102 g=30-45
-bass | 1X . 1 . . 1 x . 5,:slide - - - 1':slide - - - |
+chords: E
+velocity: X=114-122 o=98-110 g=30-42
+bass | 1X . 1 . 1':tap 3':hammer 5':tap 1'':tap 2'':hammer 1'':hammer 5':tap 7':tap 2'':hammer 3'':tap 2'':hammer 1'' |
 ```
 
-## Walk-up · 16ths, 2 beats, verse end
+## Sextuplet pickup · 16th-triplet burst, 1 beat, into a downbeat
 ```note-grid
 meter: 4/4
-step: 1/16
-chords: Em
-velocity: x=100-118 o=88-102 g=30-45
-bass | 1X . . 1 . . 1 . 1 2 b3 4 5 - b7 - |
+step: 1/16t
+chords: F#m
+velocity: X=114-122 o=100-112 g=30-42
+bass | 1X - - . . . 1 - - . . . 1 - - . . . 5' 7' 1'' 2'' 3'' 5'' |
 ```
 
-## Tapped run · tapping, 2 beats, before a lead section
+## Open-string burst · 32nds, 1 beat, into a breakdown
 ```note-grid
 meter: 4/4
-step: 1/16
-chords: Em
-velocity: x=100-118 o=86-100 g=30-45
-bass | 1X . . . 1 . . . 1':tap 5:tap 3:tap 5:tap 1':tap 3':tap 5':tap 3':tap |
+step: 1/32
+chords: F#m
+velocity: X=118-126 o=106-116 g=30-42
+bass | 1X - - - - - - - . . . . . . . . 1X - - - . . . . 1 1 1 1 1 1 1 1 |
 ```
 
-## Hole then slide · stop, 1 beat, before a drop
+## Slide into the drop · slide, 2 beats, end of build-up
 ```note-grid
 meter: 4/4
 step: 1/16
-chords: Em
-velocity: x=104-120 o=90-104 g=30-45
-bass | 1X . . . . . . . . . . . 1':slide - - - |
+chords: F#m
+velocity: X=116-124 o=100-110 g=30-42
+bass | 1X - . . 1 - . . 1'':slide - - - 1':slide - - - |
 ```
 
-## Muted burst · ghost chugs, 2 beats, breakdown turnaround
+## 2/4 turnaround · odd bar, 2 beats, end of a phrase
 ```note-grid
-meter: 4/4
+meter: 2/4
 step: 1/16
-chords: E5
-velocity: x=104-120 o=90-104 g=30-45
-bass | 1X . 1 . 1 . . . x x 1 x x 1 b2 . |
+chords: E
+velocity: X=114-122 o=100-110 g=30-42
+bass | 1X . 1 1 5' 4':hammer 3':hammer 1' |
 ```
 
-## Descent · 8ths, 1 bar, into a breakdown
+## Hammered descent · legato run, 2 beats, into a verse
 ```note-grid
 meter: 4/4
 step: 1/16
-chords: Em
-velocity: x=104-120 o=92-106 g=30-45
-bass | 1' - b7 - 5 - 4 - b3 - b2 - 1X - - - |
+chords: D
+velocity: X=112-120 o=98-108 g=30-42
+bass | 1X - - - . . 1 . 2'':tap 1'':hammer 7':hammer 5':tap 3':hammer 2':hammer 1':hammer 5 |
 ```
 
-## Harmonics · held, 2 beats, heavy into clean
+## Fives over the bar line · cross-rhythm, 2 bars, before a breakdown (guessed trait, use sparingly)
 ```note-grid
 meter: 4/4
 step: 1/16
-chords: Cmaj7
-velocity: x=88-100 o=70-86 g=30-40
-bass | 1 - - - - - - - 5':harmonic - - - 1':harmonic - - - |
+chords: F#m
+velocity: X=116-124 o=98-110 g=30-42
+bass | 1X - 1 . . 1X - 1 . . 1X - 1 . . 1X | - 1 . . 1X - 1 . . 1X - 1' - 5 - . |
 ```
 
-## Pickup · 16ths and 8th, 1 beat, any section change
+## Drop-out · one low hit and dead-note pickup, 1 bar, before a section
 ```note-grid
 meter: 4/4
 step: 1/16
-chords: C
-velocity: x=100-116 o=88-102 g=30-45
-bass | 1X - - - 1 - - - 1 - - - 5 b7 1' 2' |
+chords: F#m
+velocity: X=120-127 o=100-110 g=30-42
+bass | 1X - - - - - . . . . . . . . x x |
 ```
 

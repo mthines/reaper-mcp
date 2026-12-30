@@ -4,8 +4,8 @@ key: "user::influences::sleep-token/bass"
 tags: ["influence","influence::sleep-token/bass","layer::user"]
 source_agent: "add-influence"
 trigger: "manual"
-created: "2026-12-30T10:40:51.544Z"
-updated: "2026-12-30T10:40:51.544Z"
+created: "2026-12-30T12:01:07.499Z"
+updated: "2026-12-30T12:01:07.499Z"
 archived_at: null
 origin_repo: null
 origin_branch: null
@@ -15,7 +15,7 @@ expires_at: null
 seen_count: 1
 kind: "signal"
 host: "mixing"
-id: "7efe0e57-21a4-4d1b-bad8-456cfcaf6a80"
+id: "086af54d-cb9f-46d6-8f6f-2e6d6269195a"
 attributes: {}
 content_type: null
 supersedes: null
@@ -23,59 +23,73 @@ version: 1
 ---
 # Sleep Token bass
 
-**Player:** III (live bassist). Who played bass on the studio albums is not confirmed (a Wikipedia album page lists Vessel; an unverified forum post says III did not record), so this describes the band's bass role and III's live rig, not verified studio technique. · **Typical tempo:** unknown, mostly slow to mid (guessed) · **Meters:** 4/4 in the examples (guessed)
+**Player:** III (live bassist). Studio bass is credited to George Lever (Sundowning, This Place Will Become Your Tomb) and Vessel (Take Me Back to Eden); no bassist found for Even in Arcadia · **Typical tempo:** unknown (one tab site estimates The Summoning at ~173 BPM, felt half-time) · **Meters:** 4/4 in the patterns (guessed)
 
-**Records:** `riffs` (8) · `fills` (8), all origin::original. No audio, MIDI or user description used.
+**Records:** `riffs` (9) · `fills` (8)
+
+**User's own words:** "it often just follows the kick drum and the guitars. It combines synthesized bass with real bass, and the soft parts are often synth bass."
+
+**Two parts:** write `Bass` and `Synth Bass` as separate grids and tracks. Heavy: Bass plays; Synth Bass may hold a sub layer (layering is guessed). Soft: Synth Bass, often alone (user). Choruses: Bass, optional synth roots underneath (guessed).
 
 ## Identifies them most
 
-1. `lock.kick` - in heavy parts, hit with the kick: percussive, syncopated low roots, gaps between hits
-2. `sections.description` - strong contrast: held roots when soft, grooving R&B-style lines in verses, hard and locked when heavy
-3. `register.low` - five-string, low register, down to about B0 and below the open E often
-4. `signature.moves` - a slide into a section or phrase end, over an otherwise plain line
+1. `lock.kick` - in heavy and driving parts the bass often just hits with the kick (user)
+2. `lock.guitar` - and with the guitar riff; it doesn't run its own line there (user)
+3. `synth.soft` - soft parts are often synth bass: long, sustained, sparse (user)
+4. `synth.layered` - synth bass and real bass combined across the song (user); stacking them at once is a reading of "combines" (guessed)
 
 ## Characteristics
 
 | Id | Target | Evidence | Do this | Examples |
 |----|--------|----------|---------|----------|
-| `rhythm.offbeat` | 0.1..0.35 | guessed | 16th pushes in verse and heavy parts (up to 0.5 there), straight in chorus | verse sparse, kick syncopation |
-| `rhythm.triplets` | 0..0.1 | guessed | straight 16ths | |
-| `rhythm.variation` | 0.5..1 | guessed | vary the end of each 2 or 4 bars | |
-| `rhythm.cross_bars` | - | unknown | | |
-| `rhythm.cross_grouping` | - | unknown | | |
+| `lock.kick` | 0.75..1.0 | user (number guessed) | "often just follows the kick drum": put onsets on kick hits | riffs: breakdown, chorus |
+| `lock.guitar` | 0.8..1.0 | user (number guessed) | follow "the guitars": same accents and stops as the riff | riffs: breakdown, displaced |
+| `synth.soft` | 0.6..1.0 | user (number guessed) | "soft parts are often synth bass" | riffs: soft verse, R&B verse |
+| `synth.heavy` | 0.2..0.6 | guessed | sub support under the bass guitar, not instead of it | riffs: sub layer |
+| `synth.layered` | 0.2..0.5 | user: combines both; simultaneity and number guessed | long synth roots under busier bass | riffs: sub layer, chorus layer |
+| `register.low` | 0.3..0.9 heavy | researched (number guessed) | five-string, low tuning; riffs on the lowest root. Sources disagree on the exact tuning | riffs: breakdown |
+| `register.octaves` | 0..4 | guessed | mostly at phrase ends and in synth parts | fills: octave slide |
+| `length.short` | 0.5..0.9 heavy, 0..0.2 soft | guessed | tight and stopped with the riff; ringing in soft parts | riffs |
+| `slides.per_8_bars` | 0..4 | guessed | into phrase ends, synth glides | fills: synth drop |
+| `fills.per_8_bars` | 0..1 | guessed | rare; follow the drums and guitar through transitions | fills |
+| `fills.length` | 1..4 | guessed | one beat to one bar | fills |
+| `notes.root` | 0.8..1.0 | guessed (follows from the user's lock traits) | mostly roots; other notes where the riff moves | riffs |
+| `technique.hand` | - | unknown (one transcriber labels The Summoning as picked) | | |
+| `technique.ghosts` | 0..2 | guessed | muted chugs only if the guitar has them | riffs: displaced |
+| `tone.sound` | - | researched | see Sound | |
+| `rhythm.offbeat` | 0.15..0.4 | researched (number guessed) | syncopate with drums and riff | riffs: breakdown |
+| `rhythm.triplets` | - | unknown | | |
+| `rhythm.variation` | 0.5..1.0 | guessed | follows the riff's variation | |
+| `rhythm.cross_bars` | 0..0.5 | guessed | only when the guitar riff does it | riffs: displaced |
+| `rhythm.cross_grouping` | - | unknown | take it from the guitar riff | |
 | `rhythm.cross_beats` | - | unknown | | |
-| `rhythm.feel` | - | guessed | half-time weight in breakdowns | half-time breakdown |
-| `density.per_bar` | 4..8 | guessed | sparse; soft parts 1-2, driving chorus about 8 | |
-| `space.rests` | 0.6..0.8 | guessed | share of steps with no new note | |
-| `dynamics.velocity_sd` | 10..20 | guessed | accents on kick hits, medium when soft | |
-| `timing.ms` | - | unknown | | |
-| `sections.lift` | 1.2..2 | guessed | second section busier | |
-| `sections.description` | - | researched (marketing copy) + guessed detail | moves between rhythmic lock and melodic groove lines | riffs by section |
-| `role.parts` | - | researched | lock with drums and guitar; bridge heavy and atmospheric parts. Synth bass is prominent on records, so leave room for it | |
-| `signature.moves` | - | guessed | slide into phrase ends | |
-| `signature.avoid` | - | guessed | no busy solo runs; no constant walking | |
-| `lock.kick` | 0.6..0.9 | researched (number guessed) | notes on kick hits, above all in heavy parts | kick syncopation |
-| `lock.guitar` | - | researched | follow IV's riff in heavy parts | |
-| `register.low` | 0.3..0.6 | researched five-string and low tunings (number guessed) | low: 23; exact tunings per song unknown | |
-| `register.octaves` | 1..3 | guessed | an occasional upper-octave answer | melodic answer |
-| `length.short` | 0.15..0.5 | guessed | ringing when soft, short and cut when heavy | |
-| `slides.per_8_bars` | 1..3 | guessed | into a new section or the last note of a phrase | |
-| `fills.per_8_bars` | 0.5..1.5 | guessed | at section ends, in vocal gaps | fills |
-| `fills.length` | 1..2 | guessed | beats | fills |
-| `notes.root` | 0.6..0.8 | guessed | roots first; 5, 3, b7 for movement | |
-| `technique.hand` | - | unknown | pick vs fingers vs slap not confirmed | |
-| `technique.ghosts` | 0..1 | guessed | a dead note before a heavy hit | dead-note stutter |
-| `tone.sound` | - | researched (third-party guides) | bright, articulate, aggressive when driving; warm clean to overdrive and fuzz; compression | |
+| `rhythm.feel` | - | guessed | half-time weight in heavy and R&B parts | riffs: R&B verse |
+| `density.per_bar` | 1..3 soft, 5..10 heavy | guessed | sparse soft, riff-density heavy | riffs |
+| `space.rests` | 0.4..0.9 | guessed | stop when kick and guitar stop | fills: stop before the drop |
+| `dynamics.velocity_sd` | 3..12 | guessed | even; large values only with ghost chugs | |
+| `timing.ms` | - | unknown | on the grid | |
+| `sections.lift` | 1.5..3.0 (soft to heavy) | guessed | jump in density and add bass guitar | riffs |
+| `sections.description` | - | user + researched | soft: synth; heavy: locked with kick and guitar | |
+| `role.parts` | - | user; researched: "glue between heaviness and lift", sometimes melody-forward (Charvel via No Treble) | support first; melodic moments are occasional | fills: soft ending |
+| `signature.moves` | - | user + researched | switching synth and real bass; fretless ending on The Summoning (review) | |
+| `signature.avoid` | - | guessed | no busy independent lines or frequent fills against the riff; no default slap | |
 
 ## Sound (no note measure checks this)
 
-Quad Cortex with Gallien-Krueger 800RB (also SVT, Mesa 400+, B3K models); pedals listed: Way Huge Pork &amp; Pickle fuzz, EarthQuaker Blumes, Plasma Coil, Cali76 compressor, CEB-3 chorus, MXR Bass Synth. Signature Charvel San Dimas V, multiscale 34.4-35.5", Fluence soapbars.
+- Bright, articulate, aggressive for rhythmic parts; clean compressed to overdrive and fuzz (researched, Andertons).
+- Live: Neural DSP Quad Cortex, Cali76 compressor, fuzz/overdrive pedals, MXR Bass Synth; Charvel five-string signature (researched; live rig, not necessarily the records).
+- Synth bass by song (reviews): Aqua Regia thick synth bass under piano and drums; Granite electronic bass lines lead; Dangerous synth bass (user review). Caramel has a "rolling" drum'n'bass-like bass, instrument not stated.
+- Synth patch: unknown (a sine or filtered saw sub is a guess).
 
 ## Sources
 
-- https://blog.andertons.co.uk/sound-like/sound-like-sleep-token-guitars-bass-synths-samplers-vocals (role, tone, rig)
-- https://www.notreble.com/buzz/2026/08/27/sleep-token-bassist-iii-gets-a-multiscale-charvel-signature-bass/ (Charvel's description of the style)
-- https://www.guitarworld.com/gear/bass-guitars/charvel-sleep-token-iii-signature-pro-mod-san-dimas-v-review (five-string, low tunings)
-- https://medium.com/@revrec2213/even-in-arcadia-by-sleep-token-74419d87c646 (synth bass prominence)
-- https://en.wikipedia.org/wiki/Take_Me_Back_to_Eden (studio bass credit)
-- https://www.talkbass.com/threads/charvel-pro-mod-san-dimas-iiis-signature-sleep-token.1690608/ (unverified forum claim)
+- User description, 2026-12-30
+- https://blog.andertons.co.uk/sound-like/sound-like-sleep-token-guitars-bass-synths-samplers-vocals
+- https://www.notreble.com/buzz/2026/08/27/sleep-token-bassist-iii-gets-a-multiscale-charvel-signature-bass/
+- https://equipboard.com/pros/iii-sleep-token
+- https://wallofsoundau.com/2023/05/15/sleep-token-take-me-back-to-eden-album-review
+- https://atthebarrier.com/2025/05/11/sleep-token-even-in-arcadia-album-review/
+- https://www.albumoftheyear.org/album/1250235-even-in-arcadia/ (user reviews, search summary)
+- https://en.wikipedia.org/wiki/Take_Me_Back_to_Eden
+- https://en.wikipedia.org/wiki/Sundowning_(Sleep_Token_album)
+- https://www.scribd.com/document/972713614/The-Summoning-Bass-Tab-by-Sleep-Token-Songsterr-Tabs-With-Rhythm
