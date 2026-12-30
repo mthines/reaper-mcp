@@ -61,6 +61,10 @@ preference (`memory-protocol.md`, "User preferences"): "Write parts in my-style 
 influence". It then applies to every part you write, until they name another or ask for none. The preference is their
 standing request, so it counts as naming the style even when a request names no influence.
 
+**Refining it by ear** ("help me find my style", or `refine`): follow `influence-refine.md`. A new style needs
+only its name and which influences to start from, if any. The choices and example patterns go in the style's
+own records, never in a source it is built on.
+
 ## The user's own playing
 
 Patterns from the user's own playing or songs, which they say are theirs to share, are tagged

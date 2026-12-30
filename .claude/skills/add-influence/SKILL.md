@@ -7,8 +7,7 @@ description: >
   of the player, and optionally audio or MIDI. /editing then writes parts in that style when asked. Drums,
   bass, guitar, piano and synth (patterns for drums and bass so far). Can also refine one by ear: it writes
   two options into REAPER, asks which the user prefers, saves the answer and repeats. Use when asked to "add
-  an influence", "learn how <player> plays", "save <band>'s drum style", "refine <band> by ear", "help me find
-  my own style", or "/add-influence <artist> <instrument> [refine]".
+  an influence", "learn how <player> plays", "save <band>'s drum style", "refine <band> by ear", or "/add-influence <artist> <instrument> [refine]".
 argument-hint: '<artist or band> <drums|bass|guitar|piano|synth|composition> [your own description] [audio or MIDI file] [refine]'
 license: MIT
 metadata:
@@ -39,9 +38,9 @@ The records go to the user's LoreKit layer. No `memory.*` tools: read
 
 **Preview:** when `list_tool_categories` returns `previewFeatures` with `influence-styles`, also follow
 `reference/influence-styles.md` (next to `influences.md`) for the user's own style built on other influences,
-for `origin::mine`, and for contributing an influence.
+for refining that style by ear, for `origin::mine`, and for contributing an influence.
 
-**Refining by ear** ("which do you prefer", "make it sound more like them", "help me find my style", or a
+**Refining by ear** ("which do you prefer", "make it sound more like them", or a
 trailing `refine`): follow `reference/influence-refine.md` (next to `influences.md`), a loop of options,
 choice and save.
 
