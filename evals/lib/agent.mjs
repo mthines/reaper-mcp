@@ -12,7 +12,14 @@ export const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 export const serverMain = join(repoRoot, 'dist/apps/reaper-mcp-server/main.js');
 
 /** The REAPER under test; the real HOME's, since the agent gets a throwaway one */
-export const reaperResourcePath = () => process.env.REAPER_RESOURCE_PATH || join(homedir(), '.config/REAPER');
+export function reaperResourcePath() {
+  if (process.env.REAPER_RESOURCE_PATH) return process.env.REAPER_RESOURCE_PATH;
+  const home = homedir();
+  // The same per-OS folders as the server's bridge.ts
+  if (process.platform === 'darwin') return join(home, 'Library/Application Support/REAPER');
+  if (process.platform === 'win32') return join(process.env.APPDATA ?? join(home, 'AppData/Roaming'), 'REAPER');
+  return join(home, '.config/REAPER');
+}
 
 export function serverEnv(home) {
   return {
