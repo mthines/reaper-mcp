@@ -143,11 +143,11 @@ export function InfluencesView({ feed, query, now, onOpenSettings }: { feed: Inf
       ))}
 
       {feed.loading ? (
-        <div className={listStyles.empty} role="status">
+        <div className={cx(listStyles.empty, styles.empty)} role="status">
           Loading influences…
         </div>
       ) : (
-        matching.length === 0 && <div className={listStyles.empty}>{q ? 'No influences match.' : EMPTY[filter]}</div>
+        matching.length === 0 && <div className={cx(listStyles.empty, styles.empty)}>{q ? 'No influences match.' : EMPTY[filter]}</div>
       )}
 
       {open && <InfluenceDetails key={open.id} influence={open} all={feed.influences} now={now} onClose={() => setOpenId(null)} onContribute={contribute} />}
