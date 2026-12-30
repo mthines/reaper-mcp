@@ -102,24 +102,28 @@ decide what to do. Explain mode is never on otherwise.
 Only when the request names an influence ("influenced by X", "like X would play it"). A saved
 influence has no effect on any other request: don't read it.
 
-1. Load `~/.claude/knowledge/reference/influences.md`, the instrument's checklist and `drum-grid.md`
-   next to it (in a clone: `knowledge/reference/`). They are in the knowledge folder, not in this
+1. Load `~/.claude/knowledge/reference/influences.md`, the instrument's checklist and its grid format
+   (`drum-grid.md` for drums, `note-grid.md` for bass) next to it (in a clone: `knowledge/reference/`). They are in the knowledge folder, not in this
    skill's folder.
 2. **Read the profile by its key**, before writing anything:
    `memory.read { scope: "project::reaper-mcp", key: "user::influences::<artist-slug>/<instrument>" }`
    (`Sleep Token` → `sleep-token`; no instrument named: the one of the part being written). Don't use
    `memory.search` to find it; a search can miss a record that a read returns. Then read the pattern
-   records the job needs: the same key plus `/grooves`, `/fills`, `/polyrhythms` or `/cymbals`.
+   records the job needs: the same key plus the types its checklist names (drums `/grooves`, `/fills`,
+   `/polyrhythms`, `/cymbals`; bass `/riffs`, `/fills`; guitar `/riffs`, `/leads`, `/chords`, `/fills`).
 3. Follow "Using an influence" in `influences.md`: start from the traits that identify the player most.
-   Drums: write a new grid, `drum_grid_to_midi`, check its `characteristics` against the targets and
-   revise, then `import_midi_file`. Other instruments have no grid converter: write the notes
-   (`insert_midi_notes`) and check them against the targets yourself. Heavy unless the user asks for
-   light; two names are a blend.
+   Drums, bass and guitar: write a new grid and convert it (`drum_grid_to_midi`, or `note_grid_to_midi` with
+   the project's chords), check the `characteristics` it returns (guitar returns none: check the targets
+   yourself) and revise, then `import_midi_file`. Piano and synth have no grid converter: write the notes
+   (`insert_midi_notes`) and check them against the targets yourself. Heavy unless the user asks for light;
+   two names are a blend.
 
 ## Writing and rewriting MIDI
 
 - **Drum parts:** write a grid (`~/.claude/knowledge/reference/drum-grid.md`) and convert it with `drum_grid_to_midi`
   (kit note map, triplets and odd meters included) instead of counting beats by hand.
+- **Bass parts:** a note grid (`note-grid.md`: chord degrees per step) and `note_grid_to_midi` with the chord
+  progression and the bass plugin's keyswitches.
 - **Fast path for a whole part:** generate one `.mid` per instrument with a node
   script (480 PPQ, a tempo and 4/4 meta event, an end-of-track at the last bar
   line), then `import_midi_file { path, trackIndex, position }`. Thousands of

@@ -6,7 +6,7 @@ An influence is how one player plays one instrument, saved so a part can be writ
 | Instrument | Checklist | Patterns and measures |
 |------------|-----------|-----------------------|
 | `drums` | [`influences-drums.md`](influences-drums.md) | drum grids, measured, tested on a live REAPER (`evals/drum-influences`) |
-| `bass` | [`influences-bass.md`](influences-bass.md) | checklist only |
+| `bass` | [`influences-bass.md`](influences-bass.md) | note grids, measured, tested on a live REAPER (`evals/bass-influences`) |
 | `guitar` | [`influences-guitar.md`](influences-guitar.md) | checklist only |
 | `piano` | [`influences-piano.md`](influences-piano.md) | checklist only |
 | `synth` | [`influences-synth.md`](influences-synth.md) | checklist only |
@@ -117,9 +117,10 @@ A saved influence changes nothing about any other request: don't list, read or m
    with the stored patterns two bars at a time:** if any two bars in a row equal two bars in a row of a
    stored block (same notes on the same steps), change one of them within the traits. A copy of a
    transcribed pattern would be a copy of the song.
-5. Drums: convert with `drum_grid_to_midi` (the kit's note map, the project tempo) and **check the
-   `characteristics` it returns against the profile's targets**. Revise and convert again while a ranked
-   trait is outside its range, at most twice. Then place with `import_midi_file`. Other instruments have no
+5. Drums, bass and guitar: convert the grid (drums: `drum_grid_to_midi` with the kit's note map; bass and
+   guitar: `note_grid_to_midi` with the project's chords, one per bar; both with the project tempo) and **check the
+   `characteristics` it returns against the profile's targets** (guitar returns none: check them yourself). Revise and convert again while a ranked
+   trait is outside its range, at most twice. Then place with `import_midi_file`. Piano and synth have no
    grid converter: write the notes with `insert_midi_notes` and check them against the targets yourself.
 6. Say which traits shaped the part, which are only guessed, and which targets it misses.
 

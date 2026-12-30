@@ -1,8 +1,7 @@
 # Bass influences
 
-The bass checklist, on top of the shared core in [`influences.md`](influences.md). Checklist only so far:
-no pattern converter, no measures and no eval yet, so a profile saves traits without grid patterns. The
-unit column is what a measure would count.
+The bass checklist, on top of the shared core in [`influences.md`](influences.md).
+`note_grid_to_midi` returns every measurable id (these and the core's) for the grid it converts.
 
 | Id | What it describes | Unit |
 |----|-------------------|------|
@@ -19,6 +18,14 @@ unit column is what a measure would count.
 | `technique.ghosts` | Muted ghost notes | per bar |
 | `tone.sound` | Tone, drive, amp | not measurable |
 
-Pattern records: `riffs`, `fills`. Playable: one note at a time unless a chord is meant, four or five
+## Pattern records
+
+All are note grids ([`note-grid.md`](note-grid.md)), in chord degrees, never note names or MIDI numbers.
+
+- `riffs`: 6-10, by section (verse, chorus, heavy section, soft section), each 2-4 bars
+- `fills`: 6-12, each labelled by type, length and where it is used
+
+`slides.per_8_bars` counts `:slide` tokens; in MIDI it shows only through a plugin's slide keyswitch.
+Playable: one note at a time unless a chord is meant, four or five
 strings, a range of about B0 to G4, and the position shifts a hand can make at the tempo. Articulations go
 through the loaded plugin's keyswitches (its plugin record).
