@@ -105,7 +105,8 @@ influence has no effect on any other request: don't read it.
 1. Load `~/.claude/knowledge/reference/influences.md`, the instrument's checklist and its grid format
    (`drum-grid.md` for drums, `note-grid.md` for bass) next to it (in a clone: `knowledge/reference/`). They are in the knowledge folder, not in this
    skill's folder.
-2. **Read the profile by its key**, before writing anything:
+2. **Read the profile by its key**, before writing anything, one key per `memory.read` call (`scope` and
+   `key`, never a `refs` list):
    `memory.read { scope: "project::reaper-mcp", key: "user::influences::<artist-slug>/<instrument>" }`
    (`Sleep Token` → `sleep-token`; no instrument named: the one of the part being written). Don't use
    `memory.search` to find it; a search can miss a record that a read returns. **Writing more than one

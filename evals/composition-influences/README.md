@@ -3,6 +3,30 @@
 Does a saved band influence change how guitar, bass and drums connect in a passage written in REAPER?
 One band so far (ERRA), 16 bars, three parts.
 
+## What it shows
+
+12 runs, 4 per arm: [`results/report.md`](./results/report.md).
+
+| Mean of 4 runs | none | name only | saved records |
+|----------------|------|-----------|---------------|
+| Kicks on palm-muted chugs | 0.70 | 0.52 | **0.72** |
+| Bass notes on guitar notes | 0.99 | 0.95 | 0.99 |
+| Technique changes per bar | 3.8 | 2.7 | 3.2 |
+| Whole-band stops per 8 bars (recordings: 0.4-1) | 3.4 | 3.3 | 4.1 |
+
+**It does not show that the records change how the parts connect.** Only one of the six expectations passes
+(kicks on chugs, against the name alone). Against no influence nothing passes: without any influence the
+writer already locks bass to guitar in 99% of notes and puts 70% of kicks on mutes, so these measures have
+little room. Stops miss the measured range in every arm; a written 8th rest counts as a stop here, which a
+recording may ring through.
+
+One of the four records runs never got the records: it asked LoreKit for several keys in one call, got
+nothing and wrote from general knowledge. It is counted. `/editing` now reads one key per call, which these
+runs did not have.
+
+The drum figures taken from the recordings (half-time, kick density and placement, fills) are in range about
+as often with no influence as with the records.
+
 ## Arms
 
 | Arm | Records seeded | The prompt asks for |
