@@ -26,7 +26,7 @@ version: 1
 **Player:** Jesse Cash with a second guitarist (Sean Price in earlier years; Clint Tustin on recent material; who tracked which part is not confirmed) · **Typical tempo:** ~134 (Gore of Being, per Shazam); wider range unknown · **Meters:** mostly 4/4, some riffs in 5 or 7 over 4/4 drums
 
 **Records:** `riffs` (6) · `leads` (3) · `chords` (2) · `fills` (4) · band record: `erra/composition`
-**Tuning:** seven-string drop G# (G#1 D#2 G#2 C#3 F#3 A#3 D#4)
+**Tuning:** seven-string drop D# (D#1 A#1 D#2 G#2 C#3 F3 A#3), `strings: [27,34,39,44,49,53,58]`; per song drop D# (Crawl Backwards, Slow Sour Bleed), drop E (Idle Wild, Gore of Being by a community tab), drop F (Blue Reverie). Researched: the official Cure tab book listing.
 
 ## Identifies them most
 
@@ -41,9 +41,9 @@ version: 1
 |----|--------|----------|---------|----------|
 | `riff.shapes` | - | user | Chugs/palm mutes, fast chugs, slides and quick picking in the same riff; change technique inside the bar | riffs |
 | `riff.palm_mutes` | 0.55..0.75 | user (number guessed) | Mute the low chugs; leave slides and picked answers open | riffs |
-| `riff.open_chugs` | 0.45..0.70 | guessed | Root on the low G# string | riffs |
+| `riff.open_chugs` | 0.45..0.70 | guessed | Root on the lowest string | riffs |
 | `chords.voicing` | 1..3 | guessed | Single notes in riffs; 1+5+1' in choruses; add9 spread in soft parts | chords |
-| `register.low` | 0.5..0.75 | researched (number guessed) | Drop G#; some Neon / self-titled songs drop F#. Parts also go high, past the 12th fret | riffs, leads |
+| `register.low` | 0.5..0.75 | researched (number guessed) | Drop D# to drop F by song. Parts also go high, past the 12th fret | riffs, leads |
 | `picking.style` | - | guessed | Tight alternate picking for bursts and runs; string skipping in 16th leads (string skipping researched) | leads: string-skipping |
 | `articulation.slides` | 4..10 | user (number guessed) | Slide stabs in riffs; slides that sound like bends (researched: End to Excess) | riffs, fills |
 | `articulation.bends` | - | researched | Cantrell-like bends where the bend amount matters; no number. Note grids can't write bends | |

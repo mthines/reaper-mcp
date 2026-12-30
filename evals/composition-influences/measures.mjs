@@ -5,8 +5,8 @@ import { notesOf } from '../lib/midi.mjs';
 export const TEMPO = 110;
 export const BARS = 16;
 export const BEATS_PER_BAR = 4;
-/** A seven-string in drop G# to the top of a guitar; lower notes are keyswitches */
-export const GUITAR = { low: 32, high: 88 };
+/** A seven-string in drop D# to the top of a guitar; lower notes are keyswitches */
+export const GUITAR = { low: 27, high: 88 };
 export const KEYSWITCH = { mute: 24, slide: 25 };
 
 const TOGETHER = 0.07;

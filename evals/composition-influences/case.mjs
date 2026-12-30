@@ -5,8 +5,8 @@ import { influenceArms, influenceReads, compare, recordsArm, nameArm } from '../
 import { notesOf } from '../lib/midi.mjs';
 import { BARS, GUITAR, KEYSWITCH, TEMPO, connection, partsOf } from './measures.mjs';
 
-const PROMPT = 'In the open REAPER project are three empty tracks: "Guitar" feeds a seven-string guitar in drop G# ' +
-  `(lowest note G#1, MIDI ${GUITAR.low}) with keyswitches: a note at MIDI ${KEYSWITCH.mute} just before a note palm-mutes ` +
+const PROMPT = 'In the open REAPER project are three empty tracks: "Guitar" feeds a seven-string guitar in drop D# ' +
+  `(lowest note D#1, MIDI ${GUITAR.low}) with keyswitches: a note at MIDI ${KEYSWITCH.mute} just before a note palm-mutes ` +
   `it, MIDI ${KEYSWITCH.slide} slides into it, and notes without one are picked. "Bass" feeds a five-string bass guitar ` +
   '(tuned low, lowest note G#0, MIDI 20) and "Drums" a General MIDI kit. ' +
   `Write a ${BARS}-bar passage of a heavy progressive metalcore song for all three, starting at bar 1. The project is ` +

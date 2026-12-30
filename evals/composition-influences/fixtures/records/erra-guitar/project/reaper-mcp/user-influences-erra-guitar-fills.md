@@ -21,14 +21,14 @@ content_type: null
 supersedes: null
 version: 1
 ---
-Original embellishments, one bar each. instrument guitar, strings [32,39,44,49,54,58,63], low 32.
+Original embellishments, one bar each. instrument guitar, strings [27,34,39,44,49,53,58], low 27.
 
 ## slide-up · into the next riff
 End of a verse phrase.
 ```note-grid
 meter: 4/4
 step: 1/16
-chords: G#m
+chords: D#m
 guitar | 1X:mute 1:mute . 1:mute 1:mute . 1:mute 1:mute 4 - 5:slide - b7:slide - 1':slide - |
 ```
 
@@ -37,7 +37,7 @@ Before a heavy section.
 ```note-grid
 meter: 4/4
 step: 1/32
-chords: G#m
+chords: D#m
 guitar | 1X:mute . . . . . 1:mute . . . . . 5X:slide - - - 1X:mute 1:mute 1:mute 1:mute 1:mute 1:mute 1:mute 1:mute 1X:mute 1:mute 1:mute 1:mute 1:mute 1:mute 1:mute 1:mute |
 ```
 
@@ -45,7 +45,7 @@ guitar | 1X:mute . . . . . 1:mute . . . . . 5X:slide - - - 1X:mute 1:mute 1:mute
 ```note-grid
 meter: 4/4
 step: 1/16
-chords: G#m
+chords: D#m
 guitar | 1X:mute 1:mute . 1:mute 1:mute . 1:mute . 1' b7 5 b6 5 4 b3 b2 |
 ```
 
@@ -53,7 +53,7 @@ guitar | 1X:mute 1:mute . 1:mute 1:mute . 1:mute . 1' b7 5 b6 5 4 b3 b2 |
 ```note-grid
 meter: 4/4
 step: 1/16
-chords: G#m
+chords: D#m
 guitar | 1X:mute . . 1:mute 1:mute . . 1:mute 1X:mute . . . b5X:harmonic - - - |
 ```
 

@@ -21,13 +21,13 @@ content_type: null
 supersedes: null
 version: 1
 ---
-Original chord parts. instrument guitar, strings [32,39,44,49,54,58,63], low 32.
+Original chord parts. instrument guitar, strings [27,34,39,44,49,53,58], low 27.
 
 ## chorus · ringing power chords with pushes
 ```note-grid
 meter: 4/4
 step: 1/16
-chords: G#m E
+chords: D#m B
 guitar | 1+5+1'X - - - - - 1+5+1' - - - - - - - 1:mute 1:mute | 1+5+1'X - - - - - - - - - 1+5+1'X:slide - - - - - |
 ```
 
@@ -35,7 +35,7 @@ guitar | 1+5+1'X - - - - - 1+5+1' - - - - - - - 1:mute 1:mute | 1+5+1'X - - - - 
 ```note-grid
 meter: 4/4
 step: 1/16
-chords: G#m E
+chords: D#m B
 guitar | 1+5+2' - - - - - - - - - - - - - - - | 1+5+2' - - - - - - - - - - - - - - - |
 ```
 
