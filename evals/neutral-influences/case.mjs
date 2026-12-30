@@ -4,7 +4,7 @@
 import { tsImport } from 'tsx/esm/api';
 import { influenceReads, compare, matchMeasures, profile, recordsArm, nameArm } from '../lib/influence.mjs';
 import { notesOf } from '../lib/midi.mjs';
-import { clearProject } from '../lib/project.mjs';
+import { clearProject, readMidi } from '../lib/project.mjs';
 import { drumMeasures } from '../drum-influences/measures.mjs';
 import { KEYSWITCH, connection } from '../composition-influences/measures.mjs';
 import { layer, withoutSecond } from '../dna-influences/measures.mjs';
@@ -84,22 +84,7 @@ export default async function neutralInfluences() {
       for (const track of TRACKS) await reaper.call('add_track', { name: track });
     },
 
-    async collect(reaper) {
-      const tempo = (await reaper.call('get_tempo_map')).markers[0]?.bpm ?? (await reaper.call('get_project_info')).tempo;
-      const tracks = [];
-      for (const track of await reaper.call('list_tracks')) {
-        const items = [];
-        for (const item of (await reaper.call('list_midi_items', { trackIndex: track.index })).items) {
-          const { notes } = await reaper.call('get_midi_notes', { trackIndex: track.index, itemIndex: item.itemIndex });
-          items.push({
-            position: item.position,
-            notes: notes.filter((n) => !n.muted).map(({ pitch, velocity, startPosition, duration }) => ({ pitch, velocity, startPosition, duration })),
-          });
-        }
-        if (items.length) tracks.push({ name: track.name, items });
-      }
-      return { tempo, tracks };
-    },
+    collect: readMidi,
 
     measures,
 

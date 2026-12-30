@@ -8,10 +8,10 @@ Prompt: "In the open REAPER project are four empty tracks: "Guitar" and "Guitar 
 |---|---|---|---|
 | `tempo.bpm` (tempo) | 132 ± 0 | 127.5 ± 10.63 | 128 ± 1.633 |
 | `guitar.lowest` (lowest first-guitar note (MIDI)) | 26.5 ± 4.726 | 32 ± 0 | 27 ± 0 |
-| `layer.coverage` (share of bars the second guitar sounds in) | 0.984 ± 0.031 | 1 ± 0 | 1 ± 0 |
-| `layer.height` (semitones the second guitar sits above the first) | 2.75 ± 6.898 | 18.5 ± 13.077 | 42.25 ± 3.5 |
-| `kick.on_chugs` (share of kicks on a muted guitar note) | 0.44 ± 0.234 | 0.619 ± 0.108 | 0.786 ± 0.016 |
-| `bass.follows` (share of bass notes on a first-guitar note) | 0.738 ± 0.27 | 0.888 ± 0.119 | 1 ± 0 |
+| `layer.coverage` (share of bars the second guitar sounds in) | 1 ± 0 | 1 ± 0 | 1 ± 0 |
+| `layer.height` (semitones the second guitar sits above the first) | -1 ± 1.155 | 18.5 ± 13.077 | 42.25 ± 3.5 |
+| `kick.on_chugs` (share of kicks on a muted guitar note) | 0.582 ± 0.023 | 0.619 ± 0.108 | 0.786 ± 0.016 |
+| `bass.follows` (share of bass notes on a first-guitar note) | 0.892 ± 0.024 | 0.888 ± 0.119 | 1 ± 0 |
 | `cymbal.wash` (crash and china hits per bar) | 2.125 ± 0.937 | 2.203 ± 0.668 | 1.375 ± 0.198 |
 | `rhythm.triplets` (share of notes, 0-1) | 0 ± 0 | 0 ± 0 | 0.004 ± 0.009 |
 | `groove.halftime` (share of 4/4 bars, 0-1) | 0.453 ± 0.236 | 0.547 ± 0.236 | 0.75 ± 0.135 |
@@ -22,7 +22,7 @@ Prompt: "In the open REAPER project are four empty tracks: "Guitar" and "Guitar 
 | `fills.per_8_bars` (per 8 bars) | 1.125 ± 0.25 | 0.75 ± 0.289 | 0.625 ± 0.25 |
 | `fills.length` (beats) | 1.313 ± 0.239 | 1.625 ± 0.433 | 1 ± 0 |
 | `fills.speed` (hits per beat (4 = 16ths, 6 = 16th triplets, 8 = 32nds)) | 4 ± 0 | 4 ± 0 | 4.5 ± 1 |
-| Share of the ERRA profile's 14 targets in range | 0.768 ± 0.107 | 0.679 ± 0.149 | 0.875 ± 0.068 |
+| Share of the ERRA profile's 14 targets in range | 0.804 ± 0.122 | 0.679 ± 0.149 | 0.875 ± 0.068 |
 
 ## Preregistered expectations
 
@@ -30,10 +30,10 @@ A difference counts when |d| ≥ 1 (larger than the pooled run-to-run sd) and th
 
 | Arm vs | Measure | Expected | Means | d | p | Verdict |
 |---|---|---|---|---|---|---|
-| erra-name vs none | match.erra | > | 0.679 vs 0.768 | -0.689 | 0.571 | FAIL: not in the expected direction |
-| erra-records vs none | match.erra | > | 0.875 vs 0.768 | 1.192 | 0.229 | WEAK: expected direction, within run-to-run variation |
-| erra-records vs none | layer.coverage | > | 1 vs 0.984 | 0.707 | 1 | WEAK: expected direction, within run-to-run variation |
-| erra-records vs none | layer.height | > | 42.25 vs 2.75 | 7.222 | 0.029 | pass |
+| erra-name vs none | match.erra | > | 0.679 vs 0.804 | -0.919 | 0.314 | FAIL: not in the expected direction |
+| erra-records vs none | match.erra | > | 0.875 vs 0.804 | 0.722 | 0.543 | WEAK: expected direction, within run-to-run variation |
+| erra-records vs none | layer.coverage | > | 1 vs 1 | 0 | 1 | FAIL: not in the expected direction |
+| erra-records vs none | layer.height | > | 42.25 vs -1 | 16.596 | 0.029 | pass |
 | erra-records vs erra-name | match.erra | > | 0.875 vs 0.679 | 1.697 | 0.086 | WEAK: expected direction, within run-to-run variation |
 | erra-records vs erra-name | layer.height | > | 42.25 vs 18.5 | 2.481 | 0.029 | pass |
 
@@ -46,15 +46,15 @@ A difference counts when |d| ≥ 1 (larger than the pooled run-to-run sd) and th
 
 ## erra: target against result
 
-Mean, and the share of runs in range. Verdicts on `records` against `none`: 10 default, 1 ignored, 3 followed.
+Mean, and the share of runs in range. Verdicts on `records` against `none`: 11 default, 1 ignored, 2 followed.
 
 | Characteristic | Target | Source | none | name | records | Verdict |
 |---|---|---|---|---|---|---|
 | `tempo.bpm` | 110..135 | measured (five songs) | 132 (100%) | 127.5 (75%) | 128 (100%) | default |
 | `guitar.lowest` | 23..29 | measured tuning (drop D# to drop F) | 26.5 (75%) | 32 (0%) | 27 (100%) | default |
-| `layer.coverage` | 0.8..1 | user (number guessed) | 0.984 (100%) | 1 (100%) | 1 (100%) | default |
-| `kick.on_chugs` | 0.8..1 | user (number guessed) | 0.44 (0%) | 0.619 (0%) | 0.786 (25%) | ignored |
-| `bass.follows` | 0.85..1 | user (number guessed) | 0.738 (50%) | 0.888 (75%) | 1 (100%) | followed |
+| `layer.coverage` | 0.8..1 | user (number guessed) | 1 (100%) | 1 (100%) | 1 (100%) | default |
+| `kick.on_chugs` | 0.8..1 | user (number guessed) | 0.582 (0%) | 0.619 (0%) | 0.786 (25%) | ignored |
+| `bass.follows` | 0.85..1 | user (number guessed) | 0.892 (100%) | 0.888 (75%) | 1 (100%) | default |
 | `rhythm.triplets` | 0..0.1 | measured (Gore of Being, Crawl Backwards Out Of Heaven, Blue Reverie) (kick only) | 0 (100%) | 0 (100%) | 0.004 (100%) | default |
 | `groove.halftime` | 0.33..0.77 | measured (Gore of Being, Crawl Backwards Out Of Heaven, Blue Reverie) | 0.453 (50%) | 0.547 (50%) | 0.75 (75%) | followed |
 | `groove.backbeat` | 0.06..0.33 | measured (Gore of Being, Crawl Backwards Out Of Heaven, Blue Reverie) | 0.469 (50%) | 0.344 (25%) | 0.141 (75%) | followed |

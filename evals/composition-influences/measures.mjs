@@ -8,6 +8,8 @@ export const BEATS_PER_BAR = 4;
 /** A seven-string in drop D# to the top of a guitar; lower notes are keyswitches */
 export const GUITAR = { low: 27, high: 88 };
 export const KEYSWITCH = { mute: 24, slide: 25 };
+/** By pitch, so a guitar tuned below this case's own still keeps its low notes */
+export const isKeyswitch = (n) => Object.values(KEYSWITCH).includes(n.pitch);
 
 const TOGETHER = 0.07;
 /** A keyswitch this far before a note, at most a 32nd, is that note's */
@@ -24,9 +26,9 @@ export function partsOf(output, bars = BARS) {
 
 /** The guitar as what a hand does: one entry per instant, with the technique its keyswitch set */
 export function guitarEvents(notes) {
-  const switches = notes.filter((n) => n.pitch < GUITAR.low);
+  const switches = notes.filter(isKeyswitch);
   const events = [];
-  for (const n of notes.filter((x) => x.pitch >= GUITAR.low)) {
+  for (const n of notes.filter((x) => !isKeyswitch(x))) {
     const last = events.at(-1);
     if (last && n.beat - last.beat <= 0.03) {
       last.end = Math.max(last.end, n.beat + n.duration);

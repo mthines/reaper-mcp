@@ -26,42 +26,42 @@
           ]
         },
         "layer.coverage": {
-          "mean": 0.984,
-          "sd": 0.031,
+          "mean": 1,
+          "sd": 0,
           "values": [
             1,
-            0.938,
+            1,
             1,
             1
           ]
         },
         "layer.height": {
-          "mean": 2.75,
-          "sd": 6.898,
+          "mean": -1,
+          "sd": 1.155,
           "values": [
             0,
-            13,
             0,
+            -2,
             -2
           ]
         },
         "kick.on_chugs": {
-          "mean": 0.44,
-          "sd": 0.234,
+          "mean": 0.582,
+          "sd": 0.023,
           "values": [
             0.569,
-            0.101,
-            0.472,
+            0.576,
+            0.567,
             0.617
           ]
         },
         "bass.follows": {
-          "mean": 0.738,
-          "sd": 0.27,
+          "mean": 0.892,
+          "sd": 0.024,
           "values": [
             0.912,
-            0.336,
-            0.827,
+            0.866,
+            0.914,
             0.878
           ]
         },
@@ -166,12 +166,12 @@
           ]
         },
         "match.erra": {
-          "mean": 0.768,
-          "sd": 0.107,
+          "mean": 0.804,
+          "sd": 0.122,
           "values": [
             0.857,
-            0.857,
-            0.714,
+            0.929,
+            0.786,
             0.643
           ]
         }
@@ -549,9 +549,9 @@
       "measure": "match.erra",
       "direction": ">",
       "mean": 0.679,
-      "againstMean": 0.768,
-      "d": -0.689,
-      "p": 0.571,
+      "againstMean": 0.804,
+      "d": -0.919,
+      "p": 0.314,
       "verdict": "FAIL: not in the expected direction"
     },
     {
@@ -560,9 +560,9 @@
       "measure": "match.erra",
       "direction": ">",
       "mean": 0.875,
-      "againstMean": 0.768,
-      "d": 1.192,
-      "p": 0.229,
+      "againstMean": 0.804,
+      "d": 0.722,
+      "p": 0.543,
       "verdict": "WEAK: expected direction, within run-to-run variation"
     },
     {
@@ -571,10 +571,10 @@
       "measure": "layer.coverage",
       "direction": ">",
       "mean": 1,
-      "againstMean": 0.984,
-      "d": 0.707,
+      "againstMean": 1,
+      "d": 0,
       "p": 1,
-      "verdict": "WEAK: expected direction, within run-to-run variation"
+      "verdict": "FAIL: not in the expected direction"
     },
     {
       "arm": "erra-records",
@@ -582,8 +582,8 @@
       "measure": "layer.height",
       "direction": ">",
       "mean": 42.25,
-      "againstMean": 2.75,
-      "d": 7.222,
+      "againstMean": -1,
+      "d": 16.596,
       "p": 0.029,
       "verdict": "pass"
     },
@@ -670,7 +670,7 @@
           "evidence": "user (number guessed)",
           "columns": {
             "none": {
-              "mean": 0.984,
+              "mean": 1,
               "inRange": 1
             },
             "name": {
@@ -693,7 +693,7 @@
           "evidence": "user (number guessed)",
           "columns": {
             "none": {
-              "mean": 0.44,
+              "mean": 0.582,
               "inRange": 0
             },
             "name": {
@@ -716,8 +716,8 @@
           "evidence": "user (number guessed)",
           "columns": {
             "none": {
-              "mean": 0.738,
-              "inRange": 0.5
+              "mean": 0.892,
+              "inRange": 1
             },
             "name": {
               "mean": 0.888,
@@ -728,7 +728,7 @@
               "inRange": 1
             }
           },
-          "verdict": "followed"
+          "verdict": "default"
         },
         {
           "measure": "rhythm.triplets",

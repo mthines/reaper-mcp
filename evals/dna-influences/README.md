@@ -46,8 +46,12 @@ MIDI 39 to 53), guessed rows set limits, and the reading rule said a record beat
 `fixtures/records/` holds the earlier records with these changes, made by hand:
 
 - the second guitar added as the first signature move, in the listener's words, with patterns written high;
-- every guessed row removed from the guitar and drum profiles, and guessed number limits cleared;
+- every row marked only as guessed removed from the guitar and drum profiles, and four guitar number limits
+  cleared (palm mutes, register, slides, legato). Other ranges with a guessed number remain;
 - the lead examples moved up to where a lead sits on the neck.
 
 No ERRA guitar note was measured. What the second guitar plays rests on the listener's ear and on interviews
 and reviews.
+
+These 8 runs came before the runner kept runs apart. Their transcripts, checked while they ran, show no read
+outside the run's own HOME and no listing of regions or markers.

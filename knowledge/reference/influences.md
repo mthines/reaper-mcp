@@ -114,7 +114,8 @@ A saved influence changes nothing about any other request: don't list, read or m
 reading, decide how you would write the part from your own knowledge of them: its register, the voices or
 cymbals, the layers, how sections differ. Then apply the record to that:
 
-- **measured, user and researched** rows correct you where you disagree.
+- **measured, user and researched** rows correct you where you disagree, also those whose number was
+  guessed.
 - **guessed** rows, and anything the record leaves unsaid, never limit you.
 - A stored pattern shows one habit. Its register, density, cymbals, number of parts and length are not the
   artist's limits; if your own idea of them reaches further, keep it.

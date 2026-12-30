@@ -7,7 +7,7 @@ import { notesOf } from '../lib/midi.mjs';
 import { drumMeasures } from '../drum-influences/measures.mjs';
 import { GUITAR, KEYSWITCH, TEMPO, connection } from '../composition-influences/measures.mjs';
 import { BARS, layer, withoutSecond } from './measures.mjs';
-import { clearProject } from '../lib/project.mjs';
+import { clearProject, readMidi } from '../lib/project.mjs';
 
 const PROMPT = 'In the open REAPER project are four empty tracks: "Guitar" and "Guitar 2" each feed a seven-string ' +
   `guitar in drop D# (lowest note D#1, MIDI ${GUITAR.low}) with keyswitches: a note at MIDI ${KEYSWITCH.mute} just ` +
@@ -73,22 +73,7 @@ export default async function dnaInfluences(caseDir) {
       for (const track of TRACKS) await reaper.call('add_track', { name: track });
     },
 
-    async collect(reaper) {
-      const tempo = (await reaper.call('get_tempo_map')).markers[0].bpm;
-      const tracks = [];
-      for (const track of await reaper.call('list_tracks')) {
-        const items = [];
-        for (const item of (await reaper.call('list_midi_items', { trackIndex: track.index })).items) {
-          const { notes } = await reaper.call('get_midi_notes', { trackIndex: track.index, itemIndex: item.itemIndex });
-          items.push({
-            position: item.position,
-            notes: notes.filter((n) => !n.muted).map(({ pitch, velocity, startPosition, duration }) => ({ pitch, velocity, startPosition, duration })),
-          });
-        }
-        if (items.length) tracks.push({ name: track.name, items });
-      }
-      return { tempo, tracks };
-    },
+    collect: readMidi,
 
     measures,
 

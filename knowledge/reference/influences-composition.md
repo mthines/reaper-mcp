@@ -21,8 +21,7 @@ the sections it has; it does not put every move into every section.
 
 ## The record
 
-Keep it to one record. Move the song-writing part to `…/composition/songwriting` only when the record
-passes about 150 lines.
+Keep it to one record.
 
 ```markdown
 # <Band> composition

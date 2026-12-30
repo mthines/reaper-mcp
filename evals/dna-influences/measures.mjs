@@ -1,7 +1,7 @@
 // What the second guitar does in a passage, and what the other parts must not lose when records are read.
 
 import { notesOf } from '../lib/midi.mjs';
-import { GUITAR } from '../composition-influences/measures.mjs';
+import { isKeyswitch } from '../composition-influences/measures.mjs';
 
 export const BARS = 24;
 const TOGETHER = 0.07;
@@ -10,7 +10,7 @@ const median = (xs) => (xs.length ? [...xs].sort((a, b) => a - b)[Math.floor(xs.
 
 /** One track by its exact name, keyswitches and anything past the passage left out */
 const track = (output, name, beats) => notesOf({ ...output, tracks: output.tracks.filter((t) => t.name === name) })
-  .filter((n) => n.beat < beats - 0.06 && n.pitch >= GUITAR.low);
+  .filter((n) => n.beat < beats - 0.06 && !isKeyswitch(n));
 
 /** Without the second guitar, for the measures of how guitar, bass and drums lock */
 export const withoutSecond = (output) => ({ ...output, tracks: output.tracks.filter((t) => t.name !== 'Guitar 2') });

@@ -72,6 +72,9 @@ none. The report is computed from the saved notes, so every run is read the same
 
 ## Records
 
+`sleep-token-dna` and `tesseract-dna` are composition records that wait for the listener to check them; no
+case runs them yet.
+
 `fixtures/records/` holds what `/add-influence` saved, with the measured numbers put in afterwards.
 `erra-drums` is the drum case's ERRA record with those numbers; `erra-guitar` is tuned to drop D#, as the
 official tab book lists. Guitar technique was not measured: those rows are the user's description.
