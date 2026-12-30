@@ -21,12 +21,12 @@ until the user stops.
 3. **Put them where the user hears them:** on their instrument tracks, after the last item, a bar apart, each
    under a region named `[MCP] A`, `[MCP] B` (and `C`). Change nothing before that point. No instruments on the tracks:
    say so, and ask which tracks to use. Ask only about options they can play, never from a description.
-4. **Ask, then stop.** Say which bars A and B start at and, in one line each, what differs in words a listener
+4. **Ask, then stop.** Say which bar each option starts at and, in one line each, what differs in words a listener
    hears ("A taps without a gap, B rests on the last beat of each bar"). Don't say which you prefer or which
    is closer to the band. Ask: which one, or none, and what to change. Write nothing more until they answer.
 5. **Save the answer** before the next round, with `memory.write` as in `/add-influence`:
    - The chosen trait becomes a row with evidence **user**, their words in "Do this". It beats research and
-     guesses. Where the row is measured, keep its target, add their words to it and tell them the two disagree.
+     guesses. Where the row is measured, keep its target and add their words to it; if they contradict it, say so.
    - Save the chosen option as an example (`origin::original`) in the drums, bass or guitar pattern records,
      checked with its grid converter. A composition record, piano and synth keep no patterns.
    - Don't save the other options. Add to what the player avoids only what the user said they don't want.
