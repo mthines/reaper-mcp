@@ -101,7 +101,8 @@ pattern records. Recordings the user supplied settle form, tempo, key, meter and
 guess or an example can pull that down. Leave guessed limits (register, density, cymbals, number of parts,
 what to avoid) as `-`. Write each example where the player really plays it on the neck or kit: in a note
 grid `'` is only one octave above the lowest string's root, so a lead or ambient line high up is `''` or
-`'''`. Ask what sits on top of the riff (a second guitar, a synth) and give it its own rows and patterns.
+`'''`. Ask what sits on top of the riff (a second guitar, a synth) how fast it plays (8ths,
+triplets, 16ths), and give it its own rows and patterns.
 
 Make the examples as dense and particular as the player is: a fill record of plain tom runs teaches
 nothing. Write them yourself to show the traits (`origin::original`); never reconstruct a specific

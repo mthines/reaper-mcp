@@ -15,6 +15,8 @@ const track = (output, name, beats) => notesOf({ ...output, tracks: output.track
 /** Without the second guitar, for the measures of how guitar, bass and drums lock */
 export const withoutSecond = (output) => ({ ...output, tracks: output.tracks.filter((t) => t.name !== 'Guitar 2') });
 
+const onsets = (notes) => notes.filter((n, i) => i === 0 || n.beat - notes[i - 1].beat > TOGETHER).length;
+
 export function layer(output, bars = BARS) {
   const beats = bars * 4;
   const main = track(output, 'Guitar', beats);
@@ -25,6 +27,8 @@ export function layer(output, bars = BARS) {
   const drums = notesOf({ ...output, tracks: output.tracks.filter((t) => t.name === 'Drums') }).filter((n) => n.beat < beats - 0.06);
   return {
     'layer.coverage': sounding.filter(Boolean).length / bars,
+    // Notes struck per beat while it sounds (2 = 8ths, 4 = 16ths); a chord counts once, a held bar as none
+    'layer.speed': second.length ? onsets(second) / (sounding.filter(Boolean).length * 4) : undefined,
     // Without a second guitar there is no height or level to compare
     'layer.height': second.length ? median(second.map((n) => n.pitch)) - median(main.map((n) => n.pitch)) : undefined,
     'layer.soft': second.length ? mean(second.map((n) => n.velocity)) - mean(main.map((n) => n.velocity)) : undefined,

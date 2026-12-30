@@ -42,6 +42,7 @@ export default async function neutralInfluences() {
     { measure: 'guitar.lowest', range: [23, 29], evidence: 'measured tuning (drop D# to drop F)' },
     ...profile(recordsDir, 'erra-guitar', 'guitar').targets.filter((t) => t.measure === 'layer.second_guitar')
       .map((t) => ({ ...t, measure: 'layer.coverage' })),
+    ...profile(recordsDir, 'erra-guitar', 'guitar').targets.filter((t) => t.measure === 'layer.speed'),
     ...profile(recordsDir, 'erra-composition', 'composition').targets
       .filter((t) => ['kick.on_chugs', 'bass.follows'].includes(t.measure)),
     ...profile(recordsDir, 'erra-drums', 'drums').targets.filter((t) => t.evidence.startsWith('measured')),
@@ -52,6 +53,7 @@ export default async function neutralInfluences() {
     'tempo.bpm': ['tempo', (o) => o.tempo],
     'guitar.lowest': ['lowest first-guitar note (MIDI)', (o) => (main(o).length ? Math.min(...main(o).map((n) => n.pitch)) : undefined)],
     'layer.coverage': ['share of bars the second guitar sounds in', (o) => layer(o, BARS)['layer.coverage']],
+    'layer.speed': ['second-guitar notes per beat (2 = 8ths, 4 = 16ths)', (o) => layer(o, BARS)['layer.speed']],
     'layer.height': ['semitones the second guitar sits above the first', (o) => layer(o, BARS)['layer.height']],
     'kick.on_chugs': ['share of kicks on a muted guitar note', (o) => connection(withoutSecond(o), BARS)['kick.on_chugs']],
     'bass.follows': ['share of bass notes on a first-guitar note', (o) => connection(withoutSecond(o), BARS)['bass.follows']],
@@ -91,7 +93,9 @@ export default async function neutralInfluences() {
     expectations: [
       ...compare(name, 'none', ['match.erra'], '>'),
       ...compare(records, 'none', ['match.erra', 'layer.coverage', 'layer.height'], '>'),
-      ...compare(records, name, ['match.erra', 'layer.height'], '>'),
+      ...compare(records, name, ['match.erra', 'layer.height', 'layer.speed'], '>'),
+      // Added for the listener's "way faster", before the records runs were redone
+      ...compare(records, 'none', ['layer.speed'], '>'),
     ],
 
     targets: [{

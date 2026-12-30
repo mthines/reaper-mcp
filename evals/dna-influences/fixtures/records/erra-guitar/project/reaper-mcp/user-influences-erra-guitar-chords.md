@@ -39,3 +39,12 @@ chords: D#m B
 guitar | 1+5+2' - - - - - - - - - - - - - - - | 1+5+2' - - - - - - - - - - - - - - - |
 ```
 
+## second guitar · dissonant chords over chugs
+Higher clashing dyads held over a palm-muted riff (user: Gore of Being, 0:18).
+```note-grid
+meter: 4/4
+step: 1/16
+chords: D#m
+velocity: x=72-88
+guitar | 5''+b6'' - - - - - - - 1''+b2'' - - - - - - - | b3''+2'' - - - - - - - 5''+b5'' - - - - - - - |
+```

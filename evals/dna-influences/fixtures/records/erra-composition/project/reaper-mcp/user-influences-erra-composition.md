@@ -29,7 +29,7 @@ Measured songs (user's recordings): Gore of Being (*silence outlives the earth*,
 
 ## Signature moves
 
-1. The guitar is layered: a second guitar, high and tapped or ambient, low in the mix, on its own track under or over the riff - nearly always - every section - user, from listening; his words: "the ambient/high tapping guitars. They're low in the mix but always there it feels like". Gore of Being by ear: 0:18-0:25 palm-muted chugs combined with higher dissonant chords; 3:05-3:19 slow, ringing guitars with fast background tapping guitars
+1. The guitar is layered: a second guitar, high and tapped or ambient, low in the mix, running in 8ths, 8th triplets or 16ths, on its own track under or over the riff - nearly always - every section - user, from listening; his words: "the ambient/high tapping guitars. They're low in the mix but always there it feels like". Gore of Being by ear: 0:18-0:25 palm-muted chugs combined with higher dissonant chords; 3:05-3:19 slow, ringing guitars with fast background tapping guitars
 2. Guitar, bass and drums act as one riff: drums plain and simple on their own, fitted very tightly to guitar and bass - throughout, above all riff and heavy sections - user
 3. The riff switches between palm-muted chugs, fast chugs, slides and quick picking (the user's example: Gore of Being) - riff sections - user (technique not measured)
 4. Pedal breakdown: 90..100% of bass time on one note, 7..24 bars - usually in the second half - measured
@@ -45,7 +45,7 @@ Measured songs (user's recordings): Gore of Being (*silence outlives the earth*,
 | `technique.changes` | 1..3 | user (mix of techniques); number guessed | Change between mute, fast chug, slide and picked run inside the riff | Gore of Being |
 | `lead.part` | - | user (parts connected), guitar-led is researched (Metalverse, on the 2026 album) | Guitar riff leads | 2026 album |
 | `accents.shared` | - | guessed | Kick, bass and guitar hit chug accents together; snare and cymbal hold the pulse | |
-| `space.role` | - | researched (Cash, Guitar World, *CURE*) | When one layer is busy, simplify the others: plain drums under a busy riff, simpler riff and leads under a busy vocal; the second guitar stays, with fewer or longer notes | |
+| `space.role` | - | researched (Cash, Guitar World, *CURE*) | When one layer is busy, simplify the others: plain drums under a busy riff, simpler riff and leads under a busy vocal; the second guitar keeps running | |
 
 ## How they write songs
 
@@ -75,7 +75,7 @@ Measured songs (user's recordings): Gore of Being (*silence outlives the earth*,
 | Dynamics: drop-outs | guitar, bass or drums leave 4..9 bars, usually 8..12 dB quieter, then straight back | recurring | breaks | measured |
 | Texture: synth/ambient | loudest in intros, breaks, outros; mostly drops back in the heaviest parts | usual | | measured |
 | Texture: Gore of Being | synth arpeggios over the riffs | that song | | researched (Metalverse) |
-| Texture: second guitar | high tapped or ambient layer, or higher dissonant chords, soft | nearly always | under or over the riff | user (his words; Gore of Being by ear); tapping used "for atmosphere" behind a whole song on Drift (Cash, Heavy Blog Is Heavy 2016), delayed leads and taps on CURE (Wall of Sound review) |
+| Texture: second guitar | high tapped layer in 8ths, 8th triplets or 16ths, soft (user: "way faster, it often plays like 8th/16th or 8 triplet's below it") | nearly always | under or over the riff | user (his words; Gore of Being by ear); tapping used "for atmosphere" behind a whole song on Drift (Cash, Heavy Blog Is Heavy 2016), delayed leads and taps on CURE (Wall of Sound review) |
 | Texture: layers | strings, electronics, ambient guitar lift melodic sections | | melodic parts | researched (Cash, Guitar World 2021) |
 | Melody: voices | screamed verses, clean sung choruses (J.T. Cavey screams, Jesse Cash cleans) | typical | verse, chorus | researched (Metalverse; Wikipedia credits) |
 | Melody: recurrence | clean lines recur 2..4 times a song | | clean parts | measured (low confidence) |

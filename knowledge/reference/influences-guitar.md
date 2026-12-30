@@ -18,6 +18,7 @@ grids; no measures and no eval of its own yet. The unit column is what a measure
 | `lead.share` | Lead lines against rhythm playing | share of bars with single-note lines |
 | `fills.per_8_bars` | Embellishments between riff statements | per 8 bars |
 | `layer.second_guitar` | A second guitar over or under the riff: high, tapped or ambient | share of bars it sounds |
+| `layer.speed` | How fast that second guitar plays | notes per beat |
 | `tone.sound` | Tone, pickups, amp, effects | not measurable |
 
 ## Pattern records

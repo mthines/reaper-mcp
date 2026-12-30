@@ -33,43 +33,34 @@ velocity: x=58-74
 guitar | 1'':tap 5'':hammer 2''':tap 1'':hammer 5'':tap b3''':hammer 1'':tap 5'':hammer 2''':tap 1'':hammer 5'':tap b3''':hammer 1'':tap 5'':hammer 2''':tap 5'':hammer | 1'':tap 5'':hammer 2''':tap 1'':hammer 5'':tap 3''':hammer 1'':tap 5'':hammer 2''':tap 1'':hammer 5'':tap 3''':hammer 1'':tap 5'':hammer 2''':tap 5'':hammer |
 ```
 
-## second guitar · ambient long notes
-Over a heavy or half-time section, or slow ringing parts: high notes left to ring.
+## second guitar · triplet taps
+Under a half-time or slow ringing section: it keeps running.
 ```note-grid
 meter: 4/4
-step: 1/16
+step: 1/8t
 chords: D#m B
 velocity: x=54-70
-guitar | 5''' - - - - - - - - - - - b3''' - - - | 2''' - - - - - - - 3''' - - - - - - - |
+guitar | 5'':tap 1''':hammer 2''':tap 5'':hammer 1''':tap b3''':hammer 5'':tap 1''':hammer 2''':tap 5'':hammer 1''':tap b3''':hammer | 5'':tap 1''':hammer 3''':tap 5'':hammer 1''':tap 2''':hammer 5'':tap 1''':hammer 3''':tap 5'':hammer 1''':tap 2''':hammer |
 ```
 
-## second guitar · delayed taps
-Sparse, around a breakdown or a break.
+## second guitar · running eighths
+Under a breakdown or a break.
 ```note-grid
 meter: 4/4
-step: 1/16
+step: 1/8
 chords: D#m
 velocity: x=54-70
-guitar | 5''':tap . . 5''':tap . . . . 2''':tap . . 2''':tap . . . . | 1''':tap . . 1''':tap . . . . b7'':tap . . b7'':tap . . . . |
+guitar | 5'' 2''' 1''' 2''' 5'' 2''' b3''' 2''' | 4'' 1''' b7'' 1''' 4'' 1''' 2''' 1''' |
 ```
 
-## second guitar · dissonant chords over chugs
-Higher clashing dyads held over a palm-muted riff (user: Gore of Being, 0:18).
-```note-grid
-meter: 4/4
-step: 1/16
-chords: D#m
-velocity: x=72-88
-guitar | 5''+b6'' - - - - - - - 1''+b2'' - - - - - - - | b3''+2'' - - - - - - - 5''+b5'' - - - - - - - |
-```
-
-## chorus · high melody
+## chorus · running line
 Over open chorus chords.
 ```note-grid
 meter: 4/4
 step: 1/16
 chords: D#m B
-guitar | 5''' - - - - - b3''' - 4''' - 5''' - - - b7''' - | 5''' - - - - - 3''' - 2''' - - - 1''':slide - - - |
+velocity: x=64-80
+guitar | 1'' 5'' 2''' 5'' b3''' 5'' 2''' 5'' 1'' 5'' 2''' 5'' 4''' 5'' b3''' 2''' | 1'' 5'' 2''' 5'' 3''' 5'' 2''' 5'' 1'' 5'' 2''' 5'' 5''' 3''' 2''' 1''' |
 ```
 
 ## verse · tapping figure

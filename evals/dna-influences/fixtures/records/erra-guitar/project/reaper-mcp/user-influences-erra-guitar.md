@@ -30,7 +30,7 @@ version: 1
 
 ## Identifies them most
 
-1. `layer.second_guitar` - the guitar is layered: a second guitar, high and tapped or ambient, low in the mix, nearly always there under or over the riff, as its own part on its own track (user, his words: "the ambient/high tapping guitars. They're low in the mix but always there it feels like")
+1. `layer.second_guitar` - the guitar is layered: a second guitar, high and tapped or ambient, low in the mix, moving in 8ths, 8th triplets or 16ths, nearly always there under or over the riff, as its own part on its own track (user, his words: "the ambient/high tapping guitars. They're low in the mix but always there it feels like")
 2. `riff.shapes` - mix within one riff: palm-muted chugs, fast chug bursts, slides and quick picking, as in Gore of Being (user)
 3. `role.parts` - the riff is the composition; bass and drums lock tightly to it (user)
 4. `riff.palm_mutes` - low muted root is the backbone; slide and picked notes cut out of it (user)
@@ -40,7 +40,8 @@ version: 1
 
 | Id | Target | Evidence | Do this | Examples |
 |----|--------|----------|---------|----------|
-| `layer.second_guitar` | 0.8..1.0 | user (number guessed) | His words: "the ambient/high tapping guitars. They're low in the mix but always there it feels like". High up the neck (past the 12th fret), tapped figures, long ambient notes or higher dissonant chords, soft. Under riffs a small repeating figure or held chords; in open sections slow ringing with tapping behind. Gore of Being by ear: 0:18-0:25 palm-muted chugs combined with higher dissonant chords; 3:05-3:19 slow, ringing guitars with fast background tapping guitars (user). Tapping "for atmosphere" on Drift, delayed leads and taps on CURE (researched) | leads: second guitar |
+| `layer.second_guitar` | 0.8..1.0 | user (number guessed) | His words: "the ambient/high tapping guitars. They're low in the mix but always there it feels like". High up the neck (past the 12th fret), tapped figures and arpeggios, soft. It runs under riffs, choruses and slow parts alike; the ambience is its tone and low level, not long notes. Gore of Being by ear: 0:18-0:25 palm-muted chugs combined with higher dissonant chords; 3:05-3:19 slow, ringing guitars with fast background tapping guitars (user). Tapping "for atmosphere" on Drift, delayed leads and taps on CURE (researched) | leads: second guitar |
+| `layer.speed` | 2..4 | user | Notes per beat: 8ths (2), 8th triplets (3) or 16ths (4). His words: "way faster, it often plays like 8th/16th or 8 triplet's below it". Held notes only to end a phrase | leads: second guitar |
 | `riff.shapes` | - | user | Chugs/palm mutes, fast chugs, slides and quick picking in the same riff; change technique inside the bar | riffs |
 | `riff.palm_mutes` | - | user | Mute the low chugs; leave slides and picked answers open | riffs |
 | `register.low` | - | researched | Drop D# to drop F by song for the low riffs. Riffs and leads also go high, past the 12th fret | riffs, leads |
