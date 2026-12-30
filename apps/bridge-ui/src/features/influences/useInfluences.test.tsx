@@ -94,6 +94,14 @@ describe('useInfluences', () => {
     expect(feed.problem).toBe('Your influences couldn’t be loaded: it answered 429.');
   });
 
+  it('reports a replaced token that fails too', async () => {
+    const world = fakeWorld();
+    world.lorekit = 401;
+    await show(true, 'lk_ro_old');
+    await show(true, 'lk_ro_new');
+    expect(analytics.track.mock.calls.filter(([event]) => event.name === 'knowledge_load_failed')).toHaveLength(2);
+  });
+
   it('says which of the two failed, and asks again on retry', async () => {
     const world = fakeWorld();
     world.site = 503;

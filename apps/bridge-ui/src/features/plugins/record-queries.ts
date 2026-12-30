@@ -20,9 +20,10 @@ const retryAfter = (error: unknown) => Math.min(RECORDS_TTL_MS, Math.max(RECORDS
 /** A failed query is always stale: without this, every return to the page would ask a struggling endpoint again */
 export const mayAskAgain = ({ state }: { state: Pick<Query['state'], 'status' | 'error' | 'errorUpdatedAt'> }) => state.status !== 'error' || Date.now() - state.errorUpdatedAt >= retryAfter(state.error);
 
-/** The query whose failure was reported, while that outage lasts, by kind of request (index, pages, record, news, credited) */
+/** The query whose failure was reported, while that outage lasts, by kind of request (index, pages, record, news, credited, built-in influences; your own influences count per token) */
 const reported = new Map<unknown, Query<unknown, unknown>>();
-const kindOf = (query: Query<unknown, unknown>) => query.queryKey[2];
+// A new token is a new outage: the old token's failed query stays cached and would silence it
+const kindOf = (query: Query<unknown, unknown>) => (query.meta?.layer === 'user' ? query.queryHash : query.queryKey[2]);
 
 // Hears of every request but the cancelled ones. An outage is one event per kind that fails, so a search nobody repeats can't
 // hide a failing index; the whole site being down sends one for each kind asked for. Only the reported query's own success
