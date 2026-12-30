@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { fetchSite, fetchUserEntries, mayAskAgain, recordsClient } from '../plugins/index.js';
+import { fetchSite, fetchUserEntries, mayAskAgain, recordsClient, RecordsHttpError, recordsRetryAt } from '../plugins/index.js';
 import { listInfluences, type BuiltInProfile, type Influence, type InfluenceRecord } from './influences.js';
 
 const MINUTE = 60_000;
@@ -17,6 +17,9 @@ export interface InfluenceFeed {
 }
 
 async function fetchOwn(token: string, signal: AbortSignal): Promise<InfluenceRecord[]> {
+  // A 429 to any read with this token (the Plugins tab's too) says when to come back: not before, not even on Try again
+  const retryAt = recordsRetryAt(__LOREKIT_API__, token);
+  if (retryAt > Date.now()) throw new RecordsHttpError(429, 'LoreKit answered 429', retryAt);
   const entries = await fetchUserEntries(__LOREKIT_API__, token, 'user::influences::', 'influence', signal);
   return entries.map((e) => ({ key: e.key, value: e.value ?? '', tags: e.tags ?? [], updatedAt: e.updated_at ? Date.parse(e.updated_at) : 0 }));
 }

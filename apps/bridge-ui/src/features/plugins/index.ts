@@ -13,7 +13,7 @@ export const Plugins = Object.assign(PluginsView, { Details: PluginDetails, Teac
 export { NewPlugins };
 export { fetchSite, localRecords, siteRecords, type RecordSource } from './record-source.js';
 export { mayAskAgain, recordsClient } from './record-queries.js';
-export { fetchUserEntries } from './lorekit.js';
+export { fetchUserEntries, RecordsHttpError, recordsRetryAt } from './lorekit.js';
 export { newContributionFile } from './contribute.js';
 export { formatContribution, parseContribution, type ContributedRecord } from './plugin-contributions.mjs';
 export { toastText } from './TeachMenu.js';

@@ -3,7 +3,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TrackEvent } from '../../lib/analytics.js';
-import { recordsClient } from '../plugins/index.js';
+import { fetchUserEntries, recordsClient } from '../plugins/index.js';
 import { useInfluences, type InfluenceFeed } from './useInfluences.js';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -22,7 +22,7 @@ function fakeWorld() {
       return new Response(JSON.stringify({ records: [{ key: 'influences::marlo/drums', value: '# Marlo drums', tags: [], updatedAt: 1, patterns: 2 }] }), { status: world.site });
     }
     world.auth.push(new Headers(init?.headers).get('Authorization'));
-    return new Response(JSON.stringify({ entries: [row('user::influences::june/drums'), row('user::influences::june/drums/fills')], hasMore: false }), { status: world.lorekit });
+    return new Response(JSON.stringify({ entries: [row('user::influences::june/drums'), row('user::influences::june/drums/fills')], hasMore: false }), { status: world.lorekit, headers: world.lorekit === 429 ? { 'Retry-After': '3600' } : {} });
   });
   return world;
 }
@@ -78,6 +78,20 @@ describe('useInfluences', () => {
     await show(true, 'lk_rw_x');
     expect(world.requests.filter((u) => u.startsWith(__LOREKIT_API__))).toEqual([]);
     expect(feed.problem).toContain('read-only');
+  });
+
+  it('waits out LoreKit’s Retry-After, also after another read got it and on Try again', async () => {
+    const world = fakeWorld();
+    world.lorekit = 429;
+    // The Plugins tab's read, with the same token
+    await expect(fetchUserEntries(__LOREKIT_API__, 'lk_ro_limited', 'user::plugins::', 'plugin-knowledge')).rejects.toThrow('429');
+    world.lorekit = 200;
+    world.requests.length = 0;
+    await show(true, 'lk_ro_limited');
+    await act(async () => feed.retry?.());
+    await settle();
+    expect(world.requests.filter((u) => u.startsWith(__LOREKIT_API__))).toEqual([]);
+    expect(feed.problem).toBe('Your influences couldn’t be loaded: it answered 429.');
   });
 
   it('says which of the two failed, and asks again on retry', async () => {
