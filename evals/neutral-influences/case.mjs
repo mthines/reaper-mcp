@@ -51,11 +51,11 @@ export default async function neutralInfluences() {
   const own = {
     'tempo.bpm': ['tempo', (o) => o.tempo],
     'guitar.lowest': ['lowest first-guitar note (MIDI)', (o) => (main(o).length ? Math.min(...main(o).map((n) => n.pitch)) : undefined)],
-    'layer.coverage': ['share of bars the second guitar sounds in', (o) => layer(o)['layer.coverage']],
-    'layer.height': ['semitones the second guitar sits above the first', (o) => layer(o)['layer.height']],
+    'layer.coverage': ['share of bars the second guitar sounds in', (o) => layer(o, BARS)['layer.coverage']],
+    'layer.height': ['semitones the second guitar sits above the first', (o) => layer(o, BARS)['layer.height']],
     'kick.on_chugs': ['share of kicks on a muted guitar note', (o) => connection(withoutSecond(o), BARS)['kick.on_chugs']],
     'bass.follows': ['share of bass notes on a first-guitar note', (o) => connection(withoutSecond(o), BARS)['bass.follows']],
-    'cymbal.wash': ['crash and china hits per bar', (o) => layer(o)['cymbal.wash']],
+    'cymbal.wash': ['crash and china hits per bar', (o) => layer(o, BARS)['cymbal.wash']],
   };
   const measures = [
     ...Object.entries(own).map(([id, [unit, of]]) => ({ id, label: `\`${id}\` (${unit})`, of })),
