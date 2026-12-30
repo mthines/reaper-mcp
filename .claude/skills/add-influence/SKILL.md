@@ -49,9 +49,9 @@ behind each claim. A claim no source supports is **guessed**, however sure you f
 Only when the user gave a file. Label everything from it **measured**, and every pattern copied from it
 `origin::transcribed`.
 
-- **MIDI:** `import_midi_file { path, newTracks: true }` into a scratch track named
-  `[MCP] influence <artist>`, read it with `get_midi_notes`, then `delete_track` it. Exact notes and
-  velocities: the best source there is.
+- **MIDI:** `add_track` a scratch track named `[MCP] influence <artist>`, `import_midi_file { path, trackIndex }`
+  onto it (no `newTracks`: that would add other tracks), read it with `get_midi_notes`, then `delete_track` it.
+  Exact notes and velocities: the best source there is.
 - **Audio:** for a full mix, `separate_stems` first and use the drum stem; then `detect_transients`.
   Hits come only as low, mid and high bands, so it can measure kick placement and density, the
   timekeeper's subdivision and how loud hits are relative to each other. It cannot tell a ghost note
