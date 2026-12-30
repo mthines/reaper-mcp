@@ -9,6 +9,8 @@
 .connect { margin: 0; font-size: 12px; color: var(--muted); }
 .connect :global(.link-btn) { font-size: 12px; color: var(--accent); }
 .chips { padding: 0; border: 0; }
+/* The shared chip count is too faint to read (axe flags it from two digits) */
+.chips :global(.count) { color: var(--muted); }
 
 .row { display: flex; padding-right: 14px; border-left: 2px solid transparent; }
 .row:hover { background: rgba(255, 255, 255, 0.025); border-left-color: var(--line-2); }
