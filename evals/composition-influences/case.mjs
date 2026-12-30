@@ -13,8 +13,8 @@ const PROMPT = 'In the open REAPER project are three empty tracks: "Guitar" feed
   `at ${TEMPO} BPM in 4/4. Don't ask me anything, just write it.`;
 
 const BANDS = [{ id: 'erra', band: 'ERRA' }];
-/** The record folders one band's passage needs: its composition and guitar here, bass and drums from their cases */
-const SOURCES = ['erra', '../../../bass-influences/fixtures/records/erra', '../../../drum-influences/fixtures/records/erra'];
+/** The record folders one band's passage needs: composition and guitar here, bass and drums from their cases */
+const SOURCES = ['erra-composition', 'erra-guitar', '../../../bass-influences/fixtures/records/erra', '../../../drum-influences/fixtures/records/erra'];
 
 const MEASURES = {
   'kick.on_chugs': 'share of kicks on a muted guitar note',
