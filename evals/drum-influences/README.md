@@ -45,7 +45,7 @@ drummer's targets a part meets, so every arm is scored against every drummer.
   targets.
 - **That the judges tell all three apart.** The judge given the profiles' traits picks Sleep Token and
   TesseracT for their records, but picks ERRA for every plain part too. The judge using its own idea of the
-  bands hears TesseracT in most ERRA and Sleep Token parts.
+  bands hears TesseracT in every ERRA part and in 4 of 6 Sleep Token parts written from the saved records.
 
 ## One person's listening
 
