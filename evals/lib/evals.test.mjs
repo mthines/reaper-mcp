@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { compare, permutationP, sd } from './stats.mjs';
 import { barsOf, copyCheck, notesOf, onsets } from './midi.mjs';
 import { buildReport, toMarkdown } from './report.mjs';
+import { bassMeasures, hitsOf, playable } from '../bass-influences/measures.mjs';
 import { drumMeasures } from '../drum-influences/measures.mjs';
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
@@ -98,4 +99,17 @@ test('a run with no figure for a measure is left out of its mean and targets, no
   const report = buildReport(spec, [{ arm: 'a', run: 1, ok: true, output: { m: 1 } }, { arm: 'a', run: 2, ok: true, output: {} }]);
   assert.deepEqual(report.arms.a.measures.m, { mean: 1, sd: 0, values: [1] });
   assert.deepEqual(report.targets[0].rows[0].columns.a, { mean: 1, inRange: 1 });
+});
+
+test('the bass measures give each note the chord of its bar, the kick, and see two notes ringing together', () => {
+  const ids = bassMeasures(() => ({}), [], []).map((m) => m.id);
+  assert.ok(['lock.kick', 'notes.root', 'fills.per_8_bars'].every((id) => ids.includes(id)));
+  assert.ok(!ids.includes('slides.per_8_bars') && !ids.includes('lock.guitar'));
+  const note = (startPosition, pitch, duration = 0.5) => ({ startPosition, pitch, duration, velocity: 100 });
+  const output = (notes) => ({ tempo: 90, tracks: [{ items: [{ position: 0, notes }] }] });
+  // A note a hair before bar 2 belongs to bar 2's chord
+  assert.deepEqual(hitsOf(output([note(0, 28), note(3.98, 36)]), [4, 0]).map((h) => h.root), [4, 0]);
+  assert.ok(playable(output([note(0, 28), note(0.5, 35)])));
+  assert.ok(!playable(output([note(0, 28, 2), note(0.5, 35)])));
+  assert.ok(!playable(output([note(0, 22)])));
 });
