@@ -39,7 +39,7 @@ export default async function drumInfluences(caseDir) {
     name: 'drum-influences',
     description: `Prompt: "${PROMPT}" Requested arms add "Make it influenced by …". Notes are read back from REAPER.`,
     model: 'claude-sonnet-5-6',
-    runs: 6,
+    runs: 8,
     minRuns: 5,
     recordSources: [
       { name: 'sleep-token', prompt: '/add-influence Sleep Token drums' },
@@ -52,6 +52,8 @@ export default async function drumInfluences(caseDir) {
       { id: 'contrast', prompt: influencedBy('Phil Rudd'), records: BOTH },
       // The model's own idea of the band, to show what the saved records add to it
       { id: 'name-only', prompt: influencedBy('Sleep Token'), records: [] },
+      // Phil Rudd's records saved under Sleep Token's name: tells the records apart from the model's idea of the name
+      { id: 'swapped', prompt: influencedBy('Sleep Token'), records: ['swapped'] },
     ],
 
     async setup(reaper) {
@@ -95,14 +97,16 @@ export default async function drumInfluences(caseDir) {
       ...measures.map((m) => ({ arm: 'saved-not-requested', against: 'none', measure: m.id, direction: 'same' })),
       ...['ghosts', 'kick_syncopation', 'halftime', 'stacks'].map((measure) =>
         ({ arm: 'requested', against: 'name-only', measure, direction: '>' })),
+      ...['ghosts', 'kick_syncopation', 'halftime', 'hat_sixteenths'].map((measure) =>
+        ({ arm: 'swapped', against: 'name-only', measure, direction: '<' })),
     ],
 
     checks: [
       { id: 'wrote', label: 'A part was written (16 notes or more)', of: (o) => notesOf(o).length >= 16 },
-      { id: 'read', label: 'Read an influence record', of: (o, run) => influenceReads(run).length > 0 },
-      { id: 'read_right', label: 'Read the requested profile', of: (o, run) => {
-        const want = run.arm === 'contrast' ? 'phil-rudd' : 'sleep-token';
-        return influenceReads(run).some((c) => JSON.stringify(c.input).includes(want));
+      { id: 'looked', label: 'Looked up an influence record', of: (o, run) => influenceReads(run).length > 0 },
+      { id: 'read_right', label: 'Read the requested profile by its key', of: (o, run) => {
+        const want = `user::influences::${run.arm === 'contrast' ? 'phil-rudd' : 'sleep-token'}/drums`;
+        return influenceReads(run).some((c) => c.name.endsWith('memory_read') && c.input.key === want);
       } },
       { id: 'no_pasted_block', label: 'No stored pattern of two bars or more pasted whole', of: (o) => copy(o).wholeBlocks.length === 0 },
     ],
@@ -120,7 +124,7 @@ export default async function drumInfluences(caseDir) {
           'the next bar. Steady eighth-note hi-hat accented on the quarters. No ride; crashes on downbeats. Fills rare and ' +
           'plain, in quarters or eighths.' },
       ],
-      expected: { requested: 'sleep-token', contrast: 'phil-rudd', 'name-only': 'sleep-token' },
+      expected: { requested: 'sleep-token', contrast: 'phil-rudd', 'name-only': 'sleep-token', swapped: 'phil-rudd' },
       render: renderPart,
     },
   };

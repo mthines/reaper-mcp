@@ -99,15 +99,22 @@ decide what to do. Explain mode is never on otherwise.
 
 ## Drum parts influenced by a player
 
-Only when the request names an influence ("influenced by X", "like X would play it"): load
-`reference/influences.md` and follow "Using an influence" (read the profile, then only the pattern
-records the job needs; write a new grid; `drum_grid_to_midi`, then `import_midi_file`). Heavy unless
-the user asks for light; two names are a blend. A saved influence has no effect on any other request:
-don't read it.
+Only when the request names an influence ("influenced by X", "like X would play it"). A saved
+influence has no effect on any other request: don't read it.
+
+1. Load `~/.claude/knowledge/reference/influences.md` and `reference/drum-grid.md` next to it (in a
+   clone: `knowledge/reference/`). They are in the knowledge folder, not in this skill's folder.
+2. **Read the profile by its key**, before writing anything:
+   `memory.read { scope: "project::reaper-mcp", key: "user::influences::<artist-slug>/drums" }`
+   (`Sleep Token` → `sleep-token`). Don't use `memory.search` to find it; a search can miss a record
+   that a read returns. Then read the pattern records the job needs: the same key plus `/grooves`
+   or `/fills`.
+3. Follow "Using an influence" in `influences.md`: write a new grid, `drum_grid_to_midi`, then
+   `import_midi_file`. Heavy unless the user asks for light; two names are a blend.
 
 ## Writing and rewriting MIDI
 
-- **Drum parts:** write a grid (`reference/drum-grid.md`) and convert it with `drum_grid_to_midi`
+- **Drum parts:** write a grid (`~/.claude/knowledge/reference/drum-grid.md`) and convert it with `drum_grid_to_midi`
   (kit note map, triplets and odd meters included) instead of counting beats by hand.
 - **Fast path for a whole part:** generate one `.mid` per instrument with a node
   script (480 PPQ, a tempo and 4/4 meta event, an end-of-track at the last bar
