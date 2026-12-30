@@ -198,8 +198,9 @@ export function parseSmf(data: Uint8Array): SmfFile {
 
 /** Export quarter-note events as SMF type 1, with a separate 4/4 tempo track.
  * Note-offs sort before note-ons so adjacent repeated notes remain distinct.
+ * `endBeat` keeps each track open until that beat (a bar line after the last note).
  */
-export function writeSmf(tracks: SmfTrack[], tempos: { beat: number; bpm: number }[]): Uint8Array {
+export function writeSmf(tracks: SmfTrack[], tempos: { beat: number; bpm: number }[], endBeat = 0): Uint8Array {
   const ppq = 960;
   const varlen = (value: number): number[] => {
     const out = [value & 0x7f];
@@ -220,7 +221,7 @@ export function writeSmf(tracks: SmfTrack[], tempos: { beat: number; bpm: number
       data.push(...varlen(e.tick - last), ...e.bytes);
       last = e.tick;
     }
-    data.push(0, 0xff, 0x2f, 0);
+    data.push(...varlen(Math.max(0, Math.round(endBeat * ppq) - last)), 0xff, 0x2f, 0);
     return chunk('MTrk', data);
   };
   const conductor: Event[] = [{ tick: 0, order: 0, bytes: [0xff, 0x58, 4, 4, 2, 24, 8] }];

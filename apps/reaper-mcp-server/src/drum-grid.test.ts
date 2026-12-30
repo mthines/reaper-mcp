@@ -1,5 +1,11 @@
+import { readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { describe, it, expect } from 'vitest';
 import { drumGrid } from './drum-grid.js';
+import { parseSmf } from './smf.js';
+import { registerDrumGridTools } from './tools/drum-grid.js';
 
 /** [beat, pitch] per note, beats rounded to 4 decimals */
 const at = (notes: { start: number; pitch: number }[]) => notes.map((n) => [Math.round(n.start * 1e4) / 1e4, n.pitch]);
@@ -79,5 +85,20 @@ describe('drumGrid', () => {
     expect(grace.start).toBe(0);
     expect(main.start).toBeGreaterThan(0);
     expect(grace.start + grace.length).toBeLessThanOrEqual(main.start + 1e-9);
+  });
+
+  it.each([
+    ['ends before the bar line', 'kick | xx.. .... .... .... |'],
+    ['is pushed past the bar line by its timing', 'timing: +80..+80\nkick | .... .... .... ...x |'],
+  ])('writes a .mid as long as its bars when the last hit %s', async (_, body) => {
+    let run!: (args: object) => Promise<unknown>;
+    registerDrumGridTools({ tool: (...args: unknown[]) => { run = args[3] as typeof run; } } as unknown as McpServer);
+    const outputPath = join(tmpdir(), `drum-grid-test-${process.pid}-${body.length}.mid`);
+    try {
+      await run({ grid: `meter: 4/4\nstep: 1/16\n${body}`, bpm: 120, outputPath });
+      expect(parseSmf(await readFile(outputPath)).lengthQN).toBe(4);
+    } finally {
+      await rm(outputPath, { force: true });
+    }
   });
 });

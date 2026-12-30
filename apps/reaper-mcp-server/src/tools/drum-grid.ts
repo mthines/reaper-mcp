@@ -43,7 +43,7 @@ export function registerDrumGridTools(server: McpServer): void {
         const part = drumGrid(grid, { noteMap, bpm, seed });
         if (!part.notes.length) return fail('The grid has no hits');
         const track = { name: 'Drums', notes: part.notes, cc: [] };
-        await writeFile(path, writeSmf([track], bpm ? [{ beat: 0, bpm }] : []), { flag: 'wx' });
+        await writeFile(path, writeSmf([track], bpm ? [{ beat: 0, bpm }] : [], part.lengthBeats), { flag: 'wx' });
         return {
           content: [{ type: 'text' as const, text: JSON.stringify({
             path, bars: part.bars, lengthBeats: part.lengthBeats, notes: part.notes.length, lanes: part.lanes, sections: part.sections,

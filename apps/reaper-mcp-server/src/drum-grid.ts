@@ -247,6 +247,10 @@ export function drumGrid(source: string, options: DrumGridOptions = {}): DrumPar
     if (prev && prev.start + prev.length > note.start) prev.length = Math.max(1 / 960, note.start - prev.start);
     open.set(note.pitch, note);
   }
+  // A late hit on the last step must not ring past the last bar line, or the item runs longer than its bars
+  for (const note of notes) {
+    if (note.start < start) note.length = Math.min(note.length, start - note.start);
+  }
 
   return { notes, bars, lengthBeats: start, lanes, sections };
 }
