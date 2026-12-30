@@ -219,7 +219,7 @@ jobs:
       - name: Install CPU torch, numpy, soundfile, pytest
         run: |
           pip install --index-url https://download.pytorch.org/whl/cpu torch torchaudio
-          pip install numpy soundfile pytest
+          pip install numpy soundfile pytest pillow
 
       - name: Install sampled-preview test dependencies
         run: sudo apt-get update && sudo apt-get install -y libfluidsynth3 timgm6mb-soundfont
@@ -228,6 +228,12 @@ jobs:
         env:
           REAPER_MCP_TEST_SOUNDFONT: /usr/share/sounds/sf2/TimGM6mb.sf2
         run: python -m pytest apps/reaper-mcp-server/sidecar/tests -q
+
+      # The /clip-video skill's scripts, against a stand-in MCP server (ffmpeg is on the runner image)
+      - name: Skill script tests
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python -m pytest apps/reaper-mcp-server/skill-tests -q
 
   # =============================================================================
   # Step 3: Calculate version and create tag

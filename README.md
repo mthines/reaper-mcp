@@ -291,7 +291,7 @@ It adds a `lorekit` server to every app `init` finds, and leaves any `lorekit` s
 
 ## 🎚️ Meet your engineers
 
-Nine skills, each tuned for a job. Type the slash command, or just describe what you
+Eleven skills, each tuned for a job. Type the slash command, or just describe what you
 want and the right one starts (all but `/teach`, which starts only when you type it).
 
 | | Skill | What it does | Try |
@@ -304,6 +304,7 @@ want and the right one starts (all but `/teach`, which starts only when you type
 | 🎓 | **`/learn-plugin`** | Researches a plugin you own, tests it live and saves it to LoreKit, asking you only what it can't work out | `/learn-plugin JST Gain Reduction Deluxe` |
 | 🥁 | **`/add-influence`** | Researches how a player plays (drums, bass, guitar, piano, synth) and saves it as traits, plus drum grids for drummers; `/editing` then writes parts in that style when you ask ("drums influenced by Sleep Token"), lightly, heavily or blending two | `/add-influence Sleep Token drums` |
 | 🛠️ | **`/make-plugin`** | Makes you a plugin for a need no plugin covers. A simple core view (with live graphs when they help: a frequency graph (`ui_freqgraph`) with draggable Hz band handles, gain-reduction bars, a transfer curve, a MIDI keyboard), the rest in an Advanced drawer, a few presets that show how to use it, proven by measurement. It's just a plugin afterwards, no bridge or server needed | `/make-plugin randomly mutate my samples and add reverb` |
+| 🎬 | **`/clip-video`** | Plays MIDI parts or tracks through your instruments in a second REAPER and makes videos of the audio with a scrolling MIDI strip, so you can compare takes on your phone: same sounds, level and layout in every clip. Needs ffmpeg and two Python packages | `/clip-video Compare these two bass lines` |
 | 🧩 | **`/new-extension`** | Builds or updates an [extension](#-extensions-teach-it-your-plugin) that edits a plugin's internals (wavetables, mod matrix, patch state) and proves it live on a scratch track | `/new-extension Serum` |
 | 🗂️ | **`/mix-memory`** | Shows what it remembers, and tidies it up | `/mix-memory What do you know about Pro-C 2?` |
 

@@ -86,6 +86,10 @@
       "destination": "/mcp_bridge_docs_light-show.html?page=docs"
     },
     {
+      "source": "/docs/listening-clips",
+      "destination": "/mcp_bridge_docs_listening-clips.html?page=docs"
+    },
+    {
       "source": "/docs/local-lorekit",
       "destination": "/mcp_bridge_docs_local-lorekit.html?page=docs"
     },

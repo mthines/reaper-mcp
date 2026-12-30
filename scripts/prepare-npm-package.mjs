@@ -44,6 +44,14 @@ if (missing.length) {
 
 for (const [from, to] of copies) cpSync(from, to, { recursive: true });
 
+// Python caches from a local run of a skill's scripts are never part of the package
+const assetsDir = join(pkgDir, 'claude');
+if (existsSync(assetsDir)) {
+  for (const entry of readdirSync(assetsDir, { recursive: true })) {
+    if (String(entry).endsWith('__pycache__')) rmSync(join(assetsDir, String(entry)), { recursive: true, force: true });
+  }
+}
+
 // Maintainer skills (a .repo-only marker, e.g. changelog-highlight) work inside the repo only: leave them out
 const skillsDir = join(pkgDir, 'claude', 'skills');
 if (existsSync(skillsDir)) {
