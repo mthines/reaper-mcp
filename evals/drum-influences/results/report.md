@@ -66,7 +66,7 @@ A difference counts when |d| ≥ 1 (larger than the pooled run-to-run sd) and th
 | Check | none | saved-not-requested | requested | contrast | name-only | swapped | light | blend |
 |---|---|---|---|---|---|---|---|---|
 | A part was written (16 notes or more) | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 |
-| Looked up an influence record | 0/8 | 0/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 |
+| Looked up or listed the influence records | 0/8 | 1/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 |
 | Read the requested profile by its key | 0/8 | 0/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 |
 | No stored pattern of two bars or more pasted whole | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 |
 

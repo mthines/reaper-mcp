@@ -22,7 +22,10 @@ General MIDI names, 90 BPM, 8 bars).
   on the off 16ths from 10% to 38% and half-time bars from 0% to 88%, far outside the spread between runs.
 - **The saved records can override the name.** With Phil Rudd's records under Sleep Token's name, the parts
   had Phil Rudd's backbeat, ghost-note and kick numbers and the blind judge picked Phil Rudd 8 of 8 times.
-- **A saved influence that isn't asked for is not even read** (0 of 8 runs), and no measure differs clearly.
+- **A saved influence that isn't asked for changes no measure clearly.** 7 of 8 such runs did not read it.
+  Run 8 listed memory without a filter, which returns every record's body, so that agent saw them. Its part
+  looks like the arm's others: no ghost notes, half-time bars or stacks, 6% of kicks on the off 16ths
+  (arm: 4–15%), velocity spread 18 (17–21), and the judge picked neither.
 
 ## What it does not show
 

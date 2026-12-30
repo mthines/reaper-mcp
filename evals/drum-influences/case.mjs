@@ -29,7 +29,9 @@ async function storedPatterns(caseDir) {
   });
 }
 
-const influenceReads = (run) => run.toolCalls.filter((c) => c.name.startsWith('mcp__lorekit__') && /influence/.test(JSON.stringify(c.input ?? {})));
+// A memory_list with no tag filter returns every record's body, the influences included
+const influenceReads = (run) => run.toolCalls.filter((c) => c.name.startsWith('mcp__lorekit__') &&
+  (/influence/.test(JSON.stringify(c.input ?? {})) || (c.name.endsWith('memory_list') && !c.input?.tags?.length)));
 
 export default async function drumInfluences(caseDir) {
   const patterns = await storedPatterns(caseDir);
@@ -113,7 +115,7 @@ export default async function drumInfluences(caseDir) {
 
     checks: [
       { id: 'wrote', label: 'A part was written (16 notes or more)', of: (o) => notesOf(o).length >= 16 },
-      { id: 'looked', label: 'Looked up an influence record', of: (o, run) => influenceReads(run).length > 0 },
+      { id: 'looked', label: 'Looked up or listed the influence records', of: (o, run) => influenceReads(run).length > 0 },
       { id: 'read_right', label: 'Read the requested profile by its key', of: (o, run) => {
         const want = `user::influences::${run.arm === 'contrast' ? 'phil-rudd' : 'sleep-token'}/drums`;
         return influenceReads(run).some((c) => c.name.endsWith('memory_read') && c.input.key === want);
