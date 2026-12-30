@@ -25,6 +25,8 @@ test('a difference counts only when it is larger than the run-to-run variation, 
   assert.equal(compare(low, low, '>').verdict, 'FAIL: not in the expected direction');
   assert.equal(compare(high, low, 'same').verdict, 'FAIL: differs');
   assert.equal(compare(low, low, 'same').verdict, 'pass: no clear difference');
+  assert.equal(compare([], low, 'same').verdict, 'FAIL: no data');
+  assert.equal(compare(high, [], '>').verdict, 'FAIL: no data');
 });
 
 test('notes are placed from the item position, and a hit just before a bar line belongs to that bar', () => {

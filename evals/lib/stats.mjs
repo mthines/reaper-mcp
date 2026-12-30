@@ -39,8 +39,12 @@ export function permutationP(a, b) {
 /**
  * One preregistered expectation, `arm` against `against`: direction '>' or '<', or 'same' (no difference expected).
  * A difference counts only when it is larger than the run-to-run variation: |d| >= 1 and permutation p < 0.05.
+ * An arm with no values fails, `same` included: nothing was compared.
  */
 export function compare(a, b, direction) {
+  if (!a.length || !b.length) {
+    return { mean: mean(a), sd: sd(a), againstMean: mean(b), againstSd: sd(b), d: NaN, p: NaN, separated: false, verdict: 'FAIL: no data' };
+  }
   const d = cohensD(a, b);
   const p = permutationP(a, b);
   const separated = p < 0.05 && Math.abs(d) >= 1;
