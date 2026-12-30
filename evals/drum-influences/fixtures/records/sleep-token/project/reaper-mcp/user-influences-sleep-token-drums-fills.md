@@ -4,8 +4,8 @@ key: "user::influences::sleep-token/drums/fills"
 tags: ["influence","influence::sleep-token/drums","layer::user","origin::original"]
 source_agent: "add-influence"
 trigger: "manual"
-created: "2026-12-30T06:51:00.431Z"
-updated: "2026-12-30T06:51:00.431Z"
+created: "2026-12-30T10:08:50.627Z"
+updated: "2026-12-30T10:08:50.627Z"
 archived_at: null
 origin_repo: null
 origin_branch: null
@@ -15,136 +15,161 @@ expires_at: null
 seen_count: 1
 kind: "signal"
 host: "mixing"
-id: "492400ff-b88c-4555-ab09-00018a14a32c"
+id: "d58d17be-9485-45f1-8aaa-5f7f7018bc29"
 attributes: {}
 content_type: null
 supersedes: null
 version: 1
 ---
-## 1 beat paradiddle setup
-Announces a busier section.
-
-```drum-grid
-meter: 4/4
-step: 1/16
-velocity: X=112-124 x=92-106 o=64-80 g=26-40
-hat_closed | x.x. x.x. x.x. .... |
-snare      | .... X... .... XgXX |
-kick       | X... ..x. ..x. .... |
-```
-
-## 1 beat stack stabs
-Into or inside a heavy section.
-
-```drum-grid
-meter: 4/4
-step: 1/16
-velocity: X=116-127 x=94-108
-china      | x... x... x... .... |
-splash     | .... .... .... X..X |
-snare      | .... .... X... ..x. |
-kick       | X... ..x. .... X..X |
-```
-
-## 2 beat six stroke roll
-Verse into chorus.
-
+## f1 · snare burst, 0.5 beat, 16th triplets, end of bar in a verse
 ```drum-grid
 meter: 4/4
 step: 1/16t
-velocity: X=112-124 g=40-58
-hat_closed | X..X.. X..X.. ...... ...... |
-snare      | ...... X..... Xgggg. ...... |
-tom_high   | ...... ...... .....X ...... |
-tom_mid    | ...... ...... ...... Xgg... |
-tom_floor  | ...... ...... ...... ...ggX |
-kick       | X..... ...X.. ...... ...... |
+velocity: X=112-124 x=90-104 g=28-42
+crash      | X..... ...... ...... ...... |
+hat_closed | ...x.. x..x.. x..x.. x..... |
+snare      | ...... X....g ...g.. ...xoX |
+kick       | X..... ...x.. x..x.. x..... |
 ```
 
-## 2 beat eight note linear
-R-L-R-L-K-R-L-K moved round the kit.
-
+## f2 · six-stroke roll, 1 beat, 16th triplets, into a section
 ```drum-grid
 meter: 4/4
-step: 1/16
-velocity: X=112-124 x=92-106 o=68-84
-hat_closed | x.x. x.x. .... .... |
-snare      | .... X... xo.. .... |
-tom_high   | .... .... ..x. .... |
-tom_mid    | .... .... ...o .... |
-tom_floor  | .... .... .... .xo. |
-kick       | X... ..x. .... x..x |
+step: 1/16t
+velocity: X=112-124 x=90-104 g=38-52
+splash     | X..... ...... ...... ...... |
+hat_closed | ...x.. x..x.. x..x.. ...... |
+snare      | ...... X....g ...g.. XggggX |
+kick       | X..... ...x.. x..x.. ...... |
 ```
 
-## 3 beat nine note 3-1-3-2
-R-L-R-K-R-L-R-K-K; land a crash on the next downbeat.
-
+## f3 · kick-and-hands 3-1-3-2, 1.5 beats, 16th triplets, phrase turn
 ```drum-grid
 meter: 4/4
-step: 1/8t
-velocity: X=112-124 x=92-106 o=66-82
-hat_closed | x.x ... ... ... |
-snare      | ... Xo. ..o ... |
-tom_high   | ... ..x ... ... |
-tom_mid    | ... ... .x. ... |
-tom_floor  | ... ... ... x.. |
-kick       | X.. ... X.. .XX |
+step: 1/16t
+velocity: X=112-124 x=92-108 g=30-44
+crash      | X..... ...... ...... ...... |
+hat_closed | ...x.. x..x.. x..... ...... |
+snare      | ...... X..... .....x ..x... |
+tom_high   | ...... ...... ...... x..... |
+tom_mid    | ...... ...... ...... ....x. |
+tom_floor  | ...... ...... ...... .....x |
+kick       | X..... ...x.. x..... ...... |
 ```
 
-## five note turnaround
-Short turnaround late in the bar.
-
+## f4 · linear with splash, 1 beat, 16th triplets, chorus
 ```drum-grid
 meter: 4/4
-step: 1/16
-velocity: X=112-124 x=92-106 o=66-82
-hat_closed | x.x. x.x. x.x. .... |
-snare      | .... X... .... o... |
-tom_mid    | .... .... .... .x.. |
-tom_floor  | .... .... .... ..x. |
-kick       | X... ..x. ..x. ...X |
-splash     | .... .... ...X .... |
+step: 1/16t
+velocity: X=112-124 x=92-108 g=30-44
+china      | X..... ...... ...... ...... |
+hat_closed | ...x.. x..x.. x..x.. ...... |
+splash     | ...... ...... ...... ...X.. |
+tom_high   | ...... ...... ...... xx.... |
+snare      | ...... X..... ..g... ....gX |
+kick       | X..... ...x.. x..... ..x... |
 ```
 
-## 1 bar linear build
-Into a big chorus.
-
-```drum-grid
-meter: 4/4
-step: 1/16
-velocity: X=114-126 x=94-108 o=66-82 g=28-42
-snare      | Xg.g .X.. gX.. .... |
-tom_high   | .... .... ..x. .... |
-tom_mid    | .... .... .... x... |
-tom_floor  | .... .... .... ..xx |
-hat_closed | .... x... .... .... |
-kick       | ..x. ..xx ...x .x.. |
-```
-
-## 1 bar 32nd crescendo into drop
-Before the heaviest section.
-
+## f5 · snare flick, 0.5 beat, 32nds, anywhere
 ```drum-grid
 meter: 4/4
 step: 1/32
-velocity: X=116-127 x=96-110 o=70-86 g=30-48
-snare      | X....... g.g.g.g. oooooooo ........ |
-tom_high   | ........ ........ ........ xxxx.... |
-tom_floor  | ........ ........ ........ ....XXXX |
-kick       | X....... x....... x....... x....... |
+velocity: X=112-124 x=92-106 g=36-50
+crash      | X....... ........ ........ ........ |
+hat_closed | ....x... x...x... x...x... x....... |
+snare      | ........ X.....g. ......g. ....ggxX |
+kick       | X....... ......x. x.....x. x....... |
 ```
 
-## 6/8 fill
-Compound-meter section change.
-
+## f6 · tom spill, 1 beat, 32nds, end of section
 ```drum-grid
-meter: 6/8
-step: 1/16
-velocity: X=112-124 x=92-106 o=66-82 g=28-42
-ride       | x.x.x. ...... |
-snare      | ...... Xgg... |
-tom_mid    | ...... ...xo. |
-tom_floor  | ...... .....X |
-kick       | X...x. ...... |
+meter: 4/4
+step: 1/32
+velocity: X=112-124 x=90-108
+splash     | X....... ........ ........ ........ |
+hat_closed | ....x... x...x... x...x... ........ |
+snare      | ........ X....... ........ ........ |
+tom_high   | ........ ........ ........ Xx...... |
+tom_mid    | ........ ........ ........ ..xx.... |
+tom_low    | ........ ........ ........ ....xx.. |
+tom_floor  | ........ ........ ........ ......xX |
+kick       | X....... ....x... x....... ........ |
+```
+
+## f7 · linear hands and kick, 1 beat, 32nds, heavy section
+```drum-grid
+meter: 4/4
+step: 1/32
+velocity: X=112-124 x=92-108
+crash      | X....... ........ ........ ........ |
+hat_closed | ....x... x...x... x...x... ........ |
+snare      | ........ X....... ........ X....x.. |
+tom_high   | ........ ........ ........ .x...... |
+tom_low    | ........ ........ ........ ....x... |
+kick       | X....... ......x. x....... ..xx..xx |
+```
+
+## f8 · snare flick mid-bar, 0.5 beat, 16th triplets, inside a phrase
+```drum-grid
+meter: 4/4
+step: 1/16t
+velocity: X=112-124 x=90-104 g=28-42
+splash     | X..... ...... ...... ...... |
+hat_closed | ...x.. ...... x..x.. x..x.. |
+snare      | ...... ...ggX ...... X....g |
+kick       | X..... x..... x..x.. ...x.. |
+```
+
+## f9 · paradiddle-style starter with splash, 1 beat, 32nds, before a busy part
+```drum-grid
+meter: 4/4
+step: 1/32
+velocity: X=112-124 x=92-106 g=36-50
+china      | X....... ........ ........ ........ |
+hat_closed | ....x... x...x... x...x... ........ |
+splash     | ........ ........ ........ ....X... |
+snare      | ........ X....... ........ Xggxgggg |
+kick       | X....... ......x. x....... ....x... |
+```
+
+## f10 · cymbal-accent chain, 2 beats, 16th triplets, big transition
+```drum-grid
+meter: 4/4
+step: 1/16t
+velocity: X=112-124 x=92-108 g=34-48
+crash      | X..... ...... ...... ...... |
+hat_closed | ...x.. x..x.. ...... ...... |
+splash     | ...... ...... ...X.. ...... |
+china      | ...... ...... ...... ...X.. |
+snare      | ...... X..... XggxgX x..... |
+tom_high   | ...... ...... ...... .x.... |
+tom_floor  | ...... ...... ...... ....xX |
+kick       | X..... ...x.. ...X.. ..xX.. |
+```
+
+## f11 · five-note tail, about 1 beat, 16th triplets, intro or verse end
+```drum-grid
+meter: 4/4
+step: 1/16t
+velocity: X=112-124 x=92-108 g=30-44
+splash     | X..... ...... ...... ...... |
+hat_closed | ...x.. x..x.. x..x.. x..... |
+snare      | ...... X....g ..g... .....X |
+tom_high   | ...... ...... ...... .x.... |
+tom_mid    | ...... ...... ...... ..x... |
+kick       | X..... ...x.. x..... ...xx. |
+```
+
+## f12 · snare burst with splash and china, 1 beat, 32nds, chorus end
+```drum-grid
+meter: 4/4
+step: 1/32
+velocity: X=112-124 x=92-106 g=34-48
+crash      | X....... ........ ........ ........ |
+hat_closed | ....x... x...x... x...x... ........ |
+splash     | ........ ........ ........ ..X..... |
+china      | ........ ........ ........ ......X. |
+snare      | ........ X....... ........ gg.ggx.X |
+kick       | X....... ......x. x....... ..X...X. |
 ```
 

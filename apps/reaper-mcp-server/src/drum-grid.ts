@@ -50,6 +50,10 @@ interface Block {
 
 export interface DrumPart {
   notes: SmfNote[];
+  /** The hits by drum name (`key`), before the note map: what drum-stats.ts measures */
+  hits: { beat: number; key: string; velocity: number }[];
+  /** Beat of each bar line, the first one 0 */
+  barStarts: number[];
   bars: number;
   lengthBeats: number;
   /** Hits per lane, flams and doubles included */
@@ -183,6 +187,7 @@ export function drumGrid(source: string, options: DrumGridOptions = {}): DrumPar
   const sections: DrumPart['sections'] = [];
   let start = 0;
   let bars = 0;
+  const barStarts: number[] = [];
   const end = blocks.reduce((sum, b) => sum + ((b.meter[0] * 4) / b.meter[1]) * b.lanes[0].bars.length * b.repeat, 0);
 
   for (const block of blocks) {
@@ -210,6 +215,7 @@ export function drumGrid(source: string, options: DrumGridOptions = {}): DrumPar
 
     for (let pass = 0; pass < block.repeat; pass++) {
       for (let bar = 0; bar < barCount; bar++) {
+        barStarts.push(start);
         for (const l of block.lanes) {
           const vel = { ...VELOCITY, ...block.velocity, ...block.laneVelocity[l.lane] };
           const timing = block.timing[l.lane] ?? block.timing['*'];
@@ -269,5 +275,5 @@ export function drumGrid(source: string, options: DrumGridOptions = {}): DrumPar
   // No note rings past the last bar line, or the item runs longer than its bars
   for (const note of kept) note.length = Math.min(note.length, start - note.start);
 
-  return { notes: kept, bars, lengthBeats: start, lanes, sections };
+  return { notes: kept, hits: hits.map((h) => ({ beat: h.beat, key: h.lane, velocity: h.velocity })), barStarts, bars, lengthBeats: start, lanes, sections };
 }

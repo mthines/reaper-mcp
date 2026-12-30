@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { extname, isAbsolute, join } from 'node:path';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { drumGrid, GM_NOTE_MAP } from '../drum-grid.js';
+import { drumStats } from '../drum-stats.js';
 import { writeSmf } from '../smf.js';
 
 const pitch = z.coerce.number().int().min(0).max(127);
@@ -23,7 +24,8 @@ export function registerDrumGridTools(server: McpServer): void {
     'then one lane per drum: "kick | x... ..x. .... .... | x... .... |". Each bar between | holds exactly one bar of steps; ' +
     'spaces are ignored. Symbols: . rest, X accent, x normal, o medium, g ghost, f flam, r two hits in one step. ' +
     `Without noteMap the General MIDI names are used: ${Object.keys(GM_NOTE_MAP).join(', ')}. ` +
-    'A wrong step count or a drum the map lacks refuses the whole grid.',
+    'A wrong step count or a drum the map lacks refuses the whole grid. The answer holds `characteristics`, the part ' +
+    'measured by the ids of the influence checklists (knowledge/reference/influences-drums.md), to compare with a profile\'s targets.',
     {
       grid: z.string().min(1).max(100_000).describe('The grid text'),
       noteMap: z.record(z.string(), z.union([pitch, z.array(pitch).min(1)])).optional().describe(
@@ -47,6 +49,7 @@ export function registerDrumGridTools(server: McpServer): void {
         return {
           content: [{ type: 'text' as const, text: JSON.stringify({
             path, bars: part.bars, lengthBeats: part.lengthBeats, notes: part.notes.length, lanes: part.lanes, sections: part.sections,
+            characteristics: drumStats(part.hits, { barStarts: part.barStarts, end: part.lengthBeats, bpm }),
             next: 'import_midi_file { path, trackIndex, position }',
           }, null, 2) }],
         };

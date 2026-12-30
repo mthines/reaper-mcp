@@ -1,62 +1,75 @@
 # drum-influences
 
-Does a saved drum influence change the MIDI written in REAPER, and only when asked for?
-Numbers: [`results/report.md`](./results/report.md) (8 runs per arm, Claude Sonnet 5.6, REAPER 7.86 on Linux,
-General MIDI names, 90 BPM, 8 bars).
+Does a saved drum influence change the MIDI written in REAPER beyond what the drummer's name does, only
+when asked for, and can three drummers be told apart?
+Numbers: [`results/report.md`](./results/report.md) (52 runs, 5 or 6 per arm, Claude Sonnet 5.6, REAPER on
+Linux, General MIDI, 90 BPM, 16 bars). The case asks for 8 runs; it was stopped early to save cost, above
+its minimum of 5.
 
 ## Arms
 
 | Arm | Records seeded | The prompt asks for |
 |-----|----------------|---------------------|
 | `none` | none | no influence |
-| `saved-not-requested` | Sleep Token, Phil Rudd | no influence |
-| `requested` | both | Sleep Token |
-| `contrast` | both | Phil Rudd |
-| `name-only` | none | Sleep Token |
-| `swapped` | Phil Rudd's, saved under Sleep Token's name | Sleep Token |
-| `light`, `blend` | both | Sleep Token lightly; kick from Sleep Token, the rest from Phil Rudd |
+| `saved-not-requested` | Sleep Token, TesseracT, ERRA | no influence |
+| `sleep-token-previous` | the earlier Sleep Token records | Sleep Token |
+| `<drummer>-name` | none | that drummer |
+| `<drummer>-records` | all three | that drummer |
+
+Each profile lists a target range per characteristic of the checklist
+(`knowledge/reference/influences.md`, `influences-drums.md`). `match.<drummer>` is the share of that
+drummer's targets a part meets, so every arm is scored against every drummer.
+
+After the runs, review changed `fills.landing` to leave out a fill the part ends on, which no crash could
+follow. The numbers are recomputed from the same notes; during the runs `drum_grid_to_midi` still counted
+that fill.
 
 ## What it shows
 
-- **The request changes the notes.** Asking for Sleep Token moved ghost notes per bar from 0.2 to 2.6, kicks
-  on the off 16ths from 10% to 38% and half-time bars from 0% to 88%, far outside the spread between runs.
-- **The saved records can override the name.** With Phil Rudd's records under Sleep Token's name, the parts
-  had Phil Rudd's backbeat, ghost-note and kick numbers and the blind judge picked Phil Rudd 8 of 8 times.
-- **A saved influence that isn't asked for changes no measure clearly.** 7 of 8 such runs did not read it.
-  Run 8 listed memory without a filter, which returns every record's body, so that agent saw them. Its part
-  looks like the arm's others: no ghost notes, half-time bars or stacks, 6% of kicks on the off 16ths
-  (arm: 4–15%), velocity spread 18 (17–21), and the judge picked neither.
+| Share of the drummer's own targets met | none | name only | saved records |
+|---|---|---|---|
+| Sleep Token | 0.35 | 0.53 | **0.86** (earlier records: 0.47) |
+| TesseracT | 0.52 | 0.75 | 0.79 |
+| ERRA | 0.67 | 0.75 | 0.71 |
+
+- **Sleep Token's records shape the part well beyond the name.** 4.9 fills per 8 bars against 1.9, fills
+  0.9 beats long against 1.5, 6.6 hits per beat against 5.3, 4.8 accents per bar against 2.2; all pass.
+- **A saved influence that isn't asked for is not read** (0 of 6 runs looked).
+- **No stored block of two bars or more was pasted**, and at most 2% of bars equal a stored bar.
 
 ## What it does not show
 
-- **That the records add much for a famous band.** For Sleep Token the saved records add little over the
-  model's own knowledge: `name-only` matches `requested` on ghost notes, half-time and kick syncopation. Of the
-  four expectations written for this comparison only china and splash hits passed (p = 0.03). Hi-hat hits on
-  the off 16ths (1.5% with the records, 15% from the name alone, p < 0.001) and velocity spread (29.9 vs 28.7,
-  p = 0.004) differ too, but no requested-vs-name-only expectation was written for either beforehand. Kick
-  syncopation passed in round 1 and not in round 2.
-- **That a part sounds like the real drummer.** Both profiles come from web research and guesses, not audio,
-  and the judge's two descriptions were written from those profiles.
-- **Much variation for a plain style.** 70% of the bars in `contrast` parts equal a stored bar (11% without
-  any influence: a plain rock beat repeats by nature). No run pasted a stored block of two bars or more.
-- **Anything about** supplied audio or MIDI, odd meters or triplets in an agent's part, other models, or other kits.
+- **That ERRA's records add anything.** They score no better than the name alone.
+- **That TesseracT's records add much:** 0.79 against 0.75 is within the spread between runs.
+- **That no measure moves without a request.** Polyrhythm bars differ between `saved-not-requested` and
+  `none` (0.23 against 0.06), although none of those runs read a record. 35 comparisons run without a
+  correction for their number.
+- **That a part sounds like the real drummer.** Targets come from web research, the user's description and
+  guesses, not audio. A match score shows the part follows its profile, and only the records arms see the
+  targets.
+- **That the judges tell all three apart.** The judge given the profiles' traits picks Sleep Token and
+  TesseracT for their records, but picks ERRA for every plain part too. The judge using its own idea of the
+  bands hears TesseracT in every ERRA part and in 4 of 6 Sleep Token parts written from the saved records.
 
-Failed expectations, unchanged since they were written: fill length is not longer than without an influence
-(the default part already fills about 3 beats), and two "Phil Rudd has less than none" measures were already
-0 without an influence. `light` has fewer ghost notes and a narrower velocity spread than heavy, but not less
-kick syncopation.
+## One person's listening
+
+On 2026-12-30 the user heard General MIDI and own-kit renders of the first run of `none`, the three records
+arms and `sleep-token-previous`. **TesseracT and the new Sleep Token sounded close to what he expected.** He
+gave no verdict on ERRA. This is one listener, not a score.
+
+So the Sleep Token and TesseracT records here are **the versions to beat**: compare a new version against
+them and keep these unless it is better. ERRA's records need work.
 
 ## History
 
-[`results/round-1/report.md`](./results/round-1/report.md) is the run before `/editing` was told not to reuse
-two stored bars in a row: 4 of its 16 parts written from Phil Rudd's records pasted a two-bar block. Its raw
-runs are not kept, to keep the repository small.
-
-Before round 1, a one-run pilot showed that requested runs never read the records (`/editing` pointed at a
-file it could not find, and the agent wrote from memory). The fix, the `swapped` arm and the check that the
-profile is read by its key came from that pilot. The measures and the directions already written did not change.
+[`results/round-1/report.md`](./results/round-1/report.md) and
+[`results/round-2/report.md`](./results/round-2/report.md) are the earlier rounds: Sleep Token against Phil
+Rudd with no numeric targets. There the saved records added little over the name, records saved under
+another drummer's name did steer the part, and an early run pasted stored blocks before `/editing` was told
+not to. Their raw runs are not kept, to keep the repository small.
 
 ## Records
 
-`fixtures/records/` holds what `/add-influence` saved on 2026-12-30. `--records` re-makes `sleep-token` and
-`phil-rudd`; `swapped` is `phil-rudd` with the names replaced, so redo it by hand afterwards.
+`fixtures/records/` holds what `/add-influence` saved. `--records` re-makes them with web research;
+`sleep-token-v1` is the earlier round's Sleep Token, kept as the `sleep-token-previous` arm. The Sleep Token
+records include the user's own description of the drummer.

@@ -244,7 +244,7 @@ Claude: Saved JST Gain Reduction Deluxe to LoreKit as plugins::joey-sturgis-tone
 
 Plugin records live in LoreKit (scope `project::reaper-mcp`); the record shape is in `knowledge/reference/memory-protocol.md`.
 
-### Adding a Drummer's Influence
+### Adding a Player's Influence
 
 ```
 You: /add-influence Sleep Token drums
@@ -252,7 +252,7 @@ Claude: [researches, saves a profile and drum grids to LoreKit, says which trait
 You: Write an 8-bar verse groove influenced by Sleep Token
 ```
 
-The records and how `/editing` uses them are in `knowledge/reference/influences.md`; the grid format `drum_grid_to_midi` converts is in `knowledge/reference/drum-grid.md`.
+The records, the shared checklist and how `/editing` uses them are in `knowledge/reference/influences.md`, with one checklist per instrument beside it; the grid format `drum_grid_to_midi` converts is in `knowledge/reference/drum-grid.md`. Drums are the only instrument with grid patterns and evals so far.
 
 ## Autonomous Mode (Allow All Tools)
 

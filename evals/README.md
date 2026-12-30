@@ -42,7 +42,8 @@ A case is a folder with a `case.mjs` whose default export takes the folder and r
 | `measures` | `{ id, label, of(output, run) → number }` |
 | `expectations` | `{ arm, against, measure, direction }` with `>`, `<` or `same` |
 | `checks` | optional `{ id, label, of(output, run) → boolean }`, counted per arm |
-| `judge` | optional `{ model, votes, question, options: [{ id, description }], expected: { arm: id }, render(output) }` |
+| `judges` | optional `[{ id, label, model, votes, question, options: [{ id, description }], expected: { arm: id }, render(output) }]` |
+| `targets` | optional `[{ id, baseline, judged, columns: [{ label, arm }], rows: [{ measure, range: [low, high], evidence }] }]`: a table of target against result, one verdict per row (`followed`, `default`, `partly`, `ignored`, `lost`) |
 | `recordSources` | optional `{ name, prompt }` for `--records` |
 
 The runner and `lib/` need no change. Commit the measures and expected directions before the first run,
