@@ -479,7 +479,7 @@
               "inRange": 0.75
             }
           },
-          "verdict": "followed"
+          "verdict": "no baseline"
         },
         {
           "measure": "rhythm.triplets",
@@ -494,7 +494,7 @@
               "inRange": 0.75
             }
           },
-          "verdict": "followed"
+          "verdict": "no baseline"
         },
         {
           "measure": "rhythm.variation",
@@ -509,7 +509,7 @@
               "inRange": 1
             }
           },
-          "verdict": "followed"
+          "verdict": "no baseline"
         },
         {
           "measure": "rhythm.cross_bars",
@@ -524,7 +524,7 @@
               "inRange": 0.75
             }
           },
-          "verdict": "followed"
+          "verdict": "no baseline"
         },
         {
           "measure": "rhythm.cross_grouping",
@@ -539,7 +539,7 @@
               "inRange": 1
             }
           },
-          "verdict": "followed"
+          "verdict": "no baseline"
         },
         {
           "measure": "rhythm.cross_beats",
@@ -554,7 +554,7 @@
               "inRange": 1
             }
           },
-          "verdict": "followed"
+          "verdict": "no baseline"
         },
         {
           "measure": "density.per_bar",
@@ -569,7 +569,7 @@
               "inRange": 1
             }
           },
-          "verdict": "followed"
+          "verdict": "no baseline"
         },
         {
           "measure": "space.rests",
@@ -584,7 +584,7 @@
               "inRange": 1
             }
           },
-          "verdict": "followed"
+          "verdict": "no baseline"
         },
         {
           "measure": "dynamics.velocity_sd",
@@ -599,7 +599,7 @@
               "inRange": 1
             }
           },
-          "verdict": "followed"
+          "verdict": "no baseline"
         },
         {
           "measure": "groove.halftime",
@@ -614,7 +614,7 @@
               "inRange": 0.5
             }
           },
-          "verdict": "partly"
+          "verdict": "no baseline"
         },
         {
           "measure": "groove.backbeat",
@@ -629,7 +629,7 @@
               "inRange": 0.75
             }
           },
-          "verdict": "followed"
+          "verdict": "no baseline"
         },
         {
           "measure": "kick.per_bar",
@@ -644,7 +644,7 @@
               "inRange": 1
             }
           },
-          "verdict": "followed"
+          "verdict": "no baseline"
         },
         {
           "measure": "kick.offbeat",
@@ -659,7 +659,7 @@
               "inRange": 1
             }
           },
-          "verdict": "followed"
+          "verdict": "no baseline"
         },
         {
           "measure": "kick.bursts",
@@ -674,7 +674,7 @@
               "inRange": 1
             }
           },
-          "verdict": "followed"
+          "verdict": "no baseline"
         },
         {
           "measure": "snare.ghosts",
@@ -689,7 +689,7 @@
               "inRange": 1
             }
           },
-          "verdict": "followed"
+          "verdict": "no baseline"
         },
         {
           "measure": "snare.ghost_velocity",
@@ -704,7 +704,7 @@
               "inRange": 1
             }
           },
-          "verdict": "followed"
+          "verdict": "no baseline"
         },
         {
           "measure": "snare.flams_rolls",
@@ -719,7 +719,7 @@
               "inRange": 0.25
             }
           },
-          "verdict": "ignored"
+          "verdict": "no baseline"
         },
         {
           "measure": "cymbal.ride",
@@ -734,7 +734,7 @@
               "inRange": 0
             }
           },
-          "verdict": "ignored"
+          "verdict": "no baseline"
         },
         {
           "measure": "cymbal.open_hats",
@@ -749,7 +749,7 @@
               "inRange": 1
             }
           },
-          "verdict": "followed"
+          "verdict": "no baseline"
         },
         {
           "measure": "cymbal.hat_accents",
@@ -764,7 +764,7 @@
               "inRange": 0.5
             }
           },
-          "verdict": "partly"
+          "verdict": "no baseline"
         },
         {
           "measure": "cymbal.accents",
@@ -779,7 +779,7 @@
               "inRange": 1
             }
           },
-          "verdict": "followed"
+          "verdict": "no baseline"
         },
         {
           "measure": "cymbal.stacks",
@@ -794,7 +794,7 @@
               "inRange": 1
             }
           },
-          "verdict": "followed"
+          "verdict": "no baseline"
         },
         {
           "measure": "fills.per_8_bars",
@@ -809,7 +809,7 @@
               "inRange": 0.75
             }
           },
-          "verdict": "followed"
+          "verdict": "no baseline"
         },
         {
           "measure": "fills.length",
@@ -824,7 +824,7 @@
               "inRange": 1
             }
           },
-          "verdict": "followed"
+          "verdict": "no baseline"
         },
         {
           "measure": "fills.speed",
@@ -839,7 +839,7 @@
               "inRange": 1
             }
           },
-          "verdict": "followed"
+          "verdict": "no baseline"
         },
         {
           "measure": "fills.phrase_end",
@@ -854,7 +854,7 @@
               "inRange": 1
             }
           },
-          "verdict": "followed"
+          "verdict": "no baseline"
         },
         {
           "measure": "fills.linear",
@@ -869,7 +869,7 @@
               "inRange": 0
             }
           },
-          "verdict": "ignored"
+          "verdict": "no baseline"
         },
         {
           "measure": "fills.kick_hands",
@@ -884,7 +884,7 @@
               "inRange": 0.25
             }
           },
-          "verdict": "ignored"
+          "verdict": "no baseline"
         },
         {
           "measure": "fills.toms",
@@ -899,7 +899,7 @@
               "inRange": 1
             }
           },
-          "verdict": "followed"
+          "verdict": "no baseline"
         },
         {
           "measure": "fills.snare",
@@ -914,7 +914,7 @@
               "inRange": 0.5
             }
           },
-          "verdict": "partly"
+          "verdict": "no baseline"
         },
         {
           "measure": "fills.cymbals",
@@ -929,7 +929,7 @@
               "inRange": 0.75
             }
           },
-          "verdict": "followed"
+          "verdict": "no baseline"
         },
         {
           "measure": "fills.drums",
@@ -944,7 +944,7 @@
               "inRange": 1
             }
           },
-          "verdict": "followed"
+          "verdict": "no baseline"
         },
         {
           "measure": "fills.landing",
@@ -959,7 +959,7 @@
               "inRange": 0.75
             }
           },
-          "verdict": "followed"
+          "verdict": "no baseline"
         }
       ]
     },

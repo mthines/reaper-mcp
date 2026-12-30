@@ -80,43 +80,43 @@ A difference counts when |d| ≥ 1 (larger than the pooled run-to-run sd) and th
 
 ## sleep-token: target against result
 
-Mean, and the share of runs in range. Verdicts on `records` against `none`: 26 followed, 3 partly, 4 ignored.
+Mean, and the share of runs in range. Verdicts on `records` against `none`: 33 no baseline.
 
 | Characteristic | Target | Source | records | Verdict |
 |---|---|---|---|---|
-| `rhythm.offbeat` | 0.3..0.45 | researched (number guessed) | 0.407 (75%) | followed |
-| `rhythm.triplets` | 0.05..0.3 | researched (number guessed) | 0.055 (75%) | followed |
-| `rhythm.variation` | 0.8..1 | researched (number guessed) | 1 (100%) | followed |
-| `rhythm.cross_bars` | 0.25..0.5 | user (number guessed) | 0.422 (75%) | followed |
-| `rhythm.cross_grouping` | 3..7 | user + researched (number guessed) | 3.5 (100%) | followed |
-| `rhythm.cross_beats` | 3..12 | guessed | 5.794 (100%) | followed |
-| `density.per_bar` | 15..24 | user (number guessed) | 21.079 (100%) | followed |
-| `space.rests` | 0.15..0.35 | guessed | 0.232 (100%) | followed |
-| `dynamics.velocity_sd` | 24..34 | researched (number guessed) | 30.064 (100%) | followed |
-| `groove.halftime` | 0.4..0.7 | guessed | 0.438 (50%) | partly |
-| `groove.backbeat` | 0.3..0.6 | guessed | 0.344 (75%) | followed |
-| `kick.per_bar` | 3.5..6 | guessed | 5.156 (100%) | followed |
-| `kick.offbeat` | 0.25..0.45 | guessed | 0.383 (100%) | followed |
-| `kick.bursts` | 0..2 | guessed | 0.75 (100%) | followed |
-| `snare.ghosts` | 2..5 | researched (number guessed) | 3.719 (100%) | followed |
-| `snare.ghost_velocity` | 25..38 | guessed | 35.197 (100%) | followed |
-| `snare.flams_rolls` | 1..5 | researched (number guessed) | 5.5 (25%) | ignored |
-| `cymbal.ride` | 0..0.3 | guessed | 0.454 (0%) | ignored |
-| `cymbal.open_hats` | 0.1..1 | user (number guessed) | 0.125 (100%) | followed |
-| `cymbal.hat_accents` | 0.12..0.25 | user (number guessed) | 0.238 (50%) | partly |
-| `cymbal.accents` | 2.5..5.5 | user (number guessed) | 4.313 (100%) | followed |
-| `cymbal.stacks` | 1..3 | user + researched (number guessed) | 1.688 (100%) | followed |
-| `fills.per_8_bars` | 4..7 | user (number guessed) | 4.375 (75%) | followed |
-| `fills.length` | 0.5..1.5 | user (number guessed) | 0.85 (100%) | followed |
-| `fills.speed` | 6..8 | user (number guessed) | 6.951 (100%) | followed |
-| `fills.phrase_end` | 0.3..0.6 | guessed | 0.382 (100%) | followed |
-| `fills.linear` | 0.25..0.5 | researched (number guessed) | 0.289 (0%) | ignored |
-| `fills.kick_hands` | 0.4..0.6 | researched (number guessed) | 0.746 (25%) | ignored |
-| `fills.toms` | 0.3..0.6 | guessed | 0.438 (100%) | followed |
-| `fills.snare` | 0.35..0.6 | guessed | 0.562 (50%) | partly |
-| `fills.cymbals` | 0.25..0.5 | user (number guessed) | 0.365 (75%) | followed |
-| `fills.drums` | 1..3 | guessed | 2.098 (100%) | followed |
-| `fills.landing` | 0.6..1 | guessed | 0.65 (75%) | followed |
+| `rhythm.offbeat` | 0.3..0.45 | researched (number guessed) | 0.407 (75%) | no baseline |
+| `rhythm.triplets` | 0.05..0.3 | researched (number guessed) | 0.055 (75%) | no baseline |
+| `rhythm.variation` | 0.8..1 | researched (number guessed) | 1 (100%) | no baseline |
+| `rhythm.cross_bars` | 0.25..0.5 | user (number guessed) | 0.422 (75%) | no baseline |
+| `rhythm.cross_grouping` | 3..7 | user + researched (number guessed) | 3.5 (100%) | no baseline |
+| `rhythm.cross_beats` | 3..12 | guessed | 5.794 (100%) | no baseline |
+| `density.per_bar` | 15..24 | user (number guessed) | 21.079 (100%) | no baseline |
+| `space.rests` | 0.15..0.35 | guessed | 0.232 (100%) | no baseline |
+| `dynamics.velocity_sd` | 24..34 | researched (number guessed) | 30.064 (100%) | no baseline |
+| `groove.halftime` | 0.4..0.7 | guessed | 0.438 (50%) | no baseline |
+| `groove.backbeat` | 0.3..0.6 | guessed | 0.344 (75%) | no baseline |
+| `kick.per_bar` | 3.5..6 | guessed | 5.156 (100%) | no baseline |
+| `kick.offbeat` | 0.25..0.45 | guessed | 0.383 (100%) | no baseline |
+| `kick.bursts` | 0..2 | guessed | 0.75 (100%) | no baseline |
+| `snare.ghosts` | 2..5 | researched (number guessed) | 3.719 (100%) | no baseline |
+| `snare.ghost_velocity` | 25..38 | guessed | 35.197 (100%) | no baseline |
+| `snare.flams_rolls` | 1..5 | researched (number guessed) | 5.5 (25%) | no baseline |
+| `cymbal.ride` | 0..0.3 | guessed | 0.454 (0%) | no baseline |
+| `cymbal.open_hats` | 0.1..1 | user (number guessed) | 0.125 (100%) | no baseline |
+| `cymbal.hat_accents` | 0.12..0.25 | user (number guessed) | 0.238 (50%) | no baseline |
+| `cymbal.accents` | 2.5..5.5 | user (number guessed) | 4.313 (100%) | no baseline |
+| `cymbal.stacks` | 1..3 | user + researched (number guessed) | 1.688 (100%) | no baseline |
+| `fills.per_8_bars` | 4..7 | user (number guessed) | 4.375 (75%) | no baseline |
+| `fills.length` | 0.5..1.5 | user (number guessed) | 0.85 (100%) | no baseline |
+| `fills.speed` | 6..8 | user (number guessed) | 6.951 (100%) | no baseline |
+| `fills.phrase_end` | 0.3..0.6 | guessed | 0.382 (100%) | no baseline |
+| `fills.linear` | 0.25..0.5 | researched (number guessed) | 0.289 (0%) | no baseline |
+| `fills.kick_hands` | 0.4..0.6 | researched (number guessed) | 0.746 (25%) | no baseline |
+| `fills.toms` | 0.3..0.6 | guessed | 0.438 (100%) | no baseline |
+| `fills.snare` | 0.35..0.6 | guessed | 0.562 (50%) | no baseline |
+| `fills.cymbals` | 0.25..0.5 | user (number guessed) | 0.365 (75%) | no baseline |
+| `fills.drums` | 1..3 | guessed | 2.098 (100%) | no baseline |
+| `fills.landing` | 0.6..1 | guessed | 0.65 (75%) | no baseline |
 
 ## tesseract: target against result
 
