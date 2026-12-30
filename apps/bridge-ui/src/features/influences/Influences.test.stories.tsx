@@ -164,6 +164,8 @@ export const StateLoadFailed: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole('alert')).toHaveTextContent('Your influences couldn’t be loaded');
+    await userEvent.click(canvas.getByRole('tab', { name: /^Yours/ }));
+    await expect(canvas.queryByText(/haven’t saved|No influences/)).toBeNull();
     await userEvent.click(canvas.getByRole('button', { name: 'Try again' }));
     await expect(retry).toHaveBeenCalledTimes(1);
   },
@@ -176,6 +178,8 @@ export const StateNothingYetAndNotConnected: Story = {
     await expect(canvas.getByText('No influences yet. Add one with the buttons above.')).toBeInTheDocument();
     await userEvent.click(canvas.getByRole('tab', { name: /^Built-in/ }));
     await expect(canvas.getByText('No built-in influences yet.')).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('tab', { name: /^Yours/ }));
+    await expect(canvas.getByText('Yours show up once your LoreKit is connected.')).toBeInTheDocument();
     await userEvent.click(canvas.getByRole('button', { name: 'Connect your LoreKit' }));
     await expect(args.onOpenSettings).toHaveBeenCalled();
   },

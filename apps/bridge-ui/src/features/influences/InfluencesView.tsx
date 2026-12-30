@@ -34,6 +34,8 @@ export function InfluencesView({ feed, query, now, onOpenSettings }: { feed: Inf
       (!q || [i.name, i.instrument, i.id, ...i.builtOn.map((b) => b.from)].some((text) => text.toLowerCase().includes(q))),
   );
   const open = feed.influences.find((i) => i.id === openId);
+  // After a failed read the alert says it: "you have none" would be a guess
+  const empty = q ? 'No influences match.' : feed.problem ? null : filter === 'user' && feed.userLayer === 'off' ? 'Yours show up once your LoreKit is connected.' : EMPTY[filter];
 
   const openRow = (i: Influence) => {
     if (open?.id === i.id) return setOpenId(null);
@@ -147,7 +149,7 @@ export function InfluencesView({ feed, query, now, onOpenSettings }: { feed: Inf
           Loading influences…
         </div>
       ) : (
-        matching.length === 0 && <div className={cx(listStyles.empty, styles.empty)}>{q ? 'No influences match.' : EMPTY[filter]}</div>
+        matching.length === 0 && empty && <div className={cx(listStyles.empty, styles.empty)}>{empty}</div>
       )}
 
       {open && <InfluenceDetails key={open.id} influence={open} all={feed.influences} builtInMissing={feed.builtInMissing} now={now} onClose={() => setOpenId(null)} onContribute={contribute} />}
