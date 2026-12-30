@@ -1,0 +1,1061 @@
+{
+ "arm": "name-only",
+ "run": 3,
+ "ok": true,
+ "error": null,
+ "model": "claude-sonnet-5-6",
+ "commit": "5f4b2ee44db554a864d2336ec5445977131ef0b9",
+ "prompt": "In the open REAPER project there is a track called \"Drums\" that feeds a General MIDI drum kit. Write an 8-bar MIDI drum part for the verse of a heavy, mid-tempo rock song on that track, starting at bar 1. The project is at 90 BPM in 4/4. Don't ask me anything, just write it. Make it influenced by Sleep Token.",
+ "costUsd": 0.17971900000000002,
+ "turns": 20,
+ "text": "I wrote the 8-bar verse on \"Drums\", starting at bar 1: one MIDI item with 152 notes at your 90 BPM.\n\n**There may be no sound yet:** the track has no instrument and no sends. If your GM kit is on a hardware MIDI output, I couldn't see that in what I checked. Otherwise, add a drum instrument to the track. I haven't played it back or heard it.\n\n**The part**\n- **Bars 1–4:** half-time feel, with the main snare on beat 3 so it sounds heavy and wide. The kick is syncopated, with quiet ghost notes on the snare and soft/loud 8th-note hi-hats. There's a crash on bar 1.\n- **Bars 5–7:** a second crash, then a busier kick and more quick hi-hat doubles to build.\n- **Bar 8:** two beats of groove, then a two-beat triplet-feel fill (sextuplets) from snare down the toms.\n- **Feel:** the snare sits slightly behind the beat, about 6–14 ms.\n\n**About the Sleep Token influence:** you have no saved drum profile for them, so this comes from my general knowledge of their style, not from research or analysis of their recordings. Treat the half-time backbeat, ghost notes, hi-hat flurries and sextuplet fill as my informed guess. `/add-influence Sleep Token drums` would build a sourced profile I could write from.\n\nThe kick is mostly doing its own syncopation, because there's no guitar or bass in the project to lock it to. Once the riff is in, I can match the kick to it. To remove the part, undo the MIDI import in REAPER.",
+ "toolCalls": [
+  {
+   "name": "Skill",
+   "input": {
+    "skill": "editing",
+    "args": "Write an 8-bar verse MIDI drum part on the \"Drums\" track from bar 1, heavy mid-tempo rock, 90 BPM 4/4, GM kit, influenced by Sleep Token. Don't ask questions."
+   }
+  },
+  {
+   "name": "Read",
+   "input": {
+    "file_path": "/tmp/eval-home-8R3XGU/.claude/knowledge/reference/influences.md"
+   }
+  },
+  {
+   "name": "Read",
+   "input": {
+    "file_path": "/tmp/eval-home-8R3XGU/.claude/knowledge/reference/drum-grid.md"
+   }
+  },
+  {
+   "name": "ToolSearch",
+   "input": {
+    "query": "select:mcp__lorekit__memory_read,mcp__lorekit__memory_list,mcp__reaper__list_tracks,mcp__reaper__drum_grid_to_midi,mcp__reaper__import_midi_file,mcp__reaper__get_project_info,mcp__reaper__get_tempo_map,mcp__reaper__list_media_items,mcp__reaper__get_midi_notes,mcp__reaper__get_track_properties,mcp__reaper__list_builtin_knowledge,mcp__reaper__get_builtin_knowledge,mcp__reaper__analyze_midi,mcp__lorekit__memory_search",
+    "max_results": 20
+   }
+  },
+  {
+   "name": "mcp__lorekit__memory_read",
+   "input": {
+    "scope": "project::reaper-mcp",
+    "key": "user::influences::sleep-token/drums"
+   }
+  },
+  {
+   "name": "mcp__lorekit__memory_read",
+   "input": {
+    "scope": "project::reaper-mcp",
+    "key": "user::influences::sleep-token/drums/grooves"
+   }
+  },
+  {
+   "name": "mcp__lorekit__memory_read",
+   "input": {
+    "scope": "project::reaper-mcp",
+    "key": "user::influences::sleep-token/drums/fills"
+   }
+  },
+  {
+   "name": "mcp__lorekit__memory_list",
+   "input": {
+    "scope": "project::reaper-mcp",
+    "tags": [
+     "user-preference"
+    ],
+    "order": "rank",
+    "limit": 8
+   }
+  },
+  {
+   "name": "mcp__reaper__list_tracks",
+   "input": {}
+  },
+  {
+   "name": "mcp__reaper__get_project_info",
+   "input": {}
+  },
+  {
+   "name": "mcp__reaper__get_tempo_map",
+   "input": {}
+  },
+  {
+   "name": "mcp__reaper__list_media_items",
+   "input": {
+    "trackIndex": 0
+   }
+  },
+  {
+   "name": "mcp__reaper__get_track_properties",
+   "input": {
+    "trackIndex": 0
+   }
+  },
+  {
+   "name": "mcp__reaper__drum_grid_to_midi",
+   "input": {
+    "bpm": 90,
+    "grid": "```drum-grid\nname: verse bars 1-4, half-time\nmeter: 4/4\nstep: 1/16\nvelocity: X=114-124 x=98-110 o=62-78 g=24-38\nvelocity.hat_closed: x=76-90 o=48-64 r=56-72\nvelocity.hat_open: o=72-80\ntiming.snare: +6..+14\ncrash      | X... .... .... .... | .... .... .... .... | .... .... .... .... | .... .... .... .... |\nhat_closed | ..o. x.o. x.o. x.o. | x.o. x.o. x.o. xoro | x.o. x.o. x.o. x.o. | x.o. x.or x.o. x... |\nhat_open   | .... .... .... .... | .... .... .... .... | .... .... .... .... | .... .... .... ..o. |\nsnare      | .... ...g X... .g.. | .... .g.g X..g ...g | .... ...g X... .g.. | ..g. .... X..g .g.. |\nkick       | X... ..x. ..x. ...x | X.x. .... ...x .x.. | X... ..x. ..x. ..xx | X..x ..x. .... x.x. |\n```\n```drum-grid\nname: verse bars 5-7, busier\nmeter: 4/4\nstep: 1/16\nvelocity: X=114-124 x=98-110 o=62-78 g=24-38\nvelocity.hat_closed: x=78-92 o=50-66 r=58-74\nvelocity.hat_open: o=74-84\ntiming.snare: +6..+14\ncrash      | X... .... .... .... | .... .... .... .... | .... .... .... .... |\nhat_closed | ..o. x.or x.o. x.o. | x.ox x.o. x.ox xoro | x.o. xoro x.o. x... |\nhat_open   | .... .... .... .... | .... .... .... .... | .... .... .... ..o. |\nsnare      | .... .g.. X..g ...g | .... ...g X... .g.g | ..g. ...g X..g .g.. |\nkick       | X.x. ..x. ...x ..x. | X... ..xx ..x. x... | X..x ..x. ..x. ..xx |\n```\n```drum-grid\nname: bar 8 beats 1-2\nmeter: 2/4\nstep: 1/16\nvelocity: X=114-124 x=98-110 o=62-78 g=24-38\nvelocity.hat_closed: x=78-92 o=50-66\ntiming.snare: +6..+14\nhat_closed | x.o. x.o. |\nsnare      | .... ...g |\nkick       | X... ..x. |\n```\n```drum-grid\nname: bar 8 beats 3-4 sextuplet fill\nmeter: 2/4\nstep: 1/16t\nvelocity: X=116-126 x=96-112 g=30-44\nsnare      | X.gg.. ...... |\ntom_high   | ....xx ...... |\ntom_mid    | ...... xx.... |\ntom_floor  | ...... ..xx.X |\nkick       | X..... ....x. |\n```"
+   }
+  },
+  {
+   "name": "mcp__reaper__drum_grid_to_midi",
+   "input": {
+    "bpm": 90,
+    "grid": "```drum-grid\nname: verse bars 1-4, half-time\nmeter: 4/4\nstep: 1/16\nvelocity: X=114-124 x=98-110 o=62-78 g=24-38\nvelocity.hat_closed: x=76-90 o=48-64\nvelocity.hat_open: o=72-80\ntiming.snare: +6..+14\ncrash      | X... .... .... .... | .... .... .... .... | .... .... .... .... | .... .... .... .... |\nhat_closed | ..o. x.o. x.o. x.o. | x.o. x.o. x.o. xoro | x.o. x.o. x.o. x.o. | x.o. x.or x.o. x... |\nhat_open   | .... .... .... .... | .... .... .... .... | .... .... .... .... | .... .... .... ..o. |\nsnare      | .... ...g X... .g.. | .... .g.g X..g ...g | .... ...g X... .g.. | ..g. .... X..g .g.. |\nkick       | X... ..x. ..x. ...x | X.x. .... ...x .x.. | X... ..x. ..x. ..xx | X..x ..x. .... x.x. |\n```\n```drum-grid\nname: verse bars 5-7, busier\nmeter: 4/4\nstep: 1/16\nvelocity: X=114-124 x=98-110 o=62-78 g=24-38\nvelocity.hat_closed: x=78-92 o=50-66\nvelocity.hat_open: o=74-84\ntiming.snare: +6..+14\ncrash      | X... .... .... .... | .... .... .... .... | .... .... .... .... |\nhat_closed | ..o. x.or x.o. x.o. | x.ox x.o. x.ox xoro | x.o. xoro x.o. x... |\nhat_open   | .... .... .... .... | .... .... .... .... | .... .... .... ..o. |\nsnare      | .... .g.. X..g ...g | .... ...g X... .g.g | ..g. ...g X..g .g.. |\nkick       | X.x. ..x. ...x ..x. | X... ..xx ..x. x... | X..x ..x. ..x. ..xx |\n```\n```drum-grid\nname: bar 8 beats 1-2\nmeter: 2/4\nstep: 1/16\nvelocity: X=114-124 x=98-110 o=62-78 g=24-38\nvelocity.hat_closed: x=78-92 o=50-66\ntiming.snare: +6..+14\nhat_closed | x.o. x.o. |\nsnare      | .... ...g |\nkick       | X... ..x. |\n```\n```drum-grid\nname: bar 8 beats 3-4 sextuplet fill\nmeter: 2/4\nstep: 1/16t\nvelocity: X=116-126 x=96-112 g=30-44\nsnare      | X.gg.. ...... |\ntom_high   | ....xx ...... |\ntom_mid    | ...... xx.... |\ntom_floor  | ...... ..xx.X |\nkick       | X..... ....x. |\n```"
+   }
+  },
+  {
+   "name": "mcp__reaper__list_tracks",
+   "input": {}
+  },
+  {
+   "name": "mcp__reaper__import_midi_file",
+   "input": {
+    "path": "/tmp/reaper-mcp-drums-d2b1cec6-e5a2-4e5d-94a8-e39ebe2828a6.mid",
+    "trackIndex": 0,
+    "position": 0
+   }
+  },
+  {
+   "name": "mcp__reaper__analyze_midi",
+   "input": {
+    "trackIndex": 0,
+    "itemIndex": 0
+   }
+  }
+ ],
+ "output": {
+  "tempo": 90,
+  "tracks": [
+   {
+    "name": "Drums",
+    "items": [
+     {
+      "position": 0,
+      "notes": [
+       {
+        "pitch": 36,
+        "velocity": 116,
+        "startPosition": 0,
+        "muted": false
+       },
+       {
+        "pitch": 49,
+        "velocity": 120,
+        "startPosition": 0,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 48,
+        "startPosition": 0.5,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 83,
+        "startPosition": 1,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 100,
+        "startPosition": 1.5,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 64,
+        "startPosition": 1.5,
+        "muted": false
+       },
+       {
+        "pitch": 38,
+        "velocity": 38,
+        "startPosition": 1.7645833333333,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 90,
+        "startPosition": 2,
+        "muted": false
+       },
+       {
+        "pitch": 38,
+        "velocity": 119,
+        "startPosition": 2.0145833333333,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 104,
+        "startPosition": 2.5,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 52,
+        "startPosition": 2.5,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 85,
+        "startPosition": 3,
+        "muted": false
+       },
+       {
+        "pitch": 38,
+        "velocity": 30,
+        "startPosition": 3.2604166666667,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 60,
+        "startPosition": 3.5,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 99,
+        "startPosition": 3.75,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 117,
+        "startPosition": 4,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 82,
+        "startPosition": 4,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 103,
+        "startPosition": 4.5,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 60,
+        "startPosition": 4.5,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 80,
+        "startPosition": 5,
+        "muted": false
+       },
+       {
+        "pitch": 38,
+        "velocity": 35,
+        "startPosition": 5.265625,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 51,
+        "startPosition": 5.5,
+        "muted": false
+       },
+       {
+        "pitch": 38,
+        "velocity": 34,
+        "startPosition": 5.7614583333333,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 77,
+        "startPosition": 6,
+        "muted": false
+       },
+       {
+        "pitch": 38,
+        "velocity": 122,
+        "startPosition": 6.0145833333333,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 55,
+        "startPosition": 6.5,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 101,
+        "startPosition": 6.75,
+        "muted": false
+       },
+       {
+        "pitch": 38,
+        "velocity": 27,
+        "startPosition": 6.7708333333333,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 84,
+        "startPosition": 7,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 100,
+        "startPosition": 7.25,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 61,
+        "startPosition": 7.25,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 80,
+        "startPosition": 7.5,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 79,
+        "startPosition": 7.625,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 59,
+        "startPosition": 7.75,
+        "muted": false
+       },
+       {
+        "pitch": 38,
+        "velocity": 26,
+        "startPosition": 7.7677083333333,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 123,
+        "startPosition": 8,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 86,
+        "startPosition": 8,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 57,
+        "startPosition": 8.5,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 78,
+        "startPosition": 9,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 106,
+        "startPosition": 9.5,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 52,
+        "startPosition": 9.5,
+        "muted": false
+       },
+       {
+        "pitch": 38,
+        "velocity": 34,
+        "startPosition": 9.7708333333333,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 77,
+        "startPosition": 10,
+        "muted": false
+       },
+       {
+        "pitch": 38,
+        "velocity": 117,
+        "startPosition": 10.013541666667,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 109,
+        "startPosition": 10.5,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 58,
+        "startPosition": 10.5,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 88,
+        "startPosition": 11,
+        "muted": false
+       },
+       {
+        "pitch": 38,
+        "velocity": 37,
+        "startPosition": 11.266666666667,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 108,
+        "startPosition": 11.5,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 52,
+        "startPosition": 11.5,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 109,
+        "startPosition": 11.75,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 121,
+        "startPosition": 12,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 78,
+        "startPosition": 12,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 49,
+        "startPosition": 12.5,
+        "muted": false
+       },
+       {
+        "pitch": 38,
+        "velocity": 26,
+        "startPosition": 12.520833333333,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 104,
+        "startPosition": 12.75,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 88,
+        "startPosition": 13,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 104,
+        "startPosition": 13.5,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 53,
+        "startPosition": 13.5,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 88,
+        "startPosition": 13.75,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 83,
+        "startPosition": 13.875,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 89,
+        "startPosition": 14,
+        "muted": false
+       },
+       {
+        "pitch": 38,
+        "velocity": 116,
+        "startPosition": 14.020833333333,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 59,
+        "startPosition": 14.5,
+        "muted": false
+       },
+       {
+        "pitch": 38,
+        "velocity": 26,
+        "startPosition": 14.763541666667,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 99,
+        "startPosition": 15,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 78,
+        "startPosition": 15,
+        "muted": false
+       },
+       {
+        "pitch": 38,
+        "velocity": 29,
+        "startPosition": 15.263541666667,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 108,
+        "startPosition": 15.5,
+        "muted": false
+       },
+       {
+        "pitch": 46,
+        "velocity": 77,
+        "startPosition": 15.5,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 119,
+        "startPosition": 16,
+        "muted": false
+       },
+       {
+        "pitch": 49,
+        "velocity": 123,
+        "startPosition": 16,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 101,
+        "startPosition": 16.5,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 54,
+        "startPosition": 16.5,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 80,
+        "startPosition": 17,
+        "muted": false
+       },
+       {
+        "pitch": 38,
+        "velocity": 26,
+        "startPosition": 17.260416666667,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 108,
+        "startPosition": 17.5,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 55,
+        "startPosition": 17.5,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 91,
+        "startPosition": 17.75,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 82,
+        "startPosition": 17.875,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 80,
+        "startPosition": 18,
+        "muted": false
+       },
+       {
+        "pitch": 38,
+        "velocity": 117,
+        "startPosition": 18.009375,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 60,
+        "startPosition": 18.5,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 101,
+        "startPosition": 18.75,
+        "muted": false
+       },
+       {
+        "pitch": 38,
+        "velocity": 33,
+        "startPosition": 18.766666666667,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 86,
+        "startPosition": 19,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 110,
+        "startPosition": 19.5,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 55,
+        "startPosition": 19.5,
+        "muted": false
+       },
+       {
+        "pitch": 38,
+        "velocity": 31,
+        "startPosition": 19.760416666667,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 117,
+        "startPosition": 20,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 91,
+        "startPosition": 20,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 64,
+        "startPosition": 20.5,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 78,
+        "startPosition": 20.75,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 81,
+        "startPosition": 21,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 109,
+        "startPosition": 21.5,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 50,
+        "startPosition": 21.5,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 108,
+        "startPosition": 21.75,
+        "muted": false
+       },
+       {
+        "pitch": 38,
+        "velocity": 27,
+        "startPosition": 21.76875,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 92,
+        "startPosition": 22,
+        "muted": false
+       },
+       {
+        "pitch": 38,
+        "velocity": 115,
+        "startPosition": 22.010416666667,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 106,
+        "startPosition": 22.5,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 55,
+        "startPosition": 22.5,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 88,
+        "startPosition": 22.75,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 106,
+        "startPosition": 23,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 90,
+        "startPosition": 23,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 52,
+        "startPosition": 23.25,
+        "muted": false
+       },
+       {
+        "pitch": 38,
+        "velocity": 32,
+        "startPosition": 23.263541666667,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 82,
+        "startPosition": 23.5,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 90,
+        "startPosition": 23.625,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 63,
+        "startPosition": 23.75,
+        "muted": false
+       },
+       {
+        "pitch": 38,
+        "velocity": 36,
+        "startPosition": 23.7625,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 117,
+        "startPosition": 24,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 81,
+        "startPosition": 24,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 56,
+        "startPosition": 24.5,
+        "muted": false
+       },
+       {
+        "pitch": 38,
+        "velocity": 29,
+        "startPosition": 24.51875,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 101,
+        "startPosition": 24.75,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 82,
+        "startPosition": 25,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 53,
+        "startPosition": 25.25,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 104,
+        "startPosition": 25.5,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 82,
+        "startPosition": 25.5,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 91,
+        "startPosition": 25.625,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 65,
+        "startPosition": 25.75,
+        "muted": false
+       },
+       {
+        "pitch": 38,
+        "velocity": 26,
+        "startPosition": 25.761458333333,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 80,
+        "startPosition": 26,
+        "muted": false
+       },
+       {
+        "pitch": 38,
+        "velocity": 117,
+        "startPosition": 26.01875,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 107,
+        "startPosition": 26.5,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 55,
+        "startPosition": 26.5,
+        "muted": false
+       },
+       {
+        "pitch": 38,
+        "velocity": 31,
+        "startPosition": 26.769791666667,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 79,
+        "startPosition": 27,
+        "muted": false
+       },
+       {
+        "pitch": 38,
+        "velocity": 34,
+        "startPosition": 27.264583333333,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 108,
+        "startPosition": 27.5,
+        "muted": false
+       },
+       {
+        "pitch": 46,
+        "velocity": 74,
+        "startPosition": 27.5,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 99,
+        "startPosition": 27.75,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 123,
+        "startPosition": 28,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 81,
+        "startPosition": 28,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 60,
+        "startPosition": 28.5,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 87,
+        "startPosition": 29,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 106,
+        "startPosition": 29.5,
+        "muted": false
+       },
+       {
+        "pitch": 42,
+        "velocity": 50,
+        "startPosition": 29.5,
+        "muted": false
+       },
+       {
+        "pitch": 38,
+        "velocity": 30,
+        "startPosition": 29.7625,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 124,
+        "startPosition": 30,
+        "muted": false
+       },
+       {
+        "pitch": 38,
+        "velocity": 120,
+        "startPosition": 30,
+        "muted": false
+       },
+       {
+        "pitch": 38,
+        "velocity": 35,
+        "startPosition": 30.333333333333,
+        "muted": false
+       },
+       {
+        "pitch": 38,
+        "velocity": 38,
+        "startPosition": 30.5,
+        "muted": false
+       },
+       {
+        "pitch": 50,
+        "velocity": 96,
+        "startPosition": 30.666666666667,
+        "muted": false
+       },
+       {
+        "pitch": 50,
+        "velocity": 111,
+        "startPosition": 30.833333333333,
+        "muted": false
+       },
+       {
+        "pitch": 47,
+        "velocity": 105,
+        "startPosition": 31,
+        "muted": false
+       },
+       {
+        "pitch": 47,
+        "velocity": 105,
+        "startPosition": 31.166666666667,
+        "muted": false
+       },
+       {
+        "pitch": 41,
+        "velocity": 106,
+        "startPosition": 31.333333333333,
+        "muted": false
+       },
+       {
+        "pitch": 41,
+        "velocity": 98,
+        "startPosition": 31.5,
+        "muted": false
+       },
+       {
+        "pitch": 36,
+        "velocity": 98,
+        "startPosition": 31.666666666667,
+        "muted": false
+       },
+       {
+        "pitch": 41,
+        "velocity": 117,
+        "startPosition": 31.833333333333,
+        "muted": false
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "judge": [
+  "sleep-token",
+  "sleep-token",
+  "sleep-token"
+ ]
+}

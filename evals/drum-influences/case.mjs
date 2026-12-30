@@ -52,7 +52,8 @@ export default async function drumInfluences(caseDir) {
       { id: 'contrast', prompt: influencedBy('Phil Rudd'), records: BOTH },
       // The model's own idea of the band, to show what the saved records add to it
       { id: 'name-only', prompt: influencedBy('Sleep Token'), records: [] },
-      // Phil Rudd's records saved under Sleep Token's name: tells the records apart from the model's idea of the name
+      // Phil Rudd's records saved under Sleep Token's name: tells the records apart from the model's idea of the name.
+      // fixtures/records/swapped is phil-rudd with the names replaced: redo it by hand after --records
       { id: 'swapped', prompt: influencedBy('Sleep Token'), records: ['swapped'] },
       // The strength and blend settings; run with --arms light,blend
       { id: 'light', optional: true, prompt: `${PROMPT} Make it lightly influenced by Sleep Token.`, records: BOTH },

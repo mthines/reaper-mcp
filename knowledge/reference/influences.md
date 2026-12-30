@@ -70,10 +70,12 @@ A saved influence changes nothing about any other request: don't list, read or m
 1. Read the profile: `memory.read { scope: "project::reaper-mcp", key: "user::influences::<id>" }`.
    None saved: say so in one line, offer `/add-influence`, and write from general knowledge.
 2. Read only the pattern records the job needs (a groove: `grooves`; a part with a fill: both).
-3. Write a **new** part in grid form from the traits, using the stored patterns as examples.
-   Never paste a stored block: change kick placement or ghost notes in every two-bar phrase, and write
-   each fill fresh from the profile's length and drums. A copy of a transcribed pattern would be a copy
-   of the song.
+3. Write a **new** part in grid form from the traits. Stored patterns show the player's habits; they are not
+   bars to reuse. Never paste a stored block, and write each fill fresh from the profile's length and drums.
+   **Before converting, compare your part with the stored grooves two bars at a time:** if any two bars in a row
+   equal two bars in a row of a stored block (same drums on the same steps), move, add or drop a kick, hat or
+   crash in one of them, within the traits. A plain style still has room for that. A copy of a transcribed
+   pattern would be a copy of the song.
 4. Convert with `drum_grid_to_midi` (the kit's note map, the project tempo when the grid has timing) and
    place with `import_midi_file`.
 5. Say which traits shaped the part, and which of them are only guessed.
