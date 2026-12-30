@@ -27,6 +27,9 @@ const rawDir = join(out, 'raw');
 const readRuns = () => (existsSync(rawDir) ? readdirSync(rawDir).filter((f) => f.endsWith('.json')).sort()
   .map((f) => JSON.parse(readFileSync(join(rawDir, f), 'utf-8'))) : []);
 
+// Only memory reads and grids are looked at afterwards; other inputs are noise
+const compactCall = ({ name: tool, input }) => (/memory_|drum_grid/.test(tool) ? { name: tool, input } : { name: tool });
+
 if (opts.records) {
   // Make the case's fixtures with the skill under test, web research included
   for (const source of spec.recordSources) {
@@ -75,7 +78,7 @@ if (!opts.report) {
       const record = {
         arm: arm.id, run, ok: res.ok, error: res.error, model: opts.model ?? spec.model, commit, prompt: arm.prompt,
         costUsd: res.costUsd, turns: res.turns, text: res.text,
-        toolCalls: res.toolCalls.map((c) => ({ name: c.name, input: c.input })),
+        toolCalls: res.toolCalls.map(compactCall),
         output: await spec.collect(reaper),
       };
       res.cleanup();
@@ -88,7 +91,8 @@ if (!opts.report) {
           }));
         }
       }
-      writeFileSync(file, `${JSON.stringify(record, null, 1)}\n`);
+      // One line per run, so a committed set stays small enough to review and to diff on GitHub
+      writeFileSync(file, `${JSON.stringify(record)}\n`);
       console.log(`${arm.id} #${run}: ${record.ok ? 'ok' : record.error} $${res.costUsd.toFixed(2)} ${res.turns} turns ` +
         spec.measures.map((m) => `${m.id}=${Math.round(m.of(record.output, record) * 100) / 100}`).join(' ') +
         (record.judge ? ` judge=${record.judge.join(',')}` : ''));

@@ -29,7 +29,7 @@ async function storedPatterns(caseDir) {
   });
 }
 
-const influenceReads = (run) => run.toolCalls.filter((c) => c.name.startsWith('mcp__lorekit__') && /influence/.test(JSON.stringify(c.input)));
+const influenceReads = (run) => run.toolCalls.filter((c) => c.name.startsWith('mcp__lorekit__') && /influence/.test(JSON.stringify(c.input ?? {})));
 
 export default async function drumInfluences(caseDir) {
   const patterns = await storedPatterns(caseDir);
@@ -76,7 +76,7 @@ export default async function drumInfluences(caseDir) {
           const { notes } = await reaper.call('get_midi_notes', { trackIndex: track.index, itemIndex: item.itemIndex });
           items.push({
             position: item.position,
-            notes: notes.map(({ pitch, velocity, startPosition, muted }) => ({ pitch, velocity, startPosition, muted })),
+            notes: notes.filter((n) => !n.muted).map(({ pitch, velocity, startPosition }) => ({ pitch, velocity, startPosition })),
           });
         }
         if (items.length) tracks.push({ name: track.name, items });

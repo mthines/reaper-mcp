@@ -42,9 +42,9 @@ kick syncopation.
 
 ## History
 
-[`results/round-1/`](./results/round-1/report.md) is the run before `/editing` was told not to reuse two
-stored bars in a row: 4 of its 16 parts written from Phil Rudd's records pasted a two-bar block.
-`node evals/run.mjs drum-influences --out evals/drum-influences/results/round-1 --verify` checks it.
+[`results/round-1/report.md`](./results/round-1/report.md) is the run before `/editing` was told not to reuse
+two stored bars in a row: 4 of its 16 parts written from Phil Rudd's records pasted a two-bar block. Its raw
+runs are not kept, to keep the repository small.
 
 Before round 1, a one-run pilot showed that requested runs never read the records (`/editing` pointed at a
 file it could not find, and the agent wrote from memory). The fix, the `swapped` arm and the check that the
