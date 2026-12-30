@@ -11,7 +11,7 @@ export const KEYSWITCH = { mute: 24, slide: 25 };
 
 const TOGETHER = 0.07;
 /** A keyswitch this far before a note, at most a 32nd, is that note's */
-const SWITCH_LEAD = 0.13;
+const SWITCH_LEAD = 0.12;
 const near = (beats, beat) => beats.some((b) => Math.abs(b - beat) <= TOGETHER);
 const share = (xs, test) => (xs.length ? xs.filter(test).length / xs.length : 0);
 

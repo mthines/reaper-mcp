@@ -60,6 +60,11 @@ describe('noteGrid', () => {
     expect(part.notes.map((n) => n.pitch)).toEqual([12, 28, 13, 28, 28]);
   });
 
+  it('switches a latching keyswitch back before an articulation that has none of its own', () => {
+    const part = noteGrid(grid('1:mute 1:hammer 1 . . . . .'), { chords: ['E'], keyswitches: { mute: 12, normal: 13 } });
+    expect(part.notes.map((n) => n.pitch)).toEqual([12, 28, 13, 28, 28]);
+  });
+
   it('keeps notes on the instrument and says how many it moved', () => {
     const part = noteGrid(grid("5, . 1''' . . . . ."), { chords: ['E'], low: 28, high: 55 });
     expect(pitches(part)).toEqual([35, 52]);
