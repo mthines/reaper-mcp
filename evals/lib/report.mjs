@@ -22,7 +22,8 @@ function targetVerdict(judged, baseline) {
 export function buildReport(spec, runs) {
   const arms = spec.arms.map((a) => a.id).filter((id) => runs.some((r) => r.arm === id));
   const of = (arm) => runs.filter((r) => r.arm === arm && r.ok).sort((a, b) => a.run - b.run);
-  const values = (measure, arm) => of(arm).map((r) => measure.of(r.output, r));
+  // A run a measure has no figure for (undefined) is left out of that measure, not counted as a miss
+  const values = (measure, arm) => of(arm).map((r) => measure.of(r.output, r)).filter((x) => x !== undefined);
 
   const report = { case: spec.name, arms: {}, expectations: [], judges: null, targets: null };
   for (const arm of arms) {

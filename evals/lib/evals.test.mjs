@@ -89,3 +89,13 @@ test('the drum case measures every measurable row of the shared and drum checkli
   assert.ok(['rhythm.cross_bars', 'fills.per_8_bars', 'fills.speed', 'cymbal.accents'].every((id) => ids.includes(id)));
   assert.ok(!ids.includes('kick.riff'));
 });
+
+test('a run with no figure for a measure is left out of its mean and targets, not counted as a miss', () => {
+  const spec = {
+    name: 'x', arms: [{ id: 'a' }], expectations: [], measures: [{ id: 'm', label: 'm', of: (o) => o.m }],
+    targets: [{ id: 't', baseline: 'a', judged: 'a', columns: [{ label: 'a', arm: 'a' }], rows: [{ measure: 'm', range: [1, 1] }] }],
+  };
+  const report = buildReport(spec, [{ arm: 'a', run: 1, ok: true, output: { m: 1 } }, { arm: 'a', run: 2, ok: true, output: {} }]);
+  assert.deepEqual(report.arms.a.measures.m, { mean: 1, sd: 0, values: [1] });
+  assert.deepEqual(report.targets[0].rows[0].columns.a, { mean: 1, inRange: 1 });
+});

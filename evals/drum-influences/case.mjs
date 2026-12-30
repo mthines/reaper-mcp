@@ -72,7 +72,11 @@ export default async function drumInfluences(caseDir) {
     const rows = profiles[d.id].targets.filter((t) => byId[t.measure]);
     return {
       id: `match.${d.id}`, label: `Share of the ${d.band} profile's ${rows.length} targets in range`,
-      of: (o) => rows.filter((t) => { const x = byId[t.measure].of(o); return x >= t.range[0] - 1e-9 && x <= t.range[1] + 1e-9; }).length / rows.length,
+      // A target the part has no figure for (a landing, when every fill ends it) is left out
+      of: (o) => {
+        const got = rows.map((t) => ({ t, x: byId[t.measure].of(o) })).filter(({ x }) => x !== undefined);
+        return got.filter(({ t, x }) => x >= t.range[0] - 1e-9 && x <= t.range[1] + 1e-9).length / got.length;
+      },
     };
   });
   const measures = [
