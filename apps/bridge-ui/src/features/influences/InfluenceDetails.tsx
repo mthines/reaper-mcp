@@ -1,0 +1,134 @@
+import { useEffect } from 'react';
+import { track } from '../../lib/analytics.js';
+import { formatAgo } from '../../lib/format.js';
+import { useCopy } from '../../lib/useCopy.js';
+import { cx } from '../../lib/cx.js';
+import { Icon, Markdown, ResizeHandle, useDrawerWidth } from '../../components/index.js';
+import type { ContributedRecord } from '../plugins/index.js';
+import { contributionOffer, influencePrompt, type Influence } from './influences.js';
+import drawerStyles from '../../styles/drawer.module.css';
+import styles from './Influences.module.css';
+
+export const LAYER_LABEL: Record<Influence['layer'], string> = { user: 'Yours', 'built-in': 'Built-in' };
+
+/** One influence: how to use it, what it is made of, its profile, and for yours, sharing it. */
+export function InfluenceDetails({
+  influence: i,
+  all,
+  now,
+  onClose,
+  onContribute,
+}: {
+  influence: Influence;
+  /** Every listed influence: a style's sources are looked up here before it is offered for Contribute */
+  all: Influence[];
+  now: number;
+  onClose: () => void;
+  onContribute: (influence: Influence, records: ContributedRecord[]) => void;
+}) {
+  const width = useDrawerWidth();
+  const [copied, copy] = useCopy();
+  const prompt = influencePrompt(i);
+  const offer = i.layer === 'user' ? contributionOffer(i, all) : null;
+
+  useEffect(() => {
+    // Capture phase on window, so the list's Esc (clear the search) doesn't also run
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key !== 'Escape') return;
+      ev.stopPropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onClose]);
+
+  return (
+    <aside className={drawerStyles.drawer} aria-label={`Influence ${i.name} ${i.instrument}`} style={width.style}>
+      <ResizeHandle fraction={width.fraction} onCommit={width.setFraction} />
+      <div className={drawerStyles.drawerHead}>
+        <div className={drawerStyles.drawerTitle}>
+          <i className="kdot" data-coverage={i.layer === 'user' ? 'learned' : 'built-in'} />
+          <span>
+            {i.name} · {i.instrument}
+          </span>
+        </div>
+        <button className="icon-btn" onClick={onClose} aria-label="Close" title="Close (Esc)">
+          ✕
+        </button>
+      </div>
+      <div className={drawerStyles.drawerBody}>
+        <div className={cx(drawerStyles.resultBadge, styles.badge)} data-layer={i.layer}>
+          {LAYER_LABEL[i.layer]}
+        </div>
+        {i.replacesBuiltIn && <p className={drawerStyles.drawerNote}>Yours is used instead of the built-in one with the same name.</p>}
+        <dl className={drawerStyles.facts}>
+          {i.builtOn.length > 0 && (
+            <>
+              <dt>Built on</dt>
+              <dd>
+                {i.builtOn.map((b) => (
+                  <div key={b.from}>
+                    <span className="mono">{b.from}</span> <span className="muted">takes {b.takes}</span>
+                  </div>
+                ))}
+              </dd>
+            </>
+          )}
+          <dt>Patterns</dt>
+          <dd>
+            {i.patternCount} record{i.patternCount === 1 ? '' : 's'}
+          </dd>
+          <dt>Record</dt>
+          <dd className="mono">{i.record.key}</dd>
+          <dt>Updated</dt>
+          <dd>{i.updatedAt > 0 ? formatAgo(now - i.updatedAt) : '—'}</dd>
+        </dl>
+        <div className={drawerStyles.codeBlock}>
+          <div className={drawerStyles.codeHead}>
+            <span>Prompt</span>
+          </div>
+          <pre className={styles.prompt}>{prompt}</pre>
+        </div>
+        <button
+          className={cx(styles.copy, 'btn btn-block', copied ? styles.copyDone : '')}
+          onClick={() => {
+            track({ name: 'influence_prompt_copied', prompt: 'use' });
+            copy(prompt, 'use');
+          }}
+        >
+          {copied ? (
+            'Copied · paste it into Claude Code'
+          ) : (
+            <>
+              <Icon.Spark /> Use it · copy prompt
+            </>
+          )}
+        </button>
+        <div className={cx(drawerStyles.codeBlock, drawerStyles.drawerGrow, styles.profile)}>
+          <div className={drawerStyles.codeHead}>
+            <span>Profile</span>
+          </div>
+          {/* A long profile scrolls in here, so the keyboard has to reach the box */}
+          <div className={styles.markdown} role="region" aria-label="Profile" tabIndex={0}>
+            <Markdown source={i.body} />
+          </div>
+        </div>
+        {offer &&
+          ('blocked' in offer ? (
+            <p className={drawerStyles.drawerNote}>Can’t be contributed: {offer.blocked}</p>
+          ) : (
+            <>
+              <button className={cx(styles.contribute, 'btn btn-block')} onClick={() => onContribute(i, offer.records)} title="Opens a pull request on GitHub">
+                <Icon.Share /> Contribute to everyone
+              </button>
+              <p className={drawerStyles.drawerNote}>
+                Shares the profile and the patterns written for it, never transcribed ones.
+                {offer.includes.length > 0 && ` Adds ${offer.includes.join(', ')}, which it is built on.`} The pull request’s automated check fails on
+                influences while they are a preview. That’s expected.
+              </p>
+            </>
+          ))}
+      </div>
+    </aside>
+  );
+}

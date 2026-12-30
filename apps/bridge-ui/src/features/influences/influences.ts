@@ -1,0 +1,115 @@
+// What the Influences view shows, read from the LoreKit records (knowledge/reference/influences.md and
+// influence-styles.md): one influence per profile, yours replacing a built-in one of the same id, and what
+// Contribute may share.
+import { recordBody } from '@reaper-mcp/plugin-records';
+import { formatContribution, parseContribution, type ContributedRecord } from '../plugins/index.js';
+
+/** One LoreKit row of an influence: a profile (`…influences::<artist>/<instrument>`) or its patterns (`…/<type>`) */
+export interface InfluenceRecord {
+  key: string;
+  value: string;
+  tags: string[];
+  updatedAt: number;
+}
+
+/** A built-in profile as the site serves it: the pattern records are only counted */
+export type BuiltInProfile = InfluenceRecord & { patterns: number };
+
+export interface Influence {
+  /** `<artist-or-style>/<instrument>` */
+  id: string;
+  name: string;
+  instrument: string;
+  layer: 'user' | 'built-in';
+  /** The profile's Markdown without its title */
+  body: string;
+  /** A style's `## Built on` table: empty for a player */
+  builtOn: { from: string; takes: string }[];
+  patternCount: number;
+  updatedAt: number;
+  record: InfluenceRecord;
+  /** Your pattern records, for Contribute */
+  patterns: InfluenceRecord[];
+  /** Yours, and there is a built-in one of the same id */
+  replacesBuiltIn: boolean;
+}
+
+const KEY = /^(?:user::)?influences::([^/]+\/[^/]+)(\/[^/]+)?$/;
+
+function toInfluence(record: InfluenceRecord, id: string, layer: Influence['layer'], patterns: InfluenceRecord[], patternCount: number): Influence {
+  const [slug, instrument] = id.split('/');
+  const title = record.value.match(/^#\s+(.+)$/m)?.[1].trim() ?? slug;
+  const builtOn = record.value.split(/^##\s+/m).find((s) => /^built on\b/i.test(s)) ?? '';
+  return {
+    id,
+    // `# Sleep Token drums`: the instrument has its own column
+    name: title.toLowerCase().endsWith(` ${instrument}`) ? title.slice(0, -instrument.length - 1) : title,
+    instrument,
+    layer,
+    body: recordBody(record.value),
+    builtOn: builtOn
+      .split('\n')
+      .filter((l) => l.trim().startsWith('|'))
+      .slice(2) // the header and the separator
+      .map((l) => l.replaceAll('`', '').split('|').map((c) => c.trim()))
+      .flatMap(([, from, takes]) => (from ? [{ from, takes: takes ?? '' }] : [])),
+    patternCount,
+    updatedAt: record.updatedAt,
+    record,
+    patterns,
+    replacesBuiltIn: false,
+  };
+}
+
+/** One influence per profile, yours first, each layer by name. */
+export function listInfluences(own: InfluenceRecord[], builtIn: BuiltInProfile[]): Influence[] {
+  const byId = new Map<string, Influence>();
+  for (const p of builtIn) {
+    const id = KEY.exec(p.key)?.[1];
+    if (id) byId.set(id, toInfluence(p, id, 'built-in', [], p.patterns));
+  }
+  for (const record of own) {
+    const [, id, type] = KEY.exec(record.key) ?? [];
+    if (!id || type) continue;
+    const patterns = own.filter((r) => r.key.startsWith(`${record.key}/`));
+    byId.set(id, { ...toInfluence(record, id, 'user', patterns, patterns.length), replacesBuiltIn: byId.has(id) });
+  }
+  return [...byId.values()].sort((a, b) => Number(b.layer === 'user') - Number(a.layer === 'user') || a.name.localeCompare(b.name) || a.instrument.localeCompare(b.instrument));
+}
+
+/** What to ask the agent to use an influence: nothing uses one unless the request names it. */
+export const influencePrompt = (i: Influence) => `Write the ${i.instrument} like ${i.name} (saved influence ${i.id}).`;
+
+export const ADD_PROMPTS = {
+  player: '/add-influence — save how a player plays. Ask me for the artist or band and the instrument.',
+  style: '/add-influence — my own style, built on other influences. Ask me for its name, the instrument and what to take from whom.',
+};
+
+/** Only these may be published; a transcription never is */
+const shareable = (r: InfluenceRecord) => !r.tags.includes('origin::transcribed') && (r.tags.includes('origin::original') || r.tags.includes('origin::mine'));
+
+export type Offer =
+  | { records: ContributedRecord[]; /** Your own sources of a style, which go in the same file */ includes: string[] }
+  | { blocked: string };
+
+/**
+ * The records Contribute shares for one of your influences: its profile and its original or own-playing
+ * patterns, and the same for each source of a style that isn't built-in, so others can resolve it. Checked
+ * the way the publish workflow checks the file.
+ */
+export function contributionOffer(influence: Influence, all: Influence[]): Offer {
+  const picked = new Map<string, Influence>([[influence.id, influence]]);
+  for (const i of picked.values()) {
+    for (const { from } of i.builtOn) {
+      const source = all.find((x) => x.id === from);
+      if (!source) return { blocked: `${i.id} is built on ${from}, which is neither built-in nor one of yours.` };
+      if (source.layer === 'user' && !source.replacesBuiltIn) picked.set(source.id, source);
+    }
+  }
+  const records = [...picked.values()].flatMap((i) =>
+    [i.record, ...i.patterns.filter(shareable)].map(({ key, value, tags }) => ({ key, value, tags: tags.filter((t) => /^(influence$|influence::|origin::)/.test(t)) })),
+  );
+  const { errors } = parseContribution(formatContribution(records), { influences: true });
+  if (errors.length) return { blocked: errors[0] };
+  return { records, includes: [...picked.keys()].filter((id) => id !== influence.id) };
+}

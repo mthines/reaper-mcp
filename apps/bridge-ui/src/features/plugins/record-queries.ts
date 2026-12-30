@@ -18,7 +18,7 @@ export const RECORDS_RETRY_MS = 30 * MINUTE;
 /** Never past the TTL: a timer of more than 24 days fires at once */
 const retryAfter = (error: unknown) => Math.min(RECORDS_TTL_MS, Math.max(RECORDS_RETRY_MS, error instanceof RecordsHttpError && error.retryAt ? error.retryAt - Date.now() : 0));
 /** A failed query is always stale: without this, every return to the page would ask a struggling endpoint again */
-const mayAskAgain = ({ state }: { state: Pick<Query['state'], 'status' | 'error' | 'errorUpdatedAt'> }) => state.status !== 'error' || Date.now() - state.errorUpdatedAt >= retryAfter(state.error);
+export const mayAskAgain = ({ state }: { state: Pick<Query['state'], 'status' | 'error' | 'errorUpdatedAt'> }) => state.status !== 'error' || Date.now() - state.errorUpdatedAt >= retryAfter(state.error);
 
 /** The query whose failure was reported, while that outage lasts, by kind of request (index, pages, record, news, credited) */
 const reported = new Map<unknown, Query<unknown, unknown>>();
@@ -33,7 +33,7 @@ const queryCache: QueryCache = new QueryCache({
     const known = reported.get(kindOf(query));
     if (known && queryCache.get(known.queryHash) === known) return;
     reported.set(kindOf(query), query);
-    track({ name: 'knowledge_load_failed', layer: 'built-in', reason: loadFailureReason(error) });
+    track({ name: 'knowledge_load_failed', layer: query.meta?.layer === 'user' ? 'user' : 'built-in', reason: loadFailureReason(error) });
   },
   onSuccess: (_data, query) => {
     if (reported.get(kindOf(query)) === query) reported.delete(kindOf(query));

@@ -12,7 +12,8 @@ export interface RecordSource {
   record(key: string, signal?: AbortSignal): Promise<PluginRecord>;
 }
 
-async function get<T>(path: string, params: Record<string, string>, signal?: AbortSignal): Promise<T> {
+/** One read of the site's records endpoint; `path` is what follows it. */
+export async function fetchSite<T>(path: string, params: Record<string, string>, signal?: AbortSignal): Promise<T> {
   const query = new URLSearchParams(params).toString();
   const res = await fetch(`${__RECORDS_API__}${path}${query && `?${query}`}`, { signal });
   if (!res.ok) throw new RecordsHttpError(res.status, `the plugin list answered ${res.status}`, retryAfterDeadline(res.headers.get('Retry-After')));
@@ -21,13 +22,13 @@ async function get<T>(path: string, params: Record<string, string>, signal?: Abo
 
 export const siteRecords: RecordSource = {
   id: 'site',
-  page: (params, signal) => get('', params, signal),
-  record: (key, signal) => get('/record', { key }, signal),
+  page: (params, signal) => fetchSite('', params, signal),
+  record: (key, signal) => fetchSite('/record', { key }, signal),
 };
 
 /** Every built-in record, with just enough to tell which installed plugins are known. The matching happens here: the installed ones are never sent. */
 export async function fetchIndex(signal?: AbortSignal): Promise<PluginRecord[]> {
-  const { records } = await get<{ records: PluginIndexRow[] }>('/index', {}, signal);
+  const { records } = await fetchSite<{ records: PluginIndexRow[] }>('/index', {}, signal);
   return records.map(fromIndexRow);
 }
 

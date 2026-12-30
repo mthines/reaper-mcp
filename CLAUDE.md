@@ -125,7 +125,7 @@ reaper-mcp/
     src/main.tsx              # Entry: renders app/App.tsx, registers the service worker; mcp_bridge.html is translate="no" (a translator breaks React's DOM swaps), lifted here for the docs and changelog pages
     src/app/                  # The page shell: App, Header, Notices, Offline, BridgeBoundary (keeps a render error in the bridge view or offline screen from blanking the page; reports it as page_error) + the hooks that poll the bridge
     src/components/           # Shared UI with no bridge knowledge: Combobox (+ .Grouped), Toggle, Notice, Mark, ResizeHandle, Markdown, Icon.*
-    src/features/<feature>/   # One folder per area: log, stats, timeline, settings, developer, measurements, edit-views, plugins, snapshots
+    src/features/<feature>/   # One folder per area: log, stats, timeline, settings, developer, measurements, edit-views, plugins, influences, snapshots
                               # Each folder's index.ts exports a composite, namespaced component (Log.Rows, Log.Details,
                               # Measurement.Loudness, EditView.Section, Snapshots.SaveForm, Plugins.Details, Settings.LoreKit,
                               # Stats.Sparkline) plus its public functions; code outside a folder imports only its index
@@ -223,7 +223,7 @@ reaper-mcp/
 | `@mthines/reaper-bridge-ui` | `apps/bridge-ui` | Vite + React Compiler → single HTML | Bridge status page served by REAPER's web interface |
 | `@reaper-mcp/protocol` | `libs/protocol` | `@nx/js:tsc` | Shared command/response types |
 | `@reaper-mcp/feature-flags` | `libs/feature-flags` | none (bundled into its consumers) | Flag registry, bucketing, OpenFeature provider; server and page both import it |
-| `@mthines/reaper-site-api` | `apps/site-api` | esbuild → `dist/apps/site-api`, re-exported by `api/*.mjs` | The hosted site's API: the cached plugin records at `/api/plugins` |
+| `@mthines/reaper-site-api` | `apps/site-api` | esbuild → `dist/apps/site-api`, re-exported by `api/*.mjs` | The hosted site's API: the cached plugin records at `/api/plugins` and the built-in influences at `/api/plugins/influences` |
 | `@reaper-mcp/collection-api` | `libs/collection-api` | none (bundled) | Search, filters, sorting, cursor paging and caching for any list endpoint, from one definition per list |
 | `@reaper-mcp/plugin-records` | `libs/plugin-records` | none (bundled) | The plugin record: parsing a LoreKit row, and how the list is searched; site-api and the page import it |
 
@@ -1152,7 +1152,7 @@ open http://localhost:8099/mcp_bridge.html; curl http://127.0.0.1:8099/_/GET/EXT
   list as its end scrolls into view (`useRecordLibrary.ts`, searched on the server), `/api/plugins/record?key=` loads a plugin's notes when it is opened, and the new plugins banner asks for one
   count; only opening its drawer loads the credited list. A failure waits 30 min before the page asks again by itself. A record published from the page shows as
   built-in at once (`published` in `useKnowledge.ts`), while the endpoint lists it after its next read of LoreKit (up to 6 h; the CDN keeps an answer no longer than the list behind it).
-  The endpoint is one Vercel function (`api/plugins.mjs`, three paths by a rewrite) that reads all of LoreKit's pages at most every 6 h, answers an old list at once and refreshes behind it, and shares lists between
+  The endpoint is one Vercel function (`api/plugins.mjs`, its views by a rewrite) that reads all of LoreKit's pages at most every 6 h, answers an old list at once and refreshes behind it, and shares lists between
   instances through Vercel's Runtime Cache. After a failure every instance waits as long as LoreKit asks, at most an hour. Its search, filters, sorting, cursors and caching are `libs/collection-api`: another list needs only a definition like `pluginCollection` in `libs/plugin-records`.
   Never add a fixed-interval network poll for built-in records; tests: `record-cache.test.tsx`, `library.test.tsx`, `useKnowledge.test.tsx`, `apps/site-api/src/*.test.ts`. The tab stays hidden until the bridge has published its list. **Contribute N** (with a token, when you have
   `user::` records) opens GitHub's new-file page with them as one file under `knowledge/contributions/` (format and
@@ -1164,6 +1164,12 @@ open http://localhost:8099/mcp_bridge.html; curl http://127.0.0.1:8099/_/GET/EXT
   in the folder and removes them in one bot commit. Records too long for the URL open with a paste prompt
   (`PASTE_HERE` in `src/features/plugins/contribute.ts`) and are on the clipboard. Client: `src/features/plugins/lorekit.ts`,
   hook: `src/features/plugins/useKnowledge.ts`, matching: `src/features/plugins/plugins.ts`.
+- Influences view (preview, flag `influence-styles`; `src/features/influences/`): the viewer's `user::influences::` records
+  (LoreKit REST, read token) and the built-in profiles (`/api/plugins/influences`, an empty list is valid), one row per
+  profile, yours replacing a built-in one. Read only while the view is open; with the flag off there is no tab and no
+  request. It copies prompts (use one, `/add-influence`), and **Contribute** opens the same GitHub new-file page with the
+  profile and its `origin::original` / `origin::mine` patterns, checked by `parseContribution`, never a transcribed one
+  (`contributionOffer()` in `influences.ts`).
   Members of the `reaper-mcp` LoreKit org can skip GitHub: an `lk_rw_` token under
   Settings → **Publish to built-in** (localStorage, separate from the read token) adds a **Publish to built-in** button
   to their own records. It runs the same `parseContribution` checks, `POST /memories` with `org: reaper-mcp`, then
