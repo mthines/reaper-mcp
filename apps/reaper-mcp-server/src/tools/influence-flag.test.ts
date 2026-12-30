@@ -68,6 +68,16 @@ describe('built-in influences', () => {
     expect(listed.entries.map((e: { key: string }) => e.key)).toEqual(['plugins::a/b']);
   });
 
+  it('do not use up the search limit while the flag is off', async () => {
+    flag('off');
+    const tools = captureTools(registerKnowledgeTools);
+
+    fetchMock.mockResolvedValue(rpc({ entries: [rows[1], rows[0], { ...rows[0], key: 'plugins::c/d' }] }));
+    const found = body(await tools['list_builtin_knowledge']({ query: 'drum', limit: 1 }));
+    expect(found.entries.map((e: { key: string }) => e.key)).toEqual(['plugins::a/b']);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).params.arguments.limit).toBe(100);
+  });
+
   it('are read and listed while the flag is on', async () => {
     flag('on');
     const tools = captureTools(registerKnowledgeTools);

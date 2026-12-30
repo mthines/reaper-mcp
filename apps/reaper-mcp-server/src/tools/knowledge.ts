@@ -289,7 +289,9 @@ export function registerKnowledgeTools(server: McpServer): void {
         let answer: KnowledgeAnswer;
         if (query) {
           const searchTags = kind === 'all' ? [BUILTIN_TAG] : [BUILTIN_TAG, BUCKET_TAGS[kind]];
-          answer = await callLoreKit('memory.search', { q: query, scopes: [BUILTIN_SCOPE], tags: searchTags, limit: limit ?? 5 });
+          // hidden influence rows would use up the limit: over-fetch, then cut to what was asked
+          const searchLimit = influences || kind !== 'all' ? (limit ?? 5) : 100;
+          answer = await callLoreKit('memory.search', { q: query, scopes: [BUILTIN_SCOPE], tags: searchTags, limit: searchLimit });
           entries = (answer.data as { entries?: LoreKitEntry[] } | null)?.entries ?? [];
         } else {
           const everything = [...Object.values(BUCKET_TAGS), ...(influences ? ['influence'] : [])];
@@ -299,6 +301,7 @@ export function registerKnowledgeTools(server: McpServer): void {
         }
         const rows = entries
           .filter(e => isBuiltIn(e) && wantKey(e.key))
+          .slice(0, query ? (limit ?? 5) : undefined)
           .map(({ key, tags: t, value, preview, updated_at }) => ({ key, tags: t, ...(value !== undefined ? { value } : { preview }), updated_at }));
         return ok({ layer: 'built-in', scope: BUILTIN_SCOPE, ...provenance(answer), count: rows.length, entries: rows });
       } catch (err) {
