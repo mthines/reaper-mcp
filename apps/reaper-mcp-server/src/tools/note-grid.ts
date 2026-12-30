@@ -40,11 +40,13 @@ export function registerNoteGridTools(server: McpServer): void {
         'The plugin\'s keyswitch notes from its plugin record, articulation → MIDI note, e.g. {"mute":24,"slide":26}'),
       kickBeats: z.array(z.coerce.number()).max(4096).optional().describe(
         'Beats of the kick drum from the start of the part, to measure lock.kick'),
+      guitarBeats: z.array(z.coerce.number()).max(4096).optional().describe(
+        'Beats the rhythm guitar hits, to measure lock.guitar'),
       bpm: z.coerce.number().min(20).max(400).optional().describe('Project tempo; needed only when the grid states timing in ms'),
       seed: z.coerce.number().int().optional().describe('Seed for velocity and timing within their ranges (default 1)'),
       outputPath: z.string().optional().describe('Absolute .mid path to create (default: a new file in the temp folder)'),
     },
-    async ({ grid, chords, instrument = 'bass', strings, low, high, keyswitches, kickBeats, bpm, seed, outputPath }) => {
+    async ({ grid, chords, instrument = 'bass', strings, low, high, keyswitches, kickBeats, guitarBeats, bpm, seed, outputPath }) => {
       const fail = (message: string) => ({ content: [{ type: 'text' as const, text: message }], isError: true });
       if (outputPath && (!isAbsolute(outputPath) || extname(outputPath).toLowerCase() !== '.mid')) {
         return fail('outputPath must be an absolute .mid path');
@@ -61,7 +63,7 @@ export function registerNoteGridTools(server: McpServer): void {
             path, bars: part.bars, lengthBeats: part.lengthBeats, notes: part.hits.length, chords: part.chords,
             warnings: part.warnings,
             ...(instrument === 'bass' && {
-              characteristics: bassStats(part.hits, { barStarts: part.barStarts, end: part.lengthBeats, bpm }, kickBeats),
+              characteristics: bassStats(part.hits, { barStarts: part.barStarts, end: part.lengthBeats, bpm }, { kick: kickBeats, guitar: guitarBeats }),
             }),
             next: 'import_midi_file { path, trackIndex, position }',
           }, null, 2) }],

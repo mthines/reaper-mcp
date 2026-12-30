@@ -101,9 +101,10 @@ describe('bassStats', () => {
     // Two bars of E. Bar 1: held root, octave, ghost, fifth, then a run in the last beat. Bar 2: two low roots
     const part = noteGrid(grid("1 - - - 1' - x . . . . . . . . . | 1 . . . . . . . 1 . . . . . . .",
       'meter: 4/4\nstep: 1/16'), { chords: ['E'] });
-    const stats = bassStats(part.hits, { barStarts: part.barStarts, end: part.lengthBeats }, [0, 4, 7]);
+    const stats = bassStats(part.hits, { barStarts: part.barStarts, end: part.lengthBeats }, { kick: [0, 4, 7], guitar: [1] });
     expect(stats).toMatchObject({
       'lock.kick': 0.5, // of E1, E2, E1, E1 the ones at beats 0 and 4
+      'lock.guitar': 0.25, // only the E2 at beat 1
       'register.octaves': 8, // E1→E2 and E2→E1, per 8 of 2 bars
       'register.low': 0,
       'notes.root': 1,

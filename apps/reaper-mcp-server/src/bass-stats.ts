@@ -22,8 +22,8 @@ const GHOST_MAX = 45;
 const LOW_E = 28;
 /** Shorter than this is shorter than an 8th as played */
 const SHORT_BEATS = 0.45;
-/** How far from a kick a note still lands on it */
-const ON_KICK_BEATS = 0.07;
+/** How far from a kick or guitar hit a note still lands on it */
+const TOGETHER_BEATS = 0.07;
 
 /** A fill: four or more notes in 16ths or faster over three or more pitches, in a place no other bar plays it */
 function findFills(notes: (BassNote & { at: number })[], barStarts: number[]) {
@@ -40,19 +40,25 @@ function findFills(notes: (BassNote & { at: number })[], barStarts: number[]) {
     .map((r) => ({ length: r.at(-1)!.at - r[0].at + (r.at(-1)!.at - r[0].at) / (r.length - 1) }));
 }
 
-/**
- * @param kick beats of the kick drum the part plays against; without it `lock.kick` is left out
- */
-export function bassStats(input: BassNote[], span: Span, kick?: number[]): Record<string, number> {
+/** Beats of the other parts the bass plays against; a part not given leaves its measure out */
+export interface Against {
+  kick?: number[];
+  guitar?: number[];
+}
+
+export function bassStats(input: BassNote[], span: Span, { kick, guitar }: Against = {}): Record<string, number> {
   const bars = span.barStarts.length;
   const all = place(input.map((n): BassNote & PlayedNote => ({ ...n, key: String(n.pitch) })));
   const played = all.filter((n) => n.velocity > GHOST_MAX);
   const fills = findFills(played, span.barStarts);
   const jumps = played.filter((n, i) => i > 0 && Math.abs(n.pitch - played[i - 1].pitch) >= 12 - EPS).length;
 
+  const onHits = (hits: number[]) => share(played, (n) => hits.some((h) => Math.abs(h - n.beat) <= TOGETHER_BEATS));
+
   return rounded({
     ...coreStats(all, [all, played.filter((n) => n.velocity >= 108)], span),
-    ...(kick && { 'lock.kick': share(played, (n) => kick.some((k) => Math.abs(k - n.beat) <= ON_KICK_BEATS)) }),
+    ...(kick && { 'lock.kick': onHits(kick) }),
+    ...(guitar && { 'lock.guitar': onHits(guitar) }),
     'register.low': share(played, (n) => n.pitch < LOW_E),
     'register.octaves': (jumps * 8) / bars,
     'length.short': share(played, (n) => n.length < SHORT_BEATS),

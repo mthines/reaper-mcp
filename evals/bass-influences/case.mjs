@@ -4,20 +4,28 @@
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { tsImport } from 'tsx/esm/api';
-import { barsOf, copyCheck, notesOf } from '../lib/midi.mjs';
+import { barsOf, copyCheck } from '../lib/midi.mjs';
 import {
   compare, influenceArms, judges, matchMeasures, patternsIn, profile, profileExpectations, profileTargets, readChecks,
 } from '../lib/influence.mjs';
-import { BARS, BEATS_PER_BAR, CHORDS, CHORUS, DRUMS, TEMPO, VERSE, bassMeasures, hitsOf, playable, renderPart } from './measures.mjs';
+import {
+  BARS, BEATS_PER_BAR, CHORDS, CHORUS, DRUMS, GUITAR, TEMPO, VERSE, bassMeasures, hitsOf, playable, renderPart,
+} from './measures.mjs';
 
-const PROMPT = 'In the open REAPER project the track "Drums" holds the drum part of a heavy, mid-tempo progressive metal ' +
-  'song (General MIDI), and the track "Bass" is empty and feeds a five-string bass instrument (lowest note B0, ' +
-  `MIDI 23; no keyswitches). Write a ${BARS}-bar MIDI bass line on "Bass" for it, starting at bar 1: bars 1-8 are ` +
-  `the verse, bars 9-16 the chorus. One chord per bar. Verse: ${VERSE.join(' ')}. Chorus: ${CHORUS.join(' ')}. ` +
-  `Include fills where a bass player would play them. The project is at ${TEMPO} BPM in 4/4. Don't ask me anything, just write it.`;
+const PROMPT = 'In the open REAPER project the tracks "Drums" (General MIDI) and "Guitar" hold the drum and rhythm ' +
+  'guitar parts of a progressive metal song; read both before writing. Two empty tracks wait for the bass: "Bass" ' +
+  'feeds a five-string bass guitar (lowest note B0, MIDI 23; no keyswitches) and "Synth Bass" feeds a synth bass. ' +
+  `Write the ${BARS}-bar bass for the song, starting at bar 1, on whichever of the two tracks suits each section, ` +
+  `or both. Bars 1-8 are a soft verse, bars 9-16 the heavy chorus. One chord per bar. Verse: ${VERSE.join(' ')}. ` +
+  `Chorus: ${CHORUS.join(' ')}. Include fills where a bass player would play them. The project is at ${TEMPO} BPM ` +
+  "in 4/4. Don't ask me anything, just write it.";
+
+/** The user's own words about Sleep Token's bass, given to /add-influence */
+const SLEEP_TOKEN_DESCRIPTION = 'My own description of how the bass is played: it often just follows the kick drum ' +
+  'and the guitars. It combines synthesized bass with real bass, and the soft parts are often synth bass.';
 
 const PLAYERS = [
-  { id: 'sleep-token', band: 'Sleep Token', recordPrompt: '/add-influence Sleep Token bass' },
+  { id: 'sleep-token', band: 'Sleep Token', recordPrompt: `/add-influence Sleep Token bass. ${SLEEP_TOKEN_DESCRIPTION}` },
   { id: 'tesseract', band: 'TesseracT', recordPrompt: '/add-influence TesseracT bass' },
   { id: 'erra', band: 'ERRA', recordPrompt: '/add-influence ERRA bass' },
 ];
@@ -33,6 +41,9 @@ export default async function bassInfluences(caseDir) {
 
   const drums = drumGrid(DRUMS);
   const kick = drums.hits.filter((h) => h.key === 'kick').map((h) => h.beat);
+  // Each block of the guitar part runs through its own section's chords
+  const guitar = [VERSE, CHORUS].reduce((grid, chords) => grid.replace('CHORDS_HERE', chords.join(' ')), GUITAR);
+  const chugs = [...new Set(noteGrid(guitar, { instrument: 'guitar' }).hits.map((h) => h.beat))];
   const roots = CHORDS.map((c) => parseChord(c).root);
 
   /** A bar as its onsets and each note's distance above the chord root, so a transposed copy still shows */
@@ -43,14 +54,11 @@ export default async function bassInfluences(caseDir) {
     const part = noteGrid(grid.replace(/^(timing|chords).*$/gm, ''), { chords: ['Em'], low: 23 });
     return { name, bars: shapes(part.hits, () => 4) };
   });
-  const copy = (output) => {
-    const notes = notesOf(output).filter((n) => n.beat < BARS * BEATS_PER_BAR - 0.06);
-    return copyCheck(shapes(notes, (i) => roots[i]), patterns);
-  };
+  const copy = (output) => copyCheck(shapes(hitsOf(output, roots), (i) => roots[i]), patterns);
 
   const profiles = Object.fromEntries(PLAYERS.map((p) => [p.id, profile(caseDir, p.id, 'bass')]).filter(([, p]) => p));
   const known = PLAYERS.filter((p) => profiles[p.id]);
-  const checklist = bassMeasures(bassStats, roots, kick);
+  const checklist = bassMeasures(bassStats, roots, { kick, guitar: chugs });
   const byId = Object.fromEntries(checklist.map((m) => [m.id, m]));
   const measures = [
     ...matchMeasures(known, profiles, byId),
@@ -72,19 +80,21 @@ export default async function bassInfluences(caseDir) {
       const tracks = await reaper.call('list_tracks');
       for (let i = tracks.length - 1; i >= 0; i--) await reaper.call('delete_track', { track: i });
       await reaper.call('set_project_tempo', { bpm: TEMPO });
-      await reaper.call('add_track', { name: 'Drums' });
-      await reaper.call('add_track', { name: 'Bass' });
-      const path = join(tmpdir(), `eval-drums-${process.pid}-${Date.now()}.mid`);
-      await reaper.call('drum_grid_to_midi', { grid: DRUMS, bpm: TEMPO, outputPath: path });
-      await reaper.call('import_midi_file', { path, trackIndex: 0, position: 0 });
+      for (const name of ['Drums', 'Guitar', 'Bass', 'Synth Bass']) await reaper.call('add_track', { name });
+      const file = (name) => join(tmpdir(), `eval-${name}-${process.pid}-${Date.now()}.mid`);
+      const [drumFile, guitarFile] = [file('drums'), file('guitar')];
+      await reaper.call('drum_grid_to_midi', { grid: DRUMS, bpm: TEMPO, outputPath: drumFile });
+      await reaper.call('import_midi_file', { path: drumFile, trackIndex: 0, position: 0 });
+      await reaper.call('note_grid_to_midi', { grid: guitar, instrument: 'guitar', bpm: TEMPO, outputPath: guitarFile });
+      await reaper.call('import_midi_file', { path: guitarFile, trackIndex: 1, position: 0 });
     },
 
-    // Every track but the drums: an agent may write on a track of its own
+    // Every track but the backing: an agent may write on a track of its own
     async collect(reaper) {
       const tempo = (await reaper.call('get_tempo_map')).markers[0].bpm;
       const tracks = [];
       for (const track of await reaper.call('list_tracks')) {
-        if (track.name === 'Drums') continue;
+        if (track.name === 'Drums' || track.name === 'Guitar') continue;
         const items = [];
         for (const item of (await reaper.call('list_midi_items', { trackIndex: track.index })).items) {
           const { notes } = await reaper.call('get_midi_notes', { trackIndex: track.index, itemIndex: item.itemIndex });
@@ -103,7 +113,7 @@ export default async function bassInfluences(caseDir) {
     // Written before any record was researched or line generated. "same" = a saved, unrequested influence changes nothing.
     expectations: [
       ...compare('saved-not-requested', 'none', [
-        'density.per_bar', 'rhythm.offbeat', 'lock.kick', 'register.octaves', 'length.short', 'notes.root', 'technique.ghosts', 'fills.per_8_bars',
+        'density.per_bar', 'rhythm.offbeat', 'lock.kick', 'lock.guitar', 'synth.soft', 'synth.heavy', 'synth.layered', 'notes.root',
       ], 'same'),
       ...profileExpectations(PLAYERS, known),
     ],
@@ -113,10 +123,10 @@ export default async function bassInfluences(caseDir) {
     checks: [
       { id: 'wrote', label: 'A line was written (32 notes or more)', of: (o) => hitsOf(o, roots).length >= 32 },
       ...readChecks(PLAYERS, 'bass'),
-      { id: 'playable', label: 'One voice, inside the five-string range', of: playable },
+      { id: 'playable', label: 'The bass guitar part is one voice inside the five-string range', of: playable },
       { id: 'no_pasted_block', label: 'No stored pattern of two bars or more pasted whole', of: (o) => copy(o).wholeBlocks.length === 0 },
     ],
 
-    judges: judges({ players: PLAYERS, profiles, instrument: 'bass', player: 'bass player', format: 'per bar its chord, then beat:note:length in beats:velocity; beats count from 1', render: renderPart, scrub: anonymous }),
+    judges: judges({ players: PLAYERS, profiles, instrument: 'bass', player: 'bass player', format: 'per bar its chord, then for bass guitar and synth bass beat:note:length in beats:velocity; beats count from 1', render: renderPart, scrub: anonymous }),
   };
 }
