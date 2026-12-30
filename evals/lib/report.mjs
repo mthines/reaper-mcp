@@ -101,12 +101,12 @@ export function toMarkdown(spec, report) {
         Object.entries(report.judges[j.id][a].parts).map(([k, v]) => `${k}: ${v}`).join(', ') || '—'])));
   }
   for (const t of report.targets ?? []) {
-    const spec_ = spec.targets.find((x) => x.id === t.id);
-    const labels = spec_.columns.map((c) => c.label).filter((l) => t.rows[0]?.columns[l]);
+    const declared = spec.targets.find((x) => x.id === t.id);
+    const labels = declared.columns.map((c) => c.label).filter((l) => t.rows[0]?.columns[l]);
     const counts = {};
     for (const r of t.rows) counts[r.verdict] = (counts[r.verdict] ?? 0) + 1;
     out.push('', `## ${t.id}: target against result`, '',
-      `Mean, and the share of runs in range. Verdicts on \`${spec_.judged}\` against \`${spec_.baseline}\`: ${Object.entries(counts).map(([k, v]) => `${v} ${k}`).join(', ')}.`, '',
+      `Mean, and the share of runs in range. Verdicts on \`${declared.judged}\` against \`${declared.baseline}\`: ${Object.entries(counts).map(([k, v]) => `${v} ${k}`).join(', ')}.`, '',
       table(['Characteristic', 'Target', 'Source', ...labels, 'Verdict'], t.rows.map((r) =>
         [`\`${r.measure}\``, `${r.range[0]}..${r.range[1]}`, r.evidence, ...labels.map((l) => `${r.columns[l].mean} (${Math.round(r.columns[l].inRange * 100)}%)`), r.verdict])));
   }
