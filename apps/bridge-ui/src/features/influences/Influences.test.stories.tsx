@@ -120,6 +120,17 @@ export const DrawerSaysWhyAStyleCantBeContributed: Story = {
   },
 };
 
+export const DrawerHoldsContributeWhileTheBuiltInListIsMissing: Story = {
+  args: { feed: { ...DEMO_INFLUENCES, influences: listInfluences(DEMO_OWN, []), builtInMissing: true } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(row(canvas, /My style/));
+    await expect(drawer(canvas)).toHaveTextContent('the built-in influences haven’t loaded');
+    await expect(drawer(canvas)).not.toHaveTextContent('neither built-in');
+    await expect(canvas.queryByRole('button', { name: /Contribute/ })).toBeNull();
+  },
+};
+
 export const DrawerStepsWithTheArrowsAndClosesOnEscape: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

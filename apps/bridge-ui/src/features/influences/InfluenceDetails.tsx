@@ -15,6 +15,7 @@ export const LAYER_LABEL: Record<Influence['layer'], string> = { user: 'Yours', 
 export function InfluenceDetails({
   influence: i,
   all,
+  builtInMissing,
   now,
   onClose,
   onContribute,
@@ -22,6 +23,8 @@ export function InfluenceDetails({
   influence: Influence;
   /** Every listed influence: a style's sources are looked up here before it is offered for Contribute */
   all: Influence[];
+  /** Without the built-in list, a source or a replaced built-in can't be told, so Contribute waits for it */
+  builtInMissing?: boolean;
   now: number;
   onClose: () => void;
   onContribute: (influence: Influence, records: ContributedRecord[]) => void;
@@ -29,7 +32,7 @@ export function InfluenceDetails({
   const width = useDrawerWidth();
   const [copied, copy] = useCopy();
   const prompt = influencePrompt(i);
-  const offer = i.layer === 'user' ? contributionOffer(i, all) : null;
+  const offer = i.layer !== 'user' ? null : builtInMissing ? { blocked: 'the built-in influences haven’t loaded.' } : contributionOffer(i, all);
 
   useEffect(() => {
     // Capture phase on window, so the list's Esc (clear the search) doesn't also run

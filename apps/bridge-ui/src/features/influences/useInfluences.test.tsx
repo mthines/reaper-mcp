@@ -81,11 +81,11 @@ describe('useInfluences', () => {
     world.lorekit = 401;
     await show(true, 'lk_ro_x');
     expect(feed.problem).toBe('Built-in influences couldn’t be loaded: it answered 503. Your influences couldn’t be loaded: it answered 401.');
-    expect([feed.userLayer, feed.loading]).toEqual(['error', false]);
+    expect([feed.userLayer, feed.loading, feed.builtInMissing]).toEqual(['error', false, true]);
     world.site = 200;
     world.lorekit = 200;
     await act(async () => feed.retry?.());
     await settle();
-    expect([listed().length, feed.problem, feed.retry]).toEqual([2, undefined, undefined]);
+    expect([listed().length, feed.problem, feed.retry, feed.builtInMissing]).toEqual([2, undefined, undefined, false]);
   });
 });

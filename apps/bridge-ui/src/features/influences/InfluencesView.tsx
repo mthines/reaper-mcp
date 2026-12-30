@@ -150,7 +150,7 @@ export function InfluencesView({ feed, query, now, onOpenSettings }: { feed: Inf
         matching.length === 0 && <div className={cx(listStyles.empty, styles.empty)}>{q ? 'No influences match.' : EMPTY[filter]}</div>
       )}
 
-      {open && <InfluenceDetails key={open.id} influence={open} all={feed.influences} now={now} onClose={() => setOpenId(null)} onContribute={contribute} />}
+      {open && <InfluenceDetails key={open.id} influence={open} all={feed.influences} builtInMissing={feed.builtInMissing} now={now} onClose={() => setOpenId(null)} onContribute={contribute} />}
       {copied && (
         <div className={styles.toast} role="status">
           {toastText(copied)}

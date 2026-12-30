@@ -8,6 +8,8 @@ export interface InfluenceFeed {
   influences: Influence[];
   /** A layer that will answer hasn't yet */
   loading: boolean;
+  /** The built-in list isn't here (loading or failed), so what is built in is unknown */
+  builtInMissing?: boolean;
   userLayer: 'on' | 'off' | 'error';
   problem?: string;
   /** Ask again for what failed */
@@ -50,6 +52,7 @@ export function useInfluences(enabled: boolean, token: string | null): Influence
   return {
     influences: listInfluences((token !== null && own.data) || [], builtIn.data ?? []),
     loading: builtIn.isLoading || (token !== null && own.isLoading),
+    builtInMissing: builtIn.data === undefined,
     userLayer: token === null ? 'off' : own.isError ? 'error' : 'on',
     problem: problems.join(' ') || undefined,
     retry: failed.length ? () => failed.forEach((q) => void q?.refetch()) : undefined,
