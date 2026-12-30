@@ -228,6 +228,31 @@ export const KeysOpenTheViewAndThePaletteFiltersIt: Story = {
   },
 };
 
+export const KeysPaletteUsesAndContributesTheOpenInfluence: Story = {
+  render: () => <InLog />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const open = spyOn(window, 'open').mockReturnValue(null);
+    const run = async (option: RegExp) => {
+      await userEvent.keyboard('{Control>}k{/Control}');
+      await userEvent.click(await body.findByRole('option', { name: option }));
+      await waitFor(() => expect(body.queryByRole('dialog')).toBeNull());
+    };
+    await userEvent.keyboard('gi');
+    await userEvent.click(row(canvas, /June Okafor/));
+    await run(/use June Okafor drums/);
+    await waitFor(() => expect(lastCopied()).toBe('Write the drums like June Okafor (saved influence june-okafor/drums).'));
+    await run(/Contribute June Okafor drums/);
+    await waitFor(() => expect(open).toHaveBeenCalledTimes(1));
+    await userEvent.click(row(canvas, /Marlo Vey/));
+    await userEvent.keyboard('{Control>}k{/Control}');
+    await expect(await body.findByRole('option', { name: /use Marlo Vey drums/ })).toBeInTheDocument();
+    await expect(body.queryByRole('option', { name: /Contribute/ })).toBeNull();
+    open.mockRestore();
+  },
+};
+
 export const KeysWithTheFlagOffShowTheCalls: Story = {
   render: () => (
     <CommandProvider>

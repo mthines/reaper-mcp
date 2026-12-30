@@ -4,6 +4,7 @@ import { formatAgo } from '../../lib/format.js';
 import { useCopy } from '../../lib/useCopy.js';
 import { cx } from '../../lib/cx.js';
 import { Icon, Markdown, ResizeHandle, useDrawerWidth } from '../../components/index.js';
+import { useCommand } from '../command/index.js';
 import type { ContributedRecord } from '../plugins/index.js';
 import { contributionOffer, influencePrompt, type Influence } from './influences.js';
 import drawerStyles from '../../styles/drawer.module.css';
@@ -33,6 +34,14 @@ export function InfluenceDetails({
   const [copied, copy] = useCopy();
   const prompt = influencePrompt(i);
   const offer = i.layer !== 'user' ? null : builtInMissing ? { blocked: 'the built-in influences haven’t loaded.' } : contributionOffer(i, all);
+  const records = offer && 'records' in offer ? offer.records : null;
+  const use = () => {
+    track({ name: 'influence_prompt_copied', prompt: 'use' });
+    copy(prompt, 'use');
+  };
+  const contribute = () => records && onContribute(i, records);
+  useCommand({ contextual: true, id: 'influences-use', label: `Copy the prompt to use ${i.name} ${i.instrument}`, group: 'Influences', onSelect: use });
+  useCommand({ contextual: true, id: 'influences-contribute', label: `Contribute ${i.name} ${i.instrument} to everyone`, group: 'Influences', description: 'share pull request', onSelect: contribute }, records !== null);
 
   useEffect(() => {
     // Capture phase on window, so the list's Esc (clear the search) doesn't also run
@@ -94,10 +103,7 @@ export function InfluenceDetails({
         </div>
         <button
           className={cx(styles.copy, 'btn btn-block', copied ? styles.copyDone : '')}
-          onClick={() => {
-            track({ name: 'influence_prompt_copied', prompt: 'use' });
-            copy(prompt, 'use');
-          }}
+          onClick={use}
         >
           {copied ? (
             'Copied · paste it into Claude Code'
@@ -121,7 +127,7 @@ export function InfluenceDetails({
             <p className={drawerStyles.drawerNote}>Can’t be contributed: {offer.blocked}</p>
           ) : (
             <>
-              <button className={cx(styles.contribute, 'btn btn-block')} onClick={() => onContribute(i, offer.records)} title="Opens a pull request on GitHub">
+              <button className={cx(styles.contribute, 'btn btn-block')} onClick={contribute} title="Opens a pull request on GitHub">
                 <Icon.Share /> Contribute to everyone
               </button>
               <p className={drawerStyles.drawerNote}>
