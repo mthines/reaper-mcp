@@ -142,6 +142,12 @@ the user's own `user::` layer on top. Reads combine both; writes go to `user::` 
    target vs achieved LUFS, true peak, crest, the chain + settings, any
    compromises, and **what you captured to memory (or that nothing was)**.
 
+## Named influences (preview)
+
+Only when the request names one ("master it like <player>") **and** `list_tool_categories` returns
+`previewFeatures` with `influence-styles`: follow "Mixing and mastering" in
+`~/.claude/knowledge/reference/influence-styles.md` (in a clone: `knowledge/reference/`).
+
 ## Hard Rules
 
 <!-- Promotion target: recurring mastering lessons graduate here via /mix-memory promote. -->

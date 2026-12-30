@@ -469,3 +469,63 @@ describe('contributor backfill', () => {
     expect(h.stored.get('plugins::vendor/one')).toMatchObject({ version: 4, origin_repo: 'mthines/reaper-mcp', origin_pr: 200, origin_commit: 'd'.repeat(40) });
   });
 });
+
+describe('influence contributions', () => {
+  const record = (key: string, tags: string[], value: string) =>
+    `<!-- lorekit-record\nkey: ${key}\ntags: ${JSON.stringify(tags)}\n-->\n${value}\n`;
+  const profile = record('influences::erra/drums', ['influence', 'influence::erra/drums'], '# ERRA drums');
+  const pattern = (origin: string[], key = 'influences::erra/drums/fills', id = 'erra/drums') =>
+    record(key, ['influence', `influence::${id}`, ...origin], '## Tom run\nDown the toms.');
+  const read = async (text: string, env: Record<string, string> = { REAPER_MCP_FLAGS: '{"influence-styles":"on"}' }) => {
+    const { readContributions } = await import(resolve(root, 'scripts/publish-plugin-contributions.mjs'));
+    const file = `${temp()}/one.md`;
+    writeFileSync(file, text);
+    return readContributions([file], undefined, env) as { key: string; tags: string[] }[];
+  };
+
+  it('influence records are accepted as original or own patterns', async () => {
+    const records = await read(profile + pattern(['origin::original']) + pattern(['origin::mine'], 'influences::erra/drums/grooves'));
+    expect(records.map((r) => r.key)).toEqual(['influences::erra/drums', 'influences::erra/drums/fills', 'influences::erra/drums/grooves']);
+    expect(records[0].tags).toContain('layer::built-in');
+  });
+
+  it.each([
+    ['a title', '# ERRA bass fills'],
+    ['conversion notes', 'Original riffs. Convert with instrument bass.'],
+  ])('accepts an influence pattern record that opens with %s', async (_label, first) => {
+    const text = record('influences::erra/drums/fills', ['influence', 'influence::erra/drums', 'origin::original'], `${first}\n\n## Tom run\nDown the toms.`);
+    await expect(read(text)).resolves.toHaveLength(1);
+  });
+
+  it.each([
+    ['an influence pattern record with no section', record('influences::erra/drums/fills', ['influence', 'influence::erra/drums', 'origin::original'], '# ERRA drum fills\nDown the toms.'), /## Pattern name/],
+    ['transcribed influence patterns', pattern(['origin::transcribed']), /transcribed/],
+    ['influence patterns without an origin', pattern([]), /origin/],
+    ['an influence tag that names another record', pattern(['origin::original'], 'influences::erra/drums/fills', 'tesseract/drums'), /influence::erra\/drums/],
+    ['a transcribed influence profile', record('influences::erra/drums', ['influence', 'influence::erra/drums', 'origin::transcribed'], '# ERRA drums'), /transcribed/],
+  ])('refuses %s', async (_label, text, error) => {
+    await expect(read(text)).rejects.toThrow(error);
+  });
+
+  it('publisher takes influence records only while the flag is forced on', async () => {
+    await expect(read(profile, {})).rejects.toThrow(/plugins::<vendor>/);
+    await expect(read(profile)).resolves.toHaveLength(1);
+  });
+
+  it.each([
+    ['profile', 'influences::erra/drums', '# ERRA drums\n\n## Sound\n\n', 'section:Sound'],
+    ['pattern record', 'influences::erra/drums/fills', '## Tom run\n\n', 'section:Tom run'],
+    ['titled pattern record', 'influences::erra/drums/fills', '# ERRA drum fills\n\n## Tom run\n\n', 'section:Tom run'],
+  ])('resolves a conflict in an influence %s and reads it back', async (_kind, key, start, field) => {
+    const { publishContributions } = await import(resolve(root, 'scripts/publish-plugin-contributions.mjs'));
+    const h = harness();
+    const conflictsFile = `${h.dir}/conflicts.json`;
+    const resolutionsFile = `${h.dir}/resolutions.json`;
+    const tags = ['influence', 'influence::erra/drums'];
+    h.seed(key, `${start}Big room.`, tags);
+    await publishContributions([{ key, tags, value: `${start}Dry and close.` }], { ...h.options, conflictsFile });
+    writeFileSync(resolutionsFile, JSON.stringify({ resolutions: [{ key, field, decision: 'take_incoming', reason: 'newer' }] }));
+    expect(await applyResolutions(conflictsFile, resolutionsFile, { ...h.options, publish: true })).toMatchObject({ applied: 1 });
+    expect(h.stored.get(key)!.value).toContain('Dry and close.');
+  });
+});

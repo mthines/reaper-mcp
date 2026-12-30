@@ -1,4 +1,20 @@
 {
   "generatedFrom": "libs/feature-flags/src/registry.ts",
-  "flags": []
+  "flags": [
+    {
+      "key": "influence-styles",
+      "description": "Preview of shared influences: your own style built on other influences, built-in influence records, contributing yours, and /mixer and /mastering reading an influence's sound notes.",
+      "type": "boolean",
+      "variants": {
+        "off": false,
+        "on": true
+      },
+      "defaultVariant": "off",
+      "experiment": null,
+      "owner": "reaper-mcp",
+      "tags": [
+        "server"
+      ]
+    }
+  ]
 }
