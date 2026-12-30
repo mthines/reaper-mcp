@@ -12,6 +12,9 @@ One band so far (ERRA), 16 bars, three parts.
 | `erra-name` | none | ERRA, by name |
 | `erra-records` | ERRA composition, guitar, drums, bass | ERRA |
 
+It runs 4 times per arm, the smallest count that can pass the significance rule (3 can't go below
+p = 0.1). `saved-not-requested` runs only when asked for.
+
 ## What it is judged on
 
 - **Expectations** (records against the name and against no influence, set before any record was

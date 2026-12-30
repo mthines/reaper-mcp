@@ -56,8 +56,9 @@ export default async function compositionInfluences(caseDir) {
     ...Object.entries(MEASURES).map(([id, unit]) => ({ id, label: `\`${id}\` (${unit})`, of: (o) => connection(o)[id] })),
     ...drumRows,
   ];
+  // saved-not-requested has no expectation here (the drum case covers it), so it only runs when asked for
   const arms = influenceArms({ prompt: PROMPT, players: BANDS })
-    .map((arm) => ({ ...arm, records: arm.records.length ? SOURCES : [] }));
+    .map((arm) => ({ ...arm, records: arm.records.length ? SOURCES : [], optional: arm.id === 'saved-not-requested' }));
 
   return {
     name: 'composition-influences',
@@ -65,8 +66,9 @@ export default async function compositionInfluences(caseDir) {
       'Changed before the first counted run: "more whole-band stops" was a guess written before ERRA\'s recordings were ' +
       'measured; they stop only 0.4-1 times per 8 bars, so stops are now judged against that range (the target table).',
     model: 'claude-sonnet-5-6',
-    runs: 8,
-    minRuns: 5,
+    // The smallest count that can pass: with 3 runs an arm the permutation test cannot go below p = 0.1
+    runs: 4,
+    minRuns: 4,
     recordSources: ['composition', 'guitar'].map((part) => ({ name: `erra-${part}`, prompt: `/add-influence ERRA ${part}. ${DESCRIPTION}` })),
     arms,
 
