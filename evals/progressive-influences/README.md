@@ -5,9 +5,13 @@ stay apart from `metalcore`? One neutral prompt: 24 bars for heavy guitar, clean
 genre, tempo or technique named.
 
 Four arms, 4 runs each: no influence, "influenced by progressive metal" with nothing saved, the same with the
-style's records saved (`fixtures/records/`, the bodies of `docs/influences/progressive-metal.md` as user records,
-since a built-in record cannot be read before it is published), and "influenced by metalcore" (the published
-built-in style).
+style's records saved (`fixtures/records/`, user records, since a built-in record cannot be read before it is
+published), and "influenced by metalcore" (the published built-in style).
+
+The fixtures hold the records exactly as the finished runs used them. `docs/influences/progressive-metal.md` has
+changed since: the clean arpeggio is an octave lower, the guessed register, density and cymbal targets (and the
+"number guessed" cymbal ones) are `-`, and the quote marks around one word are gone. So `drums.cymbal.stacks`,
+`drums.cymbal.ride` and `bass.register.octaves` in the results are targets of the fixtures, not of the style file.
 
 ## Stopped early: 6 of 16 runs, nothing proven
 
