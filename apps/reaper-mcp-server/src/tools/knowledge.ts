@@ -15,8 +15,9 @@ import { answerFromSnapshot, loadSnapshot } from './builtin-knowledge-snapshot.j
  * personal rows. Everything the org holds in that scope is public, archived records
  * included, and the scope is bound to the org: a write there without `org` goes to
  * the org unless its key matches a kept-personal prefix of the binding (`user::`),
- * or was kept personal before. `scripts/check-public-knowledge.mjs` fails when the
- * token can read anything outside the built-in layer (daily). Every row is
+ * was kept personal before, or `memory.write` passes `personal: true`.
+ * `scripts/check-public-knowledge.mjs` fails when the token can read anything
+ * outside the built-in layer (daily). Every row is
  * still filtered to the `layer::built-in` tag here, and a token without the `lk_ro_`
  * prefix is refused, so a misconfigured token can neither leak nor write.
  *

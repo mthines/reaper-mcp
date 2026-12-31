@@ -520,7 +520,8 @@ TS-only (no bridge command): JSON-RPC to LoreKit with a bundled **public read-on
 filtered to tag `layer::built-in`, responses are cached 10 min. Scope the token with LoreKit's
 `orgs_only` tenancy ("Selected orgs only") so it never sees its owner's personal rows. Everything the org holds in that
 scope is public, archived records included, and the scope is bound to the org: a write without `org` lands there unless
-its key matches a kept-personal prefix of the binding (`user::`) or was kept personal before.
+its key matches a kept-personal prefix of the binding (`user::`) or was kept personal before, or `memory.write` passes
+`personal: true`.
 `scripts/check-public-knowledge.mjs` (workflow `Public knowledge`, daily) fails when the token can read anything outside
 the built-in layer.
 
