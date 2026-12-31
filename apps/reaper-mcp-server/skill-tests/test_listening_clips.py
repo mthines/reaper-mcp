@@ -835,6 +835,18 @@ def test_deliver_nothing_when_one_side_is_far_down_in_the_mix_only(tmp_path):
 
 
 @needs_ffmpeg
+def test_deliver_removes_the_earlier_video_so_verify_cannot_pass_it(tmp_path):
+    job = blank_job(tmp_path)
+    notes.prepare(job)
+    fake = Fake(tmp_path)
+    assert fake.run("render").returncode == 0
+    assert run("video", tmp_path / "job.json").returncode == 0
+    assert fake.run("render", env={"FAKE_FAIL_RENDER": "a"}).returncode == 1
+    assert not list((tmp_path / "out").glob("*.mp4"))
+    assert run("verify", tmp_path / "job.json").returncode == 1
+
+
+@needs_ffmpeg
 def test_mixonly_by_default_and_each_part_alone_with_parts(tmp_path):
     job = blank_job(tmp_path)
     notes.prepare(job)

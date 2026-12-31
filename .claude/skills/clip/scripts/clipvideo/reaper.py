@@ -570,7 +570,8 @@ def render(job: Job, client: Client, say, parts_too: bool = False) -> dict:
         audio.ffmpeg()  # missing: say so before minutes of rendering, not after
     folder = job.path("renders")
     for clip in job.clips:  # a failed run must not leave an earlier result looking new
-        for stale in [deliver.audio_file(job, clip.name), os.path.join(folder, f"{clip.name}.wav"),
+        for stale in [deliver.audio_file(job, clip.name), os.path.join(job.output, f"{clip.name}.mp4"),
+                      os.path.join(folder, f"{clip.name}.wav"),
                       *(os.path.join(folder, f"{clip.name}.{p.name}.wav") for p in job.parts)]:
             if os.path.isfile(stale):
                 os.remove(stale)
