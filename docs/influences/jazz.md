@@ -475,7 +475,7 @@ velocity: x=80-94
 bass | 1 - . 5 - . 7 - - 1' - . | b7 - - - - - . . . . . . |
 ```
 
-## pedal intro · intro, one note held under piano
+## pedal intro · intro, long notes under piano
 ```note-grid
 meter: 4/4
 step: 1/8t
