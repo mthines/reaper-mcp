@@ -133,7 +133,8 @@ and what you did not check by ear.
 - **Calls time out after loading**: samples are still loading; wait and run `render` again.
 - **You stopped `render` half way**: a plugin may be left offline. Close the instance and start it
   again before rendering.
-- **`instance stop` waits**: REAPER is asking about unsaved changes; `CLIPS close` ends it.
+- **`instance stop` waits**: REAPER is asking about unsaved changes. Answer it, or, for an instance
+  this job started, end it with `CLIPS close job.json --instance clips --force`.
 - **`close` says the instance is left running**: it ends only an instance that has this job's copy
   open, so unsaved work in another project is not lost. A REAPER that shows a question (as after
   `instance stop`) or is still loading cannot be checked. Add `--force` only for an instance this job

@@ -524,7 +524,7 @@ def render(job: Job, client: Client, say) -> dict:
         for index in backing:
             try:
                 client.call("set_track_property", {"trackIndex": index, "property": "mute", "value": int(muted[index])})
-            except ToolError as error:  # say so without hiding what stopped the render
+            except (ToolError, OSError) as error:  # OSError: the server is gone; say so without hiding what stopped the render
                 say(f"Could not restore a backing track's mute ({error}): restart the instance before rendering again")
     for index in part_tracks:
         _clear(client, index)
