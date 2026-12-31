@@ -74,6 +74,7 @@ if (!opts.report) {
       const res = await runAgent({
         prompt: arm.prompt, model: opts.model ?? spec.model, timeoutMs: spec.timeoutMs,
         records: (arm.records ?? []).map((r) => join(caseDir, 'fixtures/records', r)),
+        disallowedTools: arm.disallowedTools,
       });
       const record = {
         arm: arm.id, run, ok: res.ok, error: res.error, model: opts.model ?? spec.model, commit, prompt: arm.prompt,

@@ -69,7 +69,9 @@ export default async function popInfluences() {
     minRuns: 4,
     arms: [
       { id: 'none', prompt: PROMPT, records: [] },
-      { id: name, prompt: influenced, records: [] },
+      // The word alone: once published, the built-in pop records would be readable here too
+      { id: name, prompt: influenced, records: [],
+        disallowedTools: ['mcp__reaper__get_builtin_knowledge', 'mcp__reaper__list_builtin_knowledge'] },
       { id: records, prompt: influenced, records: ['pop'] },
     ],
 
