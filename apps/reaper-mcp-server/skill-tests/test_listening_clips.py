@@ -554,3 +554,17 @@ def test_render_side_extract_reads_the_notes_of_existing_tracks_in_beats(tmp_pat
     assert result.returncode == 0, result.stderr
     got = [(s / 960, p) for s, _, p, _, _ in smf.read(str(tmp_path / "source" / "a-bass.mid")).notes]
     assert got == [(0, 40), (1, 43)]
+
+
+@needs_ffmpeg
+def test_render_lets_one_doubled_part_rest_while_another_plays(tmp_path):
+    midi(tmp_path / "a.mid", [(beat, 0.5, 40, 100) for beat in range(8)])
+    midi(tmp_path / "b.mid", [(0, 0.5, 52, 100)])  # then rests for three and a half seconds
+    job = make_job(tmp_path, [{"name": "rhythm", "tracks": ["L", "R"]}, {"name": "lead", "tracks": ["A", "B"]}],
+                   [{"name": "a", "parts": {"rhythm": "a.mid", "lead": "b.mid"}}])
+    (tmp_path / "project").mkdir()
+    notes.prepare(job)
+    fake = Fake(tmp_path, tracks=[{"name": n, "fx": ["VST3: Amp"], "items": []} for n in "LRAB"])
+    result = fake.run("render")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "mute" not in result.stdout

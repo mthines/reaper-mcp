@@ -365,8 +365,10 @@ def _dropped(stems: dict) -> list:
     return out
 
 
-def _render_one(client: Client, name: str, folder: str, sides: list) -> dict:
-    """One file, renders/<name>.wav. With `sides`, the same pass also writes each side's stem to check it."""
+def _render_one(client: Client, name: str, folder: str, doubled: list) -> dict:
+    """One file, renders/<name>.wav. With `doubled` (the sides of each doubled part in it), the same pass also
+    writes each side's stem, to check it against the other sides of its own part: another part may rest."""
+    sides = [side for part in doubled for side in part]
     client.call("set_render_settings", {"filePattern": f"{name}.$tracknumber" if sides else name,
                                         "source": "master_and_stems" if sides else "master"})
     args = {"overwrite": True, **({"tracks": [top for _, top in sides]} if sides else {})}
@@ -386,8 +388,9 @@ def _render_one(client: Client, name: str, folder: str, sides: list) -> dict:
         stems = {top: by_number[top + 1][0] for _, top in sides}
     if not os.path.isfile(path):
         raise JobError(f"REAPER did not write {path} (got {reply.get('files')})")
-    dropped = _dropped(stems) if stems else []
-    gap = _side_gap(stems) if len(stems) > 1 and not dropped else 0.0
+    by_part = [{top: stems[top] for _, top in part} for part in doubled]
+    dropped = [top for part in by_part for top in _dropped(part)]
+    gap = max((_side_gap(part) for part in by_part), default=0.0) if not dropped else 0.0
     for stem in stems.values():
         os.remove(stem)
     return {"file": path, "lufs": analysis.get("lufsIntegrated"), "peak": analysis.get("samplePeak"),
@@ -400,13 +403,13 @@ def _mute(result: dict, alone: set) -> bool:
     return bool(result["dropped"] or (alone and result["silent"]))
 
 
-def _render_checked(job: Job, client: Client, name: str, folder: str, sides: list, alone: set, reload: set, say) -> dict:
+def _render_checked(job: Job, client: Client, name: str, folder: str, doubled: list, alone: set, reload: set, say) -> dict:
     """Render until every side of a doubled part, or a part heard alone, is there. A plugin can load mute or go
     mute after a render (seen with a second amp sim); reloading its effects brings it back. What was reloaded
     stays on the list."""
     for attempt in range(ATTEMPTS):
         _reload_effects(job, client, reload)
-        result = _render_one(client, name, folder, sides)
+        result = _render_one(client, name, folder, doubled)
         if not _mute(result, alone):
             return result
         if not result["dropped"]:
@@ -414,7 +417,7 @@ def _render_checked(job: Job, client: Client, name: str, folder: str, sides: lis
             say(f"{name}: silent (attempt {attempt + 1}); reloading its effects")
             continue
         names = client.call("list_tracks")
-        for tracks, top in sides:
+        for tracks, top in [side for part in doubled for side in part]:
             if top in result["dropped"]:
                 reload |= tracks
                 say(f"{name}: track {names[top]['name']!r} is mute (attempt {attempt + 1}); reloading its effects")
@@ -486,11 +489,11 @@ def render(job: Job, client: Client, say) -> dict:
             client.call("set_track_property", {"trackIndex": index, "property": "mute", "value": 1 if only else int(muted[index])})
         key = only.name if only else "mix"
         name = f"{clip.name}.{only.name}" if only else clip.name
-        sides = [side for p in ([only] if only else played) for side in doubled.get(p.name, [])]
+        pairs = [doubled[p.name] for p in ([only] if only else played) if p.name in doubled]
         single = only or (played[0] if len(played) == 1 else None)
         chains = client.call("list_tracks")
         alone = {i for track in parts[single.name] for i in _chain(chains, track)} if single else set()
-        result = _render_checked(job, client, name, folder, sides, alone, reload, say)
+        result = _render_checked(job, client, name, folder, pairs, alone, reload, say)
         if _mute(result, alone) and name not in again:  # a slow starter is often fine once the others are done
             again.add(name)
             queue.append((clip, only))
@@ -503,7 +506,7 @@ def render(job: Job, client: Client, say) -> dict:
             shutil.copyfile(result["file"], os.path.join(folder, f"{clip.name}.{played[0].name}.wav"))
         if result["silent"]:
             problems.append(f"{clip.name} {key} is silent")
-        for _, top in sides:
+        for _, top in [side for part in pairs for side in part]:
             if top in result["dropped"]:
                 problems.append(f"{clip.name} {key}: track {client.call('list_tracks')[top]['name']!r} stays mute while "
                                 "its pair plays (an amp or instrument that loads mute, or an empty preset)")
