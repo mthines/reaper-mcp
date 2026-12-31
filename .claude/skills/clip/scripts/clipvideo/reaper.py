@@ -27,6 +27,7 @@ from .job import PROJECT_FILE, Job, JobError
 NOTE_PAGE = 500
 ATTEMPTS = 3  # renders of one file while a side of a doubled part is mute
 SIDE_GAP_DB = 9
+CUT_SPAN = 1.0  # seconds from the first to the last note a dead stem must miss before it counts
 PROBE_BEATS = 2  # of each part, from its first note
 PROBE_PASSES = 2  # renders in a row: a plugin can sound in the first one after it loads and not in the next
 PROBE_TRIES = 8  # with a longer pause after each, about 50 s in all, for samples that are still loading
@@ -409,9 +410,20 @@ def _dropped(stems: dict) -> list:
     return out
 
 
-def _render_one(client: Client, name: str, folder: str, doubled: list, singles: list = ()) -> dict:
+def _cut_out(path: str, onsets: list):
+    """When a stem goes digitally silent for good while its part's notes go on: the first note it misses, else
+    None. An amp that goes mute stays mute, so a rest, or a silence with sound after it, is not this."""
+    wave = audio.decode(path, 8000)
+    heard = np.flatnonzero(np.abs(wave) >= 10 ** (-80 / 20))
+    last = heard[-1] / 8000 if len(heard) else 0.0
+    missed = [s for s in onsets if last < s < len(wave) / 8000 - 0.5]  # a note at the very end may not have begun
+    return min(missed) if missed and max(missed) - min(missed) >= CUT_SPAN else None
+
+
+def _render_one(client: Client, name: str, folder: str, doubled: list, singles: list = (), onsets: dict | None = None) -> dict:
     """One file, renders/<name>.wav. The same pass also writes a stem per side of each doubled part (`doubled`)
-    and per single part (`singles`), so a silent one is seen although the others cover it in the mix."""
+    and per single part (`singles`), so a silent one is seen although the others cover it in the mix. `onsets`
+    ({stem track: seconds of its notes}) finds a stem that stops partway."""
     sides = [side for part in doubled for side in part] + list(singles)
     client.call("set_render_settings", {"filePattern": f"{name}.$tracknumber" if sides else name,
                                         "source": "master_and_stems" if sides else "master"})
@@ -441,37 +453,40 @@ def _render_one(client: Client, name: str, folder: str, doubled: list, singles: 
     dropped |= {top for _, top in singles if top in quiet}
     gap = max((_side_gap(part) for part in by_part), default=0.0) if not dropped else 0.0
     mute = set().union(*(_muted(part) | (set(part) & quiet) for part in by_part))
+    cut = {top: at for top, stem in stems.items() if top in (onsets or {}) and top not in quiet
+           and (at := _cut_out(stem, onsets[top])) is not None}
     for stem in stems.values():
         os.remove(stem)
     return {"file": path, "lufs": analysis.get("lufsIntegrated"), "peak": analysis.get("samplePeak"),
-            "silent": silent(analysis), "warnings": reply.get("warnings", []), "dropped": sorted(dropped),
+            "silent": silent(analysis), "warnings": reply.get("warnings", []), "dropped": sorted(dropped), "cut": cut,
             "quietStems": sorted(quiet), "muteSides": sorted(mute), "sideGapDb": round(gap, 1), "sideLevels": levels}
 
 
 def _mute(result: dict, alone: set) -> bool:
-    """A side of a doubled part dropped out, or a part heard alone (on the tracks `alone`) made no sound."""
-    return bool(result["dropped"] or (alone and result["silent"]))
+    """A side or part dropped out, or a part heard alone (on the tracks `alone`) made no sound."""
+    return bool(result["dropped"] or result["cut"] or (alone and result["silent"]))
 
 
 def _render_checked(job: Job, client: Client, name: str, folder: str, doubled: list, singles: list, alone: set,
-                    reload: set, say) -> dict:
+                    reload: set, say, onsets: dict) -> dict:
     """Render until every side and part that has a stem, or a part heard alone, is there. A plugin can load mute
     or go mute after a render (seen with a second amp sim); reloading its effects brings it back. What was
     reloaded stays on the list, so it is reloaded before every later render too."""
     for attempt in range(ATTEMPTS):
         _reload_effects(job, client, reload & alone if alone else reload)  # a part alone: only what it plays through
-        result = _render_one(client, name, folder, doubled, singles)
+        result = _render_one(client, name, folder, doubled, singles, onsets)
         if not _mute(result, alone):
             return result
-        if not result["dropped"]:
+        if not (result["dropped"] or result["cut"]):
             reload |= alone
             say(f"{name}: silent (attempt {attempt + 1}); reloading its effects")
             continue
         names = client.call("list_tracks")
         for tracks, top in [side for part in doubled for side in part] + list(singles):
-            if top in result["dropped"]:
+            if top in result["dropped"] or top in result["cut"]:
                 reload |= tracks
-                say(f"{name}: track {names[top]['name']!r} is mute (attempt {attempt + 1}); reloading its effects")
+                what = "is mute" if top in result["dropped"] else f"goes silent at {result['cut'][top]:.1f} s"
+                say(f"{name}: track {names[top]['name']!r} {what} (attempt {attempt + 1}); reloading its effects")
     return result
 
 
@@ -662,7 +677,10 @@ def render(job: Job, client: Client, say, parts_too: bool = False) -> dict:
         single = only or (played[0] if len(played) == 1 and not job.backing else None)
         chains = client.call("list_tracks")
         alone = {i for track in parts[single.name] for i in _chain(chains, track)} if single else set()
-        result = _render_checked(job, client, name, folder, pairs, singles, alone, reload, say)
+        notes = next(d["parts"] for d in data if d["clip"] == clip.name)
+        onsets = {top: [n["s"] for n in notes[p.name]["notes"]]  # not drums: a kit may play pieces on other tracks
+                  for p in ([only] if only else played) if not p.drums for _, top in heard[p.name]}
+        result = _render_checked(job, client, name, folder, pairs, singles, alone, reload, say, onsets)
         results[clip.name][key] = result
         level = "SILENT" if result["silent"] else f"{result['lufs']} LUFS, peak {result['peak']} dBFS"
         say(f"rendered {clip.name} {key}: {level}")
@@ -675,6 +693,10 @@ def render(job: Job, client: Client, say, parts_too: bool = False) -> dict:
                 problems.append(f"{clip.name} {key}: track {client.call('list_tracks')[top]['name']!r} stays mute"
                                 f"{'' if result['silent'] else ' while the rest plays'} "
                                 "(an amp or instrument that loads mute, or an empty preset)")
+            elif top in result["cut"]:
+                problems.append(f"{clip.name} {key}: track {client.call('list_tracks')[top]['name']!r} goes silent at "
+                                f"{result['cut'][top]:.1f} s while its notes go on (an amp or instrument that went mute, "
+                                "or notes it cannot play)")
         warnings.extend(f"{clip.name} {key}: {w}" for w in result["warnings"])
         if result["sideGapDb"] > SIDE_GAP_DB:
             problems.append(f"{clip.name} {key}: the sides differ by {result['sideGapDb']:.0f} dB (an amp that did not load?)")

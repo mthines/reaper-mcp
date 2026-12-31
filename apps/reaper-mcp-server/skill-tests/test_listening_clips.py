@@ -913,6 +913,59 @@ def test_deliver_removes_the_earlier_video_so_verify_cannot_pass_it(tmp_path):
     assert run("verify", tmp_path / "job.json").returncode == 1
 
 
+def bass_beside_keys(tmp_path, bass, bass_notes=range(8), drums=None):
+    midi(tmp_path / "a.mid", [(beat, 0.5, 40, 100) for beat in bass_notes])
+    midi(tmp_path / "c.mid", [(beat, 0.5, 64, 100) for beat in range(8)])
+    parts, sources = [{"name": "bass"}, {"name": "keys"}], {"bass": "a.mid", "keys": "c.mid"}
+    tracks = [{"name": "bass", "fx": ["VST3: Amp"], "items": [], **bass}, {"name": "keys", "fx": ["VST3i: Synth"], "items": []}]
+    if drums is not None:
+        midi(tmp_path / "d.mid", [(beat, 0.5, 72, 100) for beat in range(8)])
+        parts, sources = [*parts, {"name": "drums", "type": "drums"}], {**sources, "drums": "d.mid"}
+        tracks.append({"name": "drums", "fx": ["VST3i: Kit"], "items": [], **drums})
+    job = make_job(tmp_path, parts, [{"name": "a", "parts": sources}])
+    (tmp_path / "project").mkdir()
+    notes.prepare(job)
+    return Fake(tmp_path, tracks=tracks)
+
+
+@needs_ffmpeg
+def test_deliver_only_after_a_part_that_went_mute_mid_mix_is_back(tmp_path):
+    fake = bass_beside_keys(tmp_path, {"quirk": "mutes"})  # a second into a render, until reloaded
+    result = fake.run("render")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "a: track 'bass' goes silent" in result.stdout
+    at = pitches_in(tmp_path / "renders" / "a.wav", 3, 4)
+    assert at(40) > 0.5 * at(64)
+
+
+@needs_ffmpeg
+def test_deliver_nothing_while_a_part_stays_mute_from_mid_mix(tmp_path):
+    fake = bass_beside_keys(tmp_path, {"cut": 1.2})
+    result = fake.run("render")
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "PROBLEM  a mix: track 'bass' goes silent at 1.5 s while its notes go on" in result.stdout
+    assert not (tmp_path / "out" / "a.mp3").exists()
+
+
+@needs_ffmpeg
+def test_deliver_nothing_while_both_sides_of_a_part_drop_out_together(tmp_path):
+    fake = doubled_beside_another_part(tmp_path, None)
+    edit_tracks(tmp_path, (0, {"cut": 1.2}), (1, {"cut": 1.2}))  # neither side shows it against the other
+    result = fake.run("render")
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "track 'L' goes silent" in result.stdout and "track 'R' goes silent" in result.stdout
+    assert not (tmp_path / "out" / "a.mp3").exists()
+
+
+@needs_ffmpeg
+def test_deliver_a_part_that_rests_and_drums_whose_own_stem_stops(tmp_path):
+    # the bass is done after bar 1; the kit plays its later pieces on other tracks, so its own stem stops
+    fake = bass_beside_keys(tmp_path, {}, bass_notes=[0, 1], drums={"cut": 1.2})
+    result = fake.run("render")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "goes silent" not in result.stdout
+
+
 @needs_ffmpeg
 def test_mixonly_by_default_and_each_part_alone_with_parts(tmp_path):
     job = blank_job(tmp_path)

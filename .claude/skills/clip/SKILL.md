@@ -112,7 +112,9 @@ python3 CLIPS verify  job.json
    doubled part that stays mute is moved to a new track with its effects. A part that stays silent
    ends the run here, before anything long is rendered.
 3. Renders each clip's mix, with a stem per part and per side of a doubled part, so a silent one is
-   seen although the others cover it. A mute one is reloaded and the mix rendered again.
+   seen although the others cover it, and so is a pitched part that goes silent partway and stays so
+   while its notes go on. A mute one is reloaded and the mix rendered again. A gap that ends before
+   the part does, and drums that drop out, only `render --parts` with `verify` finds.
 4. Writes `out/<clip>.mp3` with one gain for all clips. No MP3 is written while anything is silent.
 
 It prints the time each step took. `render --parts` then also renders every part alone, which
