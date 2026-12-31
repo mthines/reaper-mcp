@@ -6,6 +6,7 @@ import { influenceArms, influenceReads, compare, profile, recordsArm, nameArm } 
 import { notesOf } from '../lib/midi.mjs';
 import { drumMeasures } from '../drum-influences/measures.mjs';
 import { BARS, GUITAR, KEYSWITCH, TEMPO, connection, partsOf } from './measures.mjs';
+import { clearProject, readMidi } from '../lib/project.mjs';
 
 const PROMPT = 'In the open REAPER project are three empty tracks: "Guitar" feeds a seven-string guitar in drop D# ' +
   `(lowest note D#1, MIDI ${GUITAR.low}) with keyswitches: a note at MIDI ${KEYSWITCH.mute} just before a note palm-mutes ` +
@@ -73,28 +74,11 @@ export default async function compositionInfluences(caseDir) {
     arms,
 
     async setup(reaper) {
-      const tracks = await reaper.call('list_tracks');
-      for (let i = tracks.length - 1; i >= 0; i--) await reaper.call('delete_track', { track: i });
-      await reaper.call('set_project_tempo', { bpm: TEMPO });
+      await clearProject(reaper, TEMPO);
       for (const name of ['Guitar', 'Bass', 'Drums']) await reaper.call('add_track', { name });
     },
 
-    async collect(reaper) {
-      const tempo = (await reaper.call('get_tempo_map')).markers[0].bpm;
-      const tracks = [];
-      for (const track of await reaper.call('list_tracks')) {
-        const items = [];
-        for (const item of (await reaper.call('list_midi_items', { trackIndex: track.index })).items) {
-          const { notes } = await reaper.call('get_midi_notes', { trackIndex: track.index, itemIndex: item.itemIndex });
-          items.push({
-            position: item.position,
-            notes: notes.filter((n) => !n.muted).map(({ pitch, velocity, startPosition, duration }) => ({ pitch, velocity, startPosition, duration })),
-          });
-        }
-        if (items.length) tracks.push({ name: track.name, items });
-      }
-      return { tempo, tracks };
-    },
+    collect: readMidi,
 
     measures,
 

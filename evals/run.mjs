@@ -27,8 +27,8 @@ const rawDir = join(out, 'raw');
 const readRuns = () => (existsSync(rawDir) ? readdirSync(rawDir).filter((f) => f.endsWith('.json')).sort()
   .map((f) => JSON.parse(readFileSync(join(rawDir, f), 'utf-8'))) : []);
 
-// Only memory reads and grids are looked at afterwards; other inputs are noise
-const compactCall = ({ name: tool, input }) => (/memory_|drum_grid/.test(tool) ? { name: tool, input } : { name: tool });
+// Memory reads, grids and file reads are looked at afterwards; other inputs are noise
+const compactCall = ({ name: tool, input }) => (/memory_|drum_grid|^(Read|Glob|Grep)$/.test(tool) ? { name: tool, input } : { name: tool });
 
 if (opts.records) {
   // Make the case's fixtures with the skill under test, web research included
@@ -72,7 +72,7 @@ if (!opts.report) {
       if (existsSync(file)) continue;
       await spec.setup(reaper);
       const res = await runAgent({
-        prompt: arm.prompt, model: opts.model ?? spec.model,
+        prompt: arm.prompt, model: opts.model ?? spec.model, timeoutMs: spec.timeoutMs,
         records: (arm.records ?? []).map((r) => join(caseDir, 'fixtures/records', r)),
       });
       const record = {
