@@ -22,7 +22,7 @@ content_type: null
 
 Original lines. Convert with instrument bass, low 28; examples are in D minor.
 
-## Disco hook · verse or chorus, bass guitar
+## Disco hook · retro disco, verse or chorus, bass guitar
 ```note-grid
 meter: 4/4
 step: 1/16
@@ -31,7 +31,7 @@ velocity: X=112-122 x=96-108 g=40-56
 bass | 1X . . 1' . . 1 . . 1'X 1 . 5 . 6 1' | 1X . . 1' . . 1 . . 1'X 1 . 5 . 6 1' | 1X . . 1' . . 1 . . 1'X 1 . 5 . 6 1' | 1X . . 1' . . 1 . 1'X . 5 . 6 . 5 3 |
 ```
 
-## Disco bounce · chorus, octaves on the off-beats
+## Disco bounce · retro disco, chorus, octaves on the off-beats
 ```note-grid
 meter: 4/4
 step: 1/16
@@ -40,7 +40,7 @@ velocity: X=112-122 x=96-108 g=40-56
 bass | 1X . 1' . 1 . 1'X . . 1g 1' . 1 . 1'X . |
 ```
 
-## Synth pulse · verse or chorus, synth bass
+## Synth pulse · synth-pop drive, verse or chorus, synth bass
 ```note-grid
 meter: 4/4
 step: 1/8
@@ -49,7 +49,7 @@ velocity: X=108-118 x=92-102
 bass | 1 1X 1 1X 1 1X 1 1X |
 ```
 
-## Synth gallop · synth-pop chorus
+## Synth gallop · synth-pop drive, synth-pop chorus
 ```note-grid
 meter: 4/4
 step: 1/16
@@ -58,7 +58,7 @@ velocity: X=110-120 x=94-106
 bass | 1X - 1 1 1 - 1 - 1X - 1 1 1 - 1' - |
 ```
 
-## Pre-chorus holds · pre-chorus, long notes
+## Pre-chorus holds · core, pre-chorus, long notes
 ```note-grid
 meter: 4/4
 step: 1/4
@@ -67,7 +67,7 @@ velocity: x=90-102
 bass | 1 - - - | 1 - - - | 1 - - - | 1 - - . |
 ```
 
-## Sparse verse · first verse, room for the voice
+## Sparse verse · core, first verse, room for the voice
 ```note-grid
 meter: 4/4
 step: 1/16

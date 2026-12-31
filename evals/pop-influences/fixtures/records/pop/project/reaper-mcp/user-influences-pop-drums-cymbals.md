@@ -22,7 +22,7 @@ content_type: null
 
 Original hat and crash habits.
 
-## Offbeat open hat · disco chorus
+## Offbeat open hat · retro disco, disco chorus
 ```drum-grid
 meter: 4/4
 step: 1/8
@@ -31,7 +31,7 @@ hat_closed | g. g. g. g. |
 hat_open   | .x .x .x .x |
 ```
 
-## Shaped 16ths · verse and chorus, loud-soft hat line
+## Shaped 16ths · core, verse and chorus, loud-soft hat line
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -39,7 +39,7 @@ velocity: x=88-100 o=62-74 g=36-48
 hat_closed | xgog xgog xgog xgog |
 ```
 
-## Machine 8ths · synth-pop, accent on the beat
+## Machine 8ths · synth-pop drive, synth-pop, accent on the beat
 ```drum-grid
 meter: 4/4
 step: 1/8
@@ -47,7 +47,7 @@ velocity: x=94-102 o=62-72
 hat_closed | xo xo xo xo |
 ```
 
-## Chorus downbeat · first bar of a chorus
+## Chorus downbeat · retro disco, first bar of a chorus
 ```drum-grid
 meter: 4/4
 step: 1/16

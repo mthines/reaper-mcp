@@ -10,6 +10,8 @@ Inspired by bands like Dua Lipa, The Weeknd.
 
 This is the retro disco and synth dance-pop side of pop: a club beat, a bass line you can sing, and one short chord loop. Ballads, acoustic and trap-leaning pop work differently; write those from your own knowledge.
 
+**Directions:** `retro disco` (leading, the default) · `synth-pop drive`
+
 **Lead part:** the sung topline; write the chord loop and bass first, then drums, then the voice or the synth hook that stands in for it, then guitar, pads and strings around it (order: one producer began with chords, then voice, then bass and drums) · **Tempo:** 100..124 BPM, or 145..172 BPM for the driving synth-pop songs · **Meters:** 4/4 · **Tuning:** standard
 
 ## Signature moves
@@ -20,6 +22,15 @@ This is the retro disco and synth dance-pop side of pop: a club beat, a bass lin
 4. One loop of three or four chords, minor or dorian, under nearly the whole song. Sections differ by what plays, not by the chords; only a build may climb away from the loop, such as iv v VI VII - usual - whole song - researched (published chord charts; the climb is guessed)
 5. Contrast by taking away: the verse is bass, drums and voice; before the chorus the kick or everything drops out; the chorus brings it all back at once - usual - verse, pre-chorus - researched
 6. The beat barely changes: kick and clap or snare hold the same pattern, and interest comes from parts entering, filters opening and one new sound every 8 bars - usual - whole song - researched
+
+## Directions
+
+A shared core plus two named directions, described by sound. A part commits to one of them or to a deliberate mix; don't average them. The signature moves and tables here hold for both unless they say otherwise. Patterns are labelled with their direction, or `core`.
+
+| Direction | What you hear | Drums | Bass | Guitar and synth | Tempo and meter | Texture | Evidence |
+|-----------|---------------|-------|------|------------------|-----------------|---------|----------|
+| `retro disco` (leading) | a club beat under a syncopated, octave-jumping bass line | four on the floor, clap and snare on 2 and 4, open hats on the off-beats in the chorus, closed in the verse | a bass-guitar sound with a sub an octave under it | clipped funk guitar stabs off the beat; string and choir synths | 100..124 BPM, 4/4 | bass, drums and voice in the verse; pads, guitar and claps join in the chorus | researched (which leads is guessed) |
+| `synth-pop drive` | a straight machine beat under an even synth pulse | a simple repeating kick under the snare, steady closed hats | synth bass in straight 8ths or a gallop | guitar often absent; plucked arpeggio under the verse, analog synth lead | 145..172 BPM, 4/4 | analog synths and drum-machine hits | researched |
 
 ## How the parts lock together
 
@@ -158,7 +169,7 @@ tags: ["influence","influence::pop/drums","origin::original"]
 -->
 Original grooves.
 
-## Disco chorus · chorus, four on the floor
+## Disco chorus · retro disco, chorus, four on the floor
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -170,7 +181,7 @@ hat_closed | og.g og.g og.g og.g |
 hat_open   | ..x. ..x. ..x. ..x. |
 ```
 
-## Disco verse · verse, hats closed
+## Disco verse · retro disco, verse, hats closed
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -180,7 +191,7 @@ clap       | .... X... .... X... |
 hat_closed | x.g. o.g. x.g. o.g. |
 ```
 
-## Synth-pop machine beat · verse and chorus, 80s machine
+## Synth-pop machine beat · synth-pop drive, verse and chorus, 80s machine
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -190,7 +201,7 @@ snare      | .... X... .... X... |
 hat_closed | x.o. x.o. x.o. x.o. |
 ```
 
-## Pre-chorus strip · pre-chorus, kick out then a gap
+## Pre-chorus strip · core, pre-chorus, kick out then a gap
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -199,7 +210,7 @@ clap       | .... X... .... X... | .... X... .... X... | .... X... .... X... | .
 hat_closed | o.o. o.o. o.o. o.o. | o.o. o.o. o.o. o.o. | o.o. o.o. o.o. o.o. | o.o. o.o. .... .... |
 ```
 
-## Chorus turnaround · chorus, last bar of eight
+## Chorus turnaround · retro disco, chorus, last bar of eight
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -217,7 +228,7 @@ tags: ["influence","influence::pop/drums","origin::original"]
 -->
 Original fills. Most pop section changes use a gap instead.
 
-## Clap pickup · clap, 1 beat, 16ths, end of 8 bars
+## Clap pickup · core, clap, 1 beat, 16ths, end of 8 bars
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -226,7 +237,7 @@ kick       | X... X... X... X... |
 clap       | .... X... .... XxxX |
 ```
 
-## Snare pickup · snare burst, 1 beat, 16ths, into chorus
+## Snare pickup · core, snare burst, 1 beat, 16ths, into chorus
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -235,7 +246,7 @@ kick       | X... X... X... .... |
 snare      | .... X... .... xxxX |
 ```
 
-## Two-hit push · snare, half a beat, 16ths, any phrase end
+## Two-hit push · core, snare, half a beat, 16ths, any phrase end
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -244,7 +255,7 @@ kick       | X... X... X... X... |
 snare      | .... X... .... X.xx |
 ```
 
-## Machine toms · tom run, 1 beat, 16ths, synth-pop
+## Machine toms · synth-pop drive, tom run, 1 beat, 16ths, synth-pop
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -255,7 +266,7 @@ tom_high   | .... .... .... xx.. |
 tom_floor  | .... .... .... ..xx |
 ```
 
-## Snare build · snare burst, 4 beats, 8ths to 16ths, end of pre-chorus
+## Snare build · core, snare burst, 4 beats, 8ths to 16ths, end of pre-chorus
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -263,7 +274,7 @@ velocity: X=112-122 x=88-104 o=60-80
 snare      | o.o. o.o. xxxx xxxX |
 ```
 
-## Kick drop · gap, last beat before the chorus
+## Kick drop · core, gap, last beat before the chorus
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -272,7 +283,7 @@ kick       | X... X... X... .... |
 clap       | .... X... .... .... |
 ```
 
-## Full stop · gap, last two beats before the chorus
+## Full stop · core, gap, last two beats before the chorus
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -281,7 +292,7 @@ kick       | X... X... .... .... |
 crash      | .... .... X... .... |
 ```
 
-## Clap-only break · clap, 1 bar, bridge into last chorus
+## Clap-only break · core, clap, 1 bar, bridge into last chorus
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -295,7 +306,7 @@ tags: ["influence","influence::pop/drums","origin::original"]
 -->
 Original hat and crash habits.
 
-## Offbeat open hat · disco chorus
+## Offbeat open hat · retro disco, disco chorus
 ```drum-grid
 meter: 4/4
 step: 1/8
@@ -304,7 +315,7 @@ hat_closed | g. g. g. g. |
 hat_open   | .x .x .x .x |
 ```
 
-## Shaped 16ths · verse and chorus, loud-soft hat line
+## Shaped 16ths · core, verse and chorus, loud-soft hat line
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -312,7 +323,7 @@ velocity: x=88-100 o=62-74 g=36-48
 hat_closed | xgog xgog xgog xgog |
 ```
 
-## Machine 8ths · synth-pop, accent on the beat
+## Machine 8ths · synth-pop drive, synth-pop, accent on the beat
 ```drum-grid
 meter: 4/4
 step: 1/8
@@ -320,7 +331,7 @@ velocity: x=94-102 o=62-72
 hat_closed | xo xo xo xo |
 ```
 
-## Chorus downbeat · first bar of a chorus
+## Chorus downbeat · retro disco, first bar of a chorus
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -406,7 +417,7 @@ tags: ["influence","influence::pop/bass","origin::original"]
 -->
 Original lines. Convert with instrument bass, low 28; examples are in D minor.
 
-## Disco hook · verse or chorus, bass guitar
+## Disco hook · retro disco, verse or chorus, bass guitar
 ```note-grid
 meter: 4/4
 step: 1/16
@@ -415,7 +426,7 @@ velocity: X=112-122 x=96-108 g=40-56
 bass | 1X . . 1' . . 1 . . 1'X 1 . 5 . 6 1' | 1X . . 1' . . 1 . . 1'X 1 . 5 . 6 1' | 1X . . 1' . . 1 . . 1'X 1 . 5 . 6 1' | 1X . . 1' . . 1 . 1'X . 5 . 6 . 5 3 |
 ```
 
-## Disco bounce · chorus, octaves on the off-beats
+## Disco bounce · retro disco, chorus, octaves on the off-beats
 ```note-grid
 meter: 4/4
 step: 1/16
@@ -424,7 +435,7 @@ velocity: X=112-122 x=96-108 g=40-56
 bass | 1X . 1' . 1 . 1'X . . 1g 1' . 1 . 1'X . |
 ```
 
-## Synth pulse · verse or chorus, synth bass
+## Synth pulse · synth-pop drive, verse or chorus, synth bass
 ```note-grid
 meter: 4/4
 step: 1/8
@@ -433,7 +444,7 @@ velocity: X=108-118 x=92-102
 bass | 1 1X 1 1X 1 1X 1 1X |
 ```
 
-## Synth gallop · synth-pop chorus
+## Synth gallop · synth-pop drive, synth-pop chorus
 ```note-grid
 meter: 4/4
 step: 1/16
@@ -442,7 +453,7 @@ velocity: X=110-120 x=94-106
 bass | 1X - 1 1 1 - 1 - 1X - 1 1 1 - 1' - |
 ```
 
-## Pre-chorus holds · pre-chorus, long notes
+## Pre-chorus holds · core, pre-chorus, long notes
 ```note-grid
 meter: 4/4
 step: 1/4
@@ -451,7 +462,7 @@ velocity: x=90-102
 bass | 1 - - - | 1 - - - | 1 - - - | 1 - - . |
 ```
 
-## Sparse verse · first verse, room for the voice
+## Sparse verse · core, first verse, room for the voice
 ```note-grid
 meter: 4/4
 step: 1/16
@@ -466,7 +477,7 @@ tags: ["influence","influence::pop/bass","origin::original"]
 -->
 Original turnarounds. Convert with instrument bass, low 28.
 
-## Walk up · 1 bar, end of 4 or 8
+## Walk up · core, 1 bar, end of 4 or 8
 ```note-grid
 meter: 4/4
 step: 1/16
@@ -475,7 +486,7 @@ velocity: X=112-122 x=96-108
 bass | 1X . . 1' . . 1 . 3 . 4 . 5 . 6 7 |
 ```
 
-## Octave run down · 1 beat, into a downbeat
+## Octave run down · core, 1 beat, into a downbeat
 ```note-grid
 meter: 4/4
 step: 1/16
@@ -484,7 +495,7 @@ velocity: X=112-122 x=96-108
 bass | 1X . . 1' . . 1 . . . 1' . 1' 6 5 3 |
 ```
 
-## Slide in · last beat, into a chorus
+## Slide in · core, last beat, into a chorus
 ```note-grid
 meter: 4/4
 step: 1/16
@@ -493,7 +504,7 @@ velocity: X=114-122 x=96-108
 bass | 1X - - - - - - - . . . . 5 - 1':slide - |
 ```
 
-## Sixteenth push · last beat, disco
+## Sixteenth push · retro disco, last beat, disco
 ```note-grid
 meter: 4/4
 step: 1/16
@@ -502,7 +513,7 @@ velocity: X=112-122 x=96-108 g=40-56
 bass | 1X . . 1' . . 1 . . 1' 1 . 1'g 1'g 1'g 1'X |
 ```
 
-## Stop · gap before the chorus
+## Stop · core, gap before the chorus
 ```note-grid
 meter: 4/4
 step: 1/16
@@ -511,7 +522,7 @@ velocity: X=114-122 x=96-108
 bass | 1X . . 1' . . 1 . 1'X . . . . . . . |
 ```
 
-## Synth octave lift · synth bass, last bar of 8
+## Synth octave lift · synth-pop drive, synth bass, last bar of 8
 ```note-grid
 meter: 4/4
 step: 1/8
@@ -592,7 +603,7 @@ tags: ["influence","influence::pop/guitar","origin::original"]
 -->
 Original patterns. Convert with instrument guitar; `:mute` needs the plugin's mute keyswitch. Each chord has its own shape, so change the degrees with the chord.
 
-## Funk stabs · disco chorus
+## Funk stabs · retro disco, disco chorus
 ```note-grid
 meter: 4/4
 step: 1/16
@@ -601,7 +612,7 @@ velocity: X=104-114 x=88-100 g=40-56
 guitar | . . 1'+3'+5' . 1'g:mute . . 1'+3'+5' . . 1'g:mute . 1'+3'+5' . . . | . . 1'+3'+5' . 1'g:mute . . 1'+3'+5' . . 1'g:mute . 1'+3'+5' . . . | . . 5'+1''+3'' . 5'g:mute . . 5'+1''+3'' . . 5'g:mute . 5'+1''+3'' . . . | . . 1'+3'+5' . 1'g:mute . . 1'+3'+5' . . 1'g:mute . 1'+3'+5' . . . |
 ```
 
-## Muted sixteenths · verse
+## Muted sixteenths · retro disco, verse
 ```note-grid
 meter: 4/4
 step: 1/16
@@ -610,7 +621,7 @@ velocity: x=70-84 g=40-56
 guitar | 5:mute . 5g:mute 5:mute . 5g:mute 1':mute . 5:mute . 5g:mute 5:mute . 5g:mute b7:mute . |
 ```
 
-## Single-note answer · fills the bass gaps
+## Single-note answer · retro disco, fills the bass gaps
 ```note-grid
 meter: 4/4
 step: 1/16
@@ -619,7 +630,7 @@ velocity: x=88-100 g=40-56
 guitar | . . 5' . b7' . 1'' . . . . . . . . . | . . . . . . . . 5' . 4' . b3' . 1' . |
 ```
 
-## Off-beat chops · straight 8th stabs
+## Off-beat chops · retro disco, straight 8th stabs
 ```note-grid
 meter: 4/4
 step: 1/8
@@ -693,7 +704,7 @@ tags: ["influence","influence::pop/synth","origin::original"]
 -->
 Original parts, written as note grids so they convert: use instrument guitar, low 40 (the converter's string check is only a voicing limit here). Examples are in D minor.
 
-## Held pad · chorus
+## Held pad · core, chorus
 ```note-grid
 meter: 4/4
 step: 1/4
@@ -702,7 +713,7 @@ velocity: x=70-80
 guitar | 1'+3'+5' - - - | 1'+3'+5' - - - | 5'+1''+3'' - - - | 1'+3'+5' - - - |
 ```
 
-## Off-beat stabs · disco pre-chorus or chorus
+## Off-beat stabs · retro disco, disco pre-chorus or chorus
 ```note-grid
 meter: 4/4
 step: 1/8
@@ -711,7 +722,7 @@ velocity: x=86-98
 guitar | . 1'+3'+5' . . . 1'+3'+5' 1'+3'+5' . | . 1'+3'+5' . . . 1'+3'+5' 1'+3'+5' . |
 ```
 
-## Lead hook · post-chorus, same notes over each chord
+## Lead hook · core, post-chorus, same notes over each chord
 ```note-grid
 meter: 4/4
 step: 1/16
@@ -720,7 +731,7 @@ velocity: X=108-116 x=94-104
 guitar | 5' . b7' . 1''X - - . b7' . 5' . . . . . | 7' . 2'' . 3''X - - . 2'' . 7' . . . . . | 3'' . 5'' . 6''X - - . 5'' . 3'' . . . . . | 6' . 1'' . 2''X - - . 1'' . 6' . . . . . |
 ```
 
-## Plucked arpeggio · synth-pop verse, 8ths
+## Plucked arpeggio · synth-pop drive, synth-pop verse, 8ths
 ```note-grid
 meter: 4/4
 step: 1/8
@@ -729,7 +740,7 @@ velocity: x=72-86
 guitar | 1' 3' 5' 1'' 5' 3' 1' 3' |
 ```
 
-## Sixteenth arpeggio · pre-chorus, open the filter over it
+## Sixteenth arpeggio · core, pre-chorus, open the filter over it
 ```note-grid
 meter: 4/4
 step: 1/16
@@ -738,7 +749,7 @@ velocity: x=68-92
 guitar | 1' 3' 5' 1'' 1' 3' 5' 1'' 1' 3' 5' 1'' 3'' 1'' 5' 3' |
 ```
 
-## Bouncing hook · chorus, one rhythm every bar (picked by ear)
+## Bouncing hook · core, chorus, one rhythm every bar (picked by ear)
 ```note-grid
 meter: 4/4
 step: 1/16

@@ -26,6 +26,8 @@ Inspired by bands like Dua Lipa, The Weeknd.
 
 This is the retro disco and synth dance-pop side of pop: a club beat, a bass line you can sing, and one short chord loop. Ballads, acoustic and trap-leaning pop work differently; write those from your own knowledge.
 
+**Directions:** `retro disco` (leading, the default) · `synth-pop drive`
+
 **Lead part:** the sung topline; write the chord loop and bass first, then drums, then the voice or the synth hook that stands in for it, then guitar, pads and strings around it (order: one producer began with chords, then voice, then bass and drums) · **Tempo:** 100..124 BPM, or 145..172 BPM for the driving synth-pop songs · **Meters:** 4/4 · **Tuning:** standard
 
 ## Signature moves
@@ -36,6 +38,15 @@ This is the retro disco and synth dance-pop side of pop: a club beat, a bass lin
 4. One loop of three or four chords, minor or dorian, under nearly the whole song. Sections differ by what plays, not by the chords; only a build may climb away from the loop, such as iv v VI VII - usual - whole song - researched (published chord charts; the climb is guessed)
 5. Contrast by taking away: the verse is bass, drums and voice; before the chorus the kick or everything drops out; the chorus brings it all back at once - usual - verse, pre-chorus - researched
 6. The beat barely changes: kick and clap or snare hold the same pattern, and interest comes from parts entering, filters opening and one new sound every 8 bars - usual - whole song - researched
+
+## Directions
+
+A shared core plus two named directions, described by sound. A part commits to one of them or to a deliberate mix; don't average them. The signature moves and tables here hold for both unless they say otherwise. Patterns are labelled with their direction, or `core`.
+
+| Direction | What you hear | Drums | Bass | Guitar and synth | Tempo and meter | Texture | Evidence |
+|-----------|---------------|-------|------|------------------|-----------------|---------|----------|
+| `retro disco` (leading) | a club beat under a syncopated, octave-jumping bass line | four on the floor, clap and snare on 2 and 4, open hats on the off-beats in the chorus, closed in the verse | a bass-guitar sound with a sub an octave under it | clipped funk guitar stabs off the beat; string and choir synths | 100..124 BPM, 4/4 | bass, drums and voice in the verse; pads, guitar and claps join in the chorus | researched (which leads is guessed) |
+| `synth-pop drive` | a straight machine beat under an even synth pulse | a simple repeating kick under the snare, steady closed hats | synth bass in straight 8ths or a gallop | guitar often absent; plucked arpeggio under the verse, analog synth lead | 145..172 BPM, 4/4 | analog synths and drum-machine hits | researched |
 
 ## How the parts lock together
 

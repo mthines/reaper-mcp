@@ -22,7 +22,7 @@ content_type: null
 
 Original turnarounds. Convert with instrument bass, low 28.
 
-## Walk up · 1 bar, end of 4 or 8
+## Walk up · core, 1 bar, end of 4 or 8
 ```note-grid
 meter: 4/4
 step: 1/16
@@ -31,7 +31,7 @@ velocity: X=112-122 x=96-108
 bass | 1X . . 1' . . 1 . 3 . 4 . 5 . 6 7 |
 ```
 
-## Octave run down · 1 beat, into a downbeat
+## Octave run down · core, 1 beat, into a downbeat
 ```note-grid
 meter: 4/4
 step: 1/16
@@ -40,7 +40,7 @@ velocity: X=112-122 x=96-108
 bass | 1X . . 1' . . 1 . . . 1' . 1' 6 5 3 |
 ```
 
-## Slide in · last beat, into a chorus
+## Slide in · core, last beat, into a chorus
 ```note-grid
 meter: 4/4
 step: 1/16
@@ -49,7 +49,7 @@ velocity: X=114-122 x=96-108
 bass | 1X - - - - - - - . . . . 5 - 1':slide - |
 ```
 
-## Sixteenth push · last beat, disco
+## Sixteenth push · retro disco, last beat, disco
 ```note-grid
 meter: 4/4
 step: 1/16
@@ -58,7 +58,7 @@ velocity: X=112-122 x=96-108 g=40-56
 bass | 1X . . 1' . . 1 . . 1' 1 . 1'g 1'g 1'g 1'X |
 ```
 
-## Stop · gap before the chorus
+## Stop · core, gap before the chorus
 ```note-grid
 meter: 4/4
 step: 1/16
@@ -67,7 +67,7 @@ velocity: X=114-122 x=96-108
 bass | 1X . . 1' . . 1 . 1'X . . . . . . . |
 ```
 
-## Synth octave lift · synth bass, last bar of 8
+## Synth octave lift · synth-pop drive, synth bass, last bar of 8
 ```note-grid
 meter: 4/4
 step: 1/8

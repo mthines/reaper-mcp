@@ -22,7 +22,7 @@ content_type: null
 
 Original parts, written as note grids so they convert: use instrument guitar, low 40 (the converter's string check is only a voicing limit here). Examples are in D minor.
 
-## Held pad · chorus
+## Held pad · core, chorus
 ```note-grid
 meter: 4/4
 step: 1/4
@@ -31,7 +31,7 @@ velocity: x=70-80
 guitar | 1'+3'+5' - - - | 1'+3'+5' - - - | 5'+1''+3'' - - - | 1'+3'+5' - - - |
 ```
 
-## Off-beat stabs · disco pre-chorus or chorus
+## Off-beat stabs · retro disco, disco pre-chorus or chorus
 ```note-grid
 meter: 4/4
 step: 1/8
@@ -40,7 +40,7 @@ velocity: x=86-98
 guitar | . 1'+3'+5' . . . 1'+3'+5' 1'+3'+5' . | . 1'+3'+5' . . . 1'+3'+5' 1'+3'+5' . |
 ```
 
-## Lead hook · post-chorus, same notes over each chord
+## Lead hook · core, post-chorus, same notes over each chord
 ```note-grid
 meter: 4/4
 step: 1/16
@@ -49,7 +49,7 @@ velocity: X=108-116 x=94-104
 guitar | 5' . b7' . 1''X - - . b7' . 5' . . . . . | 7' . 2'' . 3''X - - . 2'' . 7' . . . . . | 3'' . 5'' . 6''X - - . 5'' . 3'' . . . . . | 6' . 1'' . 2''X - - . 1'' . 6' . . . . . |
 ```
 
-## Plucked arpeggio · synth-pop verse, 8ths
+## Plucked arpeggio · synth-pop drive, synth-pop verse, 8ths
 ```note-grid
 meter: 4/4
 step: 1/8
@@ -58,7 +58,7 @@ velocity: x=72-86
 guitar | 1' 3' 5' 1'' 5' 3' 1' 3' |
 ```
 
-## Sixteenth arpeggio · pre-chorus, open the filter over it
+## Sixteenth arpeggio · core, pre-chorus, open the filter over it
 ```note-grid
 meter: 4/4
 step: 1/16
@@ -67,7 +67,7 @@ velocity: x=68-92
 guitar | 1' 3' 5' 1'' 1' 3' 5' 1'' 1' 3' 5' 1'' 3'' 1'' 5' 3' |
 ```
 
-## Bouncing hook · chorus, one rhythm every bar (picked by ear)
+## Bouncing hook · core, chorus, one rhythm every bar (picked by ear)
 ```note-grid
 meter: 4/4
 step: 1/16

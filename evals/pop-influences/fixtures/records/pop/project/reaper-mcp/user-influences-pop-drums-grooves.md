@@ -22,7 +22,7 @@ content_type: null
 
 Original grooves.
 
-## Disco chorus · chorus, four on the floor
+## Disco chorus · retro disco, chorus, four on the floor
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -34,7 +34,7 @@ hat_closed | og.g og.g og.g og.g |
 hat_open   | ..x. ..x. ..x. ..x. |
 ```
 
-## Disco verse · verse, hats closed
+## Disco verse · retro disco, verse, hats closed
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -44,7 +44,7 @@ clap       | .... X... .... X... |
 hat_closed | x.g. o.g. x.g. o.g. |
 ```
 
-## Synth-pop machine beat · verse and chorus, 80s machine
+## Synth-pop machine beat · synth-pop drive, verse and chorus, 80s machine
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -54,7 +54,7 @@ snare      | .... X... .... X... |
 hat_closed | x.o. x.o. x.o. x.o. |
 ```
 
-## Pre-chorus strip · pre-chorus, kick out then a gap
+## Pre-chorus strip · core, pre-chorus, kick out then a gap
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -63,7 +63,7 @@ clap       | .... X... .... X... | .... X... .... X... | .... X... .... X... | .
 hat_closed | o.o. o.o. o.o. o.o. | o.o. o.o. o.o. o.o. | o.o. o.o. o.o. o.o. | o.o. o.o. .... .... |
 ```
 
-## Chorus turnaround · chorus, last bar of eight
+## Chorus turnaround · retro disco, chorus, last bar of eight
 ```drum-grid
 meter: 4/4
 step: 1/16

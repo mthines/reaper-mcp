@@ -22,7 +22,7 @@ content_type: null
 
 Original fills. Most pop section changes use a gap instead.
 
-## Clap pickup · clap, 1 beat, 16ths, end of 8 bars
+## Clap pickup · core, clap, 1 beat, 16ths, end of 8 bars
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -31,7 +31,7 @@ kick       | X... X... X... X... |
 clap       | .... X... .... XxxX |
 ```
 
-## Snare pickup · snare burst, 1 beat, 16ths, into chorus
+## Snare pickup · core, snare burst, 1 beat, 16ths, into chorus
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -40,7 +40,7 @@ kick       | X... X... X... .... |
 snare      | .... X... .... xxxX |
 ```
 
-## Two-hit push · snare, half a beat, 16ths, any phrase end
+## Two-hit push · core, snare, half a beat, 16ths, any phrase end
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -49,7 +49,7 @@ kick       | X... X... X... X... |
 snare      | .... X... .... X.xx |
 ```
 
-## Machine toms · tom run, 1 beat, 16ths, synth-pop
+## Machine toms · synth-pop drive, tom run, 1 beat, 16ths, synth-pop
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -60,7 +60,7 @@ tom_high   | .... .... .... xx.. |
 tom_floor  | .... .... .... ..xx |
 ```
 
-## Snare build · snare burst, 4 beats, 8ths to 16ths, end of pre-chorus
+## Snare build · core, snare burst, 4 beats, 8ths to 16ths, end of pre-chorus
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -68,7 +68,7 @@ velocity: X=112-122 x=88-104 o=60-80
 snare      | o.o. o.o. xxxx xxxX |
 ```
 
-## Kick drop · gap, last beat before the chorus
+## Kick drop · core, gap, last beat before the chorus
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -77,7 +77,7 @@ kick       | X... X... X... .... |
 clap       | .... X... .... .... |
 ```
 
-## Full stop · gap, last two beats before the chorus
+## Full stop · core, gap, last two beats before the chorus
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -86,7 +86,7 @@ kick       | X... X... .... .... |
 crash      | .... .... X... .... |
 ```
 
-## Clap-only break · clap, 1 bar, bridge into last chorus
+## Clap-only break · core, clap, 1 bar, bridge into last chorus
 ```drum-grid
 meter: 4/4
 step: 1/16
