@@ -52,7 +52,15 @@ Artist (or band) and instrument from the arguments; ask only for what is missing
 
 A **style** (`metalcore`, `progressive metal`) goes where the artist would: research the bands that define it,
 rank the traits they share, and put `Inspired by bands like …` under the title, listing only bands the profile
-draws on.
+draws on. Name no band, player or song anywhere else in its records.
+
+**Don't average a style's bands.** What they all do is the core. What sets them apart becomes a few named
+**directions**, each described by how it sounds (`elastic half-time`), never by a band. In the composition
+profile, add `## Directions`: for each, its name, what you hear, what it does to each instrument and its
+tempo, meter and texture, with evidence marks; say which one leads by default. Label each stored pattern with
+its direction, or `core`. A part commits to one direction or a deliberate mix. Saved records of a band are a
+source: use them before researching that band again. Build it up as far as the user asks: one direction first
+and the others later is fine.
 
 `memory.read` of `user::influences::<id>`: when it exists, this is an update. Read its pattern records,
 keep what is there, and add or correct; never drop the user's own notes.

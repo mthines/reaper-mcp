@@ -11,6 +11,7 @@ compares arms over several runs.
 | [`composition-influences`](./composition-influences/) | Does a saved band influence change how guitar, bass and drums connect? |
 | [`dna-influences`](./dna-influences/) | Do a band's saved records add to what its name alone gets, with two guitars? |
 | [`neutral-influences`](./neutral-influences/) | The same, on a prompt that names nothing else of the band's |
+| [`progressive-influences`](./progressive-influences/) | Does the `progressive metal` built-in style come through, and stay apart from `metalcore`? |
 
 ## Run
 
