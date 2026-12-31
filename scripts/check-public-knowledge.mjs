@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Fail when the public LoreKit token (shipped in the package) can read a record in project::reaper-mcp
-// that is not part of the built-in layer. The scope is bound to the reaper-mcp org, so a record written
-// there without naming an org becomes public unless its key is kept personal. Archived records stay
-// readable, so they count too.
+// Fail when the public LoreKit token (shipped in the package) can read a record that is not part of the
+// built-in layer. It lists without a scope, so it covers everything the token can read. The token's scope,
+// project::reaper-mcp, is bound to the reaper-mcp org, so a record written there without naming an org
+// becomes public unless it is kept personal. Archived records stay readable, so they count too.
 //
 //   node scripts/check-public-knowledge.mjs
 //
@@ -13,7 +13,6 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const SCOPE = 'project::reaper-mcp';
 const BUILT_IN = 'layer::built-in';
 const MAX_PAGES = 200;
 
@@ -29,7 +28,7 @@ async function count(archived) {
   let outside = 0;
   let cursor;
   for (let page = 0; page < MAX_PAGES; page++) {
-    const q = new URLSearchParams({ scope: SCOPE, limit: '100' });
+    const q = new URLSearchParams({ limit: '100' });
     if (archived) q.set('archived', 'true');
     if (cursor) q.set('cursor', cursor);
     const res = await fetch(`${API}/memories?${q}`, {
@@ -58,7 +57,7 @@ const found = `${active.records} active and ${archived.records} archived records
 if (active.outside + archived.outside > 0) {
   console.error(
     `${active.outside} active and ${archived.outside} archived records outside the built-in layer are PUBLIC (${found}).\n` +
-      `List them with the public token, then move them out of the reaper-mcp org.`,
+      `List them with the public token. Move org records out of the reaper-mcp org; any other record means the token can read too much.`,
   );
   process.exit(1);
 }
