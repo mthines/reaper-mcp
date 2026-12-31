@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createFxStateClient, type FxStateHost } from './fx-state.js';
 import type { BridgeResult } from './types.js';
-import { isVst3StateConsistent } from './vst3-state.js';
+import { isVst3StateConsistent, withVst3Lengths } from './vst3-state.js';
 import { consistentVst3 } from './__fixtures__/vst3.js';
 
 /** REAPER's side, as the Lua lib answers it: one FX per slot, state passed through files in the bridge folder. */
@@ -59,6 +59,19 @@ describe('FX state client', () => {
     expect(after.ok && isVst3StateConsistent(after.value.header, after.value.state)).toBe(true);
     expect(after.ok && after.value.state.length).toBe(newState.length);
     expect(after.ok && after.value.state[100]).toBe(5);
+  });
+
+  it('reads and writes a state behind a longer header, fixing the length 12 bytes before its end', async () => {
+    // XO's header: 18 outputs make it 172 bytes, so the state length sits at byte 160.
+    const v = withVst3Lengths(new Uint8Array(172), new Uint8Array(64));
+    const reaper = fakeReaper(dir, [{ name: 'VST3i: XO (XLN Audio) (18 out)', ...v }]);
+    const client = createFxStateClient(reaper.host);
+    const r = await client.set({ trackIndex: 0, fxIndex: 0 }, new Uint8Array(300).fill(5));
+    expect(r.ok).toBe(true);
+    const after = await client.get({ trackIndex: 0, fxIndex: 0 });
+    const lengthAt = (at: number) => after.ok && new DataView(after.value.header.buffer, after.value.header.byteOffset).getUint32(at, true);
+    expect(lengthAt(160)).toBe(300);
+    expect(lengthAt(32)).toBe(0);
   });
 
   it('refuses a write when the FX at that index is not the one the caller expects, and changes nothing', async () => {

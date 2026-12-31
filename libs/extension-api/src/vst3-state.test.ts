@@ -44,7 +44,7 @@ describe('VST3 state lengths', () => {
   });
 
   it('refuses a header of the wrong size and a state too short to hold its prefix', () => {
-    expect(() => withVst3Lengths(new Uint8Array(10), new Uint8Array(64))).toThrow(/44 bytes/);
+    expect(() => withVst3Lengths(new Uint8Array(10), new Uint8Array(64))).toThrow(/Not a VST3 header/);
     expect(() => withVst3Lengths(new Uint8Array(VST3_HEADER_BYTES), new Uint8Array(8))).toThrow(/too short/);
   });
 
