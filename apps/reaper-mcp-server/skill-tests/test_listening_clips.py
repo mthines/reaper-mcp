@@ -1,4 +1,4 @@
-"""The clip-video skill's scripts, without REAPER. Needs pytest, numpy, Pillow and ffmpeg."""
+"""The clip skill's scripts, without REAPER. Needs pytest, numpy, Pillow and ffmpeg."""
 import json
 import os
 import shlex
@@ -11,7 +11,7 @@ import pytest
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
-SCRIPTS = HERE.parents[2] / ".claude" / "skills" / "clip-video" / "scripts"
+SCRIPTS = HERE.parents[2] / ".claude" / "skills" / "clip" / "scripts"
 CLI = SCRIPTS / "clips.py"
 sys.path.insert(0, str(SCRIPTS))
 
@@ -395,7 +395,7 @@ class Fake:
         state = {"project": project, "path": str(path or folder / "project"), "tempo": tempo, "tracks": list(tracks)}
         (folder / "state.json").write_text(json.dumps(state))
         self.env = {"REAPER_MCP_INSTANCES_DIR": str(folder / "instances"), "FAKE_STATE": str(folder / "state.json"),
-                    "FAKE_LOG": str(folder / "calls.jsonl")}
+                    "FAKE_LOG": str(folder / "calls.jsonl"), "CLIPVIDEO_PROBE_WAIT": "0"}
 
     def server(self):
         return " ".join(shlex.quote(p) for p in (sys.executable, str(HERE / "fake_reaper_server.py")))
@@ -422,7 +422,7 @@ def test_render_makes_every_clip_with_one_setup_and_the_videos_verify(tmp_path):
     job = blank_job(tmp_path)
     notes.prepare(job)
     fake = Fake(tmp_path)
-    result = fake.run("render")
+    result = fake.run("render", "--parts")
     assert result.returncode == 0, result.stdout + result.stderr
     assert sorted(p.name for p in (tmp_path / "renders").glob("*.wav")) == ["a.bass.wav", "a.drums.wav", "a.wav", "b.bass.wav", "b.wav"]
     calls = fake.calls()
@@ -451,6 +451,7 @@ def test_render_and_video_give_each_clip_its_own_tempo(tmp_path):
     assert lengths["b"] == pytest.approx(0.5 + bars * 4 * 60 / 90 + 3, abs=0.01)
 
 
+@needs_ffmpeg
 def test_render_setup_names_a_track_for_both_kinds_of_tool(tmp_path):
     job = blank_job(tmp_path)
     spec = json.loads((tmp_path / "job.json").read_text())
@@ -479,6 +480,15 @@ def test_render_refuses_a_same_named_project_in_another_folder(tmp_path):
     result = fake.run("render")
     assert result.returncode == 1 and "not this job's copy" in result.stderr
     assert [c[0] for c in fake.calls()] == ["get_project_info"]
+
+
+def test_render_says_ffmpeg_is_missing_before_it_renders(tmp_path):
+    job = blank_job(tmp_path)
+    notes.prepare(job)
+    fake = Fake(tmp_path)
+    result = fake.run("render", env={"CLIPVIDEO_FFMPEG": str(tmp_path / "no-ffmpeg")})
+    assert result.returncode == 1 and "ffmpeg is not on PATH" in result.stderr
+    assert "render_project" not in [c[0] for c in fake.calls()]
 
 
 def test_render_needs_an_instance_that_exists(tmp_path):
@@ -515,6 +525,7 @@ def test_render_revives_a_doubled_side_that_drops_out(tmp_path):
     assert set(offline) == {1}  # only the effect is reloaded, never the instrument
 
 
+@needs_ffmpeg
 def test_render_revives_a_part_alone_on_a_track_whose_effect_loads_mute(tmp_path):
     midi(tmp_path / "a.mid", [(beat, 0.5, 40, 100) for beat in range(8)])
     job = make_job(tmp_path, [{"name": "right", "tracks": ["R"]}], [{"name": "a", "parts": {"right": "a.mid"}}])
@@ -523,21 +534,7 @@ def test_render_revives_a_part_alone_on_a_track_whose_effect_loads_mute(tmp_path
     fake = Fake(tmp_path, tracks=[{"name": "R", "fx": ["VST3i: Synth", "VST3: Amp"], "items": [], "quirk": "unloaded"}])
     result = fake.run("render")
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "a: silent (attempt 1)" in result.stdout
-
-
-@needs_ffmpeg
-def test_render_comes_back_to_a_doubled_side_that_starts_slowly(tmp_path):
-    fake = doubled_job(tmp_path, "slow")  # mute past all the attempts in a row
-    (tmp_path / "a2.mid").write_bytes((tmp_path / "a.mid").read_bytes())
-    job = json.loads((tmp_path / "job.json").read_text())
-    job["clips"].append({"name": "b", "parts": {"guitar": "a2.mid"}})
-    (tmp_path / "job.json").write_text(json.dumps(job))
-    notes.prepare(job_mod.load(str(tmp_path / "job.json")))
-    result = fake.run("render")
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert "a: will render again after the others" in result.stdout
-    assert result.stdout.index("rendered b mix") < result.stdout.index("rendered a mix")
+    assert "probe right: it is silent (try 1)" in result.stdout
 
 
 @needs_ffmpeg
@@ -552,14 +549,12 @@ def test_render_flags_a_doubled_side_that_is_far_louder_than_its_pair(tmp_path):
 
 
 @needs_ffmpeg
-def test_render_reports_a_doubled_side_that_never_sounds_and_verify_fails_on_it(tmp_path):
+def test_render_reports_a_doubled_side_that_never_sounds(tmp_path):
     fake = doubled_job(tmp_path, "dead")
     result = fake.run("render")
     assert result.returncode == 1
     assert "track 'R' stays mute" in result.stdout
-    assert run("video", tmp_path / "job.json").returncode == 0
-    verified = run("verify", tmp_path / "job.json")
-    assert verified.returncode == 1 and "stays mute" in verified.stdout
+    assert run("video", tmp_path / "job.json").returncode == 1  # there is nothing to draw it from
 
 
 def test_render_side_extract_reads_the_notes_of_existing_tracks_in_beats(tmp_path):
@@ -589,6 +584,7 @@ def test_render_lets_one_doubled_part_rest_while_another_plays(tmp_path):
     assert "mute" not in result.stdout
 
 
+@needs_ffmpeg
 def test_render_hears_a_silent_part_that_a_backing_track_would_cover(tmp_path):
     midi(tmp_path / "a.mid", [(beat, 0.5, 40, 100) for beat in range(8)])
     job = make_job(tmp_path, [{"name": "bass"}], [{"name": "a", "parts": {"bass": "a.mid"}}],
@@ -601,9 +597,10 @@ def test_render_hears_a_silent_part_that_a_backing_track_would_cover(tmp_path):
                                   {"name": "Loop", "fx": [], "items": [loop]}])
     result = fake.run("render")
     assert result.returncode == 1, result.stdout + result.stderr
-    assert "a bass is silent" in result.stdout
+    assert "bass: stays silent" in result.stdout
 
 
+@needs_ffmpeg
 def test_render_leaves_the_backing_unmuted_when_a_call_fails(tmp_path):
     blank_job(tmp_path)
     spec = json.loads((tmp_path / "job.json").read_text())
@@ -611,11 +608,12 @@ def test_render_leaves_the_backing_unmuted_when_a_call_fails(tmp_path):
     (tmp_path / "job.json").write_text(json.dumps(spec))
     notes.prepare(job_mod.load(str(tmp_path / "job.json")))
     fake = Fake(tmp_path, tracks=[{"name": "Loop", "fx": [], "items": []}])
-    result = fake.run("render", env={"FAKE_FAIL_RENDER": "a.bass"})  # a part alone: the backing is muted for it
+    result = fake.run("render", "--parts", env={"FAKE_FAIL_RENDER": "a.bass"})  # a part alone: the backing is muted for it
     assert result.returncode == 1 and "Render failed" in result.stderr
     assert [a["value"] for n, a in fake.calls() if n == "set_track_property" and a["trackIndex"] == 0][-1] == 0
 
 
+@needs_ffmpeg
 def test_render_waits_for_a_plugin_that_loads_slowly(tmp_path):
     job = blank_job(tmp_path)
     notes.prepare(job)
@@ -624,6 +622,7 @@ def test_render_waits_for_a_plugin_that_loads_slowly(tmp_path):
     assert result.returncode == 0, result.stdout + result.stderr
 
 
+@needs_ffmpeg
 def test_render_waits_for_an_effect_that_reloads_slowly(tmp_path):
     midi(tmp_path / "a.mid", [(beat, 0.5, 40, 100) for beat in range(8)])
     job = make_job(tmp_path, [{"name": "right", "tracks": ["R"]}], [{"name": "a", "parts": {"right": "a.mid"}}])
@@ -632,7 +631,194 @@ def test_render_waits_for_an_effect_that_reloads_slowly(tmp_path):
     fake = Fake(tmp_path, tracks=[{"name": "R", "fx": ["VST3i: Synth", "VST3: Amp"], "items": [], "quirk": "unloaded"}])
     result = fake.run("render", env={"FAKE_SLOW": "set_fx_offline"})
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "a: silent (attempt 1)" in result.stdout
+    assert "probe right: it is silent (try 1)" in result.stdout
+
+
+# -- audio first: what is delivered, what is checked before it, and how long it takes ----------------------------------
+
+def tagless(path):
+    probe = subprocess.run(["ffprobe", "-v", "error", "-show_format", "-show_streams", "-of", "json", str(path)],
+                           capture_output=True, text=True, check=True).stdout
+    data = json.loads(probe)
+    return [s["codec_name"] for s in data["streams"]], set(data["format"].get("tags", {})) - {"encoder"}
+
+
+def pitches_in(path, start, stop):
+    """Strength of any pitch in a stretch of a file."""
+    import numpy as np
+    from clipvideo import audio
+
+    wave = audio.decode(str(path))[int(start * 44100) : int(stop * 44100)]
+    spectrum = np.abs(np.fft.rfft(wave))
+    return lambda pitch: spectrum[int(440 * 2 ** ((pitch - 69) / 12) * len(wave) / 44100) + np.arange(-3, 4)].max()
+
+
+@needs_ffmpeg
+def test_deliver_one_mp3_per_clip_with_one_gain_and_no_video(tmp_path):
+    job = blank_job(tmp_path)
+    notes.prepare(job)
+    (tmp_path / "no-pillow" / "PIL").mkdir(parents=True)  # audio must not need what only the video needs
+    (tmp_path / "no-pillow" / "PIL" / "__init__.py").write_text("raise ImportError('no Pillow here')\n")
+    result = Fake(tmp_path).run("render", env={"PYTHONPATH": str(tmp_path / "no-pillow")})
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert sorted(p.name for p in (tmp_path / "out").iterdir()) == ["a.mp3", "audio.json", "b.mp3"]
+    report = json.loads((tmp_path / "out" / "audio.json").read_text())
+    before, after = [c["lufsBefore"] for c in report["clips"]], [c["lufs"] for c in report["clips"]]
+    assert max(after) == pytest.approx(-16, abs=1.0)
+    assert after[0] - after[1] == pytest.approx(before[0] - before[1], abs=1.0)
+    assert tagless(tmp_path / "out" / "a.mp3") == (["mp3"], set())
+
+
+@needs_ffmpeg
+def test_deliver_nothing_while_a_side_is_mute_and_no_earlier_result_stays(tmp_path):
+    fake = doubled_job(tmp_path, "dead")
+    (tmp_path / "out").mkdir()
+    (tmp_path / "out" / "a.mp3").write_bytes(b"from an earlier run")
+    result = fake.run("render")
+    assert result.returncode == 1
+    assert not (tmp_path / "out" / "a.mp3").exists()
+
+
+@needs_ffmpeg
+def test_deliver_the_audio_and_still_report_what_reaper_warns_about(tmp_path):
+    job = blank_job(tmp_path)
+    notes.prepare(job)
+    fake = Fake(tmp_path)
+    state = json.loads((tmp_path / "state.json").read_text())
+    (tmp_path / "state.json").write_text(json.dumps({**state, "warning": "offline media on track Loop"}))
+    result = fake.run("render")
+    assert result.returncode == 1 and "PROBLEM  a mix: offline media on track Loop" in result.stdout
+    assert (tmp_path / "out" / "a.mp3").exists()
+
+
+@needs_ffmpeg
+def test_deliver_checks_each_single_part_inside_the_mix(tmp_path):
+    midi(tmp_path / "a.mid", [(beat, 0.5, 40, 100) for beat in range(8)])
+    midi(tmp_path / "c.mid", [(beat, 0.5, 64, 100) for beat in range(8)])
+    job = make_job(tmp_path, [{"name": "bass"}, {"name": "keys"}], [{"name": "a", "parts": {"bass": "a.mid", "keys": "c.mid"}}])
+    (tmp_path / "project").mkdir()
+    notes.prepare(job)
+    fake = Fake(tmp_path, tracks=[{"name": "bass", "fx": ["VST3: Amp"], "items": [], "quirk": "quits"},
+                                  {"name": "keys", "fx": ["VST3i: Synth"], "items": []}])
+    result = fake.run("render")  # the mix is not silent: the keys play
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "track 'bass' is mute" in result.stdout
+    at = pitches_in(tmp_path / "renders" / "a.wav", 0, 4)
+    assert at(40) > 0.5 * at(64)
+
+
+@needs_ffmpeg
+def test_probe_finds_a_plugin_that_sounds_only_once_before_any_full_render(tmp_path):
+    fake = doubled_job(tmp_path, "once")
+    result = fake.run("render")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.index("probe guitar: track 'R' is silent (try 1)") < result.stdout.index("rendered a mix")
+    at = pitches_in(tmp_path / "renders" / "a.wav", 3, 4)
+    assert at(40 + 7) > 0.5 * at(40)
+
+
+@needs_ffmpeg
+def test_probe_reloads_a_mute_amp_only_for_the_renders_it_plays_in(tmp_path):
+    midi(tmp_path / "a.mid", [(beat, 0.5, 40, 100) for beat in range(8)])
+    midi(tmp_path / "c.mid", [(beat, 0.5, 64, 100) for beat in range(8)])
+    job = make_job(tmp_path, [{"name": "guitar", "tracks": ["R"]}, {"name": "keys"}], [{"name": "a", "parts": {"guitar": "a.mid", "keys": "c.mid"}}])
+    (tmp_path / "project").mkdir()
+    notes.prepare(job)
+    fake = Fake(tmp_path, tracks=[{"name": "R", "fx": ["VST3i: Synth", "VST3: Amp"], "items": [], "quirk": "once"},
+                                  {"name": "keys", "fx": ["VST3i: Synth"], "items": []}])
+    result = fake.run("render")
+    assert result.returncode == 0, result.stdout + result.stderr
+    calls = fake.calls()
+    keys = next(i for i, (name, args) in enumerate(calls) if name == "import_midi_file" and args["trackIndex"] == 1)
+    until_next_render = [name for name, _ in calls[keys : next(i for i in range(keys, len(calls)) if calls[i][0] == "render_project")]]
+    assert "set_fx_offline" not in until_next_render  # the amp on R is not in the keys' probe
+    assert [name for name, _ in calls].count("set_fx_offline") > 0
+
+
+@needs_ffmpeg
+def test_probe_moves_a_side_that_no_reload_revives_to_a_new_track(tmp_path):
+    midi(tmp_path / "a.mid", [(beat, 0.5, 40, 100) for beat in range(8)])
+    job = make_job(tmp_path, [{"name": "guitar", "tracks": ["L", "R"]}], [{"name": "a", "parts": {"guitar": "a.mid"}}])
+    (tmp_path / "project").mkdir()
+    notes.prepare(job)
+    fake = Fake(tmp_path, tracks=[{"name": "Bus", "fx": [], "items": []},
+                                  {"name": "L", "fx": ["VST3i: Synth", "VST3: Amp"], "items": [], "parent": 0, "pan": -1},
+                                  {"name": "R", "fx": ["VST3i: Synth", "VST3: Amp"], "items": [], "parent": 0, "pan": 1,
+                                   "volume": -3, "quirk": "stuck", "sounds": 7}])
+    result = fake.run("render")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "track 'R' stays mute; moved it to a new track" in result.stdout
+    calls = fake.calls()
+    assert [a for n, a in calls if n == "add_send"] == [{"from": 3, "to": 0}]
+    assert [(a["property"], a["value"]) for n, a in calls if n == "set_track_property" and a["trackIndex"] == 3] == [("volume", -3), ("pan", 1)]
+    assert [a["toIndex"] for n, a in calls if n == "copy_fx"] == [0, 1]
+    assert "save_project" not in [n for n, _ in calls]
+    at = pitches_in(tmp_path / "renders" / "a.wav", 3, 4)
+    assert at(40 + 7) > 0.5 * at(40)  # the right side is in the mix, late in the file
+
+
+@needs_ffmpeg
+def test_probe_waits_for_samples_that_are_still_loading(tmp_path):
+    midi(tmp_path / "a.mid", [(beat, 0.5, 40, 100) for beat in range(8)])
+    job = make_job(tmp_path, [{"name": "bass"}], [{"name": "a", "parts": {"bass": "a.mid"}}])
+    (tmp_path / "project").mkdir()
+    notes.prepare(job)
+    fake = Fake(tmp_path, tracks=[{"name": "bass", "fx": ["VST3i: Sampler"], "items": [], "quirk": "loading"}])
+    result = fake.run("render")
+    assert "probe bass: it is silent (try 1)" in result.stdout
+    assert "rendered a mix: -" in result.stdout, result.stdout + result.stderr
+    assert "set_fx_offline" not in [c[0] for c in fake.calls() if c[1].get("offline") == 1]  # an instrument is waited for
+
+
+@needs_ffmpeg
+def test_probe_stops_a_part_that_stays_silent_before_any_full_render(tmp_path):
+    job = blank_job(tmp_path)
+    notes.prepare(job)
+    fake = Fake(tmp_path, tracks=[{"name": "bass", "fx": ["VST3i: Synth"], "items": [], "quirk": "dead"}])
+    result = fake.run("render")
+    assert result.returncode == 1 and "bass: stays silent after 8 tries" in result.stdout
+    full = notes.render_seconds(job, 1, 120)
+    assert full not in [c[1].get("endTime") for c in fake.calls() if c[0] == "set_render_settings"]
+    assert not (tmp_path / "renders" / "a.wav").exists()
+
+
+@needs_ffmpeg
+def test_probe_waits_for_the_project_to_open(tmp_path):
+    job = blank_job(tmp_path)
+    notes.prepare(job)
+    fake = Fake(tmp_path)
+    state = json.loads((tmp_path / "state.json").read_text())
+    (tmp_path / "state.json").write_text(json.dumps({**state, "opensAfter": 2}))
+    result = fake.run("render")
+    assert "not this job's copy" not in result.stderr
+    assert "rendered a mix" in result.stdout, result.stdout + result.stderr
+
+
+@needs_ffmpeg
+def test_mixonly_by_default_and_each_part_alone_with_parts(tmp_path):
+    job = blank_job(tmp_path)
+    notes.prepare(job)
+    fake = Fake(tmp_path)
+    assert fake.run("render").returncode == 0
+    assert not (tmp_path / "renders" / "a.drums.wav").exists()
+    renders = [c for c in fake.calls() if c[0] == "render_project"]
+    assert len(renders) == 2 * 2 + 2  # each of the two parts twice in the probe, then each clip's mix
+    verified = run("verify", tmp_path / "job.json")
+    assert verified.returncode == 0, verified.stdout + verified.stderr
+    assert "drums: notes and octave not checked" in verified.stdout and "All checks passed" not in verified.stdout
+
+
+@needs_ffmpeg
+def test_timing_of_each_step_is_printed_and_kept(tmp_path):
+    job = blank_job(tmp_path)
+    notes.prepare(job)
+    result = Fake(tmp_path).run("render", "--parts")
+    assert result.returncode == 0, result.stdout + result.stderr
+    steps = ["load", "tracks and setup", "probe", "mix renders", "audio", "part renders"]
+    for step in [*steps, "render"]:
+        assert f"time  {step}: " in result.stdout, step
+    assert result.stdout.index("time  audio: ") < result.stdout.index("time  part renders: ")  # audio does not wait
+    assert list(json.loads((tmp_path / "renders" / "report.json").read_text())["times"]) == steps
 
 
 # -- close ------------------------------------------------------------------------------------------------------------

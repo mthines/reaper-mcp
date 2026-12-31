@@ -21,6 +21,8 @@ until the user stops.
 3. **Put them where the user hears them:** on their instrument tracks, after the last item, a bar apart, each
    under a region named `[MCP] A`, `[MCP] B` (and `C`). Change nothing before that point. No instruments on the tracks:
    say so, and ask which tracks to use. Ask only about options they can play, never from a description.
+   To hear the options away from REAPER, or to send them, render them with `/clip`: audio, with the
+   same sounds and level. Make videos (`/clip --video`) only when they ask for them.
 4. **Ask, then stop.** Say which bar each option starts at and, in one line each, what differs in words a listener
    hears ("A taps without a gap, B rests on the last beat of each bar"). Don't say which you prefer or which
    is closer to the band. Ask: which one, or none, and what to change. Write nothing more until they answer.

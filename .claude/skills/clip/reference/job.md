@@ -47,7 +47,7 @@ Numbers in the example are illustrations: take maps, keyswitches and offsets fro
 | `bars` | Length; default: up to the last note |
 | `tailSeconds` | Ring-out after the last bar, default 3 |
 | `subtitle` | Line under every title; `{bpm}` is replaced by the clip's tempo |
-| `output` | Folder for videos, default `out` |
+| `output` | Folder for the audio (and videos), default `out` |
 | `gainDb` | The one gain for all clips. Default: the loudest clip reaches `targetLufs` (-16, gentle on the limiter) before the limiter (-2 dBFS) |
 | `sampleRate` | Default 44100 |
 | `font`, `fontBold` | Font files, when the system fonts lack a script the titles use |
@@ -96,7 +96,8 @@ notes (two for a doubled guitar); `fx` creates a missing track with those plugin
 
 ## `clips`
 
-`name` (letters, digits, `-`, `_`) names the files; `title` is drawn. Each part's source is a
+`name` (letters, digits, `-`, `_`) names the files; `title` is drawn in the video. Each part's source is a
 `.mid` path or `{"track": "name", "startBar": n}` (read by `extract` from the open copy; bar `n`
 of the project becomes bar 1). A clip may leave a part out. All clips have as many bars as the
 longest, and the same pixels per second, so at different tempos they differ in duration and beat spacing.
+`subtitle`, `font` and `fontBold`, and the layout, only matter to videos.

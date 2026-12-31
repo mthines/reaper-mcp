@@ -6,8 +6,8 @@ import os
 
 import numpy as np
 
-from . import audio, notes as notes_mod
-from .job import Job
+from . import audio, deliver, notes as notes_mod
+from .job import Job, JobError
 
 RATE = 44100
 SILENT_DB = -60.0
@@ -188,19 +188,28 @@ def check_silent(wave: np.ndarray, strip_notes: list, label) -> dict:
     return result
 
 
+def _delivered(job: Job, clip: str) -> str:
+    """The video when it was made from this render, else the audio."""
+    mp3, mp4 = deliver.audio_file(job, clip), os.path.join(job.output, f"{clip}.mp4")
+    if os.path.isfile(mp4) and (not os.path.isfile(mp3) or os.path.getmtime(mp4) >= os.path.getmtime(mp3)):
+        return mp4
+    if os.path.isfile(mp3):
+        return mp3
+    raise JobError(f"Nothing was delivered for clip {clip}: run `render` first")
+
+
 def verify(job: Job, say) -> bool:
     data = notes_mod.load_notes(job)
-    ok = True
+    ok, unchecked = True, 0
     report = {}
     for clip in data:
         name = clip["clip"]
-        video = os.path.join(job.output, f"{name}.mp4")
         starts = [(n["s"] + audio.LEAD, n["v"]) for part in clip["parts"].values() for n in part["notes"]]
-        sync = check_sync(audio.decode(video, RATE), starts, backing=bool(job.backing))
+        sync = check_sync(audio.decode(_delivered(job, name), RATE), starts, backing=bool(job.backing))
         report[name] = {"sync": sync, "parts": {}}
         if sync["lagMs"] is not None and sync["firstSoundMs"] is not None:
             thirds = "" if sync["firstThirdMs"] is None else f", first/last third {sync['firstThirdMs']:+d}/{sync['lastThirdMs']:+d} ms"
-            say(f"{name}: audio vs strip {sync['lagMs']:+d} ms (first sound {sync['firstSoundMs']:+d} ms{thirds})")
+            say(f"{name}: audio vs notes {sync['lagMs']:+d} ms (first sound {sync['firstSoundMs']:+d} ms{thirds})")
         problems = list(sync["problems"])
         if sync.get("unsure"):
             say("  timing: the attacks are too soft or dense to be sure; watch and listen")
@@ -209,6 +218,11 @@ def verify(job: Job, say) -> bool:
             if not notes:
                 continue
             solo = job.path("renders", f"{name}.{part.name}.wav")
+            if not os.path.isfile(solo):
+                unchecked += 1
+                report[name]["parts"][part.name] = {"checked": False}
+                say(f"  {part.name}: notes and octave not checked (no render of it alone: `render --parts`)")
+                continue
             wave = audio.decode(solo, RATE)
             where = lambda n: (f"bar {int(n['s'] * clip['bpm'] / 60 // job.beats_per_bar) + 1} "
                                f"{'note ' + str(n['k']) if 'k' in n else 'pitch ' + str(n['p'])}")
@@ -239,5 +253,8 @@ def verify(job: Job, say) -> bool:
     report["ok"] = ok
     with open(os.path.join(job.output, "verify.json"), "w", encoding="utf-8") as handle:
         json.dump(report, handle, indent=2)
-    say("All checks passed" if ok else "Checks failed")
+    if ok and unchecked:
+        say(f"Timing checked; notes and octave of {unchecked} part(s) not checked (`render --parts`)")
+    else:
+        say("All checks passed" if ok else "Checks failed")
     return ok
