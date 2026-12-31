@@ -784,6 +784,21 @@ def test_probe_plays_the_controllers_a_part_needs_to_sound(tmp_path):
 
 
 @needs_ffmpeg
+def test_probe_moves_the_instrument_inside_the_side_along_with_its_amp(tmp_path):
+    midi(tmp_path / "a.mid", [(beat, 0.5, 40, 100) for beat in range(8)])
+    job = make_job(tmp_path, [{"name": "guitar", "tracks": ["L/DI", "R/DI"]}], [{"name": "a", "parts": {"guitar": "a.mid"}}])
+    (tmp_path / "project").mkdir()
+    notes.prepare(job)
+    di = {"name": "DI", "fx": ["VST3i: Synth"], "items": []}
+    fake = Fake(tmp_path, tracks=[{"name": "L", "fx": ["VST3: Amp"], "items": []}, {**di, "parent": 0},
+                                  {"name": "R", "fx": ["VST3: Amp"], "items": []}, {**di, "parent": 2, "quirk": "stuck"}])
+    result = fake.run("render")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "moved it to a new track" in result.stdout
+    assert [(a["trackIndex"], a["toIndex"]) for n, a in fake.calls() if n == "copy_fx"] == [(3, 0), (2, 1)]
+
+
+@needs_ffmpeg
 def test_probe_waits_for_samples_that_are_still_loading(tmp_path):
     midi(tmp_path / "a.mid", [(beat, 0.5, 40, 100) for beat in range(8)])
     job = make_job(tmp_path, [{"name": "bass"}], [{"name": "a", "parts": {"bass": "a.mid"}}])

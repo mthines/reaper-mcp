@@ -86,7 +86,10 @@ def render(args):
     pattern = os.path.join(render_settings["outputDirectory"], render_settings["filePattern"] + ".wav")
     analysis = [write(pattern.replace("$tracknumber", "00"), sum(waves, np.zeros(int(length * rate))), rate)]
     if stems:
-        analysis += [write(pattern.replace("$tracknumber", f"{i + 1:02d}"), waves[i], rate) for i in args["tracks"]]
+        # a folder's stem holds the tracks inside it
+        inside = lambda i, top: i == top or (i >= 0 and inside(state["tracks"][i].get("parent", -1), top))
+        analysis += [write(pattern.replace("$tracknumber", f"{top + 1:02d}"),
+                           sum(w for i, w in enumerate(waves) if inside(i, top)), rate) for top in args["tracks"]]
     warnings = [state["warning"]] if state.get("warning") else []
     return {"files": [a["file"] for a in analysis], "analysis": analysis, "warnings": warnings}
 

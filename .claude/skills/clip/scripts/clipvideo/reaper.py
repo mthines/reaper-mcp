@@ -555,7 +555,7 @@ def _probe(job: Job, client: Client, parts: dict, doubled: dict, part_tracks: li
                 levels = result["sideLevels"]
                 bad = min(mute, key=lambda side: levels[side[1]])
                 slot = sides.index(bad)
-                new_side, new = _move_side(client, tracks, bad, [s for s in sides if s is not bad])
+                new_side, new = _move_side(client, tracks, bad, [s for s in sides if s != bad])
                 track = parts[part.name][slot]  # the sides are in the order of the part's tracks
                 _clear(client, track)
                 parts[part.name][slot] = new
