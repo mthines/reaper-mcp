@@ -30,7 +30,7 @@ SIDE_GAP_DB = 9
 PROBE_BEATS = 2  # of each part, from its first note
 PROBE_PASSES = 2  # renders in a row: a plugin can sound in the first one after it loads and not in the next
 PROBE_TRIES = 8  # with a longer pause after each, about 50 s in all, for samples that are still loading
-MOVE_AFTER = 3  # tries after which a mute side of a doubled part goes to a new track: reloading does not cure it
+MOVE_AFTER = 3  # from this try on, a mute side of a doubled part goes to a new track: reloading does not cure it
 MAX_TRACKS = 64  # more means the whole template was copied: its plugins would all load
 RENDER_TIMEOUT = 900
 SILENT_DB = -60.0
@@ -550,7 +550,7 @@ def _probe(job: Job, client: Client, parts: dict, doubled: dict, part_tracks: li
                 passes += 1
                 continue
             passes, tries = 0, tries + 1
-            if quiet and not result["silent"] and tries == MOVE_AFTER and not moved:
+            if quiet and not result["silent"] and tries >= MOVE_AFTER and not moved:
                 levels = result["sideLevels"]
                 bad = min(quiet, key=lambda side: levels[side[1]])
                 slot = sides.index(bad)

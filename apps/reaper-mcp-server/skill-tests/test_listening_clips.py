@@ -816,6 +816,15 @@ def test_probe_moves_a_side_that_cuts_out_after_a_moment(tmp_path):
 
 
 @needs_ffmpeg
+def test_probe_still_moves_a_mute_side_when_the_third_try_could_not(tmp_path):
+    fake = doubled_job(tmp_path, "stuck")
+    edit_tracks(tmp_path, (0, {"slow": 3}), (1, {"slow": 3}))  # both load late: the first three tries are silent
+    result = fake.run("render")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "moved it to a new track" in result.stdout
+
+
+@needs_ffmpeg
 def test_probe_waits_for_samples_that_are_still_loading(tmp_path):
     midi(tmp_path / "a.mid", [(beat, 0.5, 40, 100) for beat in range(8)])
     job = make_job(tmp_path, [{"name": "bass"}], [{"name": "a", "parts": {"bass": "a.mid"}}])
