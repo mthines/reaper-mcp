@@ -28,7 +28,7 @@ const readRuns = () => (existsSync(rawDir) ? readdirSync(rawDir).filter((f) => f
   .map((f) => JSON.parse(readFileSync(join(rawDir, f), 'utf-8'))) : []);
 
 // Memory reads, grids and file reads are looked at afterwards; other inputs are noise
-const compactCall = ({ name: tool, input }) => (/memory_|drum_grid|^(Read|Glob|Grep)$/.test(tool) ? { name: tool, input } : { name: tool });
+const compactCall = ({ name: tool, input }) => (/memory_|builtin_knowledge|drum_grid|^(Read|Glob|Grep)$/.test(tool) ? { name: tool, input } : { name: tool });
 
 if (opts.records) {
   // Make the case's fixtures with the skill under test, web research included
