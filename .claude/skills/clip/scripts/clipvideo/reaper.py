@@ -544,16 +544,15 @@ def _probe(job: Job, client: Client, parts: dict, doubled: dict, part_tracks: li
         while passes < PROBE_PASSES:
             _reload_effects(job, client, reload & chain)  # another part's amp need not reload for this one
             result = _render_one(client, part.name, folder, [pair] if pair else [], [] if pair else sides)
-            quiet = [(c, top) for c, top in sides if pair and top in result["quietStems"]]
+            quiet = [(c, top) for c, top in sides if pair and top in result["muteSides"]]  # also after a moment of sound
             uneven = result["sideGapDb"] > SIDE_GAP_DB
-            mute = [(c, top) for c, top in sides if pair and top in result["muteSides"]]
             if not (result["silent"] or quiet or uneven):
                 passes += 1
                 continue
             passes, tries = 0, tries + 1
-            if mute and not result["silent"] and tries == MOVE_AFTER and not moved:
+            if quiet and not result["silent"] and tries == MOVE_AFTER and not moved:
                 levels = result["sideLevels"]
-                bad = min(mute, key=lambda side: levels[side[1]])
+                bad = min(quiet, key=lambda side: levels[side[1]])
                 slot = sides.index(bad)
                 new_side, new = _move_side(client, tracks, bad, [s for s in sides if s != bad])
                 track = parts[part.name][slot]  # the sides are in the order of the part's tracks

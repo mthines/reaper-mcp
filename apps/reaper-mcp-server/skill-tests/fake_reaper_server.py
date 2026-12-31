@@ -41,6 +41,9 @@ def wave_of(t, rate, length_s):
             return out
         if quirk == "gone" and t["renders"] > 2:  # fine twice, then mute whatever is reloaded
             return out
+    if t.get("slow") and t["items"]:  # silent for this many more renders
+        t["slow"] -= 1
+        return out
     for item in t["items"]:
         for n in item["notes"]:
             # played by breath: no sound unless controller 2 is up when the note starts
@@ -62,6 +65,8 @@ def wave_of(t, rate, length_s):
         t["loaded"] = False
     if quirk == "stuck":  # this track stays mute a moment into every render, whatever is reloaded
         out[int(0.02 * rate) :] = 0
+    if "cut" in t:  # goes mute this many seconds into every render, whatever is reloaded
+        out[int(t["cut"] * rate) :] = 0
     faded = 0.1 if quirk == "fades" and t.get("renders", 0) > 2 else 1.0  # fine twice, then 20 dB down
     return out * t.get("gain", 1.0) * faded
 

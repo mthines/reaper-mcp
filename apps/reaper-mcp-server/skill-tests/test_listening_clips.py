@@ -798,6 +798,23 @@ def test_probe_moves_the_instrument_inside_the_side_along_with_its_amp(tmp_path)
     assert [(a["trackIndex"], a["toIndex"]) for n, a in fake.calls() if n == "copy_fx"] == [(3, 0), (2, 1)]
 
 
+def edit_tracks(tmp_path, *changes):
+    """Set fields on the stand-in's tracks: (index, {field: value})."""
+    state = json.loads((tmp_path / "state.json").read_text())
+    for index, fields in changes:
+        state["tracks"][index].update(fields)
+    (tmp_path / "state.json").write_text(json.dumps(state))
+
+
+@needs_ffmpeg
+def test_probe_moves_a_side_that_cuts_out_after_a_moment(tmp_path):
+    fake = doubled_job(tmp_path, None)
+    edit_tracks(tmp_path, (1, {"cut": 0.1}))  # long enough to stay within 9 dB of the other side in the probe
+    result = fake.run("render")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.index("moved it to a new track") < result.stdout.index("rendered a mix")
+
+
 @needs_ffmpeg
 def test_probe_waits_for_samples_that_are_still_loading(tmp_path):
     midi(tmp_path / "a.mid", [(beat, 0.5, 40, 100) for beat in range(8)])
