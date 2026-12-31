@@ -101,7 +101,7 @@ Write grids in `step: 1/8t`: the third triplet of a beat is the swung offbeat.
 | `groove.backbeat` | - | unknown | A rim click on 4 is not a backbeat | |
 | `kick.per_bar` | 3..5 | researched (number guessed) | All four beats, velocity about 22..34 | grooves |
 | `kick.offbeat` | 0..0.1 | guessed | An occasional soft bomb on an offbeat | fills: bomb |
-| `kick.bursts` | 0..0 | guessed | - | |
+| `kick.bursts` | - | guessed | - | |
 | `kick.riff` | - | researched | Follows the pulse, not a riff | |
 | `snare.ghosts` | 0.25..2 | researched (number guessed) | Soft, on offbeats, not the same place every bar | grooves: horn solo |
 | `snare.ghost_velocity` | - | guessed | 26..45 | |
@@ -109,10 +109,10 @@ Write grids in `step: 1/8t`: the third triplet of a beat is the swung offbeat.
 | `snare.timing_ms` | - | unknown | | |
 | `cymbal.ride` | 0.7..1 | researched | Ride for all timekeeping | cymbals |
 | `cymbal.ride_lift` | - | unknown | | |
-| `cymbal.open_hats` | 0..0 | guessed | - | |
+| `cymbal.open_hats` | - | guessed | - | |
 | `cymbal.hat_accents` | - | unknown | | |
 | `cymbal.accents` | - | guessed | A soft crash or a ride accent at the top of a section | cymbals: top of section |
-| `cymbal.stacks` | 0..0 | guessed | - | |
+| `cymbal.stacks` | - | guessed | - | |
 | `cymbal.timekeeper` | - | researched | Ride, with foot hi-hat on 2 and 4; brushes on the snare when quiet | cymbals |
 | `fills.per_8_bars` | 0..1.5 | guessed | Only into a new section or solo | fills |
 | `fills.length` | 0.5..2 | guessed | One or two beats | fills |
@@ -567,7 +567,7 @@ Inspired by bands like the Miles Davis sextet of 1958-59 and the Bill Evans Trio
 | `rhythm.cross_grouping` | - | unknown | | |
 | `rhythm.cross_beats` | - | unknown | | |
 | `rhythm.feel` | - | researched | Swung | |
-| `density.per_bar` | 1..2 | guessed | Chords a bar while comping | |
+| `density.per_bar` | - | guessed | Chords a bar while comping | |
 | `space.rests` | - | researched | Room for the soloist | |
 | `dynamics.velocity_sd` | - | unknown | Soft, under the horn | |
 | `timing.ms` | - | unknown | | |
