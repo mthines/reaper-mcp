@@ -402,7 +402,7 @@ reaper-mcp/
 ├── libs/protocol/                # Shared TypeScript types
 ├── libs/extension-api/           # The contract extensions are written against (docs/EXTENSIONS.md)
 ├── extensions/                   # Opt-in extensions: vital (synth patches), helix (.hlx presets), xo (XO samples)
-├── .claude/skills/               # Mix skills (/mixer, /critique, /mastering, /editing, /teach, /learn-plugin, /add-influence, /make-plugin, /clip-video, /new-extension, /mix-memory)
+├── .claude/skills/               # Mix skills (/mixer, /critique, /mastering, /editing, /teach, /learn-plugin, /add-influence, /make-plugin, /clip, /new-extension, /mix-memory)
 ├── knowledge/                    # AI mix engineer knowledge base (symlinked into ~/.claude/knowledge)
 │   ├── genres/                   # Genre mixing conventions
 │   ├── workflows/                # Step-by-step mixing workflows

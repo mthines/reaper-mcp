@@ -27,12 +27,12 @@ def _pillow_problem():
 
 
 def check(say) -> bool:
-    missing = []
+    missing, video = [], []  # without the first nothing works; without the second there is no --video
     if sys.version_info < (3, 9):
         missing.append(f"Python 3.9 or newer (this is {sys.version.split()[0]})")
     pillow = _pillow_problem()
     if pillow:
-        missing.append(f"{pillow}: {PIP}")
+        video.append(f"{pillow}: {PIP}")
     if importlib.util.find_spec("numpy") is None:
         missing.append(f"the Python package numpy is missing: {PIP}")
     ffmpeg = shutil.which(os.environ.get("CLIPVIDEO_FFMPEG") or "ffmpeg")
@@ -42,16 +42,20 @@ def check(say) -> bool:
         listing = lambda flag: {line.split()[1] for line in subprocess.run(
             [ffmpeg, "-hide_banner", flag], capture_output=True, text=True).stdout.splitlines() if len(line.split()) > 1}
         encoders, filters = listing("-encoders"), listing("-filters")
+        if "libmp3lame" not in encoders:
+            missing.append(f"this ffmpeg has no libmp3lame encoder: install a full build ({FFMPEG_HELP})")
         for name in ("libx264", "aac"):
             if name not in encoders:
-                missing.append(f"this ffmpeg has no {name} encoder: install a full build ({FFMPEG_HELP})")
+                video.append(f"this ffmpeg has no {name} encoder: install a full build ({FFMPEG_HELP})")
         for name in ("alimiter", "ebur128", "adelay"):
             if name not in filters:
                 missing.append(f"this ffmpeg has no {name} filter: install a full build ({FFMPEG_HELP})")
     for line in missing:
         say(f"MISSING  {line}")
+    for line in video:
+        say(f"MISSING for --video  {line}")
     if not (shutil.which("reaper-mcp") or shutil.which("npx") or os.environ.get("REAPER_MCP_SERVER")):
         say("NOTE     no reaper-mcp or npx on PATH: pass --server \"<command> serve\" to extract, render and call")
     if not missing:
-        say("All tools found")
+        say("All tools found" if not video else "Audio clips can be made")
     return not missing

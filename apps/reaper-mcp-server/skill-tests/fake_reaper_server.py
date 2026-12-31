@@ -1,4 +1,4 @@
-"""A stand-in for `reaper-mcp serve` with a tiny REAPER behind it, for the clip-video skill tests.
+"""A stand-in for `reaper-mcp serve` with a tiny REAPER behind it, for the clip skill tests.
 
 Speaks MCP over stdio and implements only the tools the skill's scripts call. Rendering synthesises each
 track's MIDI item (a sine with a sharp attack; FAKE_SOUNDS shifts a track's pitch like an instrument that
@@ -11,7 +11,7 @@ import sys
 import numpy as np
 
 sys.dont_write_bytecode = True
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../../.claude/skills/clip-video/scripts"))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../../.claude/skills/clip/scripts"))
 from clipvideo import smf  # noqa: E402
 
 with open(os.environ["FAKE_STATE"], encoding="utf-8") as handle:
@@ -28,10 +28,30 @@ def wave_of(t, rate, length_s):
     beat = 60 / state["tempo"]
     if t.get("mute") or t.get("quirk") == "dead" or (t.get("quirk") == "unloaded" and not t.get("loaded")):
         return out
+    quirk = t.get("quirk")
+    if quirk in ("once", "quits", "loading", "gone", "fades") and t["items"]:
+        t["renders"] = t.get("renders", 0) + 1
+        if quirk == "loading" and t["renders"] <= 3:  # samples still loading: silent, whatever is reloaded
+            return out
+        if quirk == "once":  # sounds in the first render after it (re)loads, and not in the next
+            if not t.get("loaded", True):
+                return out
+            t["loaded"] = False
+        if quirk == "quits" and t["renders"] > 2 and not t.get("loaded"):  # fine twice, then mute until reloaded
+            return out
+        if quirk == "gone" and t["renders"] > 2:  # fine twice, then mute whatever is reloaded
+            return out
+    if t.get("slow") and t["items"]:  # silent for this many more renders
+        t["slow"] -= 1
+        return out
     for item in t["items"]:
         for n in item["notes"]:
+            # played by breath: no sound unless controller 2 is up when the note starts
+            if quirk == "breath" and not ([0] + [e["value"] for e in item["cc"]
+                                                 if e["ccNumber"] == 2 and e["position"] <= n["startPosition"]])[-1]:
+                continue
             start = item["position"] + n["startPosition"] * beat
-            length = min(max(n["duration"] * beat, 0.05), 0.6)
+            length = min(max(n["duration"] * beat, 0.05), 0.6, t.get("gate", 0.6))
             first = int(start * rate)
             count = min(int(length * rate), len(out) - first)
             if count <= 0:
@@ -39,15 +59,20 @@ def wave_of(t, rate, length_s):
             pitch = n["pitch"] + t.get("sounds", 0)
             time = np.arange(count) / rate
             out[first : first + count] += 0.2 * np.sin(2 * np.pi * 440 * 2 ** ((pitch - 69) / 12) * time) * np.exp(-time * 4)
-    if t.get("quirk") == "slow" and t["items"]:  # mute for its first few renders, whatever is reloaded
-        t["renders"] = t.get("renders", 0) + 1
-        if t["renders"] <= 4:
-            out[rate:] = 0
+    if t.get("echo"):  # repeats that fill the gaps between notes, each half as loud
+        dry, delay = out.copy(), int(0.25 * rate)
+        for repeat in range(1, 6):
+            out[repeat * delay :] += 0.5**repeat * dry[: -repeat * delay]
     if t.get("quirk") == "mutes" and t["items"]:  # a plugin that goes mute a second into a render, until reloaded
         if not t.get("loaded"):
             out[rate:] = 0
         t["loaded"] = False
-    return out * t.get("gain", 1.0)
+    if quirk == "stuck":  # this track stays mute a moment into every render, whatever is reloaded
+        out[int(0.02 * rate) :] = 0
+    if "cut" in t:  # goes mute this many seconds into every render, whatever is reloaded
+        out[int(t["cut"] * rate) :] = 0
+    faded = 0.1 if quirk == "fades" and t.get("renders", 0) > 2 else 1.0  # fine twice, then 20 dB down
+    return out * t.get("gain", 1.0) * faded
 
 
 def write(path, out, rate):
@@ -70,8 +95,12 @@ def render(args):
     pattern = os.path.join(render_settings["outputDirectory"], render_settings["filePattern"] + ".wav")
     analysis = [write(pattern.replace("$tracknumber", "00"), sum(waves, np.zeros(int(length * rate))), rate)]
     if stems:
-        analysis += [write(pattern.replace("$tracknumber", f"{i + 1:02d}"), waves[i], rate) for i in args["tracks"]]
-    return {"files": [a["file"] for a in analysis], "analysis": analysis}
+        # a folder's stem holds the tracks inside it
+        inside = lambda i, top: i == top or (i >= 0 and inside(state["tracks"][i].get("parent", -1), top))
+        analysis += [write(pattern.replace("$tracknumber", f"{top + 1:02d}"),
+                           sum(w for i, w in enumerate(waves) if inside(i, top)), rate) for top in args["tracks"]]
+    warnings = [state["warning"]] if state.get("warning") else []
+    return {"files": [a["file"] for a in analysis], "analysis": analysis, "warnings": warnings}
 
 
 def import_midi(args):
@@ -79,7 +108,8 @@ def import_midi(args):
     notes = [{"pitch": p, "velocity": v, "channel": c, "startPosition": s / source.division,
               "duration": (e - s) / source.division, "muted": False} for s, e, p, v, c in source.notes]
     length = max(n["startPosition"] + n["duration"] for n in notes) * 60 / state["tempo"]
-    track(args["trackIndex"])["items"].append({"position": args["position"], "length": length, "notes": notes, "cc": []})
+    cc = [{"position": tick / source.division, "channel": c, "ccNumber": n, "value": v} for tick, c, n, v in source.cc]
+    track(args["trackIndex"])["items"].append({"position": args["position"], "length": length, "notes": notes, "cc": cc})
     return {"items": 1}
 
 
@@ -92,6 +122,9 @@ def call(name, args):
 
 def run_tool(name, args):
     if name == "get_project_info":
+        if state.get("opensAfter", 0) > 0:  # the bridge answers before the project is open
+            state["opensAfter"] -= 1
+            return {"name": "", "path": "", "tempo": state["tempo"]}
         # REAPER 7 reports the project's full path as its name
         return {"name": os.path.join(state["path"], state["project"]), "path": state["path"], "tempo": state["tempo"]}
     if name == "get_tempo_map":
@@ -100,7 +133,8 @@ def run_tool(name, args):
         state["tempo"] = args["bpm"]
         return {}
     if name == "list_tracks":
-        return [{"index": i, "name": t["name"], "volume": 0.0, "pan": 0, "mute": bool(t.get("mute")), "fxCount": len(t["fx"])}
+        return [{"index": i, "name": t["name"], "volume": t.get("volume", 0.0), "pan": t.get("pan", 0),
+                 "parentIndex": t.get("parent", -1), "mute": bool(t.get("mute")), "fxCount": len(t["fx"])}
                 for i, t in enumerate(state["tracks"])]
     if name == "add_track":
         state["tracks"].append({"name": args["name"], "fx": [], "items": []})
@@ -110,7 +144,16 @@ def run_tool(name, args):
         return {}
     if name == "get_track_properties":
         return {"fxList": [{"index": i, "name": f, "enabled": True, "preset": ""} for i, f in enumerate(track(args["trackIndex"])["fx"])]}
-    if name == "set_track_info":
+    if name == "set_track_info" or name == "add_send":
+        return {}
+    if name == "copy_fx":
+        source, target = track(args["trackIndex"]), track(args["toTrackIndex"])
+        target["fx"].insert(args["toIndex"], source["fx"][args["fxIndex"]])
+        if source["fx"][args["fxIndex"]].startswith("VST3i"):  # the instrument's own sound comes along
+            target["sounds"] = source.get("sounds", 0)
+            target["gate"] = source.get("gate", 0.6)
+            if source.get("quirk") == "dead":
+                target["quirk"] = "dead"
         return {}
     if name == "set_fx_offline":
         t = track(args["trackIndex"])  # only offline and back reloads; "online" on an online plugin does nothing

@@ -330,25 +330,12 @@ def _encode(strip: Strip, audio_file: str, out: str) -> None:
             raise JobError(f"ffmpeg could not write {out}: {errors.read().decode('utf-8', 'replace')[-600:]}")
 
 
-def set_gain(job: Job, renders: list):
-    """One gain for the whole set: the loudest clip reaches the target, the others keep their difference."""
-    levels = {}
-    for name, path in renders:
-        if not os.path.isfile(path):
-            raise JobError(f"No render for clip {name} at {path}: run `render` first")
-        levels[name] = audio.loudness(path)
-        if levels[name][0] is None:
-            raise JobError(f"The render of clip {name} is silent")
-    gain = job.gain_db if job.gain_db is not None else round(job.target_lufs - max(v[0] for v in levels.values()), 2)
-    return gain, levels
-
-
 def make(job: Job, say, *, only=None, still: float | None = None) -> dict:
     data = notes_mod.load_notes(job)
     fonts = Fonts(job)
     layout = Layout(job, data)
     renders = [(c.name, job.path("renders", f"{c.name}.wav")) for c in job.clips]
-    gain, levels = set_gain(job, renders)
+    gain, levels = audio.set_gain(job, renders)
     os.makedirs(job.output, exist_ok=True)
     if layout.min_row < 10:
         say(f"Note: the parts span so many pitches that rows are {layout.min_row:.0f} px high; fewer parts per video reads better")
@@ -382,7 +369,5 @@ def make(job: Job, say, *, only=None, still: float | None = None) -> dict:
         with open(os.path.join(job.output, "clips.json"), "w", encoding="utf-8") as handle:
             json.dump(report, handle, indent=2)
         say(f"Same gain for every clip: {gain:+.2f} dB")
-        heavy = [c["name"] for c in clips if c["limitedDb"] > 6]
-        if heavy:
-            say(f"Heads-up: the limiter takes more than 6 dB off the peaks of {', '.join(heavy)}; set a lower targetLufs or gainDb")
+        audio.warn_limited(clips, say)
     return report

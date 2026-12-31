@@ -1,4 +1,4 @@
-"""Audio through ffmpeg: decode, measure, and the one gain and limiter every clip of a set gets."""
+"""Audio through ffmpeg: decode, measure, the one gain and limiter every clip of a set gets, and MP3."""
 from __future__ import annotations
 
 import os
@@ -8,10 +8,10 @@ import subprocess
 
 import numpy as np
 
-from .job import JobError
+from .job import Job, JobError
 
-LEAD = 0.5  # seconds of silence before bar 1, in the video's audio
-CEILING_DB = -2.0  # AAC encoding overshoots the limiter by a dB or so; this keeps true peaks under 0
+LEAD = 0.5  # seconds of silence before bar 1, in the delivered audio and video
+CEILING_DB = -2.0  # AAC and MP3 encoding overshoot the limiter by a dB or so; this keeps true peaks under 0
 
 
 def ffmpeg() -> str:
@@ -56,3 +56,27 @@ def level(path: str, out: str, gain_db: float, seconds: float, rate: int) -> Non
     chain = (f"adelay={int(LEAD * 1000)}:all=1,volume={gain_db:.2f}dB,"
              f"alimiter=limit={10 ** (CEILING_DB / 20):.3f}:attack=1:release=60:level=false,apad,atrim=0:{seconds:.3f}")
     _run(["-loglevel", "error", "-y", "-i", path, "-af", chain, "-ar", str(rate), "-ac", "2", out])
+
+
+def mp3(path: str, out: str) -> None:
+    """256 kbit/s, without any tags (a blind comparison must not name its source)."""
+    _run(["-loglevel", "error", "-y", "-i", path, "-map_metadata", "-1", "-codec:a", "libmp3lame", "-b:a", "256k", out])
+
+
+def set_gain(job: Job, renders: list):
+    """One gain for the whole set: the loudest clip reaches the target, the others keep their difference."""
+    levels = {}
+    for name, path in renders:
+        if not os.path.isfile(path):
+            raise JobError(f"No render for clip {name} at {path}: run `render` first")
+        levels[name] = loudness(path)
+        if levels[name][0] is None:
+            raise JobError(f"The render of clip {name} is silent")
+    gain = job.gain_db if job.gain_db is not None else round(job.target_lufs - max(v[0] for v in levels.values()), 2)
+    return gain, levels
+
+
+def warn_limited(clips: list, say) -> None:
+    heavy = [c["name"] for c in clips if c["limitedDb"] > 6]
+    if heavy:
+        say(f"Heads-up: the limiter takes more than 6 dB off the peaks of {', '.join(heavy)}; set a lower targetLufs or gainDb")

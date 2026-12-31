@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Listening-clip videos: MIDI parts through real instruments in a second REAPER, with a scrolling strip.
+"""Listening clips: MIDI parts through real instruments in a second REAPER, as audio, and on request as video.
 
   clips.py check                                  are ffmpeg, Pillow and numpy there?
   clips.py project JOB                            make the working copy of the project (or a blank one)
   clips.py extract JOB --instance NAME            read the MIDI of tracks the job names
   clips.py prepare JOB                            map notes for the instruments, write what the strip draws
-  clips.py render  JOB --instance NAME            render every clip with the same sounds and settings
-  clips.py video   JOB [--clip NAME] [--still S]  level-match, draw, encode (--still: one frame as PNG)
-  clips.py verify  JOB                            silent notes, octave and audio/strip timing
+  clips.py render  JOB --instance NAME [--parts]  probe every part, render, write one MP3 per clip
+                                                  (--parts: also each part alone, for `verify`)
+  clips.py video   JOB [--clip NAME] [--still S]  opt-in: a video with a scrolling MIDI strip (--still: one frame)
+  clips.py verify  JOB                            timing, and with --parts renders silent notes and octave
   clips.py call    --instance NAME TOOL [JSON]    any reaper MCP tool on the instance
   clips.py close   JOB --instance NAME            end the instance's REAPER without saving (--force: whatever is open)
 
@@ -22,6 +23,7 @@ import tempfile
 sys.dont_write_bytecode = True  # the skill folder is installed files: leave no caches in it
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+from clipvideo.clock import Clock  # noqa: E402
 from clipvideo.job import Job, JobError, load  # noqa: E402
 
 
@@ -50,6 +52,44 @@ def project(job: Job) -> None:
     say(f"Open it in the second REAPER: reaper-mcp instance start <name> \"{job.project_file}\"")
 
 
+def run(args, job: Job) -> int:
+    """The commands that work on a job file."""
+    if args.command == "project":
+        project(job)
+    elif args.command == "prepare":
+        from clipvideo import notes
+
+        say(json.dumps(notes.prepare(job), indent=2))
+    elif args.command in ("extract", "render"):
+        from clipvideo import reaper
+
+        client = reaper.connect(args.instance, args.server, job.dir)
+        try:
+            if args.command == "extract":
+                reaper.extract(job, client, say)
+            else:
+                report = reaper.render(job, client, say, args.parts)
+                for track in report["tracks"]:
+                    fx = ", ".join(f["name"] + (f" [{f['preset']}]" if f["preset"] else "") + ("" if f["enabled"] else " (bypassed)")
+                                   for f in track["fx"]) or "no FX"
+                    say(f"track {track['name']!r}: {track['volumeDb']:.1f} dB{' MUTED' if track['mute'] else ''}; {fx}")
+                for problem in report["problems"]:
+                    say(f"PROBLEM  {problem}")
+                if report["problems"]:
+                    return 1
+        finally:
+            client.close()
+    elif args.command == "video":
+        from clipvideo import video
+
+        video.make(job, say, only=args.clip, still=args.still)
+    elif args.command == "verify":
+        from clipvideo import verify
+
+        return 0 if verify.verify(job, say) else 1
+    return 0
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="clips.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -60,6 +100,8 @@ def main(argv=None) -> int:
         if name in ("extract", "render"):
             command.add_argument("--instance", required=True, help="a `reaper-mcp instance`, never your own REAPER")
             command.add_argument("--server", help='how to start the MCP server, e.g. "reaper-mcp serve"')
+        if name == "render":
+            command.add_argument("--parts", action="store_true", help="also render each part alone, after the audio")
         if name == "video":
             command.add_argument("--clip", action="append")
             command.add_argument("--still", type=float, help="write one frame at this many seconds instead of the video")
@@ -98,41 +140,8 @@ def main(argv=None) -> int:
             return 0
 
         job = load(args.job)
-        if args.command == "project":
-            project(job)
-        elif args.command == "prepare":
-            from clipvideo import notes
-
-            report = notes.prepare(job)
-            say(json.dumps(report, indent=2))
-        elif args.command in ("extract", "render"):
-            from clipvideo import reaper
-
-            client = reaper.connect(args.instance, args.server, job.dir)
-            try:
-                if args.command == "extract":
-                    reaper.extract(job, client, say)
-                else:
-                    report = reaper.render(job, client, say)
-                    for track in report["tracks"]:
-                        fx = ", ".join(f["name"] + (f" [{f['preset']}]" if f["preset"] else "") + ("" if f["enabled"] else " (bypassed)")
-                                       for f in track["fx"]) or "no FX"
-                        say(f"track {track['name']!r}: {track['volumeDb']:.1f} dB{' MUTED' if track['mute'] else ''}; {fx}")
-                    for problem in report["problems"]:
-                        say(f"PROBLEM  {problem}")
-                    if report["problems"]:
-                        return 1
-            finally:
-                client.close()
-        elif args.command == "video":
-            from clipvideo import video
-
-            video.make(job, say, only=args.clip, still=args.still)
-        elif args.command == "verify":
-            from clipvideo import verify
-
-            return 0 if verify.verify(job, say) else 1
-        return 0
+        with Clock(say).step(args.command):
+            return run(args, job)
     except JobError as error:
         print(f"error: {error}", file=sys.stderr)
         return 1

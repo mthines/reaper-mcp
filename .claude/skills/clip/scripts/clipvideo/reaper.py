@@ -19,13 +19,19 @@ import time
 
 import numpy as np
 
-from . import audio, rpp, smf
+from . import audio, deliver, rpp, smf
 from . import notes as notes_mod
+from .clock import Clock
 from .job import PROJECT_FILE, Job, JobError
 
 NOTE_PAGE = 500
 ATTEMPTS = 3  # renders of one file while a side of a doubled part is mute
 SIDE_GAP_DB = 9
+CUT_SPAN = 1.0  # seconds from the first to the last note a dead stem must miss before it counts
+PROBE_BEATS = 2  # of each part, from its first note
+PROBE_PASSES = 2  # renders in a row: a plugin can sound in the first one after it loads and not in the next
+PROBE_TRIES = 8  # with a longer pause after each, about 50 s in all, for samples that are still loading
+MOVE_AFTER = 3  # from this try on, a mute side of a doubled part goes to a new track: reloading does not cure it
 MAX_TRACKS = 64  # more means the whole template was copied: its plugins would all load
 RENDER_TIMEOUT = 900
 SILENT_DB = -60.0
@@ -75,7 +81,7 @@ class Client:
         self._id = 0
         threading.Thread(target=self._read, daemon=True).start()
         self._request("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
-                                     "clientInfo": {"name": "clip-video", "version": "1"}}, 180)
+                                     "clientInfo": {"name": "clip", "version": "2"}}, 180)
         self._send({"jsonrpc": "2.0", "method": "notifications/initialized"})
 
     def _read(self):
@@ -173,6 +179,17 @@ def check_project(job: Job, info: dict):
     if not ours:
         raise JobError(f"The instance has {name or 'an unsaved project'} open, not this job's copy. "
                        f"Run `project`, then: reaper-mcp instance start <name> \"{job.project_file}\"")
+
+
+def wait_project(job: Job, client: Client, seconds: float = 60) -> dict:
+    """The job's copy, open and answering. The bridge can answer before REAPER has opened the project."""
+    info = wait_ready(client)
+    deadline = time.monotonic() + seconds
+    while not info.get("name") and time.monotonic() < deadline:
+        time.sleep(1)
+        info = client.call("get_project_info", timeout=30)
+    check_project(job, info)
+    return info
 
 
 def _find_track(tracks: list, spec: str, what: str):
@@ -350,19 +367,41 @@ def _sides(client: Client, indexes: list) -> list:
     return [(set(c), o[-1]) for c, o in zip(chains, own)]
 
 
+def _level(path: str) -> float:
+    return float(20 * np.log10(max(float(np.sqrt(np.mean(audio.decode(path, 8000) ** 2))), 1e-9)))
+
+
 def _side_gap(stems: dict) -> float:
     """How far apart the sides' levels are (dB). The sides play the same notes, so a big gap means one of them
     is not going through its amp (a plugin that failed to load passes the raw signal)."""
-    levels = [20 * np.log10(max(float(np.sqrt(np.mean(audio.decode(path, 8000) ** 2))), 1e-9)) for path in stems.values()]
+    levels = [_level(path) for path in stems.values()]
     return float(max(levels) - min(levels))
+
+
+def _peaks(stems: dict, block: int) -> dict:
+    """{side: the peak of every `block` samples of its stem, read at 8 kHz}."""
+    out = {}
+    for side, path in stems.items():
+        wave = audio.decode(path, 8000)
+        out[side] = np.array([np.abs(wave[i : i + block]).max(initial=0) for i in range(0, len(wave), block)])
+    return out
+
+
+def _muted(stems: dict) -> set:
+    """The sides that are digitally silent most of the time another side sounds: mute, also when a moment got
+    through first, and not merely quieter."""
+    peaks = _peaks(stems, 400)  # 50 ms
+    out = set()
+    for side, mine in peaks.items():
+        heard = np.max([p for s, p in peaks.items() if s != side], axis=0) > 10 ** (-40 / 20)
+        if heard.any() and np.mean(mine[heard] < 10 ** (-80 / 20)) > 0.5:
+            out.add(side)
+    return out
 
 
 def _dropped(stems: dict) -> list:
     """The sides that are digitally silent, for all or part of the file, while another side plays."""
-    peaks = {}
-    for side, path in stems.items():
-        wave = audio.decode(path, 8000)
-        peaks[side] = np.array([np.abs(wave[i : i + 8000]).max(initial=0) for i in range(0, len(wave), 8000)])
+    peaks = _peaks(stems, 8000)
     out = []
     for side, mine in peaks.items():
         others = np.max([p for s, p in peaks.items() if s != side], axis=0)
@@ -371,16 +410,30 @@ def _dropped(stems: dict) -> list:
     return out
 
 
-def _render_one(client: Client, name: str, folder: str, doubled: list) -> dict:
-    """One file, renders/<name>.wav. With `doubled` (the sides of each doubled part in it), the same pass also
-    writes each side's stem, to check it against the other sides of its own part: another part may rest."""
-    sides = [side for part in doubled for side in part]
+def _cut_out(path: str, onsets: list, span: float = CUT_SPAN):
+    """When a stem goes digitally silent for good while its part's notes go on: the first note it misses, else
+    None. An amp that goes mute stays mute, so a rest, or a silence with sound after it, is not this. The notes
+    missed must lie `span` seconds apart."""
+    wave = audio.decode(path, 8000)
+    heard = np.flatnonzero(np.abs(wave) >= 10 ** (-80 / 20))
+    last = heard[-1] / 8000 if len(heard) else 0.0
+    missed = [s for s in onsets if last < s < len(wave) / 8000 - 0.5]  # a note at the very end may not have begun
+    return min(missed) if missed and max(missed) - min(missed) >= span else None
+
+
+def _render_one(client: Client, name: str, folder: str, doubled: list, singles: list = (), onsets: dict | None = None,
+                span: float = CUT_SPAN) -> dict:
+    """One file, renders/<name>.wav. The same pass also writes a stem per side of each doubled part (`doubled`)
+    and per single part (`singles`), so a silent one is seen although the others cover it in the mix. `onsets`
+    ({stem track: seconds of its notes}) finds a stem that stops partway."""
+    sides = [side for part in doubled for side in part] + list(singles)
     client.call("set_render_settings", {"filePattern": f"{name}.$tracknumber" if sides else name,
                                         "source": "master_and_stems" if sides else "master"})
-    args = {"overwrite": True, **({"tracks": [top for _, top in sides]} if sides else {})}
+    args = {"overwrite": True, **({"tracks": sorted({top for _, top in sides})} if sides else {})}
     reply = client.call("render_project", args, timeout=RENDER_TIMEOUT)
     path = os.path.join(folder, f"{name}.wav")
-    stems, analysis = {}, (reply.get("analysis") or [{}])[0]
+    silent = lambda a: bool(a.get("silent")) or (a.get("samplePeak") is not None and a["samplePeak"] < SILENT_DB)
+    stems, quiet, analysis = {}, set(), (reply.get("analysis") or [{}])[0]
     if sides:
         by_number = {}
         for file, measured in zip(reply.get("files", []), reply.get("analysis") or []):
@@ -392,134 +445,290 @@ def _render_one(client: Client, name: str, folder: str, doubled: list) -> dict:
         os.replace(by_number[0][0], path)
         analysis = by_number[0][1]
         stems = {top: by_number[top + 1][0] for _, top in sides}
+        quiet = {top for _, top in sides if silent(by_number[top + 1][1])}
     if not os.path.isfile(path):
         raise JobError(f"REAPER did not write {path} (got {reply.get('files')})")
     by_part = [{top: stems[top] for _, top in part} for part in doubled]
-    dropped = [top for part in by_part for top in _dropped(part)]
+    levels = {top: _level(path_of) for part in by_part for top, path_of in part.items()}
+    dropped = {top for part in by_part for top in _dropped(part)}
+    dropped |= {top for part in by_part for top in part if top in quiet}  # both sides too: the others cover them
+    dropped |= {top for _, top in singles if top in quiet}
     gap = max((_side_gap(part) for part in by_part), default=0.0) if not dropped else 0.0
+    mute = set().union(*(_muted(part) | (set(part) & quiet) for part in by_part))
+    cut = {top: at for top, stem in stems.items() if top in (onsets or {}) and top not in quiet
+           and (at := _cut_out(stem, onsets[top], span)) is not None}
     for stem in stems.values():
         os.remove(stem)
     return {"file": path, "lufs": analysis.get("lufsIntegrated"), "peak": analysis.get("samplePeak"),
-            "silent": bool(analysis.get("silent")) or (analysis.get("samplePeak") is not None and analysis["samplePeak"] < SILENT_DB),
-            "warnings": reply.get("warnings", []), "dropped": dropped, "sideGapDb": round(gap, 1)}
+            "silent": silent(analysis), "warnings": reply.get("warnings", []), "dropped": sorted(dropped), "cut": cut,
+            "quietStems": sorted(quiet), "muteSides": sorted(mute), "sideGapDb": round(gap, 1), "sideLevels": levels}
 
 
 def _mute(result: dict, alone: set) -> bool:
-    """A side of a doubled part dropped out, or a part heard alone (on the tracks `alone`) made no sound."""
-    return bool(result["dropped"] or (alone and result["silent"]))
+    """A side or part dropped out, or a part heard alone (on the tracks `alone`) made no sound."""
+    return bool(result["dropped"] or result["cut"] or (alone and result["silent"]))
 
 
-def _render_checked(job: Job, client: Client, name: str, folder: str, doubled: list, alone: set, reload: set, say) -> dict:
-    """Render until every side of a doubled part, or a part heard alone, is there. A plugin can load mute or go
-    mute after a render (seen with a second amp sim); reloading its effects brings it back. What was reloaded
-    stays on the list."""
+def _render_checked(job: Job, client: Client, name: str, folder: str, doubled: list, singles: list, alone: set,
+                    reload: set, say, onsets: dict) -> dict:
+    """Render until every side and part that has a stem, or a part heard alone, is there. A plugin can load mute
+    or go mute after a render (seen with a second amp sim); reloading its effects brings it back. What was
+    reloaded stays on the list, so it is reloaded before every later render too."""
     for attempt in range(ATTEMPTS):
-        _reload_effects(job, client, reload)
-        result = _render_one(client, name, folder, doubled)
+        _reload_effects(job, client, reload & alone if alone else reload)  # a part alone: only what it plays through
+        result = _render_one(client, name, folder, doubled, singles, onsets)
         if not _mute(result, alone):
             return result
-        if not result["dropped"]:
+        if not (result["dropped"] or result["cut"]):
             reload |= alone
             say(f"{name}: silent (attempt {attempt + 1}); reloading its effects")
             continue
         names = client.call("list_tracks")
-        for tracks, top in [side for part in doubled for side in part]:
-            if top in result["dropped"]:
+        for tracks, top in [side for part in doubled for side in part] + list(singles):
+            if top in result["dropped"] or top in result["cut"]:
                 reload |= tracks
-                say(f"{name}: track {names[top]['name']!r} is mute (attempt {attempt + 1}); reloading its effects")
+                what = "is mute" if top in result["dropped"] else f"goes silent at {result['cut'][top]:.1f} s"
+                say(f"{name}: track {names[top]['name']!r} {what} (attempt {attempt + 1}); reloading its effects")
     return result
 
 
-def render(job: Job, client: Client, say) -> dict:
-    """renders/<clip>.wav (everything) and renders/<clip>.<part>.wav (one part alone) with identical settings."""
+def _move_side(client: Client, tracks: list, side: tuple, others: list) -> tuple:
+    """A new track that does what one side of a doubled part did: the effects of its own tracks (instrument
+    first, then its folders'), their faders and pan, into the same parent. Seen to sound where the side's own
+    track stayed mute. Returns the new side and the new track's index. Automation and other sends stay behind."""
+    chain, top = side
+    shared = set().union(*(c for c, _ in others))
+    own = sorted((i for i in chain if i not in shared), key=lambda i: -len(_chain(tracks, i))) or [top]
+    parent = tracks[top].get("parentIndex", -1)
+    new = client.call("add_track", {"name": f"{tracks[top]['name']} (clip)"})["index"]
+    slot = 0
+    for index in own:
+        for fx in client.call("get_track_properties", {"trackIndex": index})["fxList"]:
+            _load(client, "copy_fx", {"trackIndex": index, "fxIndex": fx["index"], "toTrackIndex": new, "toIndex": slot})
+            slot += 1
+    for prop, value in (("volume", sum(tracks[i]["volume"] for i in own)), ("pan", tracks[top]["pan"])):
+        client.call("set_track_property", {"trackIndex": new, "property": prop, "value": value})
+    if parent >= 0:
+        client.call("add_send", {"from": new, "to": parent})
+        client.call("set_track_info", {"track": new, "trackIndex": new, "masterSend": False})
+    return (shared | {new}, new), new
+
+
+def _probe_midi(source: str, out: str, bpm: float, beats_per_bar: int) -> tuple:
+    """The first moment of a part, moved to the start: what begins within two beats of its first note, with every
+    controller where it stands by then (an instrument played by breath or expression is silent without it).
+    Returns how many seconds to render, and the second of the part that the probe starts at."""
+    file = smf.read(source)
+    start = min(note[0] for note in file.notes)
+    window = PROBE_BEATS * file.division
+    notes = [[s - start, min(e - start, window), p, v, c] for s, e, p, v, c in file.notes if s - start < window]
+    held = {(c, number): value for tick, c, number, value in file.cc if tick <= start}  # the last value of each
+    cc = [[0, c, number, value] for (c, number), value in held.items()]
+    cc += [[tick - start, c, number, value] for tick, c, number, value in file.cc if 0 < tick - start < window]
+    smf.write(out, file.division, notes, cc, bpm, beats_per_bar)
+    return round(PROBE_BEATS * 60 / bpm + 1, 3), start / file.division * 60 / bpm  # and a second for a slow attack
+
+
+def _probe(job: Job, client: Client, data: list, parts: dict, doubled: dict, part_tracks: list, tempo: float,
+           reload: set, say):
+    """Before anything long: a moment of every part alone, until it sounds in two renders in a row. This is also
+    what waits for plugins and samples to load. A side of a doubled part that stays mute is moved to a new track,
+    which changes `parts`, `doubled` and `part_tracks`. Returns ({part: stems it is heard in}, problems, tempo)."""
+    folder = job.path("probe")
+    os.makedirs(folder, exist_ok=True)
+    client.call("set_render_settings", {"outputDirectory": folder})
+    pause = float(os.environ.get("CLIPVIDEO_PROBE_WAIT", 2))
+    heard, problems = {}, []
+    for part in job.parts:
+        clip = next((c for c in job.clips if part.name in c.sources), None)
+        if clip is None:
+            continue
+        midi = os.path.join(folder, f"{part.name}.mid")
+        seconds, zero = _probe_midi(notes_mod.midi_path(job, clip.name, part.name), midi, clip.bpm, job.beats_per_bar)
+        notes = next(d["parts"] for d in data if d["clip"] == clip.name)[part.name]["notes"]  # without keyswitches
+        onsets = [n["s"] - zero for n in notes if n["s"] - zero < PROBE_BEATS * 60 / clip.bpm - 0.001]
+        if abs(tempo - clip.bpm) > 0.005:
+            client.call("set_project_tempo", {"bpm": clip.bpm})
+            tempo = clip.bpm
+        client.call("set_render_settings", {"endTime": seconds})
+        for index in part_tracks:
+            _clear(client, index)
+        for index in parts[part.name]:
+            _import(client, index, midi)
+        tracks = client.call("list_tracks")
+        chain = {i for track in parts[part.name] for i in _chain(tracks, track)}
+        pair = doubled.get(part.name)
+        sides = pair or [(chain, parts[part.name][0])]
+        passes = tries = 0
+        moved = False
+        while passes < PROBE_PASSES:
+            _reload_effects(job, client, reload & chain)  # another part's amp need not reload for this one
+            result = _render_one(client, part.name, folder, [pair] if pair else [], [] if pair else sides,
+                                 {top: onsets for _, top in pair} if pair else None, span=0)
+            # Mute: silent throughout, or also after a moment of sound. Silence between notes beside a side with
+            # echo looks the same as the latter, but it does not miss a later note.
+            quiet = [(c, top) for c, top in sides if pair and (
+                top in result["quietStems"] or (top in result["muteSides"] and top in result["cut"]))]
+            uneven = result["sideGapDb"] > SIDE_GAP_DB
+            if not (result["silent"] or quiet or uneven):
+                passes += 1
+                continue
+            passes, tries = 0, tries + 1
+            if quiet and not result["silent"] and tries >= MOVE_AFTER and not moved:
+                levels = result["sideLevels"]
+                bad = min(quiet, key=lambda side: levels[side[1]])
+                slot = sides.index(bad)
+                new_side, new = _move_side(client, tracks, bad, [s for s in sides if s != bad])
+                track = parts[part.name][slot]  # the sides are in the order of the part's tracks
+                _clear(client, track)
+                parts[part.name][slot] = new
+                part_tracks[part_tracks.index(track)] = new
+                sides = doubled[part.name] = pair = [*sides[:slot], new_side, *sides[slot + 1 :]]
+                chain = set().union(*(c for c, _ in sides))
+                reload -= bad[0] - new_side[0]
+                say(f"probe {part.name}: track {tracks[bad[1]]['name']!r} stays mute; moved it to a new track with its effects")
+                tracks = client.call("list_tracks")
+                _import(client, new, midi)
+                tries, moved = 0, True
+                continue
+            reload |= set().union(*(c for c, _ in quiet)) if quiet else chain
+            who = ", ".join(f"track {tracks[top]['name']!r}" for _, top in quiet) or "it"
+            what = f"the sides differ by {result['sideGapDb']:.0f} dB" if uneven and not quiet else f"{who} is silent"
+            if tries == PROBE_TRIES:
+                problems.append(f"{part.name}: {who} stays mute after {tries} tries" if quiet else
+                                f"{part.name}: {what} after {tries} tries" if uneven else
+                                f"{part.name}: stays silent after {tries} tries")
+                break
+            say(f"probe {part.name}: {what} (try {tries}); reloading its effects")
+            time.sleep(min(pause * tries, 10))
+        # a part whose instrument feeds other tracks has a silent stem of its own: the mix cannot be asked about it
+        heard[part.name] = sides if pair or parts[part.name][0] not in result["quietStems"] else []
+    shutil.rmtree(folder, ignore_errors=True)
+    return heard, problems, tempo
+
+
+def render(job: Job, client: Client, say, parts_too: bool = False) -> dict:
+    """renders/<clip>.wav (everything) and out/<clip>.mp3, after a probe of every part. With `parts_too`, also
+    renders/<clip>.<part>.wav (one part alone), with identical settings."""
+    clock = Clock(say)
     data = notes_mod.load_notes(job)
-    info = wait_ready(client)
-    check_project(job, info)
+    with clock.step("load"):
+        info = wait_project(job, client)
+        audio.ffmpeg()  # missing: say so before minutes of rendering, not after
+    folder = job.path("renders")
+    for clip in job.clips:  # a failed run must not leave an earlier result looking new
+        for stale in [deliver.audio_file(job, clip.name), os.path.join(job.output, f"{clip.name}.mp4"),
+                      os.path.join(folder, f"{clip.name}.wav"),
+                      *(os.path.join(folder, f"{clip.name}.{p.name}.wav") for p in job.parts)]:
+            if os.path.isfile(stale):
+                os.remove(stale)
     seconds = {clip.name: notes_mod.render_seconds(job, data[0]["bars"], clip.bpm) for clip in job.clips}
     tempo = info["tempo"]
-    parts = _prepare_tracks(job, client, say)
-    part_tracks = sorted({i for indexes in parts.values() for i in indexes})
-    tracks = client.call("list_tracks")
-    backing = [i for i in (_find_track(tracks, name, "project.backing") for name in job.backing) if i is not None]
-    if len(backing) != len(job.backing):
-        raise JobError(f"project.backing names a track that is not in the project: {job.backing}")
+    with clock.step("tracks and setup"):
+        parts = _prepare_tracks(job, client, say)
+        part_tracks = sorted({i for indexes in parts.values() for i in indexes})
+        tracks = client.call("list_tracks")
+        backing = [i for i in (_find_track(tracks, name, "project.backing") for name in job.backing) if i is not None]
+        if len(backing) != len(job.backing):
+            raise JobError(f"project.backing names a track that is not in the project: {job.backing}")
 
-    _bring_online(job, client)
-    wait_ready(client, 600)
-    for index in part_tracks:
-        for _ in range(4):  # one freeze layer per call
-            try:
-                client.call("unfreeze_tracks", {"tracks": [index]}, timeout=300)
-            except ToolError as error:
-                if "frozen" not in str(error).lower():
-                    raise
-                break
-    for track in client.call("list_tracks"):
-        if track["index"] not in backing:
-            _clear(client, track["index"])
-    for index in part_tracks:
-        if client.call("get_track_lanes", {"track": index}).get("fixedLanes"):
-            client.call("set_track_lanes", {"track": index, "fixedLanes": False})
-    _setup(job, client, say)
+        _bring_online(job, client)
+        wait_ready(client, 600)
+        for index in part_tracks:
+            for _ in range(4):  # one freeze layer per call
+                try:
+                    client.call("unfreeze_tracks", {"tracks": [index]}, timeout=300)
+                except ToolError as error:
+                    if "frozen" not in str(error).lower():
+                        raise
+                    break
+        for track in client.call("list_tracks"):
+            if track["index"] not in backing:
+                _clear(client, track["index"])
+        for index in part_tracks:
+            if client.call("get_track_lanes", {"track": index}).get("fixedLanes"):
+                client.call("set_track_lanes", {"track": index, "fixedLanes": False})
+        _setup(job, client, say)
 
-    folder = job.path("renders")
-    os.makedirs(folder, exist_ok=True)
-    client.call("set_render_settings", {
-        "outputDirectory": folder, "format": "wav", "secondaryFormat": "none", "bitDepth": "32f", "source": "master",
-        "bounds": "custom", "startTime": 0, "normalize": "off", "limit": False, "channels": 2,
-        "sampleRate": job.sample_rate})
+        os.makedirs(folder, exist_ok=True)
+        client.call("set_render_settings", {
+            "outputDirectory": folder, "format": "wav", "secondaryFormat": "none", "bitDepth": "32f", "source": "master",
+            "bounds": "custom", "startTime": 0, "normalize": "off", "limit": False, "channels": 2,
+            "sampleRate": job.sample_rate})
+        muted = {t["index"]: t["mute"] for t in client.call("list_tracks")}
+        doubled = {p.name: _sides(client, parts[p.name]) for p in job.parts if len(parts[p.name]) > 1}
 
-    muted = {t["index"]: t["mute"] for t in client.call("list_tracks")}
-    doubled = {p.name: _sides(client, parts[p.name]) for p in job.parts if len(parts[p.name]) > 1}
-    reload, problems, results = set(), [], {clip.name: {} for clip in job.clips}
-    queue = []  # every file to make: (clip, the one part heard alone, or None for the mix)
-    for clip in job.clips:
-        played = [p for p in job.parts if p.name in clip.sources]
-        queue += [(clip, only) for only in ([*played, None] if len(played) > 1 or job.backing else [None])]
-    try:
+    # `problems` hold the audio back (something makes no sound); what REAPER warns about does not, it is only reported
+    reload, problems, warnings, results = set(), [], [], {clip.name: {} for clip in job.clips}
+
+    def mute_backing(alone: bool):
         for index in backing:
-            client.call("set_track_property", {"trackIndex": index, "property": "mute", "value": 1})
-        again = set()
-        while queue:
-            clip, only = queue.pop(0)
-            played = [p for p in job.parts if p.name in clip.sources]
-            if abs(tempo - clip.bpm) > 0.005:  # before the import: notes land on the project's beats
-                client.call("set_project_tempo", {"bpm": clip.bpm})
-                tempo = clip.bpm
-            client.call("set_render_settings", {"endTime": seconds[clip.name]})
-            for index in part_tracks:
-                _clear(client, index)
-            for part in [only] if only else played:
-                for index in parts[part.name]:
-                    _import(client, index, notes_mod.midi_path(job, clip.name, part.name))
-            for index in backing:
-                client.call("set_track_property", {"trackIndex": index, "property": "mute", "value": 1 if only else int(muted[index])})
-            key = only.name if only else "mix"
-            name = f"{clip.name}.{only.name}" if only else clip.name
-            pairs = [doubled[p.name] for p in ([only] if only else played) if p.name in doubled]
-            single = only or (played[0] if len(played) == 1 and not job.backing else None)
-            chains = client.call("list_tracks")
-            alone = {i for track in parts[single.name] for i in _chain(chains, track)} if single else set()
-            result = _render_checked(job, client, name, folder, pairs, alone, reload, say)
-            if _mute(result, alone) and name not in again:  # a slow starter is often fine once the others are done
-                again.add(name)
-                queue.append((clip, only))
-                say(f"{name}: will render again after the others")
-                continue
-            results[clip.name][key] = result
-            level = "SILENT" if result["silent"] else f"{result['lufs']} LUFS, peak {result['peak']} dBFS"
-            say(f"rendered {clip.name} {key}: {level}")
-            if len(played) == 1 and not job.backing:
-                shutil.copyfile(result["file"], os.path.join(folder, f"{clip.name}.{played[0].name}.wav"))
-            if result["silent"]:
-                problems.append(f"{clip.name} {key} is silent")
-            for _, top in [side for part in pairs for side in part]:
-                if top in result["dropped"]:
-                    problems.append(f"{clip.name} {key}: track {client.call('list_tracks')[top]['name']!r} stays mute while "
-                                    "its pair plays (an amp or instrument that loads mute, or an empty preset)")
-            problems += [f"{clip.name} {key}: {w}" for w in result["warnings"]]
-            if (only or len(played) == 1) and result["sideGapDb"] > SIDE_GAP_DB:  # the doubled part alone
-                problems.append(f"{clip.name} {key}: the sides differ by {result['sideGapDb']:.0f} dB (an amp that did not load?)")
+            client.call("set_track_property", {"trackIndex": index, "property": "mute", "value": 1 if alone else int(muted[index])})
+
+    def make(clip, only):
+        """One file of the set: the clip's mix, or with `only` that part alone."""
+        nonlocal tempo
+        played = [p for p in job.parts if p.name in clip.sources]
+        if abs(tempo - clip.bpm) > 0.005:  # before the import: notes land on the project's beats
+            client.call("set_project_tempo", {"bpm": clip.bpm})
+            tempo = clip.bpm
+        client.call("set_render_settings", {"endTime": seconds[clip.name]})
+        for index in part_tracks:
+            _clear(client, index)
+        for part in [only] if only else played:
+            for index in parts[part.name]:
+                _import(client, index, notes_mod.midi_path(job, clip.name, part.name))
+        mute_backing(bool(only))
+        key = only.name if only else "mix"
+        name = f"{clip.name}.{only.name}" if only else clip.name
+        pairs = [doubled[p.name] for p in ([only] if only else played) if p.name in doubled]
+        singles = [] if only else [side for p in played if p.name not in doubled for side in heard[p.name]]
+        single = only or (played[0] if len(played) == 1 and not job.backing else None)
+        chains = client.call("list_tracks")
+        alone = {i for track in parts[single.name] for i in _chain(chains, track)} if single else set()
+        notes = next(d["parts"] for d in data if d["clip"] == clip.name)
+        onsets = {top: [n["s"] for n in notes[p.name]["notes"]]  # not drums: a kit may play pieces on other tracks
+                  for p in ([only] if only else played) if not p.drums for _, top in heard[p.name]}
+        result = _render_checked(job, client, name, folder, pairs, singles, alone, reload, say, onsets)
+        results[clip.name][key] = result
+        level = "SILENT" if result["silent"] else f"{result['lufs']} LUFS, peak {result['peak']} dBFS"
+        say(f"rendered {clip.name} {key}: {level}")
+        if len(played) == 1 and not job.backing:
+            shutil.copyfile(result["file"], os.path.join(folder, f"{clip.name}.{played[0].name}.wav"))
+        if result["silent"]:
+            problems.append(f"{clip.name} {key} is silent")
+        for _, top in [side for part in pairs for side in part] + singles:
+            if top in result["dropped"]:
+                problems.append(f"{clip.name} {key}: track {client.call('list_tracks')[top]['name']!r} stays mute"
+                                f"{'' if result['silent'] else ' while the rest plays'} "
+                                "(an amp or instrument that loads mute, or an empty preset)")
+            elif top in result["cut"]:
+                problems.append(f"{clip.name} {key}: track {client.call('list_tracks')[top]['name']!r} goes silent at "
+                                f"{result['cut'][top]:.1f} s while its notes go on (an amp or instrument that went mute, "
+                                "or notes it cannot play)")
+        warnings.extend(f"{clip.name} {key}: {w}" for w in result["warnings"])
+        if result["sideGapDb"] > SIDE_GAP_DB:
+            problems.append(f"{clip.name} {key}: the sides differ by {result['sideGapDb']:.0f} dB (an amp that did not load?)")
+
+    try:
+        with clock.step("probe"):
+            mute_backing(True)
+            heard, problems_found, tempo = _probe(job, client, data, parts, doubled, part_tracks, tempo, reload, say)
+            problems.extend(problems_found)
+        client.call("set_render_settings", {"outputDirectory": folder})
+        if not problems:  # nothing long is rendered around a part that makes no sound
+            with clock.step("mix renders"):
+                for clip in job.clips:
+                    make(clip, None)
+        if not problems:
+            with clock.step("audio"):
+                deliver.deliver(job, data, say)
+        if not problems and parts_too:
+            with clock.step("part renders"):
+                for clip in job.clips:
+                    played = [p for p in job.parts if p.name in clip.sources]
+                    for part in played if len(played) > 1 or job.backing else []:
+                        make(clip, part)
     finally:  # the next `render` takes the mutes it finds as the project's own
         for index in backing:
             try:
@@ -528,6 +737,7 @@ def render(job: Job, client: Client, say) -> dict:
                 say(f"Could not restore a backing track's mute ({error}): restart the instance before rendering again")
     for index in part_tracks:
         _clear(client, index)
+    problems += warnings
 
     sound = []
     for track in client.call("list_tracks"):
@@ -537,7 +747,7 @@ def render(job: Job, client: Client, say) -> dict:
                            for f in client.call("get_track_properties", {"trackIndex": track["index"]})["fxList"]]
         sound.append(entry)
     report = {"seconds": seconds, "renders": results, "tracks": sound, "problems": problems,
-              "reloadedBeforeEachRender": sorted(sound[i]["name"] for i in reload if sound[i]["fx"])}
+              "reloadedBeforeEachRender": sorted(sound[i]["name"] for i in reload if sound[i]["fx"]), "times": clock.times}
     with open(os.path.join(folder, "report.json"), "w", encoding="utf-8") as handle:
         json.dump(report, handle, indent=2)
     return report
