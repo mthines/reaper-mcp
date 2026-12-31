@@ -171,7 +171,8 @@ Call it with `api.call('my_command', { … })`. Command names are `[A-Za-z_][A-Z
 ## Plugin state (`api.fxState`)
 
 Saved state is megabytes, so it travels as files in the bridge folder, never inside the command JSON. For a VST3, REAPER
-keeps a 44-byte header and the state, each with a length it checks. `fxState.set` fixes both lengths for you, gives the FX a
+keeps a header and the state, each with a length it checks (the header's sits 12 bytes before its end; the header is 44 bytes
+for a stereo-out instrument and longer with more pins). `fxState.set` fixes both lengths for you, gives the FX a
 new `FXID` (REAPER keeps the loaded instance and ignores new state otherwise), checks the state REAPER holds is consistent
 first, and with `expectName` refuses a wrong FX index. What is *inside* the state (a JUCE bank, JSON, a binary blob) is your
 extension's job; see `extensions/vital/src/state.ts`.
