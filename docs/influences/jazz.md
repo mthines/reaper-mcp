@@ -462,7 +462,7 @@ meter: 4/4
 step: 1/8t
 chords: Gm7
 velocity: x=80-94
-bass | 1 - . 5 - . 7 - - 1' - . | 6 - - - - - . . . . . . |
+bass | 1 - . 5 - . 7 - - 1' - . | b7 - - - - - . . . . . . |
 ```
 
 ## pedal intro · intro, one note held under piano
@@ -509,7 +509,7 @@ bass | 1' - - - - - 1 - - 2 - - |
 meter: 4/4
 step: 1/8t
 chords: Gm7
-bass | 1 - - 3 - - 5 - - 6 7 1' |
+bass | 1 - - 3 - - 5 - - 5 7 1' |
 ```
 
 ## chromatic fall · fill, 1 bar, into a new chord
