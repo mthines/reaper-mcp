@@ -10,7 +10,7 @@ Every tool that takes a `trackIndex` (except media item, MIDI, item/take, track-
 |------|-------------|
 | `get_project_info` | Project name, tempo, time sig, sample rate, transport state |
 | `list_tracks` | All tracks with volume, pan, mute/solo, arm, phase, FX count, routing |
-| `get_track_properties` | Detailed track info + full FX chain list |
+| `get_track_properties` | Detailed track info (volume, pan, mute/solo, arm, phase, input) + full FX chain list |
 | `set_track_property` | Set volume (dB), pan, mute, solo, recordArm, phase, input |
 
 ### FX Management

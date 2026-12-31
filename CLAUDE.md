@@ -237,7 +237,7 @@ Every tool that takes a `trackIndex` (except media item, MIDI, item/take, track-
 |------|------|-------------|
 | `get_project_info` | `tools/project.ts` | Project name, tempo, time sig, sample rate, transport state |
 | `list_tracks` | `tools/tracks.ts` | All tracks with volume, pan, mute/solo, arm, phase, FX count, routing; optional `parent` (folder index/name → its descendants), `nameContains`, `compact`, `offset`/`limit` (then returns `{total, hasMore, tracks}`) |
-| `get_track_properties` | `tools/tracks.ts` | Detailed single track info + full FX chain list |
+| `get_track_properties` | `tools/tracks.ts` | Detailed single track info (same fields as `list_tracks`, incl. `phase`: true = polarity inverted) + full FX chain list |
 | `set_track_property` | `tools/tracks.ts` | Set volume (dB), pan, mute, solo, recordArm, phase, input, playOffsetMs (track playback offset, ±500 ms) |
 | `set_multiple_track_properties` | `tools/batch.ts` | **Batch** set properties on multiple tracks in one call |
 
