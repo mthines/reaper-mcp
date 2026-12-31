@@ -1,8 +1,7 @@
 #!/usr/bin/env node
-// Fail when the public LoreKit token (shipped in the package) can read a record that is not part of the
-// built-in layer. It lists without a scope, so it covers everything the token can read. The token's scope,
-// project::reaper-mcp, is bound to the reaper-mcp org, so a record written there without naming an org
-// becomes public unless it is kept personal. Archived records stay readable, so they count too.
+// Fail when the public LoreKit token (shipped in the package) can read any record, archived ones included,
+// that is not built-in. It lists without a scope: the token's own scope is bound to the reaper-mcp org, so a
+// record written there without naming an org becomes public unless it is kept personal.
 //
 //   node scripts/check-public-knowledge.mjs
 //
@@ -28,18 +27,18 @@ async function count(archived) {
   let outside = 0;
   let cursor;
   for (let page = 0; page < MAX_PAGES; page++) {
-    const q = new URLSearchParams({ limit: '100' });
-    if (archived) q.set('archived', 'true');
-    if (cursor) q.set('cursor', cursor);
-    const res = await fetch(`${API}/memories?${q}`, {
+    const query = new URLSearchParams({ limit: '100' });
+    if (archived) query.set('archived', 'true');
+    if (cursor) query.set('cursor', cursor);
+    const response = await fetch(`${API}/memories?${query}`, {
       headers: { Authorization: `Bearer ${READ_TOKEN}`, 'X-LoreKit-Client': 'api' },
       signal: AbortSignal.timeout(30_000),
     });
-    if (!res.ok) throw new Error(`LoreKit answered ${res.status}`);
-    const body = await res.json();
+    if (!response.ok) throw new Error(`LoreKit answered ${response.status}`);
+    const body = await response.json();
     if (!Array.isArray(body.entries)) throw new Error('LoreKit answered without a list of records');
     records += body.entries.length;
-    outside += body.entries.filter((e) => !e.tags?.includes(BUILT_IN)).length;
+    outside += body.entries.filter((entry) => !entry.tags?.includes(BUILT_IN)).length;
     if (!body.hasMore) return { records, outside };
     if (!body.nextCursor) throw new Error('LoreKit has more records but gave no cursor to read them');
     cursor = body.nextCursor;
