@@ -96,7 +96,7 @@ export function registerTrackTools(server: McpServer): void {
 
   server.tool(
     'get_track_properties',
-    'Get detailed properties of a specific track including volume, pan, mute, solo, and FX chain',
+    'Get detailed properties of a specific track including volume, pan, mute, solo, record arm, phase (true = polarity inverted), and FX chain',
     { trackIndex: z.coerce.number().int().min(-1).describe('Zero-based track index (-1 = master track)') },
     async ({ trackIndex }) => {
       const res = await sendCommand('get_track_properties', { trackIndex });

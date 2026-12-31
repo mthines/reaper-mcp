@@ -107,6 +107,19 @@ describe('mcp_bridge.lua over file IPC', () => {
     expect((await bridge.send('get_track_properties', { trackIndex: 1 })).data).toMatchObject({ color: 0x10000ff });
   });
 
+  it('list_tracks and get_track_properties report what set_track_property wrote to phase, recordArm and input', async () => {
+    const bridge = await startBridge('{ tracks = { { name = "Snare Top" }, { name = "Snare Bottom" } } }');
+    await bridge.send('set_track_property', { trackIndex: 0, property: 'input', value: -1 });
+    await bridge.send('set_track_property', { trackIndex: 1, property: 'phase', value: 1 });
+    await bridge.send('set_track_property', { trackIndex: 1, property: 'recordArm', value: 1 });
+    await bridge.send('set_track_property', { trackIndex: 1, property: 'input', value: 3 });
+    const top = { phase: false, recordArm: false, inputChannel: -1 };
+    const bottom = { phase: true, recordArm: true, inputChannel: 3 };
+    expect((await bridge.send('list_tracks')).data).toMatchObject([top, bottom]);
+    expect((await bridge.send('get_track_properties', { trackIndex: 0 })).data).toMatchObject(top);
+    expect((await bridge.send('get_track_properties', { trackIndex: 1 })).data).toMatchObject(bottom);
+  });
+
   it('rejects an unknown command type without crashing the loop', async () => {
     const bridge = await startBridge();
     const bad = await bridge.send('no_such_command');
