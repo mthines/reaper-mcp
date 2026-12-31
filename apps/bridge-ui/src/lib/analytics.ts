@@ -54,6 +54,10 @@ export type TrackEvent =
   | { name: 'new_plugins_banner_toggled'; enabled: boolean }
   | { name: 'plugin_contribute_clicked'; count: number; prefilled: boolean }
   | { name: 'plugin_publish_completed'; outcome: 'published' | 'refused' | 'failed'; removed_copy: boolean; replaced: boolean }
+  | { name: 'influence_opened'; layer: 'user' | 'built-in'; style: boolean }
+  | { name: 'influence_prompt_copied'; prompt: 'use' | 'player' | 'style' }
+  | { name: 'influences_filtered'; filter: 'all' | 'user' | 'built-in' }
+  | { name: 'influence_contribute_clicked'; count: number; prefilled: boolean }
   | { name: 'bridge_state_changed'; state: Liveness }
   | { name: 'knowledge_load_failed'; layer: 'built-in' | 'user'; reason: KnowledgeFailureReason }
   | { name: 'snapshot_restored'; outcome: 'ok' | 'refused' | 'lost'; warnings: boolean }

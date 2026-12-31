@@ -17,6 +17,10 @@ export const MAX_RECORDS = 50;
 
 const HEADER = '<!-- lorekit-record';
 const KEY = /^plugins::[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/;
+// An influence record (a preview, see knowledge/reference/influence-styles.md): the profile
+// influences::<artist>/<instrument>, or one of its pattern records, .../<type>
+const INFLUENCE_KEY = /^influences::([a-z0-9][a-z0-9._-]*\/[a-z][a-z-]*)(\/[a-z0-9][a-z0-9-]*)?$/;
+const INFLUENCE_ORIGINS = ['origin::original', 'origin::mine'];
 // Tags a plugin record may carry; `layer::` is set by the publisher, never by the contributor
 const TAG = /^(plugin-knowledge|(plugin|category|vendor|preference|style|fx|replaces)::.+)$/;
 
@@ -36,8 +40,25 @@ export function formatContribution(records) {
   );
 }
 
-/** Parse and check one contribution file: `{ records, errors }`; any error rejects the file. */
-export function parseContribution(text) {
+function checkInfluence(label, [, id, patterns], tags, value, errors) {
+  for (const t of ['influence', `influence::${id}`]) {
+    if (!tags.includes(t)) errors.push(`${label}: tags must include ${JSON.stringify(t)}.`);
+  }
+  if (tags.includes('origin::transcribed')) errors.push(`${label}: transcribed patterns are never published.`);
+  if (patterns && !tags.some((t) => INFLUENCE_ORIGINS.includes(t))) errors.push(`${label}: a pattern record needs ${INFLUENCE_ORIGINS.join(' or ')}.`);
+  const allowed = ['influence', `influence::${id}`, 'origin::transcribed', ...INFLUENCE_ORIGINS];
+  for (const t of tags) if (!allowed.includes(t)) errors.push(`${label}: tag ${JSON.stringify(t.slice(0, 80))} is not allowed.`);
+  // A pattern record may open with a title or conversion notes; its patterns are the `## ` sections
+  if (!(patterns ? /^##\s+\S/m : /^#\s+\S/).test(value)) {
+    errors.push(`${label}: the record ${patterns ? 'needs a "## Pattern name" section' : 'must start with a "# Artist instrument" title'}.`);
+  }
+}
+
+/**
+ * Parse and check one contribution file: `{ records, errors }`; any error rejects the file.
+ * `influences` also accepts influence records (the `influence-styles` preview).
+ */
+export function parseContribution(text, { influences = false } = {}) {
   const errors = [];
   const records = [];
   const parts = `\n${text.replace(/\r\n?/g, '\n')}`.split(`\n${HEADER}\n`);
@@ -63,7 +84,8 @@ export function parseContribution(text) {
     const key = head.key ?? '';
     const label = key || `Record ${n}`;
 
-    if (!KEY.test(key)) errors.push(`${label}: key must look like plugins::<vendor>/<plugin> (lowercase, no user:: prefix).`);
+    const influence = influences ? INFLUENCE_KEY.exec(key) : null;
+    if (!influence && !KEY.test(key)) errors.push(`${label}: key must look like plugins::<vendor>/<plugin> (lowercase, no user:: prefix).`);
     let tags = [];
     try {
       tags = JSON.parse(head.tags ?? '');
@@ -73,11 +95,15 @@ export function parseContribution(text) {
       tags = [];
     }
     tags = tags.filter((t) => !t.startsWith('layer::'));
-    if (!tags.includes('plugin-knowledge')) errors.push(`${label}: tags must include "plugin-knowledge".`);
-    for (const t of tags) {
-      if (!TAG.test(t) || t.length > 200) errors.push(`${label}: tag ${JSON.stringify(t.slice(0, 80))} is not allowed.`);
+    if (influence) {
+      checkInfluence(label, influence, tags, value, errors);
+    } else {
+      if (!tags.includes('plugin-knowledge')) errors.push(`${label}: tags must include "plugin-knowledge".`);
+      for (const t of tags) {
+        if (!TAG.test(t) || t.length > 200) errors.push(`${label}: tag ${JSON.stringify(t.slice(0, 80))} is not allowed.`);
+      }
+      if (!/^#\s+\S/.test(value)) errors.push(`${label}: the record must start with a "# Plugin name" title.`);
     }
-    if (!/^#\s+\S/.test(value)) errors.push(`${label}: the record must start with a "# Plugin name" title.`);
     if (value.length > MAX_VALUE_CHARS) errors.push(`${label}: the record is over ${MAX_VALUE_CHARS} characters.`);
     if (value.includes(HEADER)) errors.push(`${label}: the record contains a record header.`);
     if (records.some((r) => r.key === key)) errors.push(`${label}: the key appears twice.`);

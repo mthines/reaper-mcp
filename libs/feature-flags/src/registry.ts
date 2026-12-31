@@ -16,7 +16,18 @@
  */
 import { parseRegistry, type FlagDefinition } from './schema.js';
 
-const REGISTRY_INPUT = [] satisfies unknown[];
+const REGISTRY_INPUT = [
+  {
+    key: 'influence-styles',
+    description:
+      'Preview of shared influences: your own style built on other influences, built-in influence records, contributing yours, /mixer and /mastering reading an influence\'s sound notes, and the Influences view on the bridge page.',
+    type: 'boolean',
+    variants: { off: false, on: true },
+    defaultVariant: 'off',
+    owner: 'reaper-mcp',
+    tags: ['server'],
+  },
+] satisfies unknown[];
 
 /** The validated, canonical set of flags. Import this, never `REGISTRY_INPUT`. */
 export const FLAG_REGISTRY: readonly FlagDefinition[] = parseRegistry(REGISTRY_INPUT);

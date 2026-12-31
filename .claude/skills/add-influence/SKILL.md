@@ -36,6 +36,10 @@ checklist next to it (`influences-drums.md`, `influences-bass.md`, ...). Drum pa
 The records go to the user's LoreKit layer. No `memory.*` tools: read
 `reference/lorekit-setup.md`, offer to set it up, and stop if the user declines.
 
+**Preview:** when `list_tool_categories` returns `previewFeatures` with `influence-styles`, also follow
+`reference/influence-styles.md` (next to `influences.md`) for the user's own style built on other influences,
+for `origin::mine`, and for contributing an influence.
+
 ## 1. What to add
 
 Artist (or band) and instrument from the arguments; ask only for what is missing. The id is

@@ -1,0 +1,58 @@
+name: Flag off
+
+# Containment for `influence-styles`: at this commit's default, the bridge page (and its ?demo) shows no Influences
+# view, menu entry, shortcut or palette command, and asks neither the site nor LoreKit for influences.
+#
+# The merge gate reads the check run by its exact name and wants exactly one successful run of it at the PR head,
+# so it is a workflow of its own: ci.yml runs again on ready_for_review and would report the name twice.
+#
+# What it does NOT cover:
+#   - GET /api/plugins/influences (apps/site-api) is public on purpose and is not behind the flag.
+#   - The flag also gates server behaviour (apps/reaper-mcp-server). A PR that puts new server behaviour behind it
+#     needs its own check added here: passing this one says nothing about the server.
+
+on:
+  pull_request:
+    paths:
+      - 'apps/bridge-ui/**'
+      - 'libs/feature-flags/**'
+      - '.github/workflows/flag-off.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  flag-default:
+    runs-on: ubuntu-latest
+    outputs:
+      influence-styles: ${{ steps.read.outputs.value }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: echo "value=$(jq -r '.flags[] | select(.key == "influence-styles") | .defaultVariant' libs/feature-flags/generated/flags.manifest.json)" >> "$GITHUB_OUTPUT"
+
+  influence-styles:
+    name: atelier/flag-off/influence-styles
+    needs: flag-default
+    # Once the default is on there is nothing to contain: the job is skipped, which fails no PR (the one that turns
+    # it on included) and proves nothing to the merge gate
+    if: needs.flag-default.outputs.influence-styles == 'off'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'pnpm'
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: The page with the flag at its default
+        env:
+          # The test would skip itself if the registry said "on" while the manifest still said "off": fail instead
+          FLAG_OFF_CHECK: '1'
+        run: pnpm --dir apps/bridge-ui exec vitest run src/app/influences-flag-off.test.tsx --passWithNoTests=false

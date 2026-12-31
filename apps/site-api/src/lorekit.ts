@@ -28,20 +28,30 @@ const TIMEOUT_MS = 20_000;
 /** For all pages together. Under the function's `maxDuration` (vercel.json): a read that is cut off there reports nothing and is tried again at once */
 export const LOAD_TIMEOUT_MS = 100_000;
 
-/** Every built-in plugin record, or an error: never a part of them. */
-export async function readRecords(options: LoreKitOptions): Promise<PluginRecord[]> {
-  const records = new Map<string, PluginRecord>();
+const PLUGIN_TAGS = 'plugin-knowledge,layer::built-in';
+
+/** Every row under `prefix` with `tags`, or an error: never a part of them. */
+async function readAll(options: LoreKitOptions, prefix: string, tags: string): Promise<LoreKitEntry[]> {
+  const entries: LoreKitEntry[] = [];
   const cursors = new Set<string>();
   const deadline = AbortSignal.timeout(options.loadTimeoutMs ?? LOAD_TIMEOUT_MS);
   let cursor: string | undefined;
   do {
-    const page = await readPage(options, 'plugins::', cursor, deadline);
-    for (const record of page.records) records.set(record.key, record);
+    const page = await readPage(options, prefix, tags, cursor, deadline);
+    entries.push(...page.entries);
     if (page.next !== undefined && cursors.has(page.next)) throw new LoreKitError('incomplete');
     cursor = page.next;
     if (cursor !== undefined) cursors.add(cursor);
     if (cursors.size >= MAX_PAGES) throw new LoreKitError('incomplete');
   } while (cursor !== undefined);
+  return entries;
+}
+
+const pluginRecords = (entries: LoreKitEntry[]) => entries.map(parseRecord).filter((r): r is PluginRecord => r?.layer === 'built-in');
+
+/** Every built-in plugin record, or an error: never a part of them. */
+export async function readRecords(options: LoreKitOptions): Promise<PluginRecord[]> {
+  const records = new Map(pluginRecords(await readAll(options, 'plugins::', PLUGIN_TAGS)).map((r) => [r.key, r]));
   // An empty layer is a degraded answer, not one to keep
   if (records.size === 0) throw new LoreKitError('incomplete');
   return [...records.values()];
@@ -49,12 +59,34 @@ export async function readRecords(options: LoreKitOptions): Promise<PluginRecord
 
 /** One built-in record by its key. */
 export async function readRecord(options: LoreKitOptions, key: string): Promise<PluginRecord | undefined> {
-  return (await readPage(options, key)).records.find((r) => r.key === key);
+  return pluginRecords((await readPage(options, key, PLUGIN_TAGS)).entries).find((r) => r.key === key);
 }
 
-async function readPage({ api, token, fetch: send = fetch }: LoreKitOptions, prefix: string, cursor?: string, deadline?: AbortSignal): Promise<{ records: PluginRecord[]; next?: string }> {
+/** A built-in influence profile; its pattern records are only counted */
+export interface InfluenceProfile {
+  key: string;
+  value: string;
+  tags: string[];
+  updatedAt: number;
+  patterns: number;
+}
+
+/** `influences::<artist>/<instrument>`, not its `…/<type>` pattern records */
+const PROFILE_KEY = /^influences::[^/]+\/[^/]+$/;
+
+/** Every built-in influence profile; none yet is an answer, not a failure. */
+export async function readInfluences(options: LoreKitOptions): Promise<InfluenceProfile[]> {
+  const rows = (await readAll(options, 'influences::', 'influence,layer::built-in')).filter((e) => e.key.startsWith('influences::') && e.tags?.includes('layer::built-in'));
+  const byKey = new Map(rows.map((e) => [e.key, e]));
+  const keys = [...byKey.keys()];
+  return [...byKey.values()]
+    .filter((e) => PROFILE_KEY.test(e.key))
+    .map((e) => ({ key: e.key, value: e.value ?? '', tags: e.tags ?? [], updatedAt: e.updated_at ? Date.parse(e.updated_at) : 0, patterns: keys.filter((k) => k.startsWith(`${e.key}/`)).length }));
+}
+
+async function readPage({ api, token, fetch: send = fetch }: LoreKitOptions, prefix: string, tags: string, cursor?: string, deadline?: AbortSignal): Promise<{ entries: LoreKitEntry[]; next?: string }> {
   if (!token.startsWith('lk_ro_')) throw new LoreKitError('bad_token');
-  const query = new URLSearchParams({ scope: SCOPE, key_prefix: prefix, tags: 'plugin-knowledge,layer::built-in', tags_mode: 'all', limit: String(PAGE_SIZE) });
+  const query = new URLSearchParams({ scope: SCOPE, key_prefix: prefix, tags, tags_mode: 'all', limit: String(PAGE_SIZE) });
   if (cursor !== undefined) query.set('cursor', cursor);
   const timeout = AbortSignal.timeout(TIMEOUT_MS);
   let body: { entries?: unknown; hasMore?: unknown; nextCursor?: unknown };
@@ -69,8 +101,7 @@ async function readPage({ api, token, fetch: send = fetch }: LoreKitOptions, pre
   }
   if (!Array.isArray(body?.entries)) throw new LoreKitError('bad_response');
   if (body.hasMore && (typeof body.nextCursor !== 'string' || body.nextCursor === '')) throw new LoreKitError('incomplete');
-  const records = (body.entries as LoreKitEntry[]).map(parseRecord).filter((r): r is PluginRecord => r?.layer === 'built-in');
-  return { records, next: body.hasMore ? (body.nextCursor as string) : undefined };
+  return { entries: body.entries as LoreKitEntry[], next: body.hasMore ? (body.nextCursor as string) : undefined };
 }
 
 function httpError({ status, headers }: Response): LoreKitError {

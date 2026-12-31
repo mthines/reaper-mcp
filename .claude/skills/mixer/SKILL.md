@@ -220,6 +220,12 @@ loudness/limiting, defer to `/mastering`.
    summarize before/after measurements, **what you captured to memory (or that
    nothing was)**, and suggested next steps.
 
+## Named influences (preview)
+
+Only when the request names one ("mix it like <player>") **and** `list_tool_categories` returns
+`previewFeatures` with `influence-styles`: follow "Mixing and mastering" in
+`~/.claude/knowledge/reference/influence-styles.md` (in a clone: `knowledge/reference/`).
+
 ## Hard Rules
 
 <!-- Promotion target: recurring process lessons graduate here via /mix-memory promote. -->
