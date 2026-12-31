@@ -89,7 +89,7 @@ A springy, funk-leaning staccato riff with low chugs and higher melodic notes, a
 
 Grooving down-tuned riffs under a soft, clean, melancholy-to-grand voice and thick synths; odd on the inside, a plain pop song on the outside.
 
-- **Moves:** guitar and bass in another grouping while the drums keep a near-straight 4/4 (researched, interview) · big "majestic" chorus, synth-laden (researched) · simple melody in a complex setting that would work on acoustic guitar (researched, interview) · heavy riffs used sparingly in the poppier songs (researched, reviews)
+- **Moves:** guitar and bass in another grouping while the drums keep a near-straight 4/4 (researched, interview) · big majestic chorus, synth-laden (researched) · simple melody in a complex setting that would work on acoustic guitar (researched, interview) · heavy riffs used sparingly in the poppier songs (researched, reviews)
 - **Form:** intro, verse, chorus (researched). Lengths about 4 min (guessed)
 - **Tempo and meter:** tempo unknown; e.g. a 7/8 figure four times with the last pass cut to fit 8 bars of 4/4 (researched, lesson on one song; a reviewer hears that song as 3/4)
 - **Tuning and harmony:** 7-string, lower (researched); a chorus key lift on one song
