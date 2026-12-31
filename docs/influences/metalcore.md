@@ -70,6 +70,7 @@ Inspired by bands like ERRA.
 
 ## What they avoid
 
+- Keeping time on the ride: it sounds more like hard rock (user). Time is kept on the hats and crashes; the ride is for fills and similar moments
 - Busy, independent drum parts that compete with the riff (user; fits interviews on simplifying other layers)
 - Ramping into most section changes (measured)
 - Synth up front in the heaviest parts, as a rule (measured)
@@ -101,7 +102,7 @@ guitar `/chords`, `/leads`, `/riffs`, bass `/riffs` and drums `/grooves` records
 - Clean guitar, high guitar and synth pad: play on as in the soft verse, same chords and figures.
 - Heavy guitar (high gain): low palm-muted chugs on each chord's root, syncopated, with a few picked notes and slides between them, and gaps so the clean layers are heard.
 - Bass: with the chugs.
-- Drums: kick on the chugs, snare on 3, ride. Louder than the soft verse.
+- Drums: kick on the chugs, snare on 3, open hats with a crash on the downbeat. Louder than the soft verse.
 - Evidence: user: a quiet ambient verse with heavy guitar chugs over it, to complement the soft one. No measured section was found to have it.
 
 ### filtered riff intro
@@ -171,6 +172,7 @@ Inspired by bands like ERRA.
 | `fills.phrase_end` | 0.75..1 | researched (number guessed) | time them to the riff and section change | |
 | `fills.toms` | 0.5..0.8 | researched (number guessed) | big tom fills (a course description) | fills: tom run |
 | `rhythm.cross_limb` | - | researched (partly guessed) | kick carries the figure; hands hold quarter/8th pulse and backbeat | polyrhythms |
+| `signature.avoid` | - | user | Don't keep time on the ride: it sounds more like hard rock. Keep time on the hats and crashes; the ride is for fills and similar moments | grooves |
 | `meter.odd` | - | researched | 7/8 riffs played over in 4/4; alternating meters; brief 6/8 | polyrhythms |
 
 ## Sound (no note measure checks this)
@@ -349,13 +351,14 @@ snare      | .... X..g .g.. X... | .... X..g .g.. X..g |
 kick       | x.x. .... ..xx ..x. | x.x. ..x. ..x. .... |
 ```
 
-## Ride to bell lift · verse into pre-chorus
+## Hat to crash lift · verse into pre-chorus
 ```drum-grid
 meter: 4/4
 step: 1/16
 velocity: X=108-120 x=88-102 g=24-38
-ride      | x.x. x.x. x.x. x.x. | .... .... .... .... |
-ride_bell | .... .... .... .... | X.x. X.x. X.x. X.x. |
+hat_closed | x.x. x.x. x.x. x.x. | .... .... .... .... |
+hat_open   | .... .... .... .... | ..x. X.x. ..x. X.x. |
+crash      | .... .... .... .... | X... .... X... .... |
 snare     | .g.. X..g .g.. X... | .... X..g .... X... |
 kick      | x... ..x. x... .... | x.x. ..x. x.x. ..x. |
 ```
@@ -381,7 +384,7 @@ kick       | x.xx ..x. ..x. ..x. | x.xx ..x. ..xx .x.. |
 meter: 4/4
 step: 1/16
 velocity: X=108-118 x=86-100 g=22-36
-ride  | x.x. x.x. x.x. x.x. | x.x. x.x. x.x. x.x. |
+hat_closed | x.x. x.x. x.x. x.x. | x.x. x.x. x.x. x.x. |
 snare | .g.g X.g. .g.g X..g | .g.g X.g. gg.g X.gg |
 kick  | x... ..x. ..x. .... | x... ..x. .x.. .... |
 ```
@@ -397,12 +400,12 @@ snare    | .... X... .... X... | .... X... .... X..g |
 kick     | x... ..x. x.x. ...x | x.x. ..x. x... ..xx |
 ```
 
-## Bell half-time · chorus, half-time
+## Crash half-time · chorus, half-time
 ```drum-grid
 meter: 4/4
 step: 1/16
 velocity: X=116-126 x=96-110 g=26-40
-ride_bell | x... x... x... x... | x... x... x... x... |
+crash     | X... x... X... x... | X... x... X... x... |
 snare     | .... .... X... .... | .... .... X... ..g. |
 kick      | x.x. ..x. ...x ..x. | x.x. ..x. ...x xx.. |
 ```
@@ -422,7 +425,7 @@ kick  | x..x ..xx .... x.x. | x..x ..xx .xx. xxxx |
 meter: 4/4
 step: 1/16
 velocity: X=108-120 x=96-110 g=28-40
-ride  | x.x. x.x. x.x. x.x. | x.x. x.x. x.x. x.x. |
+hat_open | x.x. x.x. x.x. x.x. | x.x. x.x. x.x. x.x. |
 snare | ..X. ..X. ..X. ..X. | ..X. ..X. ..X. .gXg |
 kick  | x... x... x... x... | x... x... x... x... |
 ```
@@ -454,7 +457,8 @@ Louder than the soft verse; snare stays on 3.
 meter: 4/4
 step: 1/16
 velocity: X=112-124 x=88-104 g=26-38
-ride       | x.x.x.x.x.x.x.x. | x.x.x.x.x.x.x.x. | x.x.x.x.x.x.x.x. | x.x.x.x.x.x.x.x. |
+crash      | X............... | X............... | X............... | X............... |
+hat_open   | ..x.x.x.x.x.x.x. | ..x.x.x.x.x.x.x. | ..x.x.x.x.x.x.x. | ..x.x.x.x.x.x.x. |
 snare      | ........X....... | ........X....... | ........X....... | ........X....... |
 kick       | x..xx...x.x...xx | x..xx.....xx..x. | x..xx...x.x...xx | x..xx.....xxxxxx |
 ```
