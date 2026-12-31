@@ -126,7 +126,7 @@ and one fenced grid block.
 
 Only when the request names one ("influenced by X", "like X would play it", "X-style drums"). X may be a
 player, a band or a style (`metalcore`). Knowing the genre well doesn't replace reading its records. A plain
-genre word with no record behind it (a pop beat) is not an influence: write as usual and say nothing.
+genre word with no record behind it (a reggae beat) is not an influence: write as usual and say nothing.
 A saved influence changes nothing about any other request: don't list, read or mention it.
 
 **A record adds to what you already know about the artist and corrects it. It never replaces it.** Before

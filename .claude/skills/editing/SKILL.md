@@ -103,7 +103,7 @@ decide what to do. Explain mode is never on otherwise.
 Only when the request names an influence: a player, a band or a style ("influenced by X", "like X would play
 it", "in the metalcore style"). A style name (`metalcore`, `progressive metal`) is an influence like an
 artist's name: you know the genre, and you still read its records before writing. A plain genre word with no
-record behind it (a pop beat) is not one: write it as usual and say nothing about influences. A saved influence has no
+record behind it (a reggae beat) is not one: write it as usual and say nothing about influences. A saved influence has no
 effect on any other request: don't read it.
 
 1. Load `~/.claude/knowledge/reference/influences.md`, the instrument's checklist and its grid format
