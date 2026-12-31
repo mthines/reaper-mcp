@@ -4,7 +4,7 @@ nav: Listening clips
 summary: It plays MIDI parts through your own instruments and makes short videos with a scrolling note strip, so you can compare takes on your phone.
 section: create
 order: 5
-keywords: video clip compare share riff piano roll drums midi phone a/b versions influences
+keywords: video clip compare share riff piano roll drums midi phone a/b versions
 duration: 10 min
 ---
 
@@ -28,6 +28,6 @@ You get one `.mp4` per clip, tall enough to read on a phone.
 
 ffmpeg and two Python packages (Pillow and numpy). The assistant checks and tells you what is missing. The instrument plugins are yours: without any it can use REAPER's basic synths, which are fine for judging the notes and not the tone.
 
-It has been run against a real REAPER on macOS. It is written to work on Windows and Linux too, but has not been tried there.
+It has been run against a real REAPER on macOS. It is written to work on Windows and Linux too, but has not been tried there. Taking the notes from tracks already in your project, and working without a project or template, have only been tested against a stand-in, not a real REAPER.
 
 > your-call: Listen with the phone in your hand and say which one wins, and at which bar. That bar is where to work next.

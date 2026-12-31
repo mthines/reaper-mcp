@@ -5,8 +5,8 @@ description: >
   plugins in a second REAPER, with a video of the audio and a scrolling MIDI strip (piano rolls,
   drum rows, articulation marks) sized for a phone. One clip, or a set for comparison where every
   clip has the same sounds, level, layout and zoom. The user's open project is never touched.
-  Use when asked for a video or clip of a part to listen to, to compare takes, variations or
-  influences by ear, or to share a riff with others. Triggers on "make a listening clip", "video of
+  Use when asked for a video or clip of a part to listen to, to compare takes or variations
+  by ear, or to share a riff with others. Triggers on "make a listening clip", "video of
   this part", "clip these so I can compare", "A/B these as videos", "/clip-video".
 argument-hint: '[what to make clips of, and with which instruments]'
 license: MIT
@@ -141,4 +141,5 @@ and what you did not check by ear.
 Tempo or time-signature changes inside a clip (clips of one set can differ in tempo), audio-only parts on the strip (no MIDI to draw;
 they can play as `project.backing`), pitch bend and program changes (REAPER's import leaves them
 out; `prepare` says so), and repeats of a looped MIDI item. The scripts are written for macOS,
-Linux and Windows; only macOS has been run against a real REAPER.
+Linux and Windows; only macOS has been run against a real REAPER. Reading notes from existing
+tracks (`extract`) and the no-template fallback have only been tested against a stand-in server.
