@@ -40,7 +40,8 @@
           {
             "glob": "**/*",
             "input": ".claude/skills",
-            "output": "claude/skills"
+            "output": "claude/skills",
+            "ignore": ["**/__pycache__/**"]
           },
           {
             "glob": "**/*",

@@ -150,6 +150,7 @@ reaper-mcp/
     teach/SKILL.md            # /teach — beginner mode (slash-only): explains each change, links the REAPER concept, how to do it by hand, bridge page link (knowledge/reference/teaching.md)
     learn-plugin/SKILL.md     # /learn-plugin — research + live-probe a plugin via plugin-researcher, ask only the gaps (LoreKit)
     add-influence/SKILL.md    # /add-influence — research how a player plays (drums, bass, guitar, piano, synth), save a profile + drum grids as LoreKit influence records (knowledge/reference/influences.md), or refine one by ear (influence-refine.md)
+    clip-video/               # /clip-video — listening-clip videos (MIDI through instruments in a second REAPER + scrolling strip): SKILL.md holds the choices, scripts/ the work (clips.py check|project|extract|prepare|render|video|verify|call|close; job format in reference/job.md). Tests without REAPER: apps/reaper-mcp-server/skill-tests (pytest, stand-in MCP server) and src/clip-video-skill.test.ts (packaging, tool names)
     make-plugin/SKILL.md      # /make-plugin — make the user a plugin (JSFX + shared UI toolkit): spec, write_jsfx, load, measure, iterate; examples/ holds four
     new-extension/SKILL.md    # /new-extension — build an extension for a plugin's internals: probe its state, write tools + tests, prove them live
     mix-memory/SKILL.md       # /mix-memory — recall / consolidate / promote memory
