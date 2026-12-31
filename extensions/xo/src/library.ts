@@ -85,6 +85,9 @@ export async function searchSamples(db: string, s: Search): Promise<{ matching: 
   const order = like ? `(coord_x - ${Number(like.x)}) * (coord_x - ${Number(like.x)}) + (coord_y - ${Number(like.y)}) * (coord_y - ${Number(like.y)})` : SORTS[s.sort];
   const rows = await query(db, `SELECT ${COLUMNS} FROM samples WHERE ${where.join(' AND ')} ORDER BY ${order}, path`);
 
-  const available = [...byId(rows).values()];
-  return { matching: available.length, samples: available.slice(0, s.limit) };
+  // The filters and order pick the ids; each is listed as the copy `findSamples`, and so a set, picks.
+  const ids = [...byId(rows).keys()];
+  const listed = ids.slice(0, s.limit);
+  const copies = await findSamples(db, listed);
+  return { matching: ids.length, samples: listed.map((id) => copies.get(id) as Sample) };
 }

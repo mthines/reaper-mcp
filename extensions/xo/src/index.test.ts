@@ -61,20 +61,24 @@ describe('xo extension', () => {
   const names = async (args: Record<string, unknown>) =>
     (await reaper.call<{ samples: { name: string }[] }>('search_samples', args)).samples.map((s) => s.name);
 
-  it('names the copy a pad holds when two files share their content, and returns one of them from search', async () => {
+  it('lists from search the copy a set writes when two files share their content, and names the copy a pad holds', async () => {
     const copies = join(dir, 'copies');
     mkdirSync(copies);
     const twin = makeLibrary(copies, [
-      { id: 'twin', name: 'a-Deep.wav', category: 'Kick', lengthMs: 100, x: 0.1, y: 0.1, folder: 'one' },
+      { id: 'twin', name: 'z-Deep.wav', category: 'Kick', lengthMs: 100, x: 0.1, y: 0.1, folder: 'one' },
       { id: 'twin', name: 'Bang.wav', category: 'Kick', lengthMs: 100, x: 0.1, y: 0.1, folder: 'two' },
     ]);
-    const deep = join(copies, 'one-a-Deep.wav');
+    const deep = join(copies, 'one-z-Deep.wav');
     fx[1].state = makeState(padKeys(1, deep, 'twin', '', 0.1, 0.1));
     vi.stubEnv('REAPER_MCP_XO_DB', twin.db);
     try {
       const res = await reaper.call<{ pads: Record<string, unknown>[] }>('read_pads', { trackIndex: 0 });
-      expect(res.pads[0]).toMatchObject({ id: 'twin', name: 'one-a-Deep.wav', source: deep });
-      expect(await names({})).toEqual(['a-Deep.wav']);
+      expect(res.pads[0]).toMatchObject({ id: 'twin', name: 'one-z-Deep.wav', source: deep });
+      // Bang sorts first by name and is the only match for its word; a set writes the first copy by path.
+      for (const query of [undefined, 'Bang']) {
+        expect(await reaper.call('search_samples', { query })).toMatchObject({ matching: 1, samples: [{ name: 'z-Deep.wav', source: deep }] });
+      }
+      expect(await reaper.call('set_samples', { trackIndex: 0, dryRun: true, pads: [{ pad: 2, sample: 'twin' }] })).toMatchObject({ changes: [{ after: 'z-Deep.wav' }] });
     } finally {
       vi.stubEnv('REAPER_MCP_XO_DB', library);
     }
