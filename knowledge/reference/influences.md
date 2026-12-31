@@ -151,6 +151,10 @@ cymbals, the layers, how sections differ. Then apply the record to that:
    with the stored patterns two bars at a time:** if any two bars in a row equal two bars in a row of a
    stored block (same notes on the same steps), change one of them within the traits. A copy of a
    transcribed pattern would be a copy of the song.
+   **Drums with a guitar part** (yours, or one already in the project), when the records tie the kick to it
+   (`kick.on_chugs`, `kick.riff`): check before converting, bar by bar. Write down the steps where the guitar
+   is palm-muted, then the kick's steps. The share of kicks that land on a muted note must meet the target;
+   move or drop the ones that stand alone, outside fills and soft sections.
 5. Drums, bass and guitar: convert the grid (drums: `drum_grid_to_midi` with the kit's note map; bass and
    guitar: `note_grid_to_midi` with the project's chords, one per bar; both with the project tempo) and **check the
    `characteristics` it returns against the profile's targets** (guitar returns none: check them yourself). Revise and convert again while a ranked
