@@ -15,6 +15,7 @@ import { Combobox, Icon } from '../../components/index.js';
 import { AgentChips } from './AgentChips.js';
 import { LogCommands } from './LogCommands.js';
 import { Plugins, type KnowledgeFeed } from '../plugins/index.js';
+import { Influences, type InfluenceFeed } from '../influences/index.js';
 import { Snapshots, type SnapshotsHook } from '../snapshots/index.js';
 import { editViewOf } from '../edit-views/index.js';
 import { RANGES, rangeOf, spanLabel, type RangeKey } from '../timeline/index.js';
@@ -23,17 +24,21 @@ import listStyles from '../../styles/list.module.css';
 import styles from './Log.module.css';
 
 type Filter = 'all' | 'errors';
-export type View = 'calls' | 'tools' | 'sessions' | 'plugins' | 'snapshots';
+export type View = 'calls' | 'tools' | 'sessions' | 'plugins' | 'influences' | 'snapshots';
 export const VIEW_KEY = 'mcp-bridge-view';
 const VIEWS: Array<{ key: View; label: string }> = [
   { key: 'calls', label: 'Calls' },
   { key: 'tools', label: 'Tools' },
   { key: 'sessions', label: 'Sessions' },
   { key: 'plugins', label: 'Plugins' },
+  { key: 'influences', label: 'Influences' },
   { key: 'snapshots', label: 'Snapshots' },
 ];
 
 export const isView = (v: unknown): v is View => VIEWS.some((x) => x.key === v);
+/** The views that list something other than calls: the timeline span doesn't filter them */
+const hasOwnList = (v: View) => v === 'plugins' || v === 'influences' || v === 'snapshots';
+const SEARCH_HINT: Record<View, string> = { calls: 'Filter commands or errors', tools: 'Filter tools', sessions: '', plugins: 'Filter plugins or categories', influences: 'Filter influences', snapshots: 'Filter snapshots' };
 const isFilter = (v: unknown): v is Filter => v === 'all' || v === 'errors';
 export const isSpanOrNull = (v: unknown): v is Span | null =>
   v === null || (typeof v === 'object' && typeof (v as Span).start === 'number' && typeof (v as Span).end === 'number');
@@ -55,7 +60,8 @@ export function Log({
   sessions,
   knowledge,
   snapshots,
-  view,
+  influences,
+  view: chosenView,
   onView,
   paused,
   onTogglePause,
@@ -81,6 +87,8 @@ export function Log({
   /** The Snapshots tab's feed, when the bridge serves it; `blocked` says why restore and save are off */
   snapshots?: SnapshotsHook & { blocked: string | null };
   onOpenSettings?: () => void;
+  /** The Influences view's feed, while the `influence-styles` flag is on */
+  influences?: InfluenceFeed;
   view: View;
   onView: (v: View) => void;
   paused: boolean;
@@ -88,6 +96,8 @@ export function Log({
   onClear: () => void;
   now: number;
 }) {
+  // A link or a saved view from when the flag was on shows the calls
+  const view = chosenView === 'influences' && !influences ? 'calls' : chosenView;
   const [filter, setFilter] = useUrlState<Filter>('filter', 'all', { validate: isFilter });
   // Typing replaces the history entry instead of adding one per keystroke, and the URL follows once typing pauses
   const [query, setQuery] = useUrlState('q', '', { validate: isString, navigationMode: 'replace', debounceMs: 300 });
@@ -172,7 +182,7 @@ export function Log({
 
   // Esc clears the chart selection where its banner shows; true when there was one to clear
   const clearChartSelection = (): boolean => {
-    if (!selection || view === 'plugins' || view === 'snapshots') return false;
+    if (!selection || hasOwnList(view)) return false;
     track({ name: 'timeline_span_selected', selected: false });
     onClearSelection();
     return true;
@@ -247,7 +257,7 @@ export function Log({
     if (id !== null && sessionFilter !== id) track({ name: 'session_filtered' });
     setSessionFilter(id);
   };
-  const shownViews = VIEWS.filter((v) => (v.key !== 'plugins' || knowledge) && (v.key !== 'snapshots' || snapshots));
+  const shownViews = VIEWS.filter((v) => (v.key !== 'plugins' || knowledge) && (v.key !== 'influences' || influences) && (v.key !== 'snapshots' || snapshots));
   const agentsShown = multiSession && (view === 'calls' || view === 'tools');
 
   // j/k: the next or previous call (the first one when none is open), like ↑/↓ with the details open
@@ -374,15 +384,7 @@ export function Log({
               ref={searchRef}
               value={query}
               onChange={(ev) => search(ev.target.value)}
-              placeholder={
-                view === 'tools'
-                  ? 'Filter tools'
-                  : view === 'plugins'
-                    ? 'Filter plugins or categories'
-                    : view === 'snapshots'
-                      ? 'Filter snapshots'
-                      : 'Filter commands or errors'
-              }
+              placeholder={SEARCH_HINT[view]}
               spellCheck={false}
             />
             {!query && <kbd>/</kbd>}
@@ -408,7 +410,7 @@ export function Log({
         )}
       </div>
 
-      {selection && view !== 'plugins' && view !== 'snapshots' && (
+      {selection && !hasOwnList(view) && (
         <div className={styles.selectionBar} role="status">
           <span>
             Showing <b>{log.length.toLocaleString()}</b> command{log.length === 1 ? '' : 's'} from{' '}
@@ -441,6 +443,8 @@ export function Log({
 
       {view === 'plugins' && knowledge ? (
         <Plugins feed={knowledge} query={query} now={now} onOpenSettings={onOpenSettings} />
+      ) : view === 'influences' && influences ? (
+        <Influences feed={influences} query={query} now={now} onOpenSettings={onOpenSettings} />
       ) : view === 'snapshots' && snapshots ? (
         <Snapshots feed={snapshots.feed} request={snapshots.request} blocked={snapshots.blocked} query={query} now={now} onSend={snapshots.send} />
       ) : view === 'tools' ? (

@@ -39,7 +39,9 @@ function resolveEntry(entry, decisions) {
   }
   value = addProvenance(value, notes);
   if (value.length > MAX_VALUE_CHARS) throw new Error(`${entry.key}: the record would be over ${MAX_VALUE_CHARS} characters`);
-  if (!/^#\s+\S/.test(value)) throw new Error(`${entry.key}: the record must start with a "# Plugin name" title`);
+  // An influence pattern record (influences::<artist>/<instrument>/<type>) needs a `## ` section; a title or notes may come first
+  const [start, problem] = /^influences::(?:[^/]+\/){2}/.test(entry.key) ? [/^##\s+\S/m, 'needs a "## Pattern name" section'] : [/^#\s+\S/, 'must start with a "# Title"'];
+  if (!start.test(value)) throw new Error(`${entry.key}: the record ${problem}`);
   return { value, tags };
 }
 
@@ -76,6 +78,7 @@ export async function applyResolutions(conflictsFile, resolutionsFile, { publish
     else done.push({ key: entry.key, ...want, attributes: entry.attributes });
   }
   const stored = done.length ? await lore.list() : new Map();
+  if (done.some((w) => w.key.startsWith('influences::'))) for (const [key, entry] of await lore.list('influences::')) stored.set(key, entry);
   for (const want of done) {
     if (!await readBackOk(lore, stored.get(want.key), want)) throw new Error(`Read-back verification failed: ${want.key}`);
   }

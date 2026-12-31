@@ -18,7 +18,7 @@
   ],
   "rewrites": [
     {
-      "source": "/api/plugins/:view(index|record)",
+      "source": "/api/plugins/:view(index|record|influences)",
       "destination": "/api/plugins?view=:view"
     },
     {
