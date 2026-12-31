@@ -825,6 +825,17 @@ def test_probe_still_moves_a_mute_side_when_the_third_try_could_not(tmp_path):
 
 
 @needs_ffmpeg
+def test_probe_passes_a_gated_side_beside_an_echoing_one(tmp_path):
+    fake = doubled_job(tmp_path, None)
+    # both play every note; R is silent between them while L's echoes are still heard
+    edit_tracks(tmp_path, (0, {"echo": True}), (1, {"gate": 0.1}))
+    result = fake.run("render")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "mute" not in result.stdout and "add_track" not in [name for name, _ in fake.calls()]
+    assert (tmp_path / "out" / "a.mp3").exists()
+
+
+@needs_ffmpeg
 def test_probe_waits_for_samples_that_are_still_loading(tmp_path):
     midi(tmp_path / "a.mid", [(beat, 0.5, 40, 100) for beat in range(8)])
     job = make_job(tmp_path, [{"name": "bass"}], [{"name": "a", "parts": {"bass": "a.mid"}}])

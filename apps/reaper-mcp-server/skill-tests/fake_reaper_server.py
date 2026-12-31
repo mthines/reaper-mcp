@@ -51,7 +51,7 @@ def wave_of(t, rate, length_s):
                                                  if e["ccNumber"] == 2 and e["position"] <= n["startPosition"]])[-1]:
                 continue
             start = item["position"] + n["startPosition"] * beat
-            length = min(max(n["duration"] * beat, 0.05), 0.6)
+            length = min(max(n["duration"] * beat, 0.05), 0.6, t.get("gate", 0.6))
             first = int(start * rate)
             count = min(int(length * rate), len(out) - first)
             if count <= 0:
@@ -59,6 +59,10 @@ def wave_of(t, rate, length_s):
             pitch = n["pitch"] + t.get("sounds", 0)
             time = np.arange(count) / rate
             out[first : first + count] += 0.2 * np.sin(2 * np.pi * 440 * 2 ** ((pitch - 69) / 12) * time) * np.exp(-time * 4)
+    if t.get("echo"):  # repeats that fill the gaps between notes, each half as loud
+        dry, delay = out.copy(), int(0.25 * rate)
+        for repeat in range(1, 6):
+            out[repeat * delay :] += 0.5**repeat * dry[: -repeat * delay]
     if t.get("quirk") == "mutes" and t["items"]:  # a plugin that goes mute a second into a render, until reloaded
         if not t.get("loaded"):
             out[rate:] = 0
@@ -147,6 +151,7 @@ def run_tool(name, args):
         target["fx"].insert(args["toIndex"], source["fx"][args["fxIndex"]])
         if source["fx"][args["fxIndex"]].startswith("VST3i"):  # the instrument's own sound comes along
             target["sounds"] = source.get("sounds", 0)
+            target["gate"] = source.get("gate", 0.6)
             if source.get("quirk") == "dead":
                 target["quirk"] = "dead"
         return {}

@@ -410,17 +410,19 @@ def _dropped(stems: dict) -> list:
     return out
 
 
-def _cut_out(path: str, onsets: list):
+def _cut_out(path: str, onsets: list, span: float = CUT_SPAN):
     """When a stem goes digitally silent for good while its part's notes go on: the first note it misses, else
-    None. An amp that goes mute stays mute, so a rest, or a silence with sound after it, is not this."""
+    None. An amp that goes mute stays mute, so a rest, or a silence with sound after it, is not this. The notes
+    missed must lie `span` seconds apart."""
     wave = audio.decode(path, 8000)
     heard = np.flatnonzero(np.abs(wave) >= 10 ** (-80 / 20))
     last = heard[-1] / 8000 if len(heard) else 0.0
     missed = [s for s in onsets if last < s < len(wave) / 8000 - 0.5]  # a note at the very end may not have begun
-    return min(missed) if missed and max(missed) - min(missed) >= CUT_SPAN else None
+    return min(missed) if missed and max(missed) - min(missed) >= span else None
 
 
-def _render_one(client: Client, name: str, folder: str, doubled: list, singles: list = (), onsets: dict | None = None) -> dict:
+def _render_one(client: Client, name: str, folder: str, doubled: list, singles: list = (), onsets: dict | None = None,
+                span: float = CUT_SPAN) -> dict:
     """One file, renders/<name>.wav. The same pass also writes a stem per side of each doubled part (`doubled`)
     and per single part (`singles`), so a silent one is seen although the others cover it in the mix. `onsets`
     ({stem track: seconds of its notes}) finds a stem that stops partway."""
@@ -454,7 +456,7 @@ def _render_one(client: Client, name: str, folder: str, doubled: list, singles: 
     gap = max((_side_gap(part) for part in by_part), default=0.0) if not dropped else 0.0
     mute = set().union(*(_muted(part) | (set(part) & quiet) for part in by_part))
     cut = {top: at for top, stem in stems.items() if top in (onsets or {}) and top not in quiet
-           and (at := _cut_out(stem, onsets[top])) is not None}
+           and (at := _cut_out(stem, onsets[top], span)) is not None}
     for stem in stems.values():
         os.remove(stem)
     return {"file": path, "lufs": analysis.get("lufsIntegrated"), "peak": analysis.get("samplePeak"),
@@ -512,10 +514,10 @@ def _move_side(client: Client, tracks: list, side: tuple, others: list) -> tuple
     return (shared | {new}, new), new
 
 
-def _probe_midi(source: str, out: str, bpm: float, beats_per_bar: int) -> float:
+def _probe_midi(source: str, out: str, bpm: float, beats_per_bar: int) -> tuple:
     """The first moment of a part, moved to the start: what begins within two beats of its first note, with every
     controller where it stands by then (an instrument played by breath or expression is silent without it).
-    Returns how many seconds to render."""
+    Returns how many seconds to render, and the second of the part that the probe starts at."""
     file = smf.read(source)
     start = min(note[0] for note in file.notes)
     window = PROBE_BEATS * file.division
@@ -524,10 +526,11 @@ def _probe_midi(source: str, out: str, bpm: float, beats_per_bar: int) -> float:
     cc = [[0, c, number, value] for (c, number), value in held.items()]
     cc += [[tick - start, c, number, value] for tick, c, number, value in file.cc if 0 < tick - start < window]
     smf.write(out, file.division, notes, cc, bpm, beats_per_bar)
-    return round(PROBE_BEATS * 60 / bpm + 1, 3)  # and a second for a slow attack
+    return round(PROBE_BEATS * 60 / bpm + 1, 3), start / file.division * 60 / bpm  # and a second for a slow attack
 
 
-def _probe(job: Job, client: Client, parts: dict, doubled: dict, part_tracks: list, tempo: float, reload: set, say):
+def _probe(job: Job, client: Client, data: list, parts: dict, doubled: dict, part_tracks: list, tempo: float,
+           reload: set, say):
     """Before anything long: a moment of every part alone, until it sounds in two renders in a row. This is also
     what waits for plugins and samples to load. A side of a doubled part that stays mute is moved to a new track,
     which changes `parts`, `doubled` and `part_tracks`. Returns ({part: stems it is heard in}, problems, tempo)."""
@@ -541,7 +544,9 @@ def _probe(job: Job, client: Client, parts: dict, doubled: dict, part_tracks: li
         if clip is None:
             continue
         midi = os.path.join(folder, f"{part.name}.mid")
-        seconds = _probe_midi(notes_mod.midi_path(job, clip.name, part.name), midi, clip.bpm, job.beats_per_bar)
+        seconds, zero = _probe_midi(notes_mod.midi_path(job, clip.name, part.name), midi, clip.bpm, job.beats_per_bar)
+        notes = next(d["parts"] for d in data if d["clip"] == clip.name)[part.name]["notes"]  # without keyswitches
+        onsets = [n["s"] - zero for n in notes if n["s"] - zero < PROBE_BEATS * 60 / clip.bpm - 0.001]
         if abs(tempo - clip.bpm) > 0.005:
             client.call("set_project_tempo", {"bpm": clip.bpm})
             tempo = clip.bpm
@@ -558,8 +563,12 @@ def _probe(job: Job, client: Client, parts: dict, doubled: dict, part_tracks: li
         moved = False
         while passes < PROBE_PASSES:
             _reload_effects(job, client, reload & chain)  # another part's amp need not reload for this one
-            result = _render_one(client, part.name, folder, [pair] if pair else [], [] if pair else sides)
-            quiet = [(c, top) for c, top in sides if pair and top in result["muteSides"]]  # also after a moment of sound
+            result = _render_one(client, part.name, folder, [pair] if pair else [], [] if pair else sides,
+                                 {top: onsets for _, top in pair} if pair else None, span=0)
+            # Mute: silent throughout, or also after a moment of sound. Silence between notes beside a side with
+            # echo looks the same as the latter, but it does not miss a later note.
+            quiet = [(c, top) for c, top in sides if pair and (
+                top in result["quietStems"] or (top in result["muteSides"] and top in result["cut"]))]
             uneven = result["sideGapDb"] > SIDE_GAP_DB
             if not (result["silent"] or quiet or uneven):
                 passes += 1
@@ -704,7 +713,7 @@ def render(job: Job, client: Client, say, parts_too: bool = False) -> dict:
     try:
         with clock.step("probe"):
             mute_backing(True)
-            heard, problems_found, tempo = _probe(job, client, parts, doubled, part_tracks, tempo, reload, say)
+            heard, problems_found, tempo = _probe(job, client, data, parts, doubled, part_tracks, tempo, reload, say)
             problems.extend(problems_found)
         client.call("set_render_settings", {"outputDirectory": folder})
         if not problems:  # nothing long is rendered around a part that makes no sound
