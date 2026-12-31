@@ -87,6 +87,11 @@ describe('xo extension', () => {
     expect(await names({ category: 'kick', sort: 'darkest', limit: 2 })).toEqual(['Boom 808.wav', 'Tight 808.wav']);
   });
 
+  it('counts only the samples it can return as matching', async () => {
+    // Two 808 kicks can be loaded; the moved and the unsupported one cannot.
+    expect(await reaper.call('search_samples', { query: '808', limit: 1 })).toMatchObject({ matching: 2 });
+  });
+
   it('ranks by closeness on the sound map and does not return the sample itself', async () => {
     expect(await names({ category: 'kick', similarTo: 'kick-old' })).toEqual(['Tight 808.wav', 'palm.wav', 'Boom 808.wav']);
   });

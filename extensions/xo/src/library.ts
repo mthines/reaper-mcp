@@ -85,6 +85,6 @@ export async function searchSamples(db: string, s: Search): Promise<{ matching: 
   const order = like ? `(coord_x - ${Number(like.x)}) * (coord_x - ${Number(like.x)}) + (coord_y - ${Number(like.y)}) * (coord_y - ${Number(like.y)})` : SORTS[s.sort];
   const rows = await query(db, `SELECT ${COLUMNS} FROM samples WHERE ${where.join(' AND ')} ORDER BY ${order}, path`);
 
-  const samples = [...byId(rows).values()].slice(0, s.limit);
-  return { matching: rows.length, samples };
+  const available = [...byId(rows).values()];
+  return { matching: available.length, samples: available.slice(0, s.limit) };
 }
