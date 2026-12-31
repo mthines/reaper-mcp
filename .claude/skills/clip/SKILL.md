@@ -115,7 +115,9 @@ python3 CLIPS verify  job.json
    seen although the others cover it, and so is a pitched part that goes silent partway and stays so
    while its notes go on. A mute one is reloaded and the mix rendered again. A gap that ends before
    the part does, and drums that drop out, only `render --parts` with `verify` finds.
-4. Writes `out/<clip>.mp3` with one gain for all clips. No MP3 is written while anything is silent.
+4. Writes `out/<clip>.mp3` with one gain for all clips. No MP3 is written while these checks find a
+   silent part or side. They cannot tell a mute plugin from silence you meant: a part silenced on
+   purpose partway while it still has notes (volume automation, a keyed gate) is held back too.
 
 It prints the time each step took. `render --parts` then also renders every part alone, which
 `verify` needs to check single notes and octaves: do that the first time you use an instrument or a
