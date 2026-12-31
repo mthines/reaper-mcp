@@ -9,7 +9,7 @@ const byId = (id: string) => DEMO_INFLUENCES.influences.find((i) => i.id === id)
 const examples = [
   { note: 'your own style', influence: byId('my-style/drums') },
   { note: 'a player you saved', influence: byId('june-okafor/drums') },
-  { note: 'built-in', influence: byId('marlo-vey/drums') },
+  { note: 'built-in', influence: byId('metalcore/drums') },
 ];
 
 const meta = {

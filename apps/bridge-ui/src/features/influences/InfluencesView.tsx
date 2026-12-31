@@ -87,7 +87,7 @@ export function InfluencesView({ feed, query, now, onOpenSettings }: { feed: Inf
       <div className={styles.summary}>
         <div className={styles.head}>
           <p className={styles.intro}>
-            <b>Nothing uses these on its own.</b> Name one when you ask for a part (“write the drums like Sleep Token”), or ask to save your own style as
+            <b>Nothing uses these on its own.</b> Name one when you ask for a part (“write the drums in the metalcore style”), or ask to save your own style as
             your default.
           </p>
           <div className={styles.actions}>

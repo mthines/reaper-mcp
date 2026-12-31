@@ -1,6 +1,6 @@
 import { listInfluences, type BuiltInProfile, type InfluenceFeed, type InfluenceRecord } from '../features/influences/index.js';
 
-// Fixture for the Influences view in `?demo` and its stories. The players are made up, and nothing here comes from
+// Fixture for the Influences view in `?demo` and its stories. The built-in styles and the players are made up, and nothing here comes from
 // a real song.
 
 const day = 86_400_000;
@@ -17,8 +17,8 @@ const profile = (title: string, identifies: string[], rows: [string, string, str
 export const DEMO_BUILT_IN: BuiltInProfile[] = [
   {
     ...record(
-      'influences::marlo-vey/drums',
-      profile('Marlo Vey drums', ['`fills.space` - leave a beat empty before the crash', '`snare.ghosts` - quiet notes around the backbeat'], [
+      'influences::metalcore/drums',
+      profile('Metalcore drums', ['`fills.space` - leave a beat empty before the crash', '`snare.ghosts` - quiet notes around the backbeat'], [
         ['snare.ghosts', '2..4', 'e and a around the backbeat, velocity 22-40'],
         ['space.rests', '0.3..0.45', 'stop the hats under vocal phrases'],
       ]),
@@ -28,8 +28,8 @@ export const DEMO_BUILT_IN: BuiltInProfile[] = [
   },
   {
     ...record(
-      'influences::the-low-tides/bass',
-      profile('The Low Tides bass', ['`rhythm.offbeat` - push into the next bar', '`dynamics.velocity_sd` - hard downbeats, soft runs'], [['rhythm.offbeat', '0.25..0.4', 'land the change an eighth early']]),
+      'influences::neo-soul/bass',
+      profile('Neo soul bass', ['`rhythm.offbeat` - push into the next bar', '`dynamics.velocity_sd` - hard downbeats, soft runs'], [['rhythm.offbeat', '0.25..0.4', 'land the change an eighth early']]),
       9,
     ),
     patterns: 1,
@@ -39,7 +39,7 @@ export const DEMO_BUILT_IN: BuiltInProfile[] = [
 export const DEMO_OWN: InfluenceRecord[] = [
   record(
     'user::influences::my-style/drums',
-    `${profile('My style drums', ['`kick.riff` - follow the guitar riff', '`fills.space` - short fills with a rest first'], [['timing.ms', '-4..4', 'tight to the grid']])}\n## Built on\n\n| From | Takes |\n|------|-------|\n| marlo-vey/drums | \`fills.*\` |\n| june-okafor/drums | \`kick.riff\`, \`rhythm.cross_bars\` |\n`,
+    `${profile('My style drums', ['`kick.riff` - follow the guitar riff', '`fills.space` - short fills with a rest first'], [['timing.ms', '-4..4', 'tight to the grid']])}\n## Built on\n\n| From | Takes |\n|------|-------|\n| metalcore/drums | \`fills.*\` |\n| june-okafor/drums | \`kick.riff\`, \`rhythm.cross_bars\` |\n`,
     1,
   ),
   record(

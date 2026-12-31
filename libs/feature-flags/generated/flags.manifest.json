@@ -3,7 +3,7 @@
   "flags": [
     {
       "key": "influence-styles",
-      "description": "Preview of shared influences: your own style built on other influences, built-in influence records, contributing yours, /mixer and /mastering reading an influence's sound notes, and the Influences view on the bridge page.",
+      "description": "Preview of sharing influences: your own style built on other influences, contributing yours, /mixer and /mastering reading an influence's sound notes, and the Influences view on the bridge page.",
       "type": "boolean",
       "variants": {
         "off": false,

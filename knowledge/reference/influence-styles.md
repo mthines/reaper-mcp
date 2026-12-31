@@ -3,21 +3,8 @@
 **Use this file only when `list_tool_categories` returns `previewFeatures` containing `influence-styles`.**
 Without it, none of what follows exists: don't mention or offer it, and follow `influences.md` alone.
 
-It adds to `influences.md`: your own style built on other influences, built-in influences shared by
-everyone, contributing yours, and using an influence when mixing or mastering.
-
-## Built-in influences
-
-Influences now have the two layers plugin records have (`memory-protocol.md`).
-
-| Layer | Key | Read with |
-|-------|-----|-----------|
-| Yours | `user::influences::<id>` (and `/<type>`) | `memory.read` |
-| Built-in, read-only | `influences::<id>` (and `/<type>`) | `get_builtin_knowledge` |
-
-Read yours first. When there is none, read the built-in one; say which layer you used. Your record
-replaces the built-in one as a whole, so to change one trait of a built-in influence, don't copy it:
-build your own on it.
+It adds to `influences.md`: your own style built on other influences, contributing yours, and using an
+influence when mixing or mastering.
 
 ## Your own style
 
@@ -29,8 +16,8 @@ A style is an influence whose profile borrows from others. Its id is `<style-slu
 
 | From | Takes |
 |------|-------|
-| sleep-token/drums | `fills.*` |
-| erra/drums | `kick.riff`, `rhythm.cross_bars` |
+| progressive-metal/drums | `fills.*` |
+| metalcore/drums | `kick.riff`, `rhythm.cross_bars` |
 ```
 
 `Takes` lists checklist ids; `fills.*` is every id starting `fills.`, and `*` alone is everything left.
@@ -85,19 +72,22 @@ Anyone can propose an influence as a built-in one. Share the profile and its `or
 when every source it is built on is built-in or in the same contribution. The bridge page's Influences view
 has a Contribute button on the user's own ones that builds the file below; without the page, do it by hand.
 
-1. Write one Markdown file, a header and the record's text for each:
+1. **Ask for a style name** when the record is named after a band or a player. The shared id and title use
+   the style (`metalcore/drums`, `# Metalcore drums`), with `Inspired by bands like …` under the title. Take
+   band names, player names, song titles and the user's quoted words out of the rest of the text.
+2. Write one Markdown file, a header and the record's text for each:
 
    ```markdown
    <!-- lorekit-record
-   key: influences::erra/drums/fills
-   tags: ["influence","influence::erra/drums","origin::original"]
+   key: influences::metalcore/drums/fills
+   tags: ["influence","influence::metalcore/drums","origin::original"]
    -->
    ## Tom run · 2 beats, verse to chorus
    ...
    ```
 
    The key drops `user::`, the tags drop `layer::user`, and the text is unchanged.
-2. Show it to the user, then give them
+3. Show it to the user, then give them
    `https://github.com/mthines/reaper-mcp/new/main?filename=knowledge/contributions/<date>-<slug>.md`
    to paste it into. GitHub forks and opens the pull request.
 
@@ -111,11 +101,11 @@ from a clone with
 
 `/mix-memory publish` also takes an influence: the same steps and the same publish token as for a plugin
 record, writing `influences::…` with tags `influence`, `influence::<id>`, `layer::built-in` and the
-record's origin. Refuse an `origin::transcribed` record.
+record's origin. Refuse an `origin::transcribed` record, and one whose id or title names a band or a player: ask for a style name.
 
 ## Mixing and mastering
 
-Only when the request names an influence ("mix it like ERRA", "master it in my style").
+Only when the request names an influence ("mix it like metalcore", "master it in my style").
 
 1. Read the profile (yours, then built-in) of the instrument the request names; when it names none, of
    each instrument in the session that has one (`<name>/drums`, `bass`, `guitar`, `piano`, `synth`). Take

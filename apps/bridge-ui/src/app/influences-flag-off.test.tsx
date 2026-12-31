@@ -86,8 +86,8 @@ async function menuOptions(page: ReturnType<typeof within>) {
 // The real page with a bridge behind it, and ?demo, which is also what the hosted site runs. Both link straight to
 // an open influence, so a view that ignored the flag would have something to draw.
 const PAGES = [
-  ['the bridge page', '/mcp_bridge.html?view=influences&influence=marlo-vey%2Fdrums'],
-  ['the demo', '/mcp_bridge.html?demo&view=influences&influence=marlo-vey%2Fdrums'],
+  ['the bridge page', '/mcp_bridge.html?view=influences&influence=metalcore%2Fdrums'],
+  ['the demo', '/mcp_bridge.html?demo&view=influences&influence=metalcore%2Fdrums'],
 ];
 
 // A whole page in jsdom is slow, more so while the other projects test alongside: the first test also pays the app's

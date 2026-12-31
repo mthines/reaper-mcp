@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { track } from '../../lib/analytics.js';
 import { formatAgo } from '../../lib/format.js';
 import { useCopy } from '../../lib/useCopy.js';
@@ -6,7 +6,7 @@ import { cx } from '../../lib/cx.js';
 import { Icon, Markdown, ResizeHandle, useDrawerWidth } from '../../components/index.js';
 import { useCommand } from '../command/index.js';
 import type { ContributedRecord } from '../plugins/index.js';
-import { contributionOffer, influencePrompt, type Influence } from './influences.js';
+import { contributionOffer, influencePrompt, styleNameOf, type Influence } from './influences.js';
 import drawerStyles from '../../styles/drawer.module.css';
 import styles from './Influences.module.css';
 
@@ -33,8 +33,11 @@ export function InfluenceDetails({
   const width = useDrawerWidth();
   const [copied, copy] = useCopy();
   const prompt = influencePrompt(i);
-  const offer = i.layer !== 'user' ? null : builtInMissing ? { blocked: 'the built-in influences haven’t loaded.' } : contributionOffer(i, all);
-  const records = offer && 'records' in offer ? offer.records : null;
+  const [styleNames, setStyleNames] = useState<Record<string, string>>({});
+  const offer = i.layer !== 'user' ? null : builtInMissing ? { blocked: 'the built-in influences haven’t loaded.' } : contributionOffer(i, all, styleNames);
+  const records = offer && 'records' in offer && offer.unnamed.length === 0 ? offer.records : null;
+  // Every influence in the file has its own name field: the user's players start empty
+  const named = offer && 'records' in offer ? [i.id, ...offer.includes].flatMap((id) => all.find((x) => x.id === id) ?? []) : [];
   const use = () => {
     track({ name: 'influence_prompt_copied', prompt: 'use' });
     copy(prompt, 'use');
@@ -128,7 +131,25 @@ export function InfluenceDetails({
             <p className={drawerStyles.drawerNote}>Can’t be contributed: {offer.blocked}</p>
           ) : (
             <>
-              <button className={cx(styles.contribute, 'btn btn-block')} onClick={contribute} title="Opens a pull request on GitHub">
+              {named.map((x) => (
+                <label key={x.id} className={styles.styleName}>
+                  <span>
+                    Style name for {x.name} {x.instrument}
+                  </span>
+                  <input
+                    type="text"
+                    value={styleNameOf(x, styleNames)}
+                    placeholder="e.g. Metalcore"
+                    maxLength={40}
+                    onChange={(ev) => setStyleNames({ ...styleNames, [x.id]: ev.target.value })}
+                  />
+                </label>
+              ))}
+              <p className={drawerStyles.drawerNote}>
+                Everyone sees it under the style’s name, never a band’s or a player’s. The text is shared as written, so check the pull request
+                for names before you send it.
+              </p>
+              <button className={cx(styles.contribute, 'btn btn-block')} onClick={contribute} disabled={!records} title="Opens a pull request on GitHub">
                 <Icon.Share /> Contribute to everyone
               </button>
               <p className={drawerStyles.drawerNote}>
