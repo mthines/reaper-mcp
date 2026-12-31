@@ -18,6 +18,7 @@ describe('builtin-knowledge.snapshot.json', () => {
     expect(snapshot.records.some((r) => r.key === 'influences::metalcore/drums')).toBe(true);
     expect(snapshot.records.some((r) => r.key === 'influences::progressive-metal/drums')).toBe(true);
     expect(snapshot.records.some((r) => r.key === 'influences::jazz/drums')).toBe(true);
+    expect(snapshot.records.some((r) => r.key === 'influences::pop/drums')).toBe(true);
     for (const r of snapshot.records) {
       expect(r.key).toMatch(/^(plugins|mixing-lessons|influences)::/);
       expect(r.tags).toContain(BUILTIN_TAG);
