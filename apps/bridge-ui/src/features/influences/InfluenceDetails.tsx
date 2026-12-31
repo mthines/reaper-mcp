@@ -146,7 +146,7 @@ export function InfluenceDetails({
                 </label>
               ))}
               {offer.problem && (
-                <p className={drawerStyles.drawerNote} role="alert">
+                <p className={styles.problem} role="alert">
                   {offer.problem}
                 </p>
               )}
