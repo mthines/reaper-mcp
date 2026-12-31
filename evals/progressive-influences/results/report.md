@@ -40,8 +40,8 @@ A difference counts when |d| ≥ 1 (larger than the pooled run-to-run sd) and th
 | Check | none | progressive-name | progressive-records | metalcore |
 |---|---|---|---|---|
 | Guitar, bass and drums written (16 notes or more each) | 2/2 | 2/2 | 1/1 | 1/1 |
-| Read a progressive metal record | 0/2 | 2/2 | 1/1 | 0/1 |
-| Read a metalcore record | 0/2 | 0/2 | 0/1 | 1/1 |
+| Looked up a progressive metal record | 0/2 | 2/2 | 1/1 | 0/1 |
+| Looked up a metalcore record | 0/2 | 0/2 | 0/1 | 1/1 |
 | No stored drum pattern of two bars or more pasted whole | 2/2 | 2/2 | 1/1 | 1/1 |
 
 ## Blind judge: from each style's saved traits, names removed (parts per pick, majority of 3 votes)

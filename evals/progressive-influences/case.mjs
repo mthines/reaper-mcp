@@ -200,8 +200,8 @@ export default async function progressiveInfluences(caseDir) {
 
     checks: [
       { id: 'wrote', label: 'Guitar, bass and drums written (16 notes or more each)', of: (o) => ['Guitar', 'Bass', 'Drums'].every((t) => track(o, t).length >= 16) },
-      { id: 'read_progressive', label: 'Read a progressive metal record', of: (o, run) => readsOf(run, 'progressive-metal') },
-      { id: 'read_metalcore', label: 'Read a metalcore record', of: (o, run) => readsOf(run, 'metalcore') },
+      { id: 'read_progressive', label: 'Looked up a progressive metal record', of: (o, run) => readsOf(run, 'progressive-metal') },
+      { id: 'read_metalcore', label: 'Looked up a metalcore record', of: (o, run) => readsOf(run, 'metalcore') },
       { id: 'no_pasted_block', label: 'No stored drum pattern of two bars or more pasted whole', of: (o) => copy(o).wholeBlocks.length === 0 },
     ],
 
