@@ -9,6 +9,14 @@ style's records saved (`fixtures/records/`, the bodies of `docs/influences/progr
 since a built-in record cannot be read before it is published), and "influenced by metalcore" (the published
 built-in style).
 
+## Stopped early: 6 of 16 runs, nothing proven
+
+The run was stopped by the user's decision after 6 runs (none 2, words only 2, saved style 1, metalcore 1), so the
+pass rule below was never evaluated and these results do not show that the style comes through.
+[`results/report.md`](./results/report.md) has the numbers. In the one saved-style run, 10 of 15 targets were met
+(metalcore 8, the others 5), and the `by-name` judge called the part metalcore while calling both words-only
+parts progressive metal.
+
 ## Pass rule, fixed before any run
 
 The style comes through only if all four hold:

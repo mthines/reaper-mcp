@@ -1,0 +1,1120 @@
+{
+  "case": "progressive-influences",
+  "arms": {
+    "none": {
+      "runs": 2,
+      "failedRuns": 0,
+      "measures": {
+        "match.progressive": {
+          "mean": 0.333,
+          "sd": 0.094,
+          "values": [
+            0.267,
+            0.4
+          ]
+        },
+        "drums.snare.ghosts": {
+          "mean": 0,
+          "sd": 0,
+          "values": [
+            0,
+            0
+          ]
+        },
+        "drums.dynamics.velocity_sd": {
+          "mean": 8.03,
+          "sd": 3.381,
+          "values": [
+            10.42,
+            5.639
+          ]
+        },
+        "drums.groove.halftime": {
+          "mean": 0.786,
+          "sd": 0.303,
+          "values": [
+            1,
+            0.571
+          ]
+        },
+        "drums.kick.per_bar": {
+          "mean": 8.358,
+          "sd": 0.101,
+          "values": [
+            8.286,
+            8.429
+          ]
+        },
+        "drums.kick.offbeat": {
+          "mean": 0.333,
+          "sd": 0.033,
+          "values": [
+            0.31,
+            0.356
+          ]
+        },
+        "drums.cymbal.stacks": {
+          "mean": 2.893,
+          "sd": 1.162,
+          "values": [
+            3.714,
+            2.071
+          ]
+        },
+        "drums.cymbal.ride": {
+          "mean": 0.5,
+          "sd": 0.707,
+          "values": [
+            0,
+            1
+          ]
+        },
+        "bass.technique.ghosts": {
+          "mean": 0,
+          "sd": 0,
+          "values": [
+            0,
+            0
+          ]
+        },
+        "bass.space.rests": {
+          "mean": 0.433,
+          "sd": 0.018,
+          "values": [
+            0.446,
+            0.42
+          ]
+        },
+        "bass.length.short": {
+          "mean": 0.563,
+          "sd": 0.231,
+          "values": [
+            0.726,
+            0.4
+          ]
+        },
+        "bass.register.octaves": {
+          "mean": 2.857,
+          "sd": 2.424,
+          "values": [
+            1.143,
+            4.571
+          ]
+        },
+        "bass.lock.kick": {
+          "mean": 0.875,
+          "sd": 0.085,
+          "values": [
+            0.935,
+            0.815
+          ]
+        },
+        "bass.dynamics.velocity_sd": {
+          "mean": 7.272,
+          "sd": 0.967,
+          "values": [
+            7.955,
+            6.588
+          ]
+        },
+        "contrast.soft_bars": {
+          "mean": 0.563,
+          "sd": 0.206,
+          "values": [
+            0.708,
+            0.417
+          ]
+        },
+        "contrast.switches": {
+          "mean": 2,
+          "sd": 0,
+          "values": [
+            2,
+            2
+          ]
+        },
+        "tempo.bpm": {
+          "mean": 131,
+          "sd": 1.414,
+          "values": [
+            130,
+            132
+          ]
+        },
+        "copied": {
+          "mean": 0,
+          "sd": 0,
+          "values": [
+            0,
+            0
+          ]
+        }
+      },
+      "checks": {
+        "wrote": "2/2",
+        "read_progressive": "0/2",
+        "read_metalcore": "0/2",
+        "no_pasted_block": "2/2"
+      }
+    },
+    "progressive-name": {
+      "runs": 2,
+      "failedRuns": 0,
+      "measures": {
+        "match.progressive": {
+          "mean": 0.333,
+          "sd": 0,
+          "values": [
+            0.333,
+            0.333
+          ]
+        },
+        "drums.snare.ghosts": {
+          "mean": 0.161,
+          "sd": 0.127,
+          "values": [
+            0.071,
+            0.25
+          ]
+        },
+        "drums.dynamics.velocity_sd": {
+          "mean": 11.535,
+          "sd": 2.669,
+          "values": [
+            9.647,
+            13.422
+          ]
+        },
+        "drums.groove.halftime": {
+          "mean": 0.13,
+          "sd": 0.083,
+          "values": [
+            0.071,
+            0.188
+          ]
+        },
+        "drums.kick.per_bar": {
+          "mean": 8.42,
+          "sd": 0.416,
+          "values": [
+            8.714,
+            8.125
+          ]
+        },
+        "drums.kick.offbeat": {
+          "mean": 0.435,
+          "sd": 0.103,
+          "values": [
+            0.508,
+            0.362
+          ]
+        },
+        "drums.cymbal.stacks": {
+          "mean": 2.907,
+          "sd": 1.546,
+          "values": [
+            4,
+            1.813
+          ]
+        },
+        "drums.cymbal.ride": {
+          "mean": 0.036,
+          "sd": 0.05,
+          "values": [
+            0,
+            0.071
+          ]
+        },
+        "bass.technique.ghosts": {
+          "mean": 0,
+          "sd": 0,
+          "values": [
+            0,
+            0
+          ]
+        },
+        "bass.space.rests": {
+          "mean": 0.44,
+          "sd": 0.097,
+          "values": [
+            0.371,
+            0.508
+          ]
+        },
+        "bass.length.short": {
+          "mean": 0.762,
+          "sd": 0.067,
+          "values": [
+            0.809,
+            0.714
+          ]
+        },
+        "bass.register.octaves": {
+          "mean": 9.215,
+          "sd": 2.525,
+          "values": [
+            7.429,
+            11
+          ]
+        },
+        "bass.lock.kick": {
+          "mean": 0.915,
+          "sd": 0.11,
+          "values": [
+            0.837,
+            0.992
+          ]
+        },
+        "bass.dynamics.velocity_sd": {
+          "mean": 8.464,
+          "sd": 0.348,
+          "values": [
+            8.71,
+            8.218
+          ]
+        },
+        "contrast.soft_bars": {
+          "mean": 0.375,
+          "sd": 0.059,
+          "values": [
+            0.417,
+            0.333
+          ]
+        },
+        "contrast.switches": {
+          "mean": 3,
+          "sd": 0,
+          "values": [
+            3,
+            3
+          ]
+        },
+        "tempo.bpm": {
+          "mean": 136,
+          "sd": 5.657,
+          "values": [
+            132,
+            140
+          ]
+        },
+        "copied": {
+          "mean": 0,
+          "sd": 0,
+          "values": [
+            0,
+            0
+          ]
+        }
+      },
+      "checks": {
+        "wrote": "2/2",
+        "read_progressive": "2/2",
+        "read_metalcore": "0/2",
+        "no_pasted_block": "2/2"
+      }
+    },
+    "progressive-records": {
+      "runs": 1,
+      "failedRuns": 0,
+      "measures": {
+        "match.progressive": {
+          "mean": 0.667,
+          "sd": 0,
+          "values": [
+            0.667
+          ]
+        },
+        "drums.snare.ghosts": {
+          "mean": 4,
+          "sd": 0,
+          "values": [
+            4
+          ]
+        },
+        "drums.dynamics.velocity_sd": {
+          "mean": 30.496,
+          "sd": 0,
+          "values": [
+            30.496
+          ]
+        },
+        "drums.groove.halftime": {
+          "mean": 0.933,
+          "sd": 0,
+          "values": [
+            0.933
+          ]
+        },
+        "drums.kick.per_bar": {
+          "mean": 6.2,
+          "sd": 0,
+          "values": [
+            6.2
+          ]
+        },
+        "drums.kick.offbeat": {
+          "mean": 0.462,
+          "sd": 0,
+          "values": [
+            0.462
+          ]
+        },
+        "drums.cymbal.stacks": {
+          "mean": 1.2,
+          "sd": 0,
+          "values": [
+            1.2
+          ]
+        },
+        "drums.cymbal.ride": {
+          "mean": 0.107,
+          "sd": 0,
+          "values": [
+            0.107
+          ]
+        },
+        "bass.technique.ghosts": {
+          "mean": 3.8,
+          "sd": 0,
+          "values": [
+            3.8
+          ]
+        },
+        "bass.space.rests": {
+          "mean": 0.25,
+          "sd": 0,
+          "values": [
+            0.25
+          ]
+        },
+        "bass.length.short": {
+          "mean": 0.699,
+          "sd": 0,
+          "values": [
+            0.699
+          ]
+        },
+        "bass.register.octaves": {
+          "mean": 0.533,
+          "sd": 0,
+          "values": [
+            0.533
+          ]
+        },
+        "bass.lock.kick": {
+          "mean": 0.732,
+          "sd": 0,
+          "values": [
+            0.732
+          ]
+        },
+        "bass.dynamics.velocity_sd": {
+          "mean": 33.123,
+          "sd": 0,
+          "values": [
+            33.123
+          ]
+        },
+        "contrast.soft_bars": {
+          "mean": 0.375,
+          "sd": 0,
+          "values": [
+            0.375
+          ]
+        },
+        "contrast.switches": {
+          "mean": 6,
+          "sd": 0,
+          "values": [
+            6
+          ]
+        },
+        "tempo.bpm": {
+          "mean": 112,
+          "sd": 0,
+          "values": [
+            112
+          ]
+        },
+        "copied": {
+          "mean": 0,
+          "sd": 0,
+          "values": [
+            0
+          ]
+        }
+      },
+      "checks": {
+        "wrote": "1/1",
+        "read_progressive": "1/1",
+        "read_metalcore": "0/1",
+        "no_pasted_block": "1/1"
+      }
+    },
+    "metalcore": {
+      "runs": 1,
+      "failedRuns": 0,
+      "measures": {
+        "match.progressive": {
+          "mean": 0.533,
+          "sd": 0,
+          "values": [
+            0.533
+          ]
+        },
+        "drums.snare.ghosts": {
+          "mean": 0,
+          "sd": 0,
+          "values": [
+            0
+          ]
+        },
+        "drums.dynamics.velocity_sd": {
+          "mean": 15.907,
+          "sd": 0,
+          "values": [
+            15.907
+          ]
+        },
+        "drums.groove.halftime": {
+          "mean": 0.933,
+          "sd": 0,
+          "values": [
+            0.933
+          ]
+        },
+        "drums.kick.per_bar": {
+          "mean": 6.8,
+          "sd": 0,
+          "values": [
+            6.8
+          ]
+        },
+        "drums.kick.offbeat": {
+          "mean": 0.373,
+          "sd": 0,
+          "values": [
+            0.373
+          ]
+        },
+        "drums.cymbal.stacks": {
+          "mean": 1.867,
+          "sd": 0,
+          "values": [
+            1.867
+          ]
+        },
+        "drums.cymbal.ride": {
+          "mean": 0,
+          "sd": 0,
+          "values": [
+            0
+          ]
+        },
+        "bass.technique.ghosts": {
+          "mean": 0,
+          "sd": 0,
+          "values": [
+            0
+          ]
+        },
+        "bass.space.rests": {
+          "mean": 0.454,
+          "sd": 0,
+          "values": [
+            0.454
+          ]
+        },
+        "bass.length.short": {
+          "mean": 0.771,
+          "sd": 0,
+          "values": [
+            0.771
+          ]
+        },
+        "bass.register.octaves": {
+          "mean": 6.933,
+          "sd": 0,
+          "values": [
+            6.933
+          ]
+        },
+        "bass.lock.kick": {
+          "mean": 0.779,
+          "sd": 0,
+          "values": [
+            0.779
+          ]
+        },
+        "bass.dynamics.velocity_sd": {
+          "mean": 6.567,
+          "sd": 0,
+          "values": [
+            6.567
+          ]
+        },
+        "contrast.soft_bars": {
+          "mean": 0.375,
+          "sd": 0,
+          "values": [
+            0.375
+          ]
+        },
+        "contrast.switches": {
+          "mean": 4,
+          "sd": 0,
+          "values": [
+            4
+          ]
+        },
+        "tempo.bpm": {
+          "mean": 128,
+          "sd": 0,
+          "values": [
+            128
+          ]
+        },
+        "copied": {
+          "mean": 0,
+          "sd": 0,
+          "values": [
+            0
+          ]
+        }
+      },
+      "checks": {
+        "wrote": "1/1",
+        "read_progressive": "0/1",
+        "read_metalcore": "1/1",
+        "no_pasted_block": "1/1"
+      }
+    }
+  },
+  "expectations": [
+    {
+      "arm": "progressive-records",
+      "against": "none",
+      "measure": "match.progressive",
+      "direction": ">",
+      "mean": 0.667,
+      "againstMean": 0.333,
+      "d": 3.536,
+      "p": 0.333,
+      "verdict": "WEAK: expected direction, within run-to-run variation"
+    },
+    {
+      "arm": "progressive-records",
+      "against": "progressive-name",
+      "measure": "match.progressive",
+      "direction": ">",
+      "mean": 0.667,
+      "againstMean": 0.333,
+      "d": "Infinity",
+      "p": 0.333,
+      "verdict": "WEAK: expected direction, within run-to-run variation"
+    },
+    {
+      "arm": "progressive-records",
+      "against": "metalcore",
+      "measure": "match.progressive",
+      "direction": ">",
+      "mean": 0.667,
+      "againstMean": 0.533,
+      "d": "NaN",
+      "p": 1,
+      "verdict": "WEAK: expected direction, within run-to-run variation"
+    }
+  ],
+  "judges": {
+    "described": {
+      "none": {
+        "parts": {
+          "progressive-metal": 2
+        },
+        "votes": {
+          "progressive-metal": 4,
+          "metalcore": 2
+        },
+        "expected": null
+      },
+      "progressive-name": {
+        "parts": {
+          "metalcore": 2
+        },
+        "votes": {
+          "metalcore": 5,
+          "progressive-metal": 1
+        },
+        "expected": "progressive-metal"
+      },
+      "progressive-records": {
+        "parts": {
+          "progressive-metal": 1
+        },
+        "votes": {
+          "progressive-metal": 3
+        },
+        "expected": "progressive-metal"
+      },
+      "metalcore": {
+        "parts": {
+          "metalcore": 1
+        },
+        "votes": {
+          "metalcore": 3
+        },
+        "expected": "metalcore"
+      }
+    },
+    "by-name": {
+      "none": {
+        "parts": {
+          "metalcore": 2
+        },
+        "votes": {
+          "metalcore": 6
+        },
+        "expected": null
+      },
+      "progressive-name": {
+        "parts": {
+          "progressive-metal": 2
+        },
+        "votes": {
+          "progressive-metal": 6
+        },
+        "expected": "progressive-metal"
+      },
+      "progressive-records": {
+        "parts": {
+          "metalcore": 1
+        },
+        "votes": {
+          "metalcore": 3
+        },
+        "expected": "progressive-metal"
+      },
+      "metalcore": {
+        "parts": {
+          "metalcore": 1
+        },
+        "votes": {
+          "metalcore": 3
+        },
+        "expected": "metalcore"
+      }
+    }
+  },
+  "targets": [
+    {
+      "id": "progressive-metal",
+      "rows": [
+        {
+          "measure": "drums.snare.ghosts",
+          "range": [
+            3,
+            6
+          ],
+          "evidence": "researched (number guessed)",
+          "columns": {
+            "none": {
+              "mean": 0,
+              "inRange": 0
+            },
+            "name": {
+              "mean": 0.161,
+              "inRange": 0
+            },
+            "metalcore": {
+              "mean": 0,
+              "inRange": 0
+            },
+            "records": {
+              "mean": 4,
+              "inRange": 1
+            }
+          },
+          "verdict": "followed"
+        },
+        {
+          "measure": "drums.dynamics.velocity_sd",
+          "range": [
+            25,
+            35
+          ],
+          "evidence": "researched (number guessed)",
+          "columns": {
+            "none": {
+              "mean": 8.03,
+              "inRange": 0
+            },
+            "name": {
+              "mean": 11.535,
+              "inRange": 0
+            },
+            "metalcore": {
+              "mean": 15.907,
+              "inRange": 0
+            },
+            "records": {
+              "mean": 30.496,
+              "inRange": 1
+            }
+          },
+          "verdict": "followed"
+        },
+        {
+          "measure": "drums.groove.halftime",
+          "range": [
+            0.5,
+            0.9
+          ],
+          "evidence": "researched (number guessed)",
+          "columns": {
+            "none": {
+              "mean": 0.786,
+              "inRange": 0.5
+            },
+            "name": {
+              "mean": 0.13,
+              "inRange": 0
+            },
+            "metalcore": {
+              "mean": 0.933,
+              "inRange": 0
+            },
+            "records": {
+              "mean": 0.933,
+              "inRange": 0
+            }
+          },
+          "verdict": "ignored"
+        },
+        {
+          "measure": "drums.kick.per_bar",
+          "range": [
+            4,
+            7
+          ],
+          "evidence": "guessed",
+          "columns": {
+            "none": {
+              "mean": 8.358,
+              "inRange": 0
+            },
+            "name": {
+              "mean": 8.42,
+              "inRange": 0
+            },
+            "metalcore": {
+              "mean": 6.8,
+              "inRange": 1
+            },
+            "records": {
+              "mean": 6.2,
+              "inRange": 1
+            }
+          },
+          "verdict": "followed"
+        },
+        {
+          "measure": "drums.kick.offbeat",
+          "range": [
+            0.3,
+            0.55
+          ],
+          "evidence": "guessed",
+          "columns": {
+            "none": {
+              "mean": 0.333,
+              "inRange": 1
+            },
+            "name": {
+              "mean": 0.435,
+              "inRange": 1
+            },
+            "metalcore": {
+              "mean": 0.373,
+              "inRange": 1
+            },
+            "records": {
+              "mean": 0.462,
+              "inRange": 1
+            }
+          },
+          "verdict": "default"
+        },
+        {
+          "measure": "drums.cymbal.stacks",
+          "range": [
+            0.5,
+            2
+          ],
+          "evidence": "researched (number guessed)",
+          "columns": {
+            "none": {
+              "mean": 2.893,
+              "inRange": 0
+            },
+            "name": {
+              "mean": 2.907,
+              "inRange": 0.5
+            },
+            "metalcore": {
+              "mean": 1.867,
+              "inRange": 1
+            },
+            "records": {
+              "mean": 1.2,
+              "inRange": 1
+            }
+          },
+          "verdict": "followed"
+        },
+        {
+          "measure": "drums.cymbal.ride",
+          "range": [
+            0.2,
+            0.6
+          ],
+          "evidence": "guessed",
+          "columns": {
+            "none": {
+              "mean": 0.5,
+              "inRange": 0
+            },
+            "name": {
+              "mean": 0.036,
+              "inRange": 0
+            },
+            "metalcore": {
+              "mean": 0,
+              "inRange": 0
+            },
+            "records": {
+              "mean": 0.107,
+              "inRange": 0
+            }
+          },
+          "verdict": "ignored"
+        },
+        {
+          "measure": "bass.technique.ghosts",
+          "range": [
+            3,
+            5
+          ],
+          "evidence": "researched (number guessed)",
+          "columns": {
+            "none": {
+              "mean": 0,
+              "inRange": 0
+            },
+            "name": {
+              "mean": 0,
+              "inRange": 0
+            },
+            "metalcore": {
+              "mean": 0,
+              "inRange": 0
+            },
+            "records": {
+              "mean": 3.8,
+              "inRange": 1
+            }
+          },
+          "verdict": "followed"
+        },
+        {
+          "measure": "bass.space.rests",
+          "range": [
+            0.3,
+            0.45
+          ],
+          "evidence": "guessed",
+          "columns": {
+            "none": {
+              "mean": 0.433,
+              "inRange": 1
+            },
+            "name": {
+              "mean": 0.44,
+              "inRange": 0.5
+            },
+            "metalcore": {
+              "mean": 0.454,
+              "inRange": 0
+            },
+            "records": {
+              "mean": 0.25,
+              "inRange": 0
+            }
+          },
+          "verdict": "lost"
+        },
+        {
+          "measure": "bass.length.short",
+          "range": [
+            0.65,
+            0.8
+          ],
+          "evidence": "guessed",
+          "columns": {
+            "none": {
+              "mean": 0.563,
+              "inRange": 0.5
+            },
+            "name": {
+              "mean": 0.762,
+              "inRange": 0.5
+            },
+            "metalcore": {
+              "mean": 0.771,
+              "inRange": 1
+            },
+            "records": {
+              "mean": 0.699,
+              "inRange": 1
+            }
+          },
+          "verdict": "followed"
+        },
+        {
+          "measure": "bass.register.octaves",
+          "range": [
+            4,
+            8
+          ],
+          "evidence": "guessed",
+          "columns": {
+            "none": {
+              "mean": 2.857,
+              "inRange": 0.5
+            },
+            "name": {
+              "mean": 9.215,
+              "inRange": 0.5
+            },
+            "metalcore": {
+              "mean": 6.933,
+              "inRange": 1
+            },
+            "records": {
+              "mean": 0.533,
+              "inRange": 0
+            }
+          },
+          "verdict": "ignored"
+        },
+        {
+          "measure": "bass.lock.kick",
+          "range": [
+            0.5,
+            0.8
+          ],
+          "evidence": "researched (number guessed)",
+          "columns": {
+            "none": {
+              "mean": 0.875,
+              "inRange": 0
+            },
+            "name": {
+              "mean": 0.915,
+              "inRange": 0
+            },
+            "metalcore": {
+              "mean": 0.779,
+              "inRange": 1
+            },
+            "records": {
+              "mean": 0.732,
+              "inRange": 1
+            }
+          },
+          "verdict": "followed"
+        },
+        {
+          "measure": "bass.dynamics.velocity_sd",
+          "range": [
+            22,
+            32
+          ],
+          "evidence": "guessed",
+          "columns": {
+            "none": {
+              "mean": 7.272,
+              "inRange": 0
+            },
+            "name": {
+              "mean": 8.464,
+              "inRange": 0
+            },
+            "metalcore": {
+              "mean": 6.567,
+              "inRange": 0
+            },
+            "records": {
+              "mean": 33.123,
+              "inRange": 0
+            }
+          },
+          "verdict": "ignored"
+        },
+        {
+          "measure": "contrast.soft_bars",
+          "range": [
+            0.2,
+            0.7
+          ],
+          "evidence": "user, by ear (range set for this eval)",
+          "columns": {
+            "none": {
+              "mean": 0.563,
+              "inRange": 0.5
+            },
+            "name": {
+              "mean": 0.375,
+              "inRange": 1
+            },
+            "metalcore": {
+              "mean": 0.375,
+              "inRange": 1
+            },
+            "records": {
+              "mean": 0.375,
+              "inRange": 1
+            }
+          },
+          "verdict": "followed"
+        },
+        {
+          "measure": "contrast.switches",
+          "range": [
+            2,
+            8
+          ],
+          "evidence": "user, by ear (range set for this eval)",
+          "columns": {
+            "none": {
+              "mean": 2,
+              "inRange": 1
+            },
+            "name": {
+              "mean": 3,
+              "inRange": 1
+            },
+            "metalcore": {
+              "mean": 4,
+              "inRange": 1
+            },
+            "records": {
+              "mean": 6,
+              "inRange": 1
+            }
+          },
+          "verdict": "default"
+        }
+      ]
+    }
+  ]
+}
