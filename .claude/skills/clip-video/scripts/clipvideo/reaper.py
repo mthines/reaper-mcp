@@ -471,7 +471,7 @@ def render(job: Job, client: Client, say) -> dict:
     queue = []  # every file to make: (clip, the one part heard alone, or None for the mix)
     for clip in job.clips:
         played = [p for p in job.parts if p.name in clip.sources]
-        queue += [(clip, only) for only in ([*played, None] if len(played) > 1 else [None])]
+        queue += [(clip, only) for only in ([*played, None] if len(played) > 1 or job.backing else [None])]
     again = set()
     while queue:
         clip, only = queue.pop(0)
@@ -490,7 +490,7 @@ def render(job: Job, client: Client, say) -> dict:
         key = only.name if only else "mix"
         name = f"{clip.name}.{only.name}" if only else clip.name
         pairs = [doubled[p.name] for p in ([only] if only else played) if p.name in doubled]
-        single = only or (played[0] if len(played) == 1 else None)
+        single = only or (played[0] if len(played) == 1 and not job.backing else None)
         chains = client.call("list_tracks")
         alone = {i for track in parts[single.name] for i in _chain(chains, track)} if single else set()
         result = _render_checked(job, client, name, folder, pairs, alone, reload, say)
@@ -502,7 +502,7 @@ def render(job: Job, client: Client, say) -> dict:
         results[clip.name][key] = result
         level = "SILENT" if result["silent"] else f"{result['lufs']} LUFS, peak {result['peak']} dBFS"
         say(f"rendered {clip.name} {key}: {level}")
-        if len(played) == 1:
+        if len(played) == 1 and not job.backing:
             shutil.copyfile(result["file"], os.path.join(folder, f"{clip.name}.{played[0].name}.wav"))
         if result["silent"]:
             problems.append(f"{clip.name} {key} is silent")

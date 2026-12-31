@@ -568,3 +568,18 @@ def test_render_lets_one_doubled_part_rest_while_another_plays(tmp_path):
     result = fake.run("render")
     assert result.returncode == 0, result.stdout + result.stderr
     assert "mute" not in result.stdout
+
+
+def test_render_hears_a_silent_part_that_a_backing_track_would_cover(tmp_path):
+    midi(tmp_path / "a.mid", [(beat, 0.5, 40, 100) for beat in range(8)])
+    job = make_job(tmp_path, [{"name": "bass"}], [{"name": "a", "parts": {"bass": "a.mid"}}],
+                   project={"source": "song.rpp", "backing": ["Loop"]})
+    (tmp_path / "project").mkdir()
+    notes.prepare(job)
+    loop = {"position": 0, "length": 4, "cc": [],
+            "notes": [{"pitch": 64, "velocity": 90, "channel": 0, "startPosition": b, "duration": 0.5} for b in range(8)]}
+    fake = Fake(tmp_path, tracks=[{"name": "bass", "fx": ["VST3i: Synth"], "items": [], "quirk": "dead"},
+                                  {"name": "Loop", "fx": [], "items": [loop]}])
+    result = fake.run("render")
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "a bass is silent" in result.stdout
