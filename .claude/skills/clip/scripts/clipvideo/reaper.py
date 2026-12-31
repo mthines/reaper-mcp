@@ -498,13 +498,17 @@ def _move_side(client: Client, tracks: list, side: tuple, others: list) -> tuple
 
 
 def _probe_midi(source: str, out: str, bpm: float, beats_per_bar: int) -> float:
-    """The first moment of a part, moved to the start: what begins within two beats of its first note. Returns
-    how many seconds to render."""
+    """The first moment of a part, moved to the start: what begins within two beats of its first note, with every
+    controller where it stands by then (an instrument played by breath or expression is silent without it).
+    Returns how many seconds to render."""
     file = smf.read(source)
     start = min(note[0] for note in file.notes)
     window = PROBE_BEATS * file.division
     notes = [[s - start, min(e - start, window), p, v, c] for s, e, p, v, c in file.notes if s - start < window]
-    smf.write(out, file.division, notes, [], bpm, beats_per_bar)
+    held = {(c, number): value for tick, c, number, value in file.cc if tick <= start}  # the last value of each
+    cc = [[0, c, number, value] for (c, number), value in held.items()]
+    cc += [[tick - start, c, number, value] for tick, c, number, value in file.cc if 0 < tick - start < window]
+    smf.write(out, file.division, notes, cc, bpm, beats_per_bar)
     return round(PROBE_BEATS * 60 / bpm + 1, 3)  # and a second for a slow attack
 
 

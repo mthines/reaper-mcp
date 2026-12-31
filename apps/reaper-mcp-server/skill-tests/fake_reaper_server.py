@@ -43,6 +43,10 @@ def wave_of(t, rate, length_s):
             return out
     for item in t["items"]:
         for n in item["notes"]:
+            # played by breath: no sound unless controller 2 is up when the note starts
+            if quirk == "breath" and not ([0] + [e["value"] for e in item["cc"]
+                                                 if e["ccNumber"] == 2 and e["position"] <= n["startPosition"]])[-1]:
+                continue
             start = item["position"] + n["startPosition"] * beat
             length = min(max(n["duration"] * beat, 0.05), 0.6)
             first = int(start * rate)
@@ -92,7 +96,8 @@ def import_midi(args):
     notes = [{"pitch": p, "velocity": v, "channel": c, "startPosition": s / source.division,
               "duration": (e - s) / source.division, "muted": False} for s, e, p, v, c in source.notes]
     length = max(n["startPosition"] + n["duration"] for n in notes) * 60 / state["tempo"]
-    track(args["trackIndex"])["items"].append({"position": args["position"], "length": length, "notes": notes, "cc": []})
+    cc = [{"position": tick / source.division, "channel": c, "ccNumber": n, "value": v} for tick, c, n, v in source.cc]
+    track(args["trackIndex"])["items"].append({"position": args["position"], "length": length, "notes": notes, "cc": cc})
     return {"items": 1}
 
 

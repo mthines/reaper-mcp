@@ -770,6 +770,20 @@ def test_probe_leaves_a_side_that_is_only_quieter_on_its_track(tmp_path):
 
 
 @needs_ffmpeg
+def test_probe_plays_the_controllers_a_part_needs_to_sound(tmp_path):
+    # controller 2 is raised at the start, eight beats before the first note, and raised again inside the probe
+    smf.write(str(tmp_path / "a.mid"), 960, [[b * 960, b * 960 + 480, 64, 100, 0] for b in range(8, 12)],
+              [[0, 0, 2, 0], [960, 0, 2, 90], [8 * 960 + 480, 0, 2, 100]], bpm=120)
+    job = make_job(tmp_path, [{"name": "flute"}], [{"name": "a", "parts": {"flute": "a.mid"}}])
+    (tmp_path / "project").mkdir()
+    notes.prepare(job)
+    fake = Fake(tmp_path, tracks=[{"name": "flute", "fx": ["VST3i: Breath"], "items": [], "quirk": "breath"}])
+    result = fake.run("render")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "silent" not in result.stdout
+
+
+@needs_ffmpeg
 def test_probe_waits_for_samples_that_are_still_loading(tmp_path):
     midi(tmp_path / "a.mid", [(beat, 0.5, 40, 100) for beat in range(8)])
     job = make_job(tmp_path, [{"name": "bass"}], [{"name": "a", "parts": {"bass": "a.mid"}}])
