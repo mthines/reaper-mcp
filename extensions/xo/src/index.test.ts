@@ -122,6 +122,27 @@ describe('xo extension', () => {
     expect(reaper.writes()).toBe(0);
   });
 
+  it.each([
+    ['a state layout it does not know', new Uint8Array(32), 'not a state layout'],
+    ['a key without a value', makeState({ lone: 'x\0extra' }), 'key without a value'],
+  ])('refuses %s', async (_, state, error) => {
+    fx[1].state = state;
+    const res = await reaper.call('set_samples', { trackIndex: 0, pads: [{ pad: 1, sample: 'mine' }] });
+    expect(res.error).toContain(error);
+    expect(reaper.writes()).toBe(0);
+  });
+
+  it.each([
+    ['no XO', 0, 'No XO'],
+    ['two XOs', 2, 'pass fxIndex'],
+  ])('asks which FX to edit when the track has %s', async (_, count, error) => {
+    const xo = fx[1];
+    fx.splice(1, 1, ...Array.from({ length: count }, () => ({ ...xo })));
+    const res = await reaper.call('set_samples', { trackIndex: 0, pads: [{ pad: 1, sample: 'mine' }] });
+    expect(res.error).toContain(error);
+    expect(reaper.writes()).toBe(0);
+  });
+
   it('refuses a pad outside 1-8 and an FX that is not XO', async () => {
     await expect(reaper.call('set_samples', { trackIndex: 0, pads: [{ pad: 9, sample: 'mine' }] })).rejects.toThrow();
     const res = await reaper.call('set_samples', { trackIndex: 0, fxIndex: 0, pads: [{ pad: 1, sample: 'mine' }] });
