@@ -79,6 +79,8 @@ tags: ["influence","influence::pop/drums"]
 
 Inspired by bands like Dua Lipa, The Weeknd.
 
+This style is retro disco and synth dance-pop. Ballads, acoustic and trap-leaning pop work differently; write those from your own knowledge.
+
 **Typical tempo:** 100-124, or 145-172 (researched) · **Meters:** 4/4
 
 **Records:** `grooves` (5) · `fills` (8) · `cymbals` (4)
@@ -336,6 +338,8 @@ tags: ["influence","influence::pop/bass"]
 
 Inspired by bands like Dua Lipa, The Weeknd.
 
+This style is retro disco and synth dance-pop. Ballads, acoustic and trap-leaning pop work differently; write those from your own knowledge.
+
 **Typical tempo:** 100-124, or 145-172 (researched) · **Meters:** 4/4
 
 **Records:** `riffs` (6) · `fills` (6)
@@ -524,6 +528,8 @@ tags: ["influence","influence::pop/guitar"]
 
 Inspired by bands like Dua Lipa, The Weeknd.
 
+This style is retro disco and synth dance-pop. Ballads, acoustic and trap-leaning pop work differently; write those from your own knowledge.
+
 **Typical tempo:** 100-124 (researched) · **Meters:** 4/4
 
 **Records:** `riffs` (4)
@@ -629,6 +635,8 @@ tags: ["influence","influence::pop/synth"]
 # Pop synth
 
 Inspired by bands like Dua Lipa, The Weeknd.
+
+This style is retro disco and synth dance-pop. Ballads, acoustic and trap-leaning pop work differently; write those from your own knowledge.
 
 **Typical tempo:** 100-124, or 145-172 (researched) · **Meters:** 4/4
 
