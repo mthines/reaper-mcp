@@ -61,7 +61,11 @@ const extension: ExtensionModule = {
         const known = db ? await findSamples(db, ids.filter(Boolean)) : new Map<string, Sample>();
         const pads = PADS.map((role, i) => {
           const sample = known.get(ids[i]);
-          return { pad: i + 1, role, ...(sample ? describe(sample) : { id: ids[i], name: xo.state.get(sampleKey(i + 1)) ?? '' }) };
+          const key = sampleKey(i + 1);
+          const path = xo.state.get(key) ?? '';
+          // Copies of one file share an id, so the pad's own state says which of them it plays.
+          const own = sample && { ...sample, path, name: path.split('/').pop() ?? '', product: xo.state.get(`${key}_ProductId`) ?? sample.product };
+          return { pad: i + 1, role, ...(own ? describe(own) : { id: ids[i], name: path }) };
         });
         return api.json({ fxIndex: xo.loc.fxIndex, pads });
       },

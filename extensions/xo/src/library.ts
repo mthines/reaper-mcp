@@ -61,10 +61,17 @@ async function query(db: string, sql: string): Promise<Sample[]> {
   return stdout.trim() ? (JSON.parse(stdout) as Sample[]) : [];
 }
 
+/** Copies of one file share an id: the first row of each that XO can load. */
+function byId(rows: Sample[]): Map<string, Sample> {
+  const found = new Map<string, Sample>();
+  for (const row of rows) if (!found.has(row.id) && isAvailable(row)) found.set(row.id, row);
+  return found;
+}
+
 /** The samples with these ids that XO can load, by id. */
 export async function findSamples(db: string, ids: string[]): Promise<Map<string, Sample>> {
-  const rows = await query(db, `SELECT ${COLUMNS} FROM samples WHERE file_hash IN (${ids.map(text).join(',')}) AND ifnull(unsupported,'') = ''`);
-  return new Map(rows.filter(isAvailable).map((s) => [s.id, s]));
+  const rows = await query(db, `SELECT ${COLUMNS} FROM samples WHERE file_hash IN (${ids.map(text).join(',')}) AND ifnull(unsupported,'') = '' ORDER BY path`);
+  return byId(rows);
 }
 
 export async function searchSamples(db: string, s: Search): Promise<{ matching: number; samples: Sample[] }> {
@@ -76,12 +83,8 @@ export async function searchSamples(db: string, s: Search): Promise<{ matching: 
   if (like) where.push(`file_hash <> ${text(like.id)}`);
   // XO's own map: samples that sound alike sit close together.
   const order = like ? `(coord_x - ${Number(like.x)}) * (coord_x - ${Number(like.x)}) + (coord_y - ${Number(like.y)}) * (coord_y - ${Number(like.y)})` : SORTS[s.sort];
-  const rows = await query(db, `SELECT ${COLUMNS} FROM samples WHERE ${where.join(' AND ')} ORDER BY ${order}`);
+  const rows = await query(db, `SELECT ${COLUMNS} FROM samples WHERE ${where.join(' AND ')} ORDER BY ${order}, path`);
 
-  const samples: Sample[] = [];
-  for (const row of rows) {
-    if (samples.length === s.limit) break;
-    if (isAvailable(row)) samples.push(row);
-  }
+  const samples = [...byId(rows).values()].slice(0, s.limit);
   return { matching: rows.length, samples };
 }
