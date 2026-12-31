@@ -277,7 +277,7 @@ export function registerKnowledgeTools(server: McpServer): void {
       kind: z.enum(['plugins', 'lessons', 'influences', 'all']).optional().describe('Which bucket. Default all: plugins and lessons. influences: the playing styles ("influences::<style>/<instrument>"), only for a request that names an artist or a style'),
       tags: z.array(z.string()).optional().describe('List mode: return rows having ANY of these tags (e.g. ["category::compressor"])'),
       query: z.string().optional().describe('Full-text search instead of a list (e.g. "drum bus attack")'),
-      limit: z.coerce.number().int().min(1).max(100).optional().describe('Max results (default 50 for list, 5 for search)'),
+      limit: z.coerce.number().int().min(1).max(100).optional().describe('Max results (default 50 for list, 100 for influences, 5 for search)'),
     },
     async ({ kind = 'all', tags, query, limit }) => {
       try {
@@ -293,7 +293,7 @@ export function registerKnowledgeTools(server: McpServer): void {
           entries = (answer.data as { entries?: LoreKitEntry[] } | null)?.entries ?? [];
         } else {
           const listTags = tags?.length ? tags : kind === 'all' ? [BUCKET_TAGS.plugins, BUCKET_TAGS.lessons] : [BUCKET_TAGS[kind]];
-          answer = await callLoreKit('memory.list', { scope: BUILTIN_SCOPE, tags: listTags, view: 'summary', limit: limit ?? 50 });
+          answer = await callLoreKit('memory.list', { scope: BUILTIN_SCOPE, tags: listTags, view: 'summary', limit: limit ?? (kind === 'influences' ? 100 : 50) });
           entries = (answer.data as { entries?: LoreKitEntry[] } | null)?.entries ?? [];
         }
         const rows = entries

@@ -51,9 +51,12 @@ export function InfluencesView({ feed, query, now, onOpenSettings }: { feed: Inf
     copy(ADD_PROMPTS[kind], `add:${kind}`);
   };
   const contribute = (influence: Influence, records: ContributedRecord[]) => {
+    // the file and the pull request are public too: named after what is shared, not after what you called it
+    const id = records[0].key.split('::').pop()!.replace('/', '-');
+    const title = records[0].value.match(/^#\s+(.+)$/m)?.[1] ?? `${influence.instrument} style`;
     const file = newContributionFile(
-      `knowledge/contributions/${new Date().toISOString().slice(0, 10)}-${influence.id.replace('/', '-')}-${Math.random().toString(36).slice(2, 6)}.md`,
-      `Contribute influence: ${influence.name} ${influence.instrument}`,
+      `knowledge/contributions/${new Date().toISOString().slice(0, 10)}-${id}-${Math.random().toString(36).slice(2, 6)}.md`,
+      `Contribute influence: ${title}`,
       formatContribution(records),
     );
     track({ name: 'influence_contribute_clicked', count: records.length, prefilled: file.prefilled });

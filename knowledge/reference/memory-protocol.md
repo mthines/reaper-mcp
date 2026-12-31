@@ -13,7 +13,7 @@ How the mix skills recall and persist what they know.
 
 | Layer | Owner | Keys | Tag | Who writes it |
 |-------|-------|------|-----|---------------|
-| **Built-in** | the `reaper-mcp` LoreKit org — curated by the maintainer | `plugins::<vendor>/<plugin>`, `mixing-lessons::<slug>` | `layer::built-in` | Only the maintainer, via `/mix-memory publish`. **Read-only for the skills.** |
+| **Built-in** | the `reaper-mcp` LoreKit org — curated by the maintainer | `plugins::<vendor>/<plugin>`, `mixing-lessons::<slug>`, `influences::<style>/<instrument>` | `layer::built-in` | Only the maintainer, via `/mix-memory publish`. **Read-only for the skills.** |
 | **User** | each user's personal store | `user::plugins::<vendor>/<plugin>`, `user::mixing-lessons::<slug>` | `layer::user` | The mix skills, automatically, for whoever runs them |
 
 **Reading the built-in layer — everyone, no LoreKit account needed:** the `reaper`
@@ -21,8 +21,8 @@ MCP server ships a public read-only LoreKit token and exposes the layer as two t
 
 | Tool | Does |
 |------|------|
-| `list_builtin_knowledge { kind?, tags?, query?, limit? }` | `kind`: `plugins` / `lessons` / `all`. Without `query`: summaries (key, tags, preview), `tags` OR-filtered (e.g. `["category::eq"]`). With `query`: full-text search with full bodies |
-| `get_builtin_knowledge { key }` | One record by its built-in key (`plugins::…` / `mixing-lessons::…`), or `record: null` |
+| `list_builtin_knowledge { kind?, tags?, query?, limit? }` | `kind`: `plugins` / `lessons` / `all` (plugins and lessons), or `influences` (playing styles, `influences.md`). Without `query`: summaries (key, tags, preview), `tags` OR-filtered (e.g. `["category::eq"]`). With `query`: full-text search with full bodies |
+| `get_builtin_knowledge { key }` | One record by its built-in key (`plugins::…` / `mixing-lessons::…` / `influences::…`), or `record: null` |
 
 **Reading and writing the user layer** goes through the user's own LoreKit
 connection (`memory.*`). Org members also get the built-in rows back from `memory.*`

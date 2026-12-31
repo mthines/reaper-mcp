@@ -68,7 +68,7 @@ describe('contributionOffer', () => {
   });
 
   it('shares a player under the style name given, in the key, tag, title and the table that builds on it', () => {
-    const all = listInfluences([own('my-style/drums', style('june/drums', 'marlo/drums')), own('june/drums', '# June drums'), own('june/drums/fills', '## Fill', 'mine')], [builtIn('marlo/drums')]);
+    const all = listInfluences([own('my-style/drums', style('june/drums', 'marlo/drums')), own('june/drums', '# June drums'), own('june/drums/fills', '# June drum fills\n## Fill', 'mine')], [builtIn('marlo/drums')]);
     expect(contributionOffer(find(all, 'my-style/drums'), all)).toMatchObject({ unnamed: [{ id: 'june/drums' }] });
     const o = contributionOffer(find(all, 'my-style/drums'), all, { 'june/drums': 'Math Rock' });
     if (!('records' in o)) throw new Error(o.blocked);
@@ -79,9 +79,22 @@ describe('contributionOffer', () => {
       ['user::influences::math-rock/drums/fills', 'influence::math-rock/drums'],
     ]);
     expect(o.records[1].value).toBe('# Math Rock drums');
+    expect(o.records[2].value).toBe('# Math Rock drum fills\n## Fill');
     expect(o.records[0].value).toContain('| math-rock/drums |');
     // a built-in source is already a style, and the other column is left alone
     expect(o.records[0].value).toContain('| marlo/drums |');
+  });
+
+  it('keeps the offer, and says why, when a name clashes or is a built-in one', () => {
+    const all = listInfluences([own('june/drums', '# June drums'), own('ash/drums', '# Ash drums'), own('my-style/drums', style('june/drums', 'ash/drums'))], [builtIn('metalcore/drums')]);
+    const problem = (names: Record<string, string>) => {
+      const o = contributionOffer(find(all, 'my-style/drums'), all, names);
+      return 'records' in o ? (o.problem ?? '') : o.blocked;
+    };
+    expect(problem({ 'june/drums': 'Metal', 'ash/drums': 'metal' })).toContain('same style name');
+    expect(problem({ 'june/drums': 'Metalcore', 'ash/drums': 'Sludge' })).toContain('already a built-in metalcore/drums');
+    expect(problem({ 'june/drums': '!!!', 'ash/drums': 'Sludge' })).toContain('letters');
+    expect(problem({ 'june/drums': 'Post-métal / Blåst', 'ash/drums': 'Sludge' })).toBe('');
   });
 
   it('survives two styles built on each other', () => {

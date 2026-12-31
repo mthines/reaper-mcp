@@ -97,6 +97,8 @@ export const DrawerShowsWhatAStyleIsBuiltOnAndContributesIt: Story = {
     await userEvent.click(panel.getByRole('button', { name: /Contribute/ }));
     const url = new URL(String(open.mock.calls[0][0]));
     await expect(url.searchParams.get('filename')).toMatch(/^knowledge\/contributions\/\d{4}-\d\d-\d\d-my-style-drums-\w+\.md$/);
+    // the file name and the pull request's title are public as well
+    await expect(url.searchParams.get('message') ?? url.searchParams.get('quick_pull') ?? url.href).not.toContain('June');
     const file = lastCopied();
     await expect(file).toContain('key: influences::math-rock/drums/fills');
     await expect(file).not.toContain('june-okafor');

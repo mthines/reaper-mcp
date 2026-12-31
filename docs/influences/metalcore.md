@@ -157,7 +157,7 @@ Inspired by bands like ERRA.
 | `timing.ms` | - | unknown | | |
 | `sections.description` | - | researched (partly guessed) | atmosphere: ghosts, near-blast; verse: riff-locked; chorus: open; breakdown: china, half-time; fast build before chorus | grooves |
 | `role.parts` | - | researched | anchors technical guitars; plays 4/4 to make odd riffs readable; blends in under clean vocals, stands out at transitions | polyrhythms: 7/8 |
-| `signature.moves` | - | researched | 4/4 over a 7/8 riff; offset guitar/kit polyrhythm; a "Bleed"-like kick (a reviewer's comparison) | polyrhythms, grooves: herta |
+| `signature.moves` | - | researched | 4/4 over a 7/8 riff; offset guitar/kit polyrhythm; a very tight, syncopated low kick (a reviewer's comparison) | polyrhythms, grooves: herta |
 | `groove.halftime` | 0.33..0.77 | measured | snare on 3 is the norm | grooves: breakdown |
 | `groove.backbeat` | 0.06..0.33 | measured | snare on 2 and 4 in a few bars only | grooves: chorus |
 | `kick.per_bar` | 4.5..8.5 | measured | per section, not per song: busy double-kick sections 7-10 a bar, open, chorus and clean sections 3.5-5; a heavy half-time breakdown can be sparse too (4.6 in one of them) | grooves |

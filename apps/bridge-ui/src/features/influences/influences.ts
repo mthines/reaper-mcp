@@ -100,10 +100,22 @@ export type Offer =
       includes: string[];
       /** What is being shared that still has no style name: a built-in influence is never named after a band */
       unnamed: Influence[];
+      /** Why the names typed so far can't be shared yet: the fields stay, so they can be changed */
+      problem?: string;
     }
   | { blocked: string };
 
-const slugOf = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+// accents come off (métal, blåst), and the letters NFKD leaves whole are spelled out
+const slugOf = (name: string) =>
+  name
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replaceAll('ø', 'o')
+    .replaceAll('æ', 'ae')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** What the name field shows: what was typed, else a style's own name. A player starts empty */
 export const styleNameOf = (i: Influence, styleNames: Record<string, string>) => styleNames[i.id] ?? (i.builtOn.length > 0 ? i.name : '');
@@ -125,22 +137,37 @@ export function contributionOffer(influence: Influence, all: Influence[], styleN
   }
   const renamed = new Map<string, string>();
   const unnamed: Influence[] = [];
+  let problem: string | undefined;
   for (const i of picked.values()) {
     // a style keeps its id until the user types another name
     if (styleNames[i.id] === undefined && i.builtOn.length > 0) continue;
     const slug = slugOf(styleNames[i.id] ?? '');
-    if (slug) renamed.set(i.id, `${slug}/${i.instrument}`);
-    else unnamed.push(i);
+    if (!slug) {
+      if (styleNames[i.id]?.trim()) problem = 'A style name needs some letters from a to z or numbers.';
+      unnamed.push(i);
+      continue;
+    }
+    const id = `${slug}/${i.instrument}`;
+    // publishing under a built-in one's id would merge this into it
+    if (id !== i.id && all.some((x) => x.id === id && (x.layer === 'built-in' || x.replacesBuiltIn))) problem = `There is already a built-in ${id}. Pick another name.`;
+    renamed.set(i.id, id);
   }
   const ids = [...picked.keys()].map((id) => renamed.get(id) ?? id);
-  if (new Set(ids).size < ids.length) return { blocked: 'two of these have the same style name and instrument.' };
+  if (new Set(ids).size < ids.length) problem = 'Two of these have the same style name and instrument.';
   const records = [...picked.values()].flatMap((i) => {
     const id = renamed.get(i.id) ?? i.id;
     return [i.record, ...i.patterns.filter(shareable)].map(({ key, value, tags }) => {
       let text = value;
-      if (key === i.record.key) {
-        if (renamed.has(i.id)) text = text.replace(/^#\s+.+$/m, () => `# ${styleNames[i.id].trim()} ${i.instrument}`);
-        for (const [from, to] of renamed) text = text.replaceAll(new RegExp(`(\\|\\s*\`?)${from}(\`?\\s*\\|)`, 'g'), (_, a: string, b: string) => `${a}${to}${b}`);
+      const profile = key === i.record.key;
+      if (renamed.has(i.id)) {
+        const style = styleNames[i.id].trim();
+        // the profile takes a title of its own; a pattern record's title only loses the old name
+        text = profile
+          ? text.replace(/^#\s+.+$/m, () => `# ${style} ${i.instrument}`)
+          : text.replace(/^#\s+.+$/m, (title) => title.replace(new RegExp(escapeRegExp(i.name), 'gi'), () => style));
+      }
+      if (profile) {
+        for (const [from, to] of renamed) text = text.replaceAll(new RegExp(`(\\|\\s*\`?)${escapeRegExp(from)}(\`?\\s*\\|)`, 'g'), (_, a: string, b: string) => `${a}${to}${b}`);
       }
       return {
         key: key.replace(`influences::${i.id}`, `influences::${id}`),
@@ -150,6 +177,7 @@ export function contributionOffer(influence: Influence, all: Influence[], styleN
     });
   });
   const { errors } = parseContribution(formatContribution(records), { influences: true });
-  if (errors.length) return { blocked: errors[0] };
-  return { records, includes: [...picked.keys()].filter((id) => id !== influence.id), unnamed };
+  // a clash of names also fails the file's checks; the name problem is the one to show
+  if (errors.length && !problem) return { blocked: errors[0] };
+  return { records, includes: [...picked.keys()].filter((id) => id !== influence.id), unnamed, problem };
 }

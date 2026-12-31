@@ -35,7 +35,7 @@ export function InfluenceDetails({
   const prompt = influencePrompt(i);
   const [styleNames, setStyleNames] = useState<Record<string, string>>({});
   const offer = i.layer !== 'user' ? null : builtInMissing ? { blocked: 'the built-in influences haven’t loaded.' } : contributionOffer(i, all, styleNames);
-  const records = offer && 'records' in offer && offer.unnamed.length === 0 ? offer.records : null;
+  const records = offer && 'records' in offer && offer.unnamed.length === 0 && !offer.problem ? offer.records : null;
   // Every influence in the file has its own name field: the user's players start empty
   const named = offer && 'records' in offer ? [i.id, ...offer.includes].flatMap((id) => all.find((x) => x.id === id) ?? []) : [];
   const use = () => {
@@ -145,6 +145,11 @@ export function InfluenceDetails({
                   />
                 </label>
               ))}
+              {offer.problem && (
+                <p className={drawerStyles.drawerNote} role="alert">
+                  {offer.problem}
+                </p>
+              )}
               <p className={drawerStyles.drawerNote}>
                 Everyone sees it under the style’s name, never a band’s or a player’s. The text is shared as written, so check the pull request
                 for names before you send it.
