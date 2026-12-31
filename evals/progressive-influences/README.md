@@ -9,7 +9,8 @@ style's records saved (`fixtures/records/`, user records, since a built-in recor
 published), and "influenced by metalcore" (the published built-in style).
 
 The fixtures hold the records exactly as the finished runs used them. `docs/influences/progressive-metal.md` has
-changed since: the clean arpeggio is an octave lower, the guessed register, density and cymbal targets (and the
+changed since: both guitar leads are lower (the arpeggio by two octaves, the slow line by one, so every chord fits
+the guitar's range), the guessed register, density and cymbal targets (and the
 "number guessed" cymbal ones) are `-`, and the quote marks around one word are gone. So `drums.cymbal.stacks`,
 `drums.cymbal.ride` and `bass.register.octaves` in the results are targets of the fixtures, not of the style file.
 

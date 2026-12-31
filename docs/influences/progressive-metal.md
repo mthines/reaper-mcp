@@ -569,7 +569,7 @@ tags: ["influence","influence::progressive-metal/guitar","origin::original"]
 meter: 4/4
 step: 1/16
 velocity: x=74-86
-guitar | 5''' - - - - - b3''' - - - - - 2''' - - - | 1''' - - - - - - - . . . . . . . . |
+guitar | 5'' - - - - - b3'' - - - - - 2'' - - - | 1'' - - - - - - - . . . . . . . . |
 ```
 
 ## Dotted-8th clean arpeggio · elastic half-time, soft section
@@ -577,7 +577,7 @@ guitar | 5''' - - - - - b3''' - - - - - 2''' - - - | 1''' - - - - - - - . . . . 
 meter: 4/4
 step: 1/16
 velocity: x=64-80
-guitar | 1'' - - 5'' - - 2''' - - 5'' - - b3''' - 5'' - | 1'' - - 5'' - - 2''' - - 5'' - - b7'' - 5'' - |
+guitar | 1' - - 5' - - 2'' - - 5' - - b3'' - 5' - | 1' - - 5' - - 2'' - - 5' - - b7' - 5' - |
 ```
 
 <!-- lorekit-record
