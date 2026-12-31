@@ -42,7 +42,7 @@ This is one kind of jazz: late-1950s small-group swing. Not covered: bebop, big 
 | Harmony: changes | ii-V-I chains, a new chord every one or two bars at most | usual | whole form | researched |
 | Harmony: piano voicings | rootless 3-5-7-9 or 7-9-3-5 | usual | comping | researched |
 | Harmony: blues colour | blue notes over the chord in solos | usual | solos | researched |
-| Tempo and meter: range | about 127..140 BPM for the medium tunes; ballads near 55 | by tune | | researched |
+| Tempo and meter: range | about 127..140 BPM for the medium tunes | by tune | | researched |
 | Tempo and meter: odd bars | none | | | guessed |
 | Riffs: development | a solo takes a small motif and develops it | usual | solos | researched |
 | Dynamics | quiet overall; rises across the horn solos, falls for the piano solo | usual | solos | researched |
