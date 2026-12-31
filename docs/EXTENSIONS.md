@@ -18,6 +18,7 @@ parameters can't: a wavetable, a modulation matrix, a patch graph, a preset file
 | [`vital`](#the-vital-extension) | Read and edit a Vital synth patch: settings, mod matrix, LFO shapes, wavetables |
 | [`helix`](#the-helix-extension) | Build, edit and validate Line 6 Helix `.hlx` presets; load them into Helix Native with a checked import |
 | [`composition`](#the-composition-extension) | Write MIDI from notation: chord progressions and step-sequencer drum patterns |
+| [`xo`](#the-xo-extension) | See the sample on each XLN Audio XO pad, search XO's sample library, swap samples |
 
 ## Contents
 
@@ -25,7 +26,7 @@ parameters can't: a wavetable, a modulation matrix, a patch graph, a preset file
 [Anatomy](#anatomy) · [The API](#the-api-version-1) · [Lua handlers](#lua-handlers) · [Plugin state](#plugin-state-apifxstate) ·
 [Three kinds of extension](#three-kinds-of-extension) · [Designing good tools](#designing-good-tools) · [Writing and testing](#writing-and-testing-one) ·
 [Build one with Claude](#build-one-with-claude) · [Share one](#share-one) · [Trust](#trust) · [Troubleshooting](#troubleshooting) ·
-[Vital](#the-vital-extension) · [Helix](#the-helix-extension) · [Composition](#the-composition-extension) · [Not built yet](#not-built-yet)
+[Vital](#the-vital-extension) · [Helix](#the-helix-extension) · [Composition](#the-composition-extension) · [XO](#the-xo-extension) · [Not built yet](#not-built-yet)
 
 ## Quick start
 
@@ -340,6 +341,24 @@ Env: `HELIX_PRESET_DIRS` (folders scanned for templates, separated by `:`, or `;
 
 Not yet: the import driver itself (needs calibrating against the live plugin window), adding or removing blocks in `edit_preset`
 (use `create_preset`), `.hls` setlists, footswitch assignments (created presets carry none), IR slots.
+
+## The XO extension
+
+`extensions/xo` changes which samples XLN Audio XO plays. XO's host parameters cannot pick a sample, so it edits XO's saved state
+(plain `key`/`value` pairs) through `api.fxState`, and reads XO's own sample index, a SQLite file, for the library.
+
+| Tool | |
+|---|---|
+| `xo_read_pads` | The 8 pads (Kick 1, Kick 2, Snare, Clap, Closed hat, Open hat, Flex 1, Flex 2) with each sample's id, category, length and brightness |
+| `xo_search_samples` | Factory packs and your own folders by category, words in the file name or folder, and length; `similarTo` orders by closeness on XO's sound map |
+| `xo_set_samples` | Put samples on named pads (`dryRun` available). Trim is reset; volume, pitch, envelopes and the pattern stay. XO reloads, so not during playback |
+
+It needs the **VST3** XO, the `sqlite3` command (part of macOS) and XO's index at `~/Library/Application Support/XO/<user>/Data/sample.db`
+(override with `REAPER_MCP_XO_DB`). Files from your own folders that are no longer on disk are left out of results. Verified with XO
+1.5.8 on macOS; Windows is untried.
+
+Not yet: loading `.XOPreset` files, factory presets, pad volume/pitch/envelope edits, the sequencer. XO's preset name box keeps the
+old name after a swap.
 
 ## Not built yet
 

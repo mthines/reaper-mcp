@@ -1,0 +1,7 @@
+{
+  "name": "xo",
+  "version": "0.1.0",
+  "apiVersion": 1,
+  "description": "See, search and swap the samples on XLN Audio XO's eight pads",
+  "main": "dist/index.mjs"
+}

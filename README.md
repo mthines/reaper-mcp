@@ -387,12 +387,13 @@ Claude build one for the plugin *you* use.
 | 🎹 | **`vital`** | Read a Vital patch and edit its settings, **mod matrix** and **LFO shapes**; build **wavetables** (1-256 frames) from classic shapes or harmonic recipes |
 | 🎸 | **`helix`** | Build and edit Line 6 **Helix presets** with up to 8 snapshots, check them against real models, and load them into Helix Native, **backed up and rolled back** if anything else changed |
 | 🎼 | **`composition`** | Write MIDI from notation: **chord progressions** (`"Cm7, Fm7, Bb7, Eb"`) and step-sequencer **drum patterns** with GM and GGD Invasion maps |
+| 🥁 | **`xo`** | See what sample is on each XLN Audio **XO** pad, search your XO library, and **swap samples** ("find me a shorter kick that sounds like this one") |
 | 🧩 | **yours** | `/new-extension Serum`: Claude researches the plugin's format, probes it on a scratch track, writes the tools **with tests** and proves they change the sound |
 
 **Switch one on**, then restart Claude Code:
 
 ```bash
-reaper-mcp extension add vital      # or: helix, composition
+reaper-mcp extension add vital      # or: helix, composition, xo
 reaper-mcp extension list           # what's installed, and why one can't load
 ```
 
