@@ -419,7 +419,7 @@ def _render_one(client: Client, name: str, folder: str, doubled: list, singles: 
     by_part = [{top: stems[top] for _, top in part} for part in doubled]
     levels = {top: _level(path_of) for part in by_part for top, path_of in part.items()}
     dropped = {top for part in by_part for top in _dropped(part)}
-    dropped |= {top for part in by_part if set(part) - quiet for top in set(part) & quiet}
+    dropped |= {top for part in by_part for top in part if top in quiet}  # both sides too: the others cover them
     dropped |= {top for _, top in singles if top in quiet}
     gap = max((_side_gap(part) for part in by_part), default=0.0) if not dropped else 0.0
     for stem in stems.values():
@@ -648,8 +648,9 @@ def render(job: Job, client: Client, say, parts_too: bool = False) -> dict:
             problems.append(f"{clip.name} {key} is silent")
         for _, top in [side for part in pairs for side in part] + singles:
             if top in result["dropped"]:
-                problems.append(f"{clip.name} {key}: track {client.call('list_tracks')[top]['name']!r} stays mute while "
-                                "the rest plays (an amp or instrument that loads mute, or an empty preset)")
+                problems.append(f"{clip.name} {key}: track {client.call('list_tracks')[top]['name']!r} stays mute"
+                                f"{'' if result['silent'] else ' while the rest plays'} "
+                                "(an amp or instrument that loads mute, or an empty preset)")
         warnings.extend(f"{clip.name} {key}: {w}" for w in result["warnings"])
         if only and result["sideGapDb"] > SIDE_GAP_DB:
             problems.append(f"{clip.name} {key}: the sides differ by {result['sideGapDb']:.0f} dB (an amp that did not load?)")

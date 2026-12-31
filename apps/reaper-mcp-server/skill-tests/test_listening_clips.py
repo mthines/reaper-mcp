@@ -794,6 +794,37 @@ def test_probe_waits_for_the_project_to_open(tmp_path):
     assert "rendered a mix" in result.stdout, result.stdout + result.stderr
 
 
+def doubled_beside_another_part(tmp_path, quirk):
+    midi(tmp_path / "a.mid", [(beat, 0.5, 40, 100) for beat in range(8)])
+    midi(tmp_path / "c.mid", [(beat, 0.5, 64, 100) for beat in range(8)])
+    job = make_job(tmp_path, [{"name": "guitar", "tracks": ["L", "R"]}, {"name": "keys"}],
+                   [{"name": "a", "parts": {"guitar": "a.mid", "keys": "c.mid"}}])
+    (tmp_path / "project").mkdir()
+    notes.prepare(job)
+    return Fake(tmp_path, tracks=[{"name": "L", "fx": ["VST3: Amp"], "items": [], "quirk": quirk},
+                                  {"name": "R", "fx": ["VST3: Amp"], "items": [], "quirk": quirk},
+                                  {"name": "keys", "fx": ["VST3i: Synth"], "items": []}])
+
+
+@needs_ffmpeg
+def test_deliver_only_after_both_sides_that_went_mute_in_the_mix_are_back(tmp_path):
+    fake = doubled_beside_another_part(tmp_path, "quits")
+    result = fake.run("render")  # the mix is not silent: the keys play
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "track 'L' is mute" in result.stdout and "track 'R' is mute" in result.stdout
+    at = pitches_in(tmp_path / "renders" / "a.wav", 0, 4)
+    assert at(40) > 0.5 * at(64)
+
+
+@needs_ffmpeg
+def test_deliver_nothing_while_both_sides_stay_mute_beside_another_part(tmp_path):
+    fake = doubled_beside_another_part(tmp_path, "gone")
+    result = fake.run("render")
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "track 'L' stays mute" in result.stdout and "track 'R' stays mute" in result.stdout
+    assert not (tmp_path / "out" / "a.mp3").exists()
+
+
 @needs_ffmpeg
 def test_mixonly_by_default_and_each_part_alone_with_parts(tmp_path):
     job = blank_job(tmp_path)

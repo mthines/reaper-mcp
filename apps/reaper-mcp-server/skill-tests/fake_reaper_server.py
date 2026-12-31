@@ -29,7 +29,7 @@ def wave_of(t, rate, length_s):
     if t.get("mute") or t.get("quirk") == "dead" or (t.get("quirk") == "unloaded" and not t.get("loaded")):
         return out
     quirk = t.get("quirk")
-    if quirk in ("once", "quits", "loading") and t["items"]:
+    if quirk in ("once", "quits", "loading", "gone") and t["items"]:
         t["renders"] = t.get("renders", 0) + 1
         if quirk == "loading" and t["renders"] <= 3:  # samples still loading: silent, whatever is reloaded
             return out
@@ -38,6 +38,8 @@ def wave_of(t, rate, length_s):
                 return out
             t["loaded"] = False
         if quirk == "quits" and t["renders"] > 2 and not t.get("loaded"):  # fine twice, then mute until reloaded
+            return out
+        if quirk == "gone" and t["renders"] > 2:  # fine twice, then mute whatever is reloaded
             return out
     for item in t["items"]:
         for n in item["notes"]:
