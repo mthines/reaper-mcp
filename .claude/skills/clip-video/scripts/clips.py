@@ -9,7 +9,7 @@
   clips.py video   JOB [--clip NAME] [--still S]  level-match, draw, encode (--still: one frame as PNG)
   clips.py verify  JOB                            silent notes, octave and audio/strip timing
   clips.py call    --instance NAME TOOL [JSON]    any reaper MCP tool on the instance
-  clips.py close   --instance NAME                end the instance's REAPER without saving
+  clips.py close   JOB --instance NAME            end the instance's REAPER without saving (--force: whatever is open)
 
 The job file format is in ../reference/job.md.
 """
@@ -68,7 +68,11 @@ def main(argv=None) -> int:
     call.add_argument("--server")
     call.add_argument("tool")
     call.add_argument("args", nargs="?", default="{}")
-    commands.add_parser("close").add_argument("--instance", required=True)
+    close = commands.add_parser("close")
+    close.add_argument("job", nargs="?")
+    close.add_argument("--instance", required=True)
+    close.add_argument("--server")
+    close.add_argument("--force", action="store_true", help="do not look at what is open; unsaved work in it is lost")
     args = parser.parse_args(argv)
 
     try:
@@ -79,7 +83,8 @@ def main(argv=None) -> int:
         if args.command == "close":
             from clipvideo import reaper
 
-            reaper.close(args.instance, say)
+            job = load(args.job) if args.job and not args.force else None
+            reaper.close(args.instance, say, job, args.server, args.force)
             return 0
         if args.command == "call":
             from clipvideo import reaper

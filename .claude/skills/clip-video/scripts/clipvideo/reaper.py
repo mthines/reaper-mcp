@@ -13,6 +13,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 
@@ -561,13 +562,28 @@ def instance_processes(resource_path: str) -> list:
     return out
 
 
-def close(instance: str, say) -> None:
-    """End the instance's REAPER without its save question: everything in it is a throwaway copy."""
+def _check_closable(job: Job | None, instance: str, server: str | None):
+    """An instance may be somebody's own, with unsaved work: only one with the job's copy open is thrown away."""
+    try:
+        if job is None:
+            raise JobError("close needs the job file (close JOB --instance NAME), to see that only its copy is open")
+        client = connect(instance, server, tempfile.gettempdir())
+        try:
+            check_project(job, client.call("get_project_info", timeout=30))
+        finally:
+            client.close()
+    except JobError as error:
+        raise JobError(f"{instance} is left running: {error} (`--force` ends it anyway, without saving)") from None
+
+
+def close(instance: str, say, job: Job | None = None, server: str | None = None, force: bool = False) -> None:
+    """End the instance's REAPER without its save question: everything in the job's copy is a throwaway."""
     info = instance_info(instance)
-    pids = instance_processes(info["resourcePath"])
-    if not pids:
+    if not instance_processes(info["resourcePath"]):
         say(f"{instance} is not running")
         return
+    if not force:
+        _check_closable(job, instance, server)
     for number in (signal.SIGTERM, getattr(signal, "SIGKILL", signal.SIGTERM)):
         for pid in instance_processes(info["resourcePath"]):
             try:

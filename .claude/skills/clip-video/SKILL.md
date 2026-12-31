@@ -85,7 +85,7 @@ python3 CLIPS prepare job.json                 # read the report: map, markers, 
 python3 CLIPS render  job.json --instance clips    # read the track list and every PROBLEM line
 python3 CLIPS video   job.json                 # --still 9.3 writes one frame instead
 python3 CLIPS verify  job.json
-python3 CLIPS close   --instance clips         # ends that REAPER without saving
+python3 CLIPS close   job.json --instance clips    # ends that REAPER without saving
 ```
 
 `render` brings offline plugins online, unfreezes part tracks, turns their fixed lanes off,
@@ -133,6 +133,10 @@ and what you did not check by ear.
 - **You stopped `render` half way**: a plugin may be left offline. Close the instance and start it
   again before rendering.
 - **`instance stop` waits**: REAPER is asking about unsaved changes; `CLIPS close` ends it.
+- **`close` says the instance is left running**: it ends only an instance that has this job's copy
+  open, so unsaved work in another project is not lost. A REAPER that shows a question (as after
+  `instance stop`) or is still loading cannot be checked. Add `--force` only for an instance this job
+  started, or when the user says to.
 - **Extract finds no notes after a render**: `render` cleared the copy in memory; `close`, then
   `instance start` again.
 

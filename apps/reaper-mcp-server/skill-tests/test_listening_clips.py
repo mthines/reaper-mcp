@@ -633,3 +633,60 @@ def test_render_waits_for_an_effect_that_reloads_slowly(tmp_path):
     result = fake.run("render", env={"FAKE_SLOW": "set_fx_offline"})
     assert result.returncode == 0, result.stdout + result.stderr
     assert "a: silent (attempt 1)" in result.stdout
+
+
+# -- close ------------------------------------------------------------------------------------------------------------
+
+@pytest.fixture
+def running(tmp_path):
+    """A process that looks like the instance's REAPER to `ps`."""
+    started = []
+
+    def start():
+        program = tmp_path / "reaper"
+        program.write_text("#!/bin/sh\nwhile :; do sleep 0.2; done\n")
+        program.chmod(0o755)
+        ini = tmp_path / "instances" / "clips" / "REAPER" / "reaper.ini"
+        started.append(subprocess.Popen([str(program), "-cfgfile", str(ini)]))
+        return started[0]
+
+    yield start
+    for process in started:
+        process.kill()
+        process.wait()
+
+
+posix = pytest.mark.skipif(sys.platform == "win32", reason="the stand-in process is a shell script")
+
+
+@posix
+@pytest.mark.parametrize("opened, slow", [("my song.rpp", ""), ("", ""), ("clips.rpp", "get_project_info")])
+def test_close_leaves_an_instance_it_cannot_tell_is_the_jobs(tmp_path, running, opened, slow):
+    blank_job(tmp_path)
+    fake = Fake(tmp_path, project=opened)
+    process = running()
+    result = fake.run("close", env={"FAKE_SLOW": slow})
+    assert result.returncode == 1 and "left running" in result.stderr and "--force" in result.stderr
+    no_job = fake.run("close", job=None)
+    assert no_job.returncode == 1 and "job file" in no_job.stderr
+    assert process.poll() is None
+
+
+@posix
+def test_close_ends_an_instance_with_the_jobs_copy_open(tmp_path, running):
+    blank_job(tmp_path)
+    fake = Fake(tmp_path)
+    process = running()
+    result = fake.run("close")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert process.wait(timeout=5) is not None
+
+
+@posix
+def test_close_force_ends_whatever_is_open(tmp_path, running):
+    fake = Fake(tmp_path, project="my song.rpp")
+    process = running()
+    result = fake.run("close", "--force", job=None)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert process.wait(timeout=5) is not None
+    assert fake.calls() == []
