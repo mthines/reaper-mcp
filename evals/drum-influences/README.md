@@ -73,3 +73,10 @@ not to. Their raw runs are not kept, to keep the repository small.
 `fixtures/records/` holds what `/add-influence` saved. `--records` re-makes them with web research;
 `sleep-token-v1` is the earlier round's Sleep Token, kept as the `sleep-token-previous` arm. The Sleep Token
 records include the user's own description of the drummer.
+
+## Reading-rule check
+
+`results/rule-check/`: 4 `sleep-token-records` runs after the rule became "a record adds to what the writer
+knows, never replaces it". Share of the Sleep Token profile's targets met: 0.80, against 0.86 in the 6 runs
+in `results/` and 0.53 by name alone there. The drop is within run-to-run variation (p = 0.11), so a small
+loss is not ruled out. Other things changed between the two sets as well.

@@ -27,6 +27,19 @@ runs did not have.
 The drum figures taken from the recordings (half-time, kick density and placement, fills) are in range about
 as often with no influence as with the records.
 
+## Listening
+
+One run per arm, rendered with the same guitar and drum sounds. The listener's rough impression, kept apart
+from the scores:
+
+- Name only and saved records may have sounded about the same.
+- No influence also sounded a bit like ERRA.
+- Name only and records both missed "the ambient/high tapping guitars. They're low in the mix but always
+  there it feels like."
+
+The prompt itself points at ERRA (progressive metalcore, drop D#, G#0 bass, 110 BPM, mute and slide
+keyswitches), so the baseline leaves little room to show an effect. `neutral-influences` asks without them.
+
 ## Arms
 
 | Arm | Records seeded | The prompt asks for |
@@ -58,6 +71,9 @@ One reading bug was fixed after the first counted run: a keyswitch 0.06 beats be
 none. The report is computed from the saved notes, so every run is read the same way.
 
 ## Records
+
+`sleep-token-dna` and `tesseract-dna` are composition records that wait for the listener to check them; no
+case runs them yet.
 
 `fixtures/records/` holds what `/add-influence` saved, with the measured numbers put in afterwards.
 `erra-drums` is the drum case's ERRA record with those numbers; `erra-guitar` is tuned to drop D#, as the

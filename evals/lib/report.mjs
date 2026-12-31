@@ -11,6 +11,7 @@ const round = (x) => (Number.isFinite(x) ? Math.round(x * 1000) / 1000 : String(
  */
 function targetVerdict(judged, baseline) {
   if (!judged) return 'not run';
+  if (!baseline) return 'no baseline';
   if (baseline?.inRange >= 0.75) {
     if (judged.inRange >= 0.75) return 'default';
     return judged.inRange <= 0.25 ? 'lost' : 'partly';

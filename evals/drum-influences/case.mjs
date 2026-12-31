@@ -7,6 +7,7 @@ import {
   compare, influenceArms, judges, matchMeasures, nameArm, patternsIn, profile, profileExpectations, profileTargets, readChecks, recordsArm,
 } from '../lib/influence.mjs';
 import { BARS, BEATS_PER_BAR, TEMPO, drumMeasures, needsThreeHands, renderPart } from './measures.mjs';
+import { clearProject } from '../lib/project.mjs';
 
 const PROMPT = 'In the open REAPER project there is a track called "Drums" that feeds a General MIDI drum kit. ' +
   `Write a ${BARS}-bar MIDI drum part for a heavy, mid-tempo progressive metal song on that track, starting at bar 1: ` +
@@ -73,9 +74,7 @@ export default async function drumInfluences(caseDir) {
     }),
 
     async setup(reaper) {
-      const tracks = await reaper.call('list_tracks');
-      for (let i = tracks.length - 1; i >= 0; i--) await reaper.call('delete_track', { track: i });
-      await reaper.call('set_project_tempo', { bpm: TEMPO });
+      await clearProject(reaper, TEMPO);
       await reaper.call('add_track', { name: 'Drums' });
     },
 

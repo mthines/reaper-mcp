@@ -5,13 +5,15 @@ description: >
   playing characteristic, each with a target and its source (measured, user, researched, guessed or
   unknown), the traits that identify the player most, and grid patterns. Takes the user's own description
   of the player, and optionally audio or MIDI. /editing then writes parts in that style when asked. Drums,
-  bass, guitar, piano and synth (patterns for drums and bass so far). Use when asked to "add an influence",
-  "learn how <player> plays", "save <band>'s drum style", or "/add-influence <artist> <instrument>".
-argument-hint: '<artist or band> <drums|bass|guitar|piano|synth|composition> [your own description] [audio or MIDI file]'
+  bass, guitar, piano and synth (patterns for drums and bass so far). Can also refine one by ear: it writes
+  two options into REAPER, asks which the user prefers, saves the answer and repeats. Use when asked to "add
+  an influence", "learn how <player> plays", "save <band>'s drum style", "learn how <band> writes songs",
+  "refine <band> by ear", or "/add-influence <artist> <instrument|composition> [refine]".
+argument-hint: '<artist or band> <drums|bass|guitar|piano|synth|composition> [your own description] [audio or MIDI file] [refine]'
 license: MIT
 metadata:
   author: mthines
-  version: '2.3.0'
+  version: '2.5.0'
   workflow_type: applied
   tags:
     - influences
@@ -37,7 +39,11 @@ The records go to the user's LoreKit layer. No `memory.*` tools: read
 
 **Preview:** when `list_tool_categories` returns `previewFeatures` with `influence-styles`, also follow
 `reference/influence-styles.md` (next to `influences.md`) for the user's own style built on other influences,
-for `origin::mine`, and for contributing an influence.
+for refining that style by ear, for `origin::mine`, and for contributing an influence.
+
+**Refining by ear** ("which do you prefer", "make it sound more like them", or a
+trailing `refine`): follow `reference/influence-refine.md` (next to `influences.md`), a loop of options,
+choice and save.
 
 ## 1. What to add
 
@@ -95,8 +101,17 @@ Patterns are grids, not prose, in the pattern records the instrument's checklist
 
 Bass and guitar: the records their checklist describes, as note grids in chord degrees.
 
-`composition` is the band, not a player: follow `influences-composition.md` (which part leads, how the
-parts lock together), and save a profile only, with no pattern records.
+`composition` is the band, not a player: its **DNA**, how it writes songs and how the parts lock
+together. Follow `influences-composition.md`: research every song-writing heading there, rank three to five
+signature moves with how often and in which section each happens, and save one profile record with no
+pattern records. Recordings the user supplied settle form, tempo, key, meter and soft/heavy contrast.
+
+**Don't narrow the player.** A later part reads the record on top of what the writer already knows, and a
+guess or an example can pull that down. Leave guessed limits (register, density, cymbals, number of parts,
+what to avoid) as `-`. Write each example where the player really plays it on the neck or kit: in a note
+grid `'` is only one octave above the lowest string's root, so a lead or ambient line high up is `''` or
+`'''`. Ask what sits on top of the riff (a second guitar, a synth) and how fast it plays
+(8ths, triplets, 16ths), and give it its own rows and patterns.
 
 Make the examples as dense and particular as the player is: a fill record of plain tom runs teaches
 nothing. Write them yourself to show the traits (`origin::original`); never reconstruct a specific

@@ -9,6 +9,8 @@ compares arms over several runs.
 | [`drum-influences`](./drum-influences/) | Does a saved drum influence change the MIDI written, only when asked for? [What it shows and what it does not](./drum-influences/README.md) |
 | [`bass-influences`](./bass-influences/) | Does a saved bass influence change the line written over a given drum part and chords, only when asked for? |
 | [`composition-influences`](./composition-influences/) | Does a saved band influence change how guitar, bass and drums connect? |
+| [`dna-influences`](./dna-influences/) | Do a band's saved records add to what its name alone gets, with two guitars? |
+| [`neutral-influences`](./neutral-influences/) | The same, on a prompt that names nothing else of the band's |
 
 ## Run
 
@@ -45,7 +47,7 @@ A case is a folder with a `case.mjs` whose default export takes the folder and r
 | `expectations` | `{ arm, against, measure, direction }` with `>`, `<` or `same` |
 | `checks` | optional `{ id, label, of(output, run) → boolean }`, counted per arm |
 | `judges` | optional `[{ id, label, model, votes, question, options: [{ id, description }], expected: { arm: id }, render(output) }]` |
-| `targets` | optional `[{ id, baseline, judged, columns: [{ label, arm }], rows: [{ measure, range: [low, high], evidence }] }]`: a table of target against result, one verdict per row (`followed`, `default`, `partly`, `ignored`, `lost`) |
+| `targets` | optional `[{ id, baseline, judged, columns: [{ label, arm }], rows: [{ measure, range: [low, high], evidence }] }]`: a table of target against result, one verdict per row (`followed`, `default`, `partly`, `ignored`, `lost`; `not run` or `no baseline` when the judged or baseline arm has no runs) |
 | `recordSources` | optional `{ name, prompt }` for `--records` |
 
 The runner and `lib/` need no change. Commit the measures and expected directions before the first run,

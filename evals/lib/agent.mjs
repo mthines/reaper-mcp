@@ -53,8 +53,9 @@ export async function runAgent({ prompt, records = [], model, web = false, timeo
     lorekit: { command: 'lorekit', args: ['mcp'], env: { PATH: process.env.PATH, HOME: home, LOREKIT_MODE: 'local', LOREKIT_STORE: store } },
   } }));
 
-  const allowed = ['mcp__reaper', 'mcp__lorekit', 'Read', 'Skill', 'ToolSearch', ...(web ? ['WebSearch', 'WebFetch'] : [])];
-  const denied = ['Bash', 'Write', 'Edit', 'Task', 'Agent', ...(web ? [] : ['WebSearch', 'WebFetch'])];
+  // Files only from its own HOME: the checkout holds the fixtures and the other runs' results
+  const allowed = ['mcp__reaper', 'mcp__lorekit', `Read(/${home}/**)`, 'Skill', 'ToolSearch', ...(web ? ['WebSearch', 'WebFetch'] : [])];
+  const denied = [`Read(/${repoRoot}**)`, 'Bash', 'Write', 'Edit', 'Task', 'Agent', ...(web ? [] : ['WebSearch', 'WebFetch'])];
   const child = spawn('claude', [
     '-p', '--model', model, '--output-format', 'stream-json', '--verbose',
     '--mcp-config', config, '--strict-mcp-config', '--permission-mode', 'dontAsk',

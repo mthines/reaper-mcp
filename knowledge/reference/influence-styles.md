@@ -44,11 +44,18 @@ name borrowed traits.
    Never average two sources.
 3. Nothing. Write that aspect as you would without an influence.
 
+A composition record (`influences-composition.md`) keeps most habits outside rows with ids. A `composition`
+style borrows those by name in `Takes`: a heading (`Signature moves`, `What they avoid`) or a row of "How
+they write songs" (`Form`, `Harmony`, `Riffs and motifs`). The same order applies: the style's own, then
+the first source that has it.
+
 A source that is itself built on others is resolved first, the same way. Never visit a record twice: on
 a cycle, skip the repeat and say so. A source with no record in either layer: say which one, and go on
 without it. Borrowed rows are read at the time of writing, so an improved source changes the style.
 
-Then write the part as "Using an influence" in `influences.md` describes, with the resolved rows.
+Then write the part as "Using an influence" in `influences.md` describes, with the resolved rows. A style
+is not an artist you know: there, "your own knowledge of them" means the sources, for what is borrowed from
+each.
 Pattern records come from the style first, then from the sources for the traits they supply. Say which
 traits came from which source.
 
@@ -60,6 +67,10 @@ No web research for a user's own style.
 preference (`memory-protocol.md`, "User preferences"): "Write parts in my-style unless I name another
 influence". It then applies to every part you write, until they name another or ask for none. The preference is their
 standing request, so it counts as naming the style even when a request names no influence.
+
+**Refining it by ear** ("help me find my style", or `refine`): follow `influence-refine.md`. A new style needs
+only its name and which influences to start from, if any. The choices and example patterns go in the style's
+own records, never in a source it is built on.
 
 ## The user's own playing
 
