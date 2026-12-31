@@ -22,7 +22,7 @@ content_type: null
 
 Original fills. Most pop section changes use a gap instead.
 
-## Clap pickup · core, clap, 1 beat, 16ths, end of 8 bars
+## Clap pickup · retro disco, clap, 1 beat, 16ths, end of 8 bars
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -31,7 +31,7 @@ kick       | X... X... X... X... |
 clap       | .... X... .... XxxX |
 ```
 
-## Snare pickup · core, snare burst, 1 beat, 16ths, into chorus
+## Snare pickup · retro disco, snare burst, 1 beat, 16ths, into chorus
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -40,7 +40,7 @@ kick       | X... X... X... .... |
 snare      | .... X... .... xxxX |
 ```
 
-## Two-hit push · core, snare, half a beat, 16ths, any phrase end
+## Two-hit push · retro disco, snare, half a beat, 16ths, any phrase end
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -68,7 +68,7 @@ velocity: X=112-122 x=88-104 o=60-80
 snare      | o.o. o.o. xxxx xxxX |
 ```
 
-## Kick drop · core, gap, last beat before the chorus
+## Kick drop · retro disco, gap, last beat before the chorus
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -77,7 +77,7 @@ kick       | X... X... X... .... |
 clap       | .... X... .... .... |
 ```
 
-## Full stop · core, gap, last two beats before the chorus
+## Full stop · retro disco, gap, last two beats before the chorus
 ```drum-grid
 meter: 4/4
 step: 1/16

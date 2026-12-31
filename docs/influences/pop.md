@@ -228,7 +228,7 @@ tags: ["influence","influence::pop/drums","origin::original"]
 -->
 Original fills. Most pop section changes use a gap instead.
 
-## Clap pickup · core, clap, 1 beat, 16ths, end of 8 bars
+## Clap pickup · retro disco, clap, 1 beat, 16ths, end of 8 bars
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -237,7 +237,7 @@ kick       | X... X... X... X... |
 clap       | .... X... .... XxxX |
 ```
 
-## Snare pickup · core, snare burst, 1 beat, 16ths, into chorus
+## Snare pickup · retro disco, snare burst, 1 beat, 16ths, into chorus
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -246,7 +246,7 @@ kick       | X... X... X... .... |
 snare      | .... X... .... xxxX |
 ```
 
-## Two-hit push · core, snare, half a beat, 16ths, any phrase end
+## Two-hit push · retro disco, snare, half a beat, 16ths, any phrase end
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -274,7 +274,7 @@ velocity: X=112-122 x=88-104 o=60-80
 snare      | o.o. o.o. xxxx xxxX |
 ```
 
-## Kick drop · core, gap, last beat before the chorus
+## Kick drop · retro disco, gap, last beat before the chorus
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -283,7 +283,7 @@ kick       | X... X... X... .... |
 clap       | .... X... .... .... |
 ```
 
-## Full stop · core, gap, last two beats before the chorus
+## Full stop · retro disco, gap, last two beats before the chorus
 ```drum-grid
 meter: 4/4
 step: 1/16
@@ -477,7 +477,7 @@ tags: ["influence","influence::pop/bass","origin::original"]
 -->
 Original turnarounds. Convert with instrument bass, low 28.
 
-## Walk up · core, 1 bar, end of 4 or 8
+## Walk up · retro disco, 1 bar, end of 4 or 8
 ```note-grid
 meter: 4/4
 step: 1/16
@@ -486,7 +486,7 @@ velocity: X=112-122 x=96-108
 bass | 1X . . 1' . . 1 . 3 . 4 . 5 . 6 7 |
 ```
 
-## Octave run down · core, 1 beat, into a downbeat
+## Octave run down · retro disco, 1 beat, into a downbeat
 ```note-grid
 meter: 4/4
 step: 1/16
@@ -513,7 +513,7 @@ velocity: X=112-122 x=96-108 g=40-56
 bass | 1X . . 1' . . 1 . . 1' 1 . 1'g 1'g 1'g 1'X |
 ```
 
-## Stop · core, gap before the chorus
+## Stop · retro disco, gap before the chorus
 ```note-grid
 meter: 4/4
 step: 1/16
