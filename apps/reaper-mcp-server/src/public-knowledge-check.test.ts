@@ -9,7 +9,7 @@ const SCRIPT = fileURLToPath(new URL('../../../scripts/check-public-knowledge.mj
 const builtIn = { key: 'plugins::vendor/eq', value: 'x', tags: ['plugin-knowledge', 'layer::built-in'] };
 const note = { key: 'user::preferences::secret-name', value: 'private text', tags: ['layer::user'] };
 
-type Page = { entries: object[]; hasMore?: boolean };
+type Page = { entries?: object[]; hasMore?: boolean; nextCursor?: string | null };
 
 let server: Server | undefined;
 afterEach(() => server?.close());
@@ -25,7 +25,7 @@ async function check(active: Page[] | number, archived: Page[] = [{ entries: [] 
     const pages = url.searchParams.get('archived') === 'true' ? archived : active;
     const at = Number(url.searchParams.get('cursor') ?? 0);
     const page = pages[Math.min(at, pages.length - 1)];
-    res.end(JSON.stringify({ ...page, nextCursor: page.hasMore ? String(at + 1) : null }));
+    res.end(JSON.stringify({ nextCursor: page.hasMore ? String(at + 1) : null, ...page }));
   });
   await new Promise<void>((resolve) => server?.listen(0, '127.0.0.1', resolve));
   const { port } = server.address() as AddressInfo;
@@ -73,6 +73,15 @@ describe('the check of what the public token can read', () => {
   it('does not pass when it could not look: the pages never end', async () => {
     const { code, output } = await check([{ entries: [builtIn], hasMore: true }]);
     expect(output).toContain('raise MAX_PAGES');
+    expect(code).not.toBe(0);
+  });
+
+  it.each<[string, Page]>([
+    ['gave no cursor', { entries: [builtIn], hasMore: true, nextCursor: null }],
+    ['without a list', {}],
+  ])('does not pass when it could not look: %s', async (message, page) => {
+    const { code, output } = await check([page]);
+    expect(output).toContain(message);
     expect(code).not.toBe(0);
   });
 });
