@@ -38,7 +38,7 @@ Nothing here was measured from audio. **user** was chosen or approved by ear (a 
 |----|--------|----------|---------|----------|
 | `kick.on_chugs` | - | unknown | | |
 | `bass.follows` | - | guessed | bass has its own line with the kick | |
-| `stops.per_8_bars` | - | guessed | bounce: one bar where kick and hats thin out | bounce |
+| `stops.per_8_bars` | - | guessed | bounce: one bar, once, where the kick drops out for half the bar and the open hat rests; the closed hat keeps going | bounce |
 | `technique.changes` | - | unknown | | |
 | `lead.part` | - | researched | the voice; instruments leave it room | all |
 | `accents.shared` | - | guessed | bass and kick on the downbeat | all |
