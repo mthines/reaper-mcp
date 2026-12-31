@@ -614,3 +614,22 @@ def test_render_leaves_the_backing_unmuted_when_a_call_fails(tmp_path):
     result = fake.run("render", env={"FAKE_FAIL_RENDER": "a.bass"})  # a part alone: the backing is muted for it
     assert result.returncode == 1 and "Render failed" in result.stderr
     assert [a["value"] for n, a in fake.calls() if n == "set_track_property" and a["trackIndex"] == 0][-1] == 0
+
+
+def test_render_waits_for_a_plugin_that_loads_slowly(tmp_path):
+    job = blank_job(tmp_path)
+    notes.prepare(job)
+    fake = Fake(tmp_path)
+    result = fake.run("render", env={"FAKE_SLOW": "add_fx,set_fx_offline"})
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_render_waits_for_an_effect_that_reloads_slowly(tmp_path):
+    midi(tmp_path / "a.mid", [(beat, 0.5, 40, 100) for beat in range(8)])
+    job = make_job(tmp_path, [{"name": "right", "tracks": ["R"]}], [{"name": "a", "parts": {"right": "a.mid"}}])
+    (tmp_path / "project").mkdir()
+    notes.prepare(job)
+    fake = Fake(tmp_path, tracks=[{"name": "R", "fx": ["VST3i: Synth", "VST3: Amp"], "items": [], "quirk": "unloaded"}])
+    result = fake.run("render", env={"FAKE_SLOW": "set_fx_offline"})
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "a: silent (attempt 1)" in result.stdout

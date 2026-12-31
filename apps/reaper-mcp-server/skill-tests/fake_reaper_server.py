@@ -84,6 +84,13 @@ def import_midi(args):
 
 
 def call(name, args):
+    data = run_tool(name, args)
+    if name in os.environ.get("FAKE_SLOW", "").split(","):  # the server gives up after 10 s, REAPER carries on
+        raise ValueError("Timeout: no response from REAPER Lua bridge after 10000ms. Is the bridge script running in REAPER?")
+    return data
+
+
+def run_tool(name, args):
     if name == "get_project_info":
         # REAPER 7 reports the project's full path as its name
         return {"name": os.path.join(state["path"], state["project"]), "path": state["path"], "tempo": state["tempo"]}

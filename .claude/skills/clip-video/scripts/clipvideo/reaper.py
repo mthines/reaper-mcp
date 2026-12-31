@@ -138,6 +138,17 @@ def connect(instance: str, server: str | None, log_dir: str) -> Client:
     return Client(server_command(server), env, os.path.join(log_dir, "server.log"))
 
 
+def _load(client: Client, tool: str, args: dict):
+    """A call that loads a plugin. The server stops waiting for REAPER after 10 s while REAPER carries on,
+    so a timeout is not a failure: wait until REAPER answers again."""
+    try:
+        client.call(tool, args, timeout=300)
+    except ToolError as error:
+        if not any(text in str(error) for text in ("did not answer", "Timeout: no response")):
+            raise
+    wait_ready(client, 600)
+
+
 def wait_ready(client: Client, seconds: float = 180):
     """The project, once the bridge answers: a REAPER that is loading plugins or samples misses calls for a while."""
     deadline = time.monotonic() + seconds
@@ -275,7 +286,7 @@ def _prepare_tracks(job: Job, client: Client, say) -> dict:
                                    f"Tracks: {', '.join(t['name'] for t in tracks) or 'none'}")
                 index = client.call("add_track", {"name": name})["index"]
                 for fx in part.fx:
-                    client.call("add_fx", {"trackIndex": index, "fxName": fx}, timeout=300)
+                    _load(client, "add_fx", {"trackIndex": index, "fxName": fx})
                 say(f"Added track {name!r} with {', '.join(part.fx)}")
             out[part.name].append(index)
     return out
@@ -287,12 +298,7 @@ def _bring_online(job: Job, client: Client):
             continue
         for fx in client.call("get_track_properties", {"trackIndex": track["index"]})["fxList"]:
             if not any(skip.lower() in fx["name"].lower() for skip in job.keep_offline):
-                try:
-                    client.call("set_fx_offline", {"trackIndex": track["index"], "fxIndex": fx["index"], "offline": 0}, timeout=300)
-                except ToolError as error:
-                    if "did not answer" not in str(error):
-                        raise
-                wait_ready(client, 600)
+                _load(client, "set_fx_offline", {"trackIndex": track["index"], "fxIndex": fx["index"], "offline": 0})
 
 
 def _setup(job: Job, client: Client, say):
@@ -321,8 +327,7 @@ def _reload_effects(job: Job, client: Client, tracks: set):
             if fx["name"].startswith(INSTRUMENT) or any(skip.lower() in fx["name"].lower() for skip in job.keep_offline):
                 continue
             for offline in (1, 0):
-                client.call("set_fx_offline", {"trackIndex": index, "fxIndex": fx["index"], "offline": offline}, timeout=300)
-            wait_ready(client, 600)
+                _load(client, "set_fx_offline", {"trackIndex": index, "fxIndex": fx["index"], "offline": offline})
 
 
 def _chain(tracks: list, index: int) -> list:
