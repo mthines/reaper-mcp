@@ -187,7 +187,7 @@ Kick tied to the riff; a pulse the listener can find under odd figures; hard con
 | `rhythm.cross_grouping` | 3..5 | researched | 3 or 5 |
 | `rhythm.cross_beats` | 3..20 | guessed | run 1-5 bars or cut at the phrase |
 | `rhythm.feel` | - | researched | straight, half-time |
-| `density.per_bar` | 14..22 | guessed | busy from detail |
+| `density.per_bar` | - | guessed | busy from detail |
 | `space.rests` | 0.15..0.35 | guessed | gaps in clean sections |
 | `dynamics.velocity_sd` | 25..35 | researched (number guessed) | ghosts 22-40, accents 114-127 |
 | `timing.ms` | - | unknown | |
@@ -206,12 +206,12 @@ Kick tied to the riff; a pulse the listener can find under odd figures; hard con
 | `snare.ghost_velocity` | 24..36 | guessed | very soft |
 | `snare.flams_rolls` | 0..3 | guessed | occasional |
 | `snare.timing_ms` | - | unknown | |
-| `cymbal.ride` | 0.2..0.6 | guessed | hats in verses, ride/bell in choruses |
-| `cymbal.ride_lift` | 0..0.8 | guessed | ride in the second section |
-| `cymbal.open_hats` | 0..0.5 | guessed | short openings |
-| `cymbal.hat_accents` | 0.1..0.45 | guessed | accented quarters, soft taps |
-| `cymbal.accents` | 0.5..3 | researched (number guessed) | splash and bell |
-| `cymbal.stacks` | 0.5..2 | researched (number guessed) | china, stack, splash |
+| `cymbal.ride` | - | guessed | hats in verses, ride/bell in choruses |
+| `cymbal.ride_lift` | - | guessed | ride in the second section |
+| `cymbal.open_hats` | - | guessed | short openings |
+| `cymbal.hat_accents` | - | guessed | accented quarters, soft taps |
+| `cymbal.accents` | - | researched | splash and bell |
+| `cymbal.stacks` | - | researched | china, stack, splash |
 | `cymbal.timekeeper` | - | researched (mapping guessed) | foot hat quarters under ride or splash |
 | `fills.per_8_bars` | 1..2.5 | guessed | transitions, some inside phrases |
 | `fills.length` | 1..4 | guessed | 1-2 beats usual |
@@ -221,9 +221,9 @@ Kick tied to the riff; a pulse the listener can find under odd figures; hard con
 | `fills.kick_hands` | 0.5..0.8 | researched (number guessed) | L-K-R figures |
 | `fills.toms` | 0.3..0.7 | guessed | 3-4 drums |
 | `fills.snare` | 0.1..0.4 | guessed | short bursts |
-| `fills.cymbals` | 0.1..0.4 | guessed | splash or china inside |
+| `fills.cymbals` | - | guessed | splash or china inside |
 | `fills.drums` | 2..4 | guessed | |
-| `fills.landing` | 0.3..0.7 | guessed | crash, or just resume |
+| `fills.landing` | - | guessed | crash, or just resume |
 | `rhythm.cross_limb` | - | researched | kick or right hand against quarters |
 | `meter.odd` | - | researched | mixed x/8 cycles |
 
@@ -659,7 +659,7 @@ Glued to the low riff, with moments of its own; thins or sustains in soft sectio
 | `rhythm.cross_grouping` | 5..10 | guessed | groups of 5, 10 or 13 (26-step cycle) |
 | `rhythm.cross_beats` | 4..13 | guessed | resolve in 1-4 bars |
 | `rhythm.feel` | - | researched | push and pull by note length |
-| `density.per_bar` | 8..12 | guessed | busy, broken by rests |
+| `density.per_bar` | - | guessed | busy, broken by rests |
 | `space.rests` | 0.3..0.45 | guessed | short gaps |
 | `dynamics.velocity_sd` | 22..32 | guessed | loud pops, quiet dead notes |
 | `timing.ms` | - | unknown | |
@@ -674,7 +674,7 @@ Glued to the low riff, with moments of its own; thins or sustains in soft sectio
 | `synth.heavy` | - | unknown | |
 | `synth.layered` | - | unknown | |
 | `register.low` | - | unknown | follow the song's tuning |
-| `register.octaves` | 4..8 | guessed | octave pops |
+| `register.octaves` | - | guessed | octave pops |
 | `length.short` | 0.65..0.8 | guessed | short and percussive; soft parts ring |
 | `slides.per_8_bars` | 0..3 | guessed | occasional |
 | `fills.per_8_bars` | 1..2 | guessed | brief |
