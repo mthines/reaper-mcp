@@ -115,15 +115,15 @@ Write grids in `step: 1/8t`: the third triplet of a beat is the swung offbeat.
 | `cymbal.stacks` | - | guessed | - | |
 | `cymbal.timekeeper` | - | researched | Ride, with foot hi-hat on 2 and 4; brushes on the snare when quiet | cymbals |
 | `fills.per_8_bars` | 0..1.5 | guessed | Only into a new section or solo | fills |
-| `fills.length` | 0.5..2 | guessed | One or two beats | fills |
-| `fills.speed` | 2..3 | guessed | Swung 8ths or triplets | fills |
-| `fills.phrase_end` | 0.8..1 | guessed | At the end of 8 bars | |
+| `fills.length` | - | guessed | One or two beats | fills |
+| `fills.speed` | - | guessed | Swung 8ths or triplets | fills |
+| `fills.phrase_end` | - | guessed | At the end of 8 bars | |
 | `fills.linear` | - | unknown | | |
 | `fills.kick_hands` | - | unknown | | |
 | `fills.toms` | - | guessed | | fills |
 | `fills.snare` | - | guessed | | fills |
 | `fills.cymbals` | - | unknown | | |
-| `fills.drums` | 1..3 | guessed | Snare, one or two toms | fills |
+| `fills.drums` | - | guessed | Snare, one or two toms | fills |
 | `fills.landing` | - | guessed | Land on the ride and keep time | |
 | `rhythm.cross_limb` | - | unknown | | |
 | `meter.odd` | - | unknown | | |
