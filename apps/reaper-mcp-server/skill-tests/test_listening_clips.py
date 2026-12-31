@@ -203,6 +203,22 @@ def test_video_draws_no_text_smaller_than_30_px(tmp_path, monkeypatch):
 
 # -- verify -----------------------------------------------------------------------------------------------------------
 
+@needs_ffmpeg
+def test_verify_passes_a_backing_track_that_starts_before_the_first_note(tmp_path):
+    late = [(beat, 0.5, 40, 100) for beat in range(4, 12)]
+    midi(tmp_path / "a.mid", late)
+    job = make_job(tmp_path, [{"name": "bass"}], [{"name": "a", "parts": {"bass": "a.mid"}}],
+                   project={"source": "song.rpp", "backing": ["Loop"]})
+    notes.prepare(job)
+    seconds = notes.render_seconds(job, 3, 120)
+    events = [(beat * 0.5, 40) for beat, *_ in late]
+    wav(tmp_path / "renders" / "a.wav", [(0, 64), (0.5, 64), *events], seconds)
+    wav(tmp_path / "renders" / "a.bass.wav", events, seconds)
+    assert run("video", tmp_path / "job.json").returncode == 0
+    result = run("verify", tmp_path / "job.json")
+    assert result.returncode == 0, result.stdout
+
+
 def made(tmp_path, **wav_args):
     two_clips(tmp_path, **wav_args)
     assert run("video", tmp_path / "job.json").returncode == 0

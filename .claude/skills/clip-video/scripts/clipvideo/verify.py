@@ -60,8 +60,9 @@ def _attack_offsets(envelope: np.ndarray, onsets: list) -> list:
     return out
 
 
-def check_sync(wave: np.ndarray, starts: list) -> dict:
-    """`starts`: (seconds in the video, velocity) of every note. The audio must follow them."""
+def check_sync(wave: np.ndarray, starts: list, backing: bool = False) -> dict:
+    """`starts`: (seconds in the video, velocity) of every note. The audio must follow them. `backing`: other
+    tracks play along and may be heard before the first note."""
     envelope = _envelope(wave)
     onsets = {}
     for when, velocity in starts:
@@ -85,7 +86,7 @@ def check_sync(wave: np.ndarray, starts: list) -> dict:
     if gross is None or first_sound is None:
         problems.append("the audio is silent")
     else:
-        if first_sound < -40 or first_sound > 150:
+        if (first_sound < -40 and not backing) or first_sound > 150:
             problems.append(f"the sound starts {first_sound:+d} ms from the first note")
         if not -30 <= lag <= 60:
             problems.append(f"the audio runs {lag:+d} ms from the strip")
@@ -195,7 +196,7 @@ def verify(job: Job, say) -> bool:
         name = clip["clip"]
         video = os.path.join(job.output, f"{name}.mp4")
         starts = [(n["s"] + audio.LEAD, n["v"]) for part in clip["parts"].values() for n in part["notes"]]
-        sync = check_sync(audio.decode(video, RATE), starts)
+        sync = check_sync(audio.decode(video, RATE), starts, backing=bool(job.backing))
         report[name] = {"sync": sync, "parts": {}}
         if sync["lagMs"] is not None and sync["firstSoundMs"] is not None:
             thirds = "" if sync["firstThirdMs"] is None else f", first/last third {sync['firstThirdMs']:+d}/{sync['lastThirdMs']:+d} ms"
