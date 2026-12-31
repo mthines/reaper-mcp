@@ -124,8 +124,9 @@ and what you did not check by ear.
 
 ## When the instance misbehaves
 
-- **Start hangs on a macOS permission prompt** (the copied REAPER.app): answer it, or start the
-  installed app on the instance's settings instead:
+- **Start hangs on a macOS permission prompt, or sampled parts render silent** (the copied
+  REAPER.app has no access to their libraries yet): answer the prompt, or close the instance and
+  start the installed app on its settings instead:
   `open -n -g -a /Applications/REAPER.app --args -newinst -nosplash -cfgfile "$HOME/.reaper-mcp/instances/clips/REAPER/reaper.ini" "<project>"`.
 - **No sound or a device error**: set the audio device in the instance (run `create --visible`,
   or edit the `[audioconfig]` section of its `reaper.ini` while it is closed).
