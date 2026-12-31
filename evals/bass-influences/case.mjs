@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { tsImport } from 'tsx/esm/api';
 import { barsOf, copyCheck } from '../lib/midi.mjs';
+import { clearProject } from '../lib/project.mjs';
 import {
   compare, influenceArms, judges, matchMeasures, patternsIn, profile, profileExpectations, profileTargets, readChecks,
 } from '../lib/influence.mjs';
@@ -77,9 +78,7 @@ export default async function bassInfluences(caseDir) {
     arms: influenceArms({ prompt: PROMPT, players: PLAYERS }),
 
     async setup(reaper) {
-      const tracks = await reaper.call('list_tracks');
-      for (let i = tracks.length - 1; i >= 0; i--) await reaper.call('delete_track', { track: i });
-      await reaper.call('set_project_tempo', { bpm: TEMPO });
+      await clearProject(reaper, TEMPO);
       for (const name of ['Drums', 'Guitar', 'Bass', 'Synth Bass']) await reaper.call('add_track', { name });
       const file = (name) => join(tmpdir(), `eval-${name}-${process.pid}-${Date.now()}.mid`);
       const [drumFile, guitarFile] = [file('drums'), file('guitar')];

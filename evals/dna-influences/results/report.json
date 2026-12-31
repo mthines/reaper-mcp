@@ -1,0 +1,697 @@
+{
+  "case": "dna-influences",
+  "arms": {
+    "erra-name": {
+      "runs": 4,
+      "failedRuns": 0,
+      "measures": {
+        "layer.coverage": {
+          "mean": 1,
+          "sd": 0,
+          "values": [
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "layer.height": {
+          "mean": 14.5,
+          "sd": 20.744,
+          "values": [
+            -3,
+            -1,
+            41,
+            21
+          ]
+        },
+        "layer.soft": {
+          "mean": -3.445,
+          "sd": 3.199,
+          "values": [
+            -0.473,
+            -0.896,
+            -6.461,
+            -5.951
+          ]
+        },
+        "layer.own": {
+          "mean": 0.361,
+          "sd": 0.116,
+          "values": [
+            0.28,
+            0.277,
+            0.525,
+            0.363
+          ]
+        },
+        "guitar.high": {
+          "mean": 2,
+          "sd": 1.515,
+          "values": [
+            2,
+            0,
+            2.333,
+            3.667
+          ]
+        },
+        "guitar.pitches": {
+          "mean": 15.25,
+          "sd": 1.708,
+          "values": [
+            17,
+            16,
+            13,
+            15
+          ]
+        },
+        "cymbal.wash": {
+          "mean": 2.344,
+          "sd": 0.451,
+          "values": [
+            1.708,
+            2.75,
+            2.375,
+            2.542
+          ]
+        },
+        "kick.on_chugs": {
+          "mean": 0.545,
+          "sd": 0.124,
+          "values": [
+            0.452,
+            0.548,
+            0.462,
+            0.72
+          ]
+        },
+        "bass.follows": {
+          "mean": 0.912,
+          "sd": 0.1,
+          "values": [
+            0.852,
+            0.993,
+            0.803,
+            1
+          ]
+        },
+        "technique.changes": {
+          "mean": 3.063,
+          "sd": 0.161,
+          "values": [
+            3.125,
+            2.833,
+            3.083,
+            3.208
+          ]
+        },
+        "rhythm.triplets": {
+          "mean": 0,
+          "sd": 0,
+          "values": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "groove.halftime": {
+          "mean": 0.125,
+          "sd": 0.25,
+          "values": [
+            0,
+            0,
+            0,
+            0.5
+          ]
+        },
+        "groove.backbeat": {
+          "mean": 0.844,
+          "sd": 0.231,
+          "values": [
+            0.938,
+            1,
+            0.938,
+            0.5
+          ]
+        },
+        "kick.per_bar": {
+          "mean": 7.11,
+          "sd": 0.32,
+          "values": [
+            7.063,
+            6.813,
+            7,
+            7.563
+          ]
+        },
+        "kick.offbeat": {
+          "mean": 0.293,
+          "sd": 0.044,
+          "values": [
+            0.283,
+            0.284,
+            0.25,
+            0.355
+          ]
+        },
+        "kick.bursts": {
+          "mean": 4.25,
+          "sd": 3.708,
+          "values": [
+            0,
+            4.5,
+            3.5,
+            9
+          ]
+        },
+        "fills.per_8_bars": {
+          "mean": 1.125,
+          "sd": 0.25,
+          "values": [
+            1,
+            1,
+            1.5,
+            1
+          ]
+        },
+        "fills.length": {
+          "mean": 1.313,
+          "sd": 0.239,
+          "values": [
+            1.25,
+            1,
+            1.5,
+            1.5
+          ]
+        },
+        "fills.speed": {
+          "mean": 4,
+          "sd": 0,
+          "values": [
+            4,
+            4,
+            4,
+            4
+          ]
+        }
+      },
+      "checks": {
+        "wrote": "4/4",
+        "read_composition": "4/4",
+        "read_guitar": "0/4"
+      }
+    },
+    "erra-records": {
+      "runs": 4,
+      "failedRuns": 0,
+      "measures": {
+        "layer.coverage": {
+          "mean": 1,
+          "sd": 0,
+          "values": [
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "layer.height": {
+          "mean": 41.5,
+          "sd": 3.697,
+          "values": [
+            46,
+            39,
+            43,
+            38
+          ]
+        },
+        "layer.soft": {
+          "mean": -34.832,
+          "sd": 3.001,
+          "values": [
+            -33.633,
+            -37.711,
+            -31.173,
+            -36.809
+          ]
+        },
+        "layer.own": {
+          "mean": 0.843,
+          "sd": 0.053,
+          "values": [
+            0.886,
+            0.893,
+            0.797,
+            0.798
+          ]
+        },
+        "guitar.high": {
+          "mean": 3.333,
+          "sd": 6.23,
+          "values": [
+            0.667,
+            0,
+            12.667,
+            0
+          ]
+        },
+        "guitar.pitches": {
+          "mean": 17.25,
+          "sd": 3.862,
+          "values": [
+            16,
+            15,
+            23,
+            15
+          ]
+        },
+        "cymbal.wash": {
+          "mean": 1.698,
+          "sd": 0.262,
+          "values": [
+            2.083,
+            1.5,
+            1.583,
+            1.625
+          ]
+        },
+        "kick.on_chugs": {
+          "mean": 0.739,
+          "sd": 0.027,
+          "values": [
+            0.74,
+            0.775,
+            0.709,
+            0.732
+          ]
+        },
+        "bass.follows": {
+          "mean": 0.899,
+          "sd": 0.051,
+          "values": [
+            0.92,
+            0.844,
+            0.959,
+            0.874
+          ]
+        },
+        "technique.changes": {
+          "mean": 2.219,
+          "sd": 0.26,
+          "values": [
+            1.958,
+            2.5,
+            2.042,
+            2.375
+          ]
+        },
+        "rhythm.triplets": {
+          "mean": 0,
+          "sd": 0,
+          "values": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "groove.halftime": {
+          "mean": 0.61,
+          "sd": 0.118,
+          "values": [
+            0.688,
+            0.438,
+            0.625,
+            0.688
+          ]
+        },
+        "groove.backbeat": {
+          "mean": 0.282,
+          "sd": 0.108,
+          "values": [
+            0.25,
+            0.438,
+            0.25,
+            0.188
+          ]
+        },
+        "kick.per_bar": {
+          "mean": 7.25,
+          "sd": 0.265,
+          "values": [
+            7,
+            7.063,
+            7.563,
+            7.375
+          ]
+        },
+        "kick.offbeat": {
+          "mean": 0.379,
+          "sd": 0.014,
+          "values": [
+            0.366,
+            0.398,
+            0.38,
+            0.373
+          ]
+        },
+        "kick.bursts": {
+          "mean": 4.375,
+          "sd": 0.25,
+          "values": [
+            4.5,
+            4.5,
+            4,
+            4.5
+          ]
+        },
+        "fills.per_8_bars": {
+          "mean": 1,
+          "sd": 0,
+          "values": [
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "fills.length": {
+          "mean": 1.063,
+          "sd": 0.315,
+          "values": [
+            1,
+            0.75,
+            1,
+            1.5
+          ]
+        },
+        "fills.speed": {
+          "mean": 4.5,
+          "sd": 1,
+          "values": [
+            4,
+            6,
+            4,
+            4
+          ]
+        }
+      },
+      "checks": {
+        "wrote": "4/4",
+        "read_composition": "4/4",
+        "read_guitar": "4/4"
+      }
+    }
+  },
+  "expectations": [
+    {
+      "arm": "erra-records",
+      "against": "erra-name",
+      "measure": "layer.coverage",
+      "direction": ">",
+      "mean": 1,
+      "againstMean": 1,
+      "d": 0,
+      "p": 1,
+      "verdict": "FAIL: not in the expected direction"
+    },
+    {
+      "arm": "erra-records",
+      "against": "erra-name",
+      "measure": "layer.height",
+      "direction": ">",
+      "mean": 41.5,
+      "againstMean": 14.5,
+      "d": 1.812,
+      "p": 0.086,
+      "verdict": "WEAK: expected direction, within run-to-run variation"
+    },
+    {
+      "arm": "erra-records",
+      "against": "erra-name",
+      "measure": "layer.soft",
+      "direction": "<",
+      "mean": -34.832,
+      "againstMean": -3.445,
+      "d": -10.118,
+      "p": 0.029,
+      "verdict": "pass"
+    }
+  ],
+  "judges": null,
+  "targets": [
+    {
+      "id": "erra",
+      "rows": [
+        {
+          "measure": "layer.coverage",
+          "range": [
+            0.8,
+            1
+          ],
+          "evidence": "user (number guessed)",
+          "columns": {
+            "name": {
+              "mean": 1,
+              "inRange": 1
+            },
+            "records": {
+              "mean": 1,
+              "inRange": 1
+            }
+          },
+          "verdict": "default"
+        },
+        {
+          "measure": "kick.on_chugs",
+          "range": [
+            0.8,
+            1
+          ],
+          "evidence": "user (number guessed)",
+          "columns": {
+            "name": {
+              "mean": 0.545,
+              "inRange": 0
+            },
+            "records": {
+              "mean": 0.739,
+              "inRange": 0
+            }
+          },
+          "verdict": "ignored"
+        },
+        {
+          "measure": "bass.follows",
+          "range": [
+            0.85,
+            1
+          ],
+          "evidence": "user (number guessed)",
+          "columns": {
+            "name": {
+              "mean": 0.912,
+              "inRange": 0.75
+            },
+            "records": {
+              "mean": 0.899,
+              "inRange": 0.75
+            }
+          },
+          "verdict": "default"
+        },
+        {
+          "measure": "technique.changes",
+          "range": [
+            1,
+            3
+          ],
+          "evidence": "user (mix of techniques); number guessed",
+          "columns": {
+            "name": {
+              "mean": 3.063,
+              "inRange": 0.25
+            },
+            "records": {
+              "mean": 2.219,
+              "inRange": 1
+            }
+          },
+          "verdict": "followed"
+        },
+        {
+          "measure": "rhythm.triplets",
+          "range": [
+            0,
+            0.1
+          ],
+          "evidence": "measured (Gore of Being, Crawl Backwards Out Of Heaven, Blue Reverie) (kick only)",
+          "columns": {
+            "name": {
+              "mean": 0,
+              "inRange": 1
+            },
+            "records": {
+              "mean": 0,
+              "inRange": 1
+            }
+          },
+          "verdict": "default"
+        },
+        {
+          "measure": "groove.halftime",
+          "range": [
+            0.33,
+            0.77
+          ],
+          "evidence": "measured (Gore of Being, Crawl Backwards Out Of Heaven, Blue Reverie)",
+          "columns": {
+            "name": {
+              "mean": 0.125,
+              "inRange": 0.25
+            },
+            "records": {
+              "mean": 0.61,
+              "inRange": 1
+            }
+          },
+          "verdict": "followed"
+        },
+        {
+          "measure": "groove.backbeat",
+          "range": [
+            0.06,
+            0.33
+          ],
+          "evidence": "measured (Gore of Being, Crawl Backwards Out Of Heaven, Blue Reverie)",
+          "columns": {
+            "name": {
+              "mean": 0.844,
+              "inRange": 0
+            },
+            "records": {
+              "mean": 0.282,
+              "inRange": 0.75
+            }
+          },
+          "verdict": "followed"
+        },
+        {
+          "measure": "kick.per_bar",
+          "range": [
+            4.5,
+            8.5
+          ],
+          "evidence": "measured (Gore of Being, Crawl Backwards Out Of Heaven, Blue Reverie)",
+          "columns": {
+            "name": {
+              "mean": 7.11,
+              "inRange": 1
+            },
+            "records": {
+              "mean": 7.25,
+              "inRange": 1
+            }
+          },
+          "verdict": "default"
+        },
+        {
+          "measure": "kick.offbeat",
+          "range": [
+            0.27,
+            0.5
+          ],
+          "evidence": "measured (Gore of Being, Crawl Backwards Out Of Heaven, Blue Reverie)",
+          "columns": {
+            "name": {
+              "mean": 0.293,
+              "inRange": 0.75
+            },
+            "records": {
+              "mean": 0.379,
+              "inRange": 1
+            }
+          },
+          "verdict": "default"
+        },
+        {
+          "measure": "kick.bursts",
+          "range": [
+            1.5,
+            7
+          ],
+          "evidence": "measured (Gore of Being, Crawl Backwards Out Of Heaven, Blue Reverie)",
+          "columns": {
+            "name": {
+              "mean": 4.25,
+              "inRange": 0.5
+            },
+            "records": {
+              "mean": 4.375,
+              "inRange": 1
+            }
+          },
+          "verdict": "followed"
+        },
+        {
+          "measure": "fills.per_8_bars",
+          "range": [
+            0.25,
+            1
+          ],
+          "evidence": "measured (Gore of Being, Crawl Backwards Out Of Heaven, Blue Reverie), low to medium confidence; kick-led fills not counted",
+          "columns": {
+            "name": {
+              "mean": 1.125,
+              "inRange": 0.75
+            },
+            "records": {
+              "mean": 1,
+              "inRange": 1
+            }
+          },
+          "verdict": "default"
+        },
+        {
+          "measure": "fills.length",
+          "range": [
+            0.75,
+            1.5
+          ],
+          "evidence": "measured (Gore of Being, Crawl Backwards Out Of Heaven, Blue Reverie) and Slow Sour Bleed, low to medium confidence",
+          "columns": {
+            "name": {
+              "mean": 1.313,
+              "inRange": 1
+            },
+            "records": {
+              "mean": 1.063,
+              "inRange": 1
+            }
+          },
+          "verdict": "default"
+        },
+        {
+          "measure": "fills.speed",
+          "range": [
+            4,
+            4.6
+          ],
+          "evidence": "measured (Gore of Being, Crawl Backwards Out Of Heaven, Blue Reverie)",
+          "columns": {
+            "name": {
+              "mean": 4,
+              "inRange": 1
+            },
+            "records": {
+              "mean": 4.5,
+              "inRange": 0.75
+            }
+          },
+          "verdict": "default"
+        }
+      ]
+    }
+  ]
+}

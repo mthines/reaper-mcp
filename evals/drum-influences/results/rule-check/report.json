@@ -1,0 +1,1677 @@
+{
+  "case": "drum-influences",
+  "arms": {
+    "sleep-token-records": {
+      "runs": 4,
+      "failedRuns": 0,
+      "measures": {
+        "match.sleep-token": {
+          "mean": 0.795,
+          "sd": 0.057,
+          "values": [
+            0.788,
+            0.879,
+            0.758,
+            0.758
+          ]
+        },
+        "match.tesseract": {
+          "mean": 0.664,
+          "sd": 0.063,
+          "values": [
+            0.6,
+            0.743,
+            0.629,
+            0.686
+          ]
+        },
+        "match.erra": {
+          "mean": 0.493,
+          "sd": 0.049,
+          "values": [
+            0.429,
+            0.543,
+            0.514,
+            0.486
+          ]
+        },
+        "rhythm.offbeat": {
+          "mean": 0.407,
+          "sd": 0.046,
+          "values": [
+            0.466,
+            0.356,
+            0.392,
+            0.415
+          ]
+        },
+        "rhythm.triplets": {
+          "mean": 0.055,
+          "sd": 0.01,
+          "values": [
+            0.058,
+            0.063,
+            0.041,
+            0.059
+          ]
+        },
+        "rhythm.variation": {
+          "mean": 1,
+          "sd": 0,
+          "values": [
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "rhythm.cross_bars": {
+          "mean": 0.422,
+          "sd": 0.172,
+          "values": [
+            0.313,
+            0.5,
+            0.625,
+            0.25
+          ]
+        },
+        "rhythm.cross_grouping": {
+          "mean": 3.5,
+          "sd": 1,
+          "values": [
+            3,
+            5,
+            3,
+            3
+          ]
+        },
+        "rhythm.cross_beats": {
+          "mean": 5.794,
+          "sd": 1.217,
+          "values": [
+            4.95,
+            7.563,
+            5.036,
+            5.625
+          ]
+        },
+        "density.per_bar": {
+          "mean": 21.079,
+          "sd": 1.609,
+          "values": [
+            22.813,
+            18.938,
+            21.5,
+            21.063
+          ]
+        },
+        "space.rests": {
+          "mean": 0.232,
+          "sd": 0.023,
+          "values": [
+            0.23,
+            0.266,
+            0.215,
+            0.219
+          ]
+        },
+        "dynamics.velocity_sd": {
+          "mean": 30.064,
+          "sd": 1.256,
+          "values": [
+            30.148,
+            31.679,
+            29.792,
+            28.635
+          ]
+        },
+        "timing.ms": {
+          "mean": -0.02,
+          "sd": 0.041,
+          "values": [
+            0,
+            0,
+            -0.081,
+            0
+          ]
+        },
+        "sections.lift": {
+          "mean": 0.93,
+          "sd": 0.07,
+          "values": [
+            0.843,
+            0.918,
+            1.012,
+            0.948
+          ]
+        },
+        "groove.halftime": {
+          "mean": 0.438,
+          "sd": 0.161,
+          "values": [
+            0.625,
+            0.5,
+            0.375,
+            0.25
+          ]
+        },
+        "groove.backbeat": {
+          "mean": 0.344,
+          "sd": 0.181,
+          "values": [
+            0.125,
+            0.313,
+            0.563,
+            0.375
+          ]
+        },
+        "kick.per_bar": {
+          "mean": 5.156,
+          "sd": 0.422,
+          "values": [
+            5.688,
+            4.688,
+            5,
+            5.25
+          ]
+        },
+        "kick.offbeat": {
+          "mean": 0.383,
+          "sd": 0.041,
+          "values": [
+            0.418,
+            0.36,
+            0.338,
+            0.417
+          ]
+        },
+        "kick.bursts": {
+          "mean": 0.75,
+          "sd": 0.5,
+          "values": [
+            0.5,
+            1.5,
+            0.5,
+            0.5
+          ]
+        },
+        "snare.ghosts": {
+          "mean": 3.719,
+          "sd": 0.632,
+          "values": [
+            4.5,
+            3.5,
+            3.875,
+            3
+          ]
+        },
+        "snare.ghost_velocity": {
+          "mean": 35.197,
+          "sd": 1.36,
+          "values": [
+            36.472,
+            34.571,
+            36.161,
+            33.583
+          ]
+        },
+        "snare.flams_rolls": {
+          "mean": 5.5,
+          "sd": 0.816,
+          "values": [
+            5.5,
+            4.5,
+            6.5,
+            5.5
+          ]
+        },
+        "snare.timing_ms": {
+          "mean": 0,
+          "sd": 0,
+          "values": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "cymbal.ride": {
+          "mean": 0.454,
+          "sd": 0.078,
+          "values": [
+            0.377,
+            0.439,
+            0.562,
+            0.436
+          ]
+        },
+        "cymbal.ride_lift": {
+          "mean": 0.774,
+          "sd": 0.077,
+          "values": [
+            0.842,
+            0.771,
+            0.667,
+            0.815
+          ]
+        },
+        "cymbal.open_hats": {
+          "mean": 0.125,
+          "sd": 0,
+          "values": [
+            0.125,
+            0.125,
+            0.125,
+            0.125
+          ]
+        },
+        "cymbal.hat_accents": {
+          "mean": 0.238,
+          "sd": 0.095,
+          "values": [
+            0.304,
+            0.171,
+            0.333,
+            0.143
+          ]
+        },
+        "cymbal.accents": {
+          "mean": 4.313,
+          "sd": 0.633,
+          "values": [
+            5.25,
+            4,
+            4.125,
+            3.875
+          ]
+        },
+        "cymbal.stacks": {
+          "mean": 1.688,
+          "sd": 0.398,
+          "values": [
+            2.25,
+            1.625,
+            1.563,
+            1.313
+          ]
+        },
+        "fills.per_8_bars": {
+          "mean": 4.375,
+          "sd": 1.031,
+          "values": [
+            4.5,
+            3,
+            4.5,
+            5.5
+          ]
+        },
+        "fills.length": {
+          "mean": 0.85,
+          "sd": 0.073,
+          "values": [
+            0.852,
+            0.924,
+            0.75,
+            0.875
+          ]
+        },
+        "fills.speed": {
+          "mean": 6.951,
+          "sd": 0.586,
+          "values": [
+            6.963,
+            6.124,
+            7.444,
+            7.273
+          ]
+        },
+        "fills.phrase_end": {
+          "mean": 0.382,
+          "sd": 0.08,
+          "values": [
+            0.333,
+            0.5,
+            0.333,
+            0.364
+          ]
+        },
+        "fills.linear": {
+          "mean": 0.289,
+          "sd": 0.173,
+          "values": [
+            0.222,
+            0.167,
+            0.222,
+            0.545
+          ]
+        },
+        "fills.kick_hands": {
+          "mean": 0.746,
+          "sd": 0.129,
+          "values": [
+            0.778,
+            0.833,
+            0.556,
+            0.818
+          ]
+        },
+        "fills.toms": {
+          "mean": 0.438,
+          "sd": 0.107,
+          "values": [
+            0.556,
+            0.5,
+            0.333,
+            0.364
+          ]
+        },
+        "fills.snare": {
+          "mean": 0.562,
+          "sd": 0.107,
+          "values": [
+            0.444,
+            0.5,
+            0.667,
+            0.636
+          ]
+        },
+        "fills.cymbals": {
+          "mean": 0.365,
+          "sd": 0.14,
+          "values": [
+            0.333,
+            0.5,
+            0.444,
+            0.182
+          ]
+        },
+        "fills.drums": {
+          "mean": 2.098,
+          "sd": 0.37,
+          "values": [
+            2.556,
+            2.167,
+            1.667,
+            2
+          ]
+        },
+        "fills.landing": {
+          "mean": 0.65,
+          "sd": 0.159,
+          "values": [
+            0.875,
+            0.6,
+            0.625,
+            0.5
+          ]
+        },
+        "copied": {
+          "mean": 0.016,
+          "sd": 0.031,
+          "values": [
+            0,
+            0,
+            0.063,
+            0
+          ]
+        },
+        "nearest": {
+          "mean": 0.536,
+          "sd": 0.057,
+          "values": [
+            0.463,
+            0.567,
+            0.592,
+            0.523
+          ]
+        }
+      },
+      "checks": {
+        "wrote": "4/4",
+        "looked": "4/4",
+        "read_right": "4/4",
+        "playable": "4/4",
+        "no_pasted_block": "4/4"
+      }
+    }
+  },
+  "expectations": [],
+  "judges": {
+    "described": {
+      "sleep-token-records": {
+        "parts": {
+          "sleep-token": 4
+        },
+        "votes": {
+          "sleep-token": 11,
+          "tesseract": 1
+        },
+        "expected": "sleep-token"
+      }
+    },
+    "by-name": {
+      "sleep-token-records": {
+        "parts": {
+          "tesseract": 4
+        },
+        "votes": {
+          "tesseract": 8,
+          "sleep-token": 4
+        },
+        "expected": "sleep-token"
+      }
+    }
+  },
+  "targets": [
+    {
+      "id": "sleep-token",
+      "rows": [
+        {
+          "measure": "rhythm.offbeat",
+          "range": [
+            0.3,
+            0.45
+          ],
+          "evidence": "researched (number guessed)",
+          "columns": {
+            "records": {
+              "mean": 0.407,
+              "inRange": 0.75
+            }
+          },
+          "verdict": "no baseline"
+        },
+        {
+          "measure": "rhythm.triplets",
+          "range": [
+            0.05,
+            0.3
+          ],
+          "evidence": "researched (number guessed)",
+          "columns": {
+            "records": {
+              "mean": 0.055,
+              "inRange": 0.75
+            }
+          },
+          "verdict": "no baseline"
+        },
+        {
+          "measure": "rhythm.variation",
+          "range": [
+            0.8,
+            1
+          ],
+          "evidence": "researched (number guessed)",
+          "columns": {
+            "records": {
+              "mean": 1,
+              "inRange": 1
+            }
+          },
+          "verdict": "no baseline"
+        },
+        {
+          "measure": "rhythm.cross_bars",
+          "range": [
+            0.25,
+            0.5
+          ],
+          "evidence": "user (number guessed)",
+          "columns": {
+            "records": {
+              "mean": 0.422,
+              "inRange": 0.75
+            }
+          },
+          "verdict": "no baseline"
+        },
+        {
+          "measure": "rhythm.cross_grouping",
+          "range": [
+            3,
+            7
+          ],
+          "evidence": "user + researched (number guessed)",
+          "columns": {
+            "records": {
+              "mean": 3.5,
+              "inRange": 1
+            }
+          },
+          "verdict": "no baseline"
+        },
+        {
+          "measure": "rhythm.cross_beats",
+          "range": [
+            3,
+            12
+          ],
+          "evidence": "guessed",
+          "columns": {
+            "records": {
+              "mean": 5.794,
+              "inRange": 1
+            }
+          },
+          "verdict": "no baseline"
+        },
+        {
+          "measure": "density.per_bar",
+          "range": [
+            15,
+            24
+          ],
+          "evidence": "user (number guessed)",
+          "columns": {
+            "records": {
+              "mean": 21.079,
+              "inRange": 1
+            }
+          },
+          "verdict": "no baseline"
+        },
+        {
+          "measure": "space.rests",
+          "range": [
+            0.15,
+            0.35
+          ],
+          "evidence": "guessed",
+          "columns": {
+            "records": {
+              "mean": 0.232,
+              "inRange": 1
+            }
+          },
+          "verdict": "no baseline"
+        },
+        {
+          "measure": "dynamics.velocity_sd",
+          "range": [
+            24,
+            34
+          ],
+          "evidence": "researched (number guessed)",
+          "columns": {
+            "records": {
+              "mean": 30.064,
+              "inRange": 1
+            }
+          },
+          "verdict": "no baseline"
+        },
+        {
+          "measure": "groove.halftime",
+          "range": [
+            0.4,
+            0.7
+          ],
+          "evidence": "guessed",
+          "columns": {
+            "records": {
+              "mean": 0.438,
+              "inRange": 0.5
+            }
+          },
+          "verdict": "no baseline"
+        },
+        {
+          "measure": "groove.backbeat",
+          "range": [
+            0.3,
+            0.6
+          ],
+          "evidence": "guessed",
+          "columns": {
+            "records": {
+              "mean": 0.344,
+              "inRange": 0.75
+            }
+          },
+          "verdict": "no baseline"
+        },
+        {
+          "measure": "kick.per_bar",
+          "range": [
+            3.5,
+            6
+          ],
+          "evidence": "guessed",
+          "columns": {
+            "records": {
+              "mean": 5.156,
+              "inRange": 1
+            }
+          },
+          "verdict": "no baseline"
+        },
+        {
+          "measure": "kick.offbeat",
+          "range": [
+            0.25,
+            0.45
+          ],
+          "evidence": "guessed",
+          "columns": {
+            "records": {
+              "mean": 0.383,
+              "inRange": 1
+            }
+          },
+          "verdict": "no baseline"
+        },
+        {
+          "measure": "kick.bursts",
+          "range": [
+            0,
+            2
+          ],
+          "evidence": "guessed",
+          "columns": {
+            "records": {
+              "mean": 0.75,
+              "inRange": 1
+            }
+          },
+          "verdict": "no baseline"
+        },
+        {
+          "measure": "snare.ghosts",
+          "range": [
+            2,
+            5
+          ],
+          "evidence": "researched (number guessed)",
+          "columns": {
+            "records": {
+              "mean": 3.719,
+              "inRange": 1
+            }
+          },
+          "verdict": "no baseline"
+        },
+        {
+          "measure": "snare.ghost_velocity",
+          "range": [
+            25,
+            38
+          ],
+          "evidence": "guessed",
+          "columns": {
+            "records": {
+              "mean": 35.197,
+              "inRange": 1
+            }
+          },
+          "verdict": "no baseline"
+        },
+        {
+          "measure": "snare.flams_rolls",
+          "range": [
+            1,
+            5
+          ],
+          "evidence": "researched (number guessed)",
+          "columns": {
+            "records": {
+              "mean": 5.5,
+              "inRange": 0.25
+            }
+          },
+          "verdict": "no baseline"
+        },
+        {
+          "measure": "cymbal.ride",
+          "range": [
+            0,
+            0.3
+          ],
+          "evidence": "guessed",
+          "columns": {
+            "records": {
+              "mean": 0.454,
+              "inRange": 0
+            }
+          },
+          "verdict": "no baseline"
+        },
+        {
+          "measure": "cymbal.open_hats",
+          "range": [
+            0.1,
+            1
+          ],
+          "evidence": "user (number guessed)",
+          "columns": {
+            "records": {
+              "mean": 0.125,
+              "inRange": 1
+            }
+          },
+          "verdict": "no baseline"
+        },
+        {
+          "measure": "cymbal.hat_accents",
+          "range": [
+            0.12,
+            0.25
+          ],
+          "evidence": "user (number guessed)",
+          "columns": {
+            "records": {
+              "mean": 0.238,
+              "inRange": 0.5
+            }
+          },
+          "verdict": "no baseline"
+        },
+        {
+          "measure": "cymbal.accents",
+          "range": [
+            2.5,
+            5.5
+          ],
+          "evidence": "user (number guessed)",
+          "columns": {
+            "records": {
+              "mean": 4.313,
+              "inRange": 1
+            }
+          },
+          "verdict": "no baseline"
+        },
+        {
+          "measure": "cymbal.stacks",
+          "range": [
+            1,
+            3
+          ],
+          "evidence": "user + researched (number guessed)",
+          "columns": {
+            "records": {
+              "mean": 1.688,
+              "inRange": 1
+            }
+          },
+          "verdict": "no baseline"
+        },
+        {
+          "measure": "fills.per_8_bars",
+          "range": [
+            4,
+            7
+          ],
+          "evidence": "user (number guessed)",
+          "columns": {
+            "records": {
+              "mean": 4.375,
+              "inRange": 0.75
+            }
+          },
+          "verdict": "no baseline"
+        },
+        {
+          "measure": "fills.length",
+          "range": [
+            0.5,
+            1.5
+          ],
+          "evidence": "user (number guessed)",
+          "columns": {
+            "records": {
+              "mean": 0.85,
+              "inRange": 1
+            }
+          },
+          "verdict": "no baseline"
+        },
+        {
+          "measure": "fills.speed",
+          "range": [
+            6,
+            8
+          ],
+          "evidence": "user (number guessed)",
+          "columns": {
+            "records": {
+              "mean": 6.951,
+              "inRange": 1
+            }
+          },
+          "verdict": "no baseline"
+        },
+        {
+          "measure": "fills.phrase_end",
+          "range": [
+            0.3,
+            0.6
+          ],
+          "evidence": "guessed",
+          "columns": {
+            "records": {
+              "mean": 0.382,
+              "inRange": 1
+            }
+          },
+          "verdict": "no baseline"
+        },
+        {
+          "measure": "fills.linear",
+          "range": [
+            0.25,
+            0.5
+          ],
+          "evidence": "researched (number guessed)",
+          "columns": {
+            "records": {
+              "mean": 0.289,
+              "inRange": 0
+            }
+          },
+          "verdict": "no baseline"
+        },
+        {
+          "measure": "fills.kick_hands",
+          "range": [
+            0.4,
+            0.6
+          ],
+          "evidence": "researched (number guessed)",
+          "columns": {
+            "records": {
+              "mean": 0.746,
+              "inRange": 0.25
+            }
+          },
+          "verdict": "no baseline"
+        },
+        {
+          "measure": "fills.toms",
+          "range": [
+            0.3,
+            0.6
+          ],
+          "evidence": "guessed",
+          "columns": {
+            "records": {
+              "mean": 0.438,
+              "inRange": 1
+            }
+          },
+          "verdict": "no baseline"
+        },
+        {
+          "measure": "fills.snare",
+          "range": [
+            0.35,
+            0.6
+          ],
+          "evidence": "guessed",
+          "columns": {
+            "records": {
+              "mean": 0.562,
+              "inRange": 0.5
+            }
+          },
+          "verdict": "no baseline"
+        },
+        {
+          "measure": "fills.cymbals",
+          "range": [
+            0.25,
+            0.5
+          ],
+          "evidence": "user (number guessed)",
+          "columns": {
+            "records": {
+              "mean": 0.365,
+              "inRange": 0.75
+            }
+          },
+          "verdict": "no baseline"
+        },
+        {
+          "measure": "fills.drums",
+          "range": [
+            1,
+            3
+          ],
+          "evidence": "guessed",
+          "columns": {
+            "records": {
+              "mean": 2.098,
+              "inRange": 1
+            }
+          },
+          "verdict": "no baseline"
+        },
+        {
+          "measure": "fills.landing",
+          "range": [
+            0.6,
+            1
+          ],
+          "evidence": "guessed",
+          "columns": {
+            "records": {
+              "mean": 0.65,
+              "inRange": 0.75
+            }
+          },
+          "verdict": "no baseline"
+        }
+      ]
+    },
+    {
+      "id": "tesseract",
+      "rows": [
+        {
+          "measure": "rhythm.offbeat",
+          "range": [
+            0.25,
+            0.45
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "rhythm.triplets",
+          "range": [
+            0,
+            0.15
+          ],
+          "evidence": "researched (number guessed)",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "rhythm.variation",
+          "range": [
+            0.7,
+            1
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "rhythm.cross_bars",
+          "range": [
+            0.25,
+            0.75
+          ],
+          "evidence": "researched (number guessed)",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "rhythm.cross_grouping",
+          "range": [
+            3,
+            5
+          ],
+          "evidence": "researched",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "rhythm.cross_beats",
+          "range": [
+            3,
+            20
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "density.per_bar",
+          "range": [
+            14,
+            22
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "space.rests",
+          "range": [
+            0.15,
+            0.35
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "dynamics.velocity_sd",
+          "range": [
+            25,
+            35
+          ],
+          "evidence": "researched (number guessed)",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "sections.lift",
+          "range": [
+            0.9,
+            1.2
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "groove.halftime",
+          "range": [
+            0.5,
+            0.9
+          ],
+          "evidence": "researched (number guessed)",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "groove.backbeat",
+          "range": [
+            0,
+            0.3
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "kick.per_bar",
+          "range": [
+            4,
+            7
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "kick.offbeat",
+          "range": [
+            0.3,
+            0.55
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "kick.bursts",
+          "range": [
+            0,
+            2
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "snare.ghosts",
+          "range": [
+            3,
+            6
+          ],
+          "evidence": "researched (number guessed)",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "snare.ghost_velocity",
+          "range": [
+            24,
+            36
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "snare.flams_rolls",
+          "range": [
+            0,
+            3
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "cymbal.ride",
+          "range": [
+            0.2,
+            0.6
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "cymbal.ride_lift",
+          "range": [
+            0,
+            0.8
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "cymbal.open_hats",
+          "range": [
+            0,
+            0.5
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "cymbal.hat_accents",
+          "range": [
+            0.1,
+            0.45
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "cymbal.accents",
+          "range": [
+            0.5,
+            3
+          ],
+          "evidence": "researched (number guessed)",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "cymbal.stacks",
+          "range": [
+            0.5,
+            2
+          ],
+          "evidence": "researched (number guessed)",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "fills.per_8_bars",
+          "range": [
+            1,
+            2.5
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "fills.length",
+          "range": [
+            1,
+            4
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "fills.speed",
+          "range": [
+            4,
+            7
+          ],
+          "evidence": "researched (number guessed)",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "fills.phrase_end",
+          "range": [
+            0.5,
+            0.8
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "fills.linear",
+          "range": [
+            0.35,
+            0.7
+          ],
+          "evidence": "researched (number guessed)",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "fills.kick_hands",
+          "range": [
+            0.5,
+            0.8
+          ],
+          "evidence": "researched (number guessed)",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "fills.toms",
+          "range": [
+            0.3,
+            0.7
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "fills.snare",
+          "range": [
+            0.1,
+            0.4
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "fills.cymbals",
+          "range": [
+            0.1,
+            0.4
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "fills.drums",
+          "range": [
+            2,
+            4
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "fills.landing",
+          "range": [
+            0.3,
+            0.7
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        }
+      ]
+    },
+    {
+      "id": "erra",
+      "rows": [
+        {
+          "measure": "rhythm.offbeat",
+          "range": [
+            0.2,
+            0.4
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "rhythm.triplets",
+          "range": [
+            0,
+            0.1
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "rhythm.variation",
+          "range": [
+            0.6,
+            1
+          ],
+          "evidence": "researched (number guessed)",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "rhythm.cross_bars",
+          "range": [
+            0.15,
+            0.5
+          ],
+          "evidence": "researched (number guessed)",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "rhythm.cross_grouping",
+          "range": [
+            3,
+            6
+          ],
+          "evidence": "researched (number guessed)",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "rhythm.cross_beats",
+          "range": [
+            4,
+            12
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "density.per_bar",
+          "range": [
+            12,
+            18
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "space.rests",
+          "range": [
+            0.3,
+            0.5
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "dynamics.velocity_sd",
+          "range": [
+            18,
+            27
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "sections.lift",
+          "range": [
+            1,
+            1.4
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "groove.halftime",
+          "range": [
+            0.2,
+            0.6
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "groove.backbeat",
+          "range": [
+            0.3,
+            0.7
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "kick.per_bar",
+          "range": [
+            5,
+            9
+          ],
+          "evidence": "researched (number guessed)",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "kick.offbeat",
+          "range": [
+            0.25,
+            0.5
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "kick.bursts",
+          "range": [
+            3,
+            8
+          ],
+          "evidence": "researched (number guessed)",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "snare.ghosts",
+          "range": [
+            1,
+            4
+          ],
+          "evidence": "researched (number guessed)",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "snare.ghost_velocity",
+          "range": [
+            24,
+            38
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "snare.flams_rolls",
+          "range": [
+            0,
+            1.5
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "cymbal.ride",
+          "range": [
+            0.2,
+            0.6
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "cymbal.ride_lift",
+          "range": [
+            0,
+            0.6
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "cymbal.open_hats",
+          "range": [
+            0,
+            1
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "cymbal.hat_accents",
+          "range": [
+            0.3,
+            0.5
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "cymbal.accents",
+          "range": [
+            1,
+            4
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "cymbal.stacks",
+          "range": [
+            0.5,
+            2
+          ],
+          "evidence": "researched gear, use guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "fills.per_8_bars",
+          "range": [
+            1,
+            3
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "fills.length",
+          "range": [
+            1,
+            2
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "fills.speed",
+          "range": [
+            4,
+            6
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "fills.phrase_end",
+          "range": [
+            0.75,
+            1
+          ],
+          "evidence": "researched (number guessed)",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "fills.linear",
+          "range": [
+            0.1,
+            0.4
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "fills.kick_hands",
+          "range": [
+            0.3,
+            0.6
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "fills.toms",
+          "range": [
+            0.5,
+            0.8
+          ],
+          "evidence": "researched (number guessed)",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "fills.snare",
+          "range": [
+            0.1,
+            0.3
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "fills.cymbals",
+          "range": [
+            0.1,
+            0.3
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "fills.drums",
+          "range": [
+            2,
+            4
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        },
+        {
+          "measure": "fills.landing",
+          "range": [
+            0.7,
+            1
+          ],
+          "evidence": "guessed",
+          "columns": {},
+          "verdict": "not run"
+        }
+      ]
+    }
+  ]
+}
