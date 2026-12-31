@@ -115,6 +115,7 @@ reaper-mcp/
   evals/                      # Behaviour evals on a live REAPER (`node evals/run.mjs <case>`): shared runner in lib/, one directory per case; see evals/README.md
   extensions/vital/           # Opt-in extension: read/edit Vital patches (settings, mod matrix, LFOs, wavetables); built to dist/index.mjs
   extensions/helix/           # Opt-in extension: build/edit/validate Helix .hlx presets (donor + real blocks, snapshots), checked import into Helix Native; knowledge/ holds the Helix docs
+  extensions/xo/              # Opt-in extension: read/search/swap XLN Audio XO's pad samples (XO state via api.fxState, XO's sqlite sample index)
   libs/protocol/              # Shared TypeScript types (compiled with tsc)
     src/
       index.ts                # Re-exports commands + responses

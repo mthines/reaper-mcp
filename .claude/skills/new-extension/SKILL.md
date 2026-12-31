@@ -141,7 +141,7 @@ should tell the user it may not be feasible.
    Check `get_fx_parameters`: a plugin showing only 3 parameters is not loaded (offline),
    toggle it online first.
 3. **State editor:** write a throwaway **probe tool** that uses `api.fxState.get` and
-   returns, as JSON: state length, the 44-byte header's two length fields, the first and
+   returns, as JSON: state length, the header's size and the two length fields, the first and
    last 64 bytes (hex and ASCII), every printable-string run over 8 characters, and
    whether a JSON or XML document starts inside it and where it ends.
    **File-format builder:** if the probe shows an encrypted or opaque blob, record that
@@ -301,7 +301,7 @@ For "add X to", "fix Y in" or "support Z in" an existing extension. Same rules, 
 ## Known gotchas (seed lessons, from building `vital` and `helix`)
 
 - REAPER ignores changed VST3 state unless the FX gets a **new `FXID`**, and it checks two
-  outer length fields (header bytes 32..35 = state length; state bytes 0..3 = state length
+  outer length fields (the 4 bytes 12 before the header's end = state length; state bytes 0..3 = state length
   minus 16). `api.fxState.set` handles both; never write the chunk by hand.
 - After loading an edited state, a plugin can save itself with a few **extra trailing
   bytes** while REAPER keeps the lengths it was given. Parse tolerantly, and keep trailing

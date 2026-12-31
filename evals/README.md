@@ -12,6 +12,7 @@ compares arms over several runs.
 | [`dna-influences`](./dna-influences/) | Do a band's saved records add to what its name alone gets, with two guitars? |
 | [`neutral-influences`](./neutral-influences/) | The same, on a prompt that names nothing else of the band's |
 | [`progressive-influences`](./progressive-influences/) | Does the `progressive metal` built-in style come through, and stay apart from `metalcore`? |
+| [`pop-influences`](./pop-influences/) | Does the `pop` built-in style come through? Written, never run to completion |
 
 ## Run
 
@@ -41,7 +42,7 @@ A case is a folder with a `case.mjs` whose default export takes the folder and r
 | Field | What it is |
 |-------|------------|
 | `name`, `description`, `model`, `runs`, `minRuns` | `minRuns` is what `--verify` asks of every arm |
-| `arms` | `{ id, prompt, records }`: `records` are folders under `fixtures/records/` (LoreKit local-store layout) |
+| `arms` | `{ id, prompt, records, disallowedTools }`: `records` are folders under `fixtures/records/` (LoreKit local-store layout); `disallowedTools` (optional) are denied to that arm's agent |
 | `setup(reaper)` | Put the project in the same state before every run; `reaper.call(tool, args)` is any server tool |
 | `collect(reaper)` | What the run produced, as JSON, read back from REAPER |
 | `measures` | `{ id, label, of(output, run) → number }` |

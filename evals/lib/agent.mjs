@@ -34,8 +34,9 @@ export function serverEnv(home) {
 /**
  * @returns {{ ok, error, text, toolCalls: {name, input}[], costUsd, turns, store: string, cleanup() }}
  * `records` are LoreKit local-store folders to seed; the returned `store` holds what the run wrote.
+ * `disallowedTools` are denied on top of the usual ones, for an arm that must not reach something.
  */
-export async function runAgent({ prompt, records = [], model, web = false, timeoutMs = 600_000 }) {
+export async function runAgent({ prompt, records = [], model, web = false, timeoutMs = 600_000, disallowedTools = [] }) {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) throw new Error('set ANTHROPIC_API_KEY');
   const home = mkdtempSync(join(tmpdir(), 'eval-home-'));
@@ -55,7 +56,7 @@ export async function runAgent({ prompt, records = [], model, web = false, timeo
 
   // Files only from its own HOME: the checkout holds the fixtures and the other runs' results
   const allowed = ['mcp__reaper', 'mcp__lorekit', `Read(/${home}/**)`, 'Skill', 'ToolSearch', ...(web ? ['WebSearch', 'WebFetch'] : [])];
-  const denied = [`Read(/${repoRoot}**)`, 'Bash', 'Write', 'Edit', 'Task', 'Agent', ...(web ? [] : ['WebSearch', 'WebFetch'])];
+  const denied = [`Read(/${repoRoot}**)`, 'Bash', 'Write', 'Edit', 'Task', 'Agent', ...(web ? [] : ['WebSearch', 'WebFetch']), ...disallowedTools];
   const child = spawn('claude', [
     '-p', '--model', model, '--output-format', 'stream-json', '--verbose',
     '--mcp-config', config, '--strict-mcp-config', '--permission-mode', 'dontAsk',
