@@ -43,7 +43,7 @@ const UNITS = {
   'bass.repeat': 'share of bass bars that repeat a rhythm already used',
   'loop.same': 'share of chorus bars starting on the same bass note as the verse bar',
   'verse.bare': 'guitar, keys and lead hits in the verse against the chorus',
-  'gap.before_chorus': '1 when bass, guitar, keys and lead are all silent on beat 4 of bar 8',
+  'gap.before_chorus': '1 when the kick drops out, or bass, guitar, keys and lead are all silent, on beat 4 of bar 8',
 };
 
 export default async function popInfluences() {

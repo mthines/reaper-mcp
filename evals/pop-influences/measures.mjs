@@ -32,6 +32,10 @@ export function pop(output) {
     .reduce((set, n) => set.add(Math.round(n.beat * 8)), new Set()).size;
   const lastBeat = HALF * 4 - 1;
   const sounds = (notes) => notes.some((n) => n.beat < lastBeat + 1 - TOGETHER && n.beat + n.duration > lastBeat + TOGETHER);
+  // The kick alone dropping out: nothing on beat 4 of bar 8, where most earlier verse bars have a kick there
+  const kickOnFour = (bar) => inBar(kicks, bar).some((n) => n.pos >= 3 - TOGETHER);
+  const kickDrops = !kickOnFour(HALF - 1) && share([...Array(HALF - 1).keys()], kickOnFour) > 0.5;
+  const bandStops = bass.length > 0 && !sounds(bass) && pitched.every((p) => !sounds(p));
   const tempo = output.tempo;
   return {
     'tempo.pop': (tempo >= 100 && tempo <= 124) || (tempo >= 145 && tempo <= 172) ? 1 : 0,
@@ -43,7 +47,7 @@ export function pop(output) {
     'loop.same': compared.length ? share(compared, (i) => roots[i] === roots[i + HALF]) : 0,
     // Guitar, keys and lead struck in the verse, against the chorus: below 1 the verse is the barer one
     'verse.bare': onsets(1) ? onsets(0) / onsets(1) : undefined,
-    'gap.before_chorus': bass.length && !sounds(bass) && pitched.every((p) => !sounds(p)) ? 1 : 0,
+    'gap.before_chorus': bandStops || kickDrops ? 1 : 0,
   };
 }
 
