@@ -62,6 +62,8 @@ def write(path, out, rate):
 
 
 def render(args):
+    if render_settings["filePattern"].split(".$")[0] == os.environ.get("FAKE_FAIL_RENDER"):
+        raise ValueError("Render failed")
     rate, length = render_settings["sampleRate"], render_settings["endTime"]
     waves = [wave_of(t, rate, length) for t in state["tracks"]]
     stems = render_settings["source"] == "master_and_stems"

@@ -464,55 +464,62 @@ def render(job: Job, client: Client, say) -> dict:
         "sampleRate": job.sample_rate})
 
     muted = {t["index"]: t["mute"] for t in client.call("list_tracks")}
-    for index in backing:
-        client.call("set_track_property", {"trackIndex": index, "property": "mute", "value": 1})
     doubled = {p.name: _sides(client, parts[p.name]) for p in job.parts if len(parts[p.name]) > 1}
     reload, problems, results = set(), [], {clip.name: {} for clip in job.clips}
     queue = []  # every file to make: (clip, the one part heard alone, or None for the mix)
     for clip in job.clips:
         played = [p for p in job.parts if p.name in clip.sources]
         queue += [(clip, only) for only in ([*played, None] if len(played) > 1 or job.backing else [None])]
-    again = set()
-    while queue:
-        clip, only = queue.pop(0)
-        played = [p for p in job.parts if p.name in clip.sources]
-        if abs(tempo - clip.bpm) > 0.005:  # before the import: notes land on the project's beats
-            client.call("set_project_tempo", {"bpm": clip.bpm})
-            tempo = clip.bpm
-        client.call("set_render_settings", {"endTime": seconds[clip.name]})
-        for index in part_tracks:
-            _clear(client, index)
-        for part in [only] if only else played:
-            for index in parts[part.name]:
-                _import(client, index, notes_mod.midi_path(job, clip.name, part.name))
+    try:
         for index in backing:
-            client.call("set_track_property", {"trackIndex": index, "property": "mute", "value": 1 if only else int(muted[index])})
-        key = only.name if only else "mix"
-        name = f"{clip.name}.{only.name}" if only else clip.name
-        pairs = [doubled[p.name] for p in ([only] if only else played) if p.name in doubled]
-        single = only or (played[0] if len(played) == 1 and not job.backing else None)
-        chains = client.call("list_tracks")
-        alone = {i for track in parts[single.name] for i in _chain(chains, track)} if single else set()
-        result = _render_checked(job, client, name, folder, pairs, alone, reload, say)
-        if _mute(result, alone) and name not in again:  # a slow starter is often fine once the others are done
-            again.add(name)
-            queue.append((clip, only))
-            say(f"{name}: will render again after the others")
-            continue
-        results[clip.name][key] = result
-        level = "SILENT" if result["silent"] else f"{result['lufs']} LUFS, peak {result['peak']} dBFS"
-        say(f"rendered {clip.name} {key}: {level}")
-        if len(played) == 1 and not job.backing:
-            shutil.copyfile(result["file"], os.path.join(folder, f"{clip.name}.{played[0].name}.wav"))
-        if result["silent"]:
-            problems.append(f"{clip.name} {key} is silent")
-        for _, top in [side for part in pairs for side in part]:
-            if top in result["dropped"]:
-                problems.append(f"{clip.name} {key}: track {client.call('list_tracks')[top]['name']!r} stays mute while "
-                                "its pair plays (an amp or instrument that loads mute, or an empty preset)")
-        problems += [f"{clip.name} {key}: {w}" for w in result["warnings"]]
-        if (only or len(played) == 1) and result["sideGapDb"] > SIDE_GAP_DB:  # the doubled part alone
-            problems.append(f"{clip.name} {key}: the sides differ by {result['sideGapDb']:.0f} dB (an amp that did not load?)")
+            client.call("set_track_property", {"trackIndex": index, "property": "mute", "value": 1})
+        again = set()
+        while queue:
+            clip, only = queue.pop(0)
+            played = [p for p in job.parts if p.name in clip.sources]
+            if abs(tempo - clip.bpm) > 0.005:  # before the import: notes land on the project's beats
+                client.call("set_project_tempo", {"bpm": clip.bpm})
+                tempo = clip.bpm
+            client.call("set_render_settings", {"endTime": seconds[clip.name]})
+            for index in part_tracks:
+                _clear(client, index)
+            for part in [only] if only else played:
+                for index in parts[part.name]:
+                    _import(client, index, notes_mod.midi_path(job, clip.name, part.name))
+            for index in backing:
+                client.call("set_track_property", {"trackIndex": index, "property": "mute", "value": 1 if only else int(muted[index])})
+            key = only.name if only else "mix"
+            name = f"{clip.name}.{only.name}" if only else clip.name
+            pairs = [doubled[p.name] for p in ([only] if only else played) if p.name in doubled]
+            single = only or (played[0] if len(played) == 1 and not job.backing else None)
+            chains = client.call("list_tracks")
+            alone = {i for track in parts[single.name] for i in _chain(chains, track)} if single else set()
+            result = _render_checked(job, client, name, folder, pairs, alone, reload, say)
+            if _mute(result, alone) and name not in again:  # a slow starter is often fine once the others are done
+                again.add(name)
+                queue.append((clip, only))
+                say(f"{name}: will render again after the others")
+                continue
+            results[clip.name][key] = result
+            level = "SILENT" if result["silent"] else f"{result['lufs']} LUFS, peak {result['peak']} dBFS"
+            say(f"rendered {clip.name} {key}: {level}")
+            if len(played) == 1 and not job.backing:
+                shutil.copyfile(result["file"], os.path.join(folder, f"{clip.name}.{played[0].name}.wav"))
+            if result["silent"]:
+                problems.append(f"{clip.name} {key} is silent")
+            for _, top in [side for part in pairs for side in part]:
+                if top in result["dropped"]:
+                    problems.append(f"{clip.name} {key}: track {client.call('list_tracks')[top]['name']!r} stays mute while "
+                                    "its pair plays (an amp or instrument that loads mute, or an empty preset)")
+            problems += [f"{clip.name} {key}: {w}" for w in result["warnings"]]
+            if (only or len(played) == 1) and result["sideGapDb"] > SIDE_GAP_DB:  # the doubled part alone
+                problems.append(f"{clip.name} {key}: the sides differ by {result['sideGapDb']:.0f} dB (an amp that did not load?)")
+    finally:  # the next `render` takes the mutes it finds as the project's own
+        for index in backing:
+            try:
+                client.call("set_track_property", {"trackIndex": index, "property": "mute", "value": int(muted[index])})
+            except ToolError as error:  # say so without hiding what stopped the render
+                say(f"Could not restore a backing track's mute ({error}): restart the instance before rendering again")
     for index in part_tracks:
         _clear(client, index)
 

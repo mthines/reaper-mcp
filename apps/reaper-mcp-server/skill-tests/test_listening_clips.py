@@ -381,9 +381,12 @@ class Fake:
         self.env = {"REAPER_MCP_INSTANCES_DIR": str(folder / "instances"), "FAKE_STATE": str(folder / "state.json"),
                     "FAKE_LOG": str(folder / "calls.jsonl")}
 
-    def run(self, command, job="job.json"):
-        server = " ".join(shlex.quote(p) for p in (sys.executable, str(HERE / "fake_reaper_server.py")))
-        return run(command, self.folder / job, "--instance", "clips", "--server", server, env=self.env)
+    def server(self):
+        return " ".join(shlex.quote(p) for p in (sys.executable, str(HERE / "fake_reaper_server.py")))
+
+    def run(self, command, *flags, job="job.json", env=None):
+        job_args = [self.folder / job] if job else []
+        return run(command, *job_args, "--instance", "clips", "--server", self.server(), *flags, env={**self.env, **(env or {})})
 
     def calls(self):
         log = self.folder / "calls.jsonl"
@@ -583,3 +586,15 @@ def test_render_hears_a_silent_part_that_a_backing_track_would_cover(tmp_path):
     result = fake.run("render")
     assert result.returncode == 1, result.stdout + result.stderr
     assert "a bass is silent" in result.stdout
+
+
+def test_render_leaves_the_backing_unmuted_when_a_call_fails(tmp_path):
+    blank_job(tmp_path)
+    spec = json.loads((tmp_path / "job.json").read_text())
+    spec["project"] = {"source": "song.rpp", "backing": ["Loop"]}
+    (tmp_path / "job.json").write_text(json.dumps(spec))
+    notes.prepare(job_mod.load(str(tmp_path / "job.json")))
+    fake = Fake(tmp_path, tracks=[{"name": "Loop", "fx": [], "items": []}])
+    result = fake.run("render", env={"FAKE_FAIL_RENDER": "a.bass"})  # a part alone: the backing is muted for it
+    assert result.returncode == 1 and "Render failed" in result.stderr
+    assert [a["value"] for n, a in fake.calls() if n == "set_track_property" and a["trackIndex"] == 0][-1] == 0
