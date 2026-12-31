@@ -42,7 +42,7 @@ function toInfluence(record: InfluenceRecord, id: string, layer: Influence['laye
   const builtOn = record.value.split(/^##\s+/m).find((s) => /^built on\b/i.test(s)) ?? '';
   return {
     id,
-    // `# Sleep Token drums`: the instrument has its own column
+    // `# Metalcore drums`: the instrument has its own column
     name: title.toLowerCase().endsWith(` ${instrument}`) ? title.slice(0, -instrument.length - 1) : title,
     instrument,
     layer,
@@ -78,9 +78,12 @@ export function listInfluences(own: InfluenceRecord[], builtIn: BuiltInProfile[]
 }
 
 /** What to ask the agent to use an influence: nothing uses one unless the request names it. */
-export const influencePrompt = (i: Influence) =>
+export const influencePrompt = (i: Influence) => {
   // A `composition` record is how a whole band's parts relate, not an instrument to write
-  `Write the ${i.instrument === 'composition' ? 'parts' : i.instrument} like ${i.name} (saved influence ${i.id}).`;
+  const part = i.instrument === 'composition' ? 'parts' : i.instrument;
+  // A built-in one is a style; yours is whatever you saved it as
+  return i.layer === 'built-in' ? `Write the ${part} in the ${i.name.toLowerCase()} style (built-in influence ${i.id}).` : `Write the ${part} like ${i.name} (saved influence ${i.id}).`;
+};
 
 export const ADD_PROMPTS = {
   player: '/add-influence — save how a player plays. Ask me for the artist or band and the instrument.',
@@ -91,15 +94,39 @@ export const ADD_PROMPTS = {
 const shareable = (r: InfluenceRecord) => !r.tags.includes('origin::transcribed') && (r.tags.includes('origin::original') || r.tags.includes('origin::mine'));
 
 export type Offer =
-  | { records: ContributedRecord[]; /** Your own sources of a style, which go in the same file */ includes: string[] }
+  | {
+      records: ContributedRecord[];
+      /** Your own sources of a style, which go in the same file */
+      includes: string[];
+      /** What is being shared that still has no style name: a built-in influence is never named after a band */
+      unnamed: Influence[];
+      /** Why the names typed so far can't be shared yet: the fields stay, so they can be changed */
+      problem?: string;
+    }
   | { blocked: string };
+
+// accents come off (métal, blåst), and the letters NFKD leaves whole are spelled out
+const slugOf = (name: string) =>
+  name
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replaceAll('ø', 'o')
+    .replaceAll('æ', 'ae')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** What the name field shows: what was typed, else a style's own name. A player starts empty */
+export const styleNameOf = (i: Influence, styleNames: Record<string, string>) => styleNames[i.id] ?? (i.builtOn.length > 0 ? i.name : '');
 
 /**
  * The records Contribute shares for one of your influences: its profile and its original or own-playing
- * patterns, and the same for each source of a style that isn't built-in, so others can resolve it. Checked
- * the way the publish workflow checks the file.
+ * patterns, and the same for each source of a style that isn't built-in, so others can resolve it. Each is
+ * renamed to its style name (`styleNames`, by id) in the key, tag, title and `Built on` table; the rest of the
+ * text is the user's to check. Checked the way the publish workflow checks the file.
  */
-export function contributionOffer(influence: Influence, all: Influence[]): Offer {
+export function contributionOffer(influence: Influence, all: Influence[], styleNames: Record<string, string> = {}): Offer {
   const picked = new Map<string, Influence>([[influence.id, influence]]);
   for (const i of picked.values()) {
     for (const { from } of i.builtOn) {
@@ -108,10 +135,49 @@ export function contributionOffer(influence: Influence, all: Influence[]): Offer
       if (source.layer === 'user' && !source.replacesBuiltIn) picked.set(source.id, source);
     }
   }
-  const records = [...picked.values()].flatMap((i) =>
-    [i.record, ...i.patterns.filter(shareable)].map(({ key, value, tags }) => ({ key, value, tags: tags.filter((t) => /^(influence$|influence::|origin::)/.test(t)) })),
-  );
+  const renamed = new Map<string, string>();
+  const unnamed: Influence[] = [];
+  let problem: string | undefined;
+  for (const i of picked.values()) {
+    // a style keeps its id until the user types another name
+    if (styleNames[i.id] === undefined && i.builtOn.length > 0) continue;
+    const slug = slugOf(styleNames[i.id] ?? '');
+    if (!slug) {
+      if (styleNames[i.id]?.trim()) problem = 'A style name needs some letters from a to z or numbers.';
+      unnamed.push(i);
+      continue;
+    }
+    const id = `${slug}/${i.instrument}`;
+    // publishing under a built-in one's id would merge this into it
+    if (id !== i.id && all.some((x) => x.id === id && (x.layer === 'built-in' || x.replacesBuiltIn))) problem = `There is already a built-in ${id}. Pick another name.`;
+    renamed.set(i.id, id);
+  }
+  const ids = [...picked.keys()].map((id) => renamed.get(id) ?? id);
+  if (new Set(ids).size < ids.length) problem = 'Two of these have the same style name and instrument.';
+  const records = [...picked.values()].flatMap((i) => {
+    const id = renamed.get(i.id) ?? i.id;
+    return [i.record, ...i.patterns.filter(shareable)].map(({ key, value, tags }) => {
+      let text = value;
+      const profile = key === i.record.key;
+      if (renamed.has(i.id)) {
+        const style = styleNames[i.id].trim();
+        // the profile takes a title of its own; a pattern record's title only loses the old name
+        text = profile
+          ? text.replace(/^#\s+.+$/m, () => `# ${style} ${i.instrument}`)
+          : text.replace(/^#\s+.+$/m, (title) => title.replace(new RegExp(escapeRegExp(i.name), 'gi'), () => style));
+      }
+      if (profile) {
+        for (const [from, to] of renamed) text = text.replaceAll(new RegExp(`(\\|\\s*\`?)${escapeRegExp(from)}(\`?\\s*\\|)`, 'g'), (_, a: string, b: string) => `${a}${to}${b}`);
+      }
+      return {
+        key: key.replace(`influences::${i.id}`, `influences::${id}`),
+        value: text,
+        tags: tags.filter((t) => /^(influence$|influence::|origin::)/.test(t)).map((t) => (t === `influence::${i.id}` ? `influence::${id}` : t)),
+      };
+    });
+  });
   const { errors } = parseContribution(formatContribution(records), { influences: true });
-  if (errors.length) return { blocked: errors[0] };
-  return { records, includes: [...picked.keys()].filter((id) => id !== influence.id) };
+  // a clash of names also fails the file's checks; the name problem is the one to show
+  if (errors.length && !problem) return { blocked: errors[0] };
+  return { records, includes: [...picked.keys()].filter((id) => id !== influence.id), unnamed, problem };
 }

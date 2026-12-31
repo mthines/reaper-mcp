@@ -507,8 +507,8 @@ Each takes a track (rendered post-FX, `-1` = master) or a file `path`; `measure_
 
 | Tool | File | Description |
 |------|------|-------------|
-| `list_builtin_knowledge` | `tools/knowledge.ts` | List (summaries, tag filter) or full-text search the built-in plugin records and mixing lessons |
-| `get_builtin_knowledge` | `tools/knowledge.ts` | Read one built-in record by key (`plugins::…` / `mixing-lessons::…`) |
+| `list_builtin_knowledge` | `tools/knowledge.ts` | List (summaries, tag filter) or full-text search the built-in plugin records and mixing lessons; `kind: "influences"` for the built-in playing styles (never part of the default listing) |
+| `get_builtin_knowledge` | `tools/knowledge.ts` | Read one built-in record by key (`plugins::…` / `mixing-lessons::…` / `influences::<style>/<instrument>`). Built-in influences are style names, never band names; their publish-ready source is `docs/influences/` |
 | `report_plugin_research` | `tools/plugin-research.ts` | The plugin-researcher's last call: how the run went (outcome, caller, batch, category, style, format, parameter range, counts) on the tool's span for usage telemetry, timed from its `[MCP] plugin-research <TAG>` scratch track (`add_track` / `run_plan` note it, in memory). Never the plugin's name, nor a combination that singles one out |
 
 TS-only (no bridge command): JSON-RPC to LoreKit with a bundled **public read-only** `lk_ro_` token

@@ -48,10 +48,17 @@ choice and save.
 ## 1. What to add
 
 Artist (or band) and instrument from the arguments; ask only for what is missing. The id is
-`<artist-slug>/<instrument>` (`sleep-token/drums`).
+`<artist-slug>/<instrument>` (`metalcore/drums`).
+
+A **style** (`metalcore`, `progressive metal`) goes where the artist would: research the bands that define it,
+rank the traits they share, and put `Inspired by bands like …` under the title, listing only bands the profile
+draws on.
 
 `memory.read` of `user::influences::<id>`: when it exists, this is an update. Read its pattern records,
 keep what is there, and add or correct; never drop the user's own notes.
+
+When the user has none, try `get_builtin_knowledge` `influences::<id>` (and its `/<type>` records). A record of
+theirs replaces a built-in one as a whole, so when there is one, start from it and add to it.
 
 **The user's own description** of the player, given with the request or later, is the strongest source
 there is after measurement. Mark each trait it names **user**, keep their words recognisable in "Do

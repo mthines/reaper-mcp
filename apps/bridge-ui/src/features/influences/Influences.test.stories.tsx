@@ -40,10 +40,10 @@ export const ListsYoursAndTheBuiltInOnes: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText('Nothing uses these on its own.')).toBeInTheDocument();
-    await expect(rows(canvasElement)).toEqual(['june-okafor/drums', 'my-style/drums', 'marlo-vey/drums', 'the-low-tides/bass']);
-    await expect(row(canvas, /My style/)).toHaveTextContent('built on marlo-vey/drums, june-okafor/drums');
+    await expect(rows(canvasElement)).toEqual(['june-okafor/drums', 'my-style/drums', 'metalcore/drums', 'neo-soul/bass']);
+    await expect(row(canvas, /My style/)).toHaveTextContent('built on metalcore/drums, june-okafor/drums');
     await expect(row(canvas, /My style/)).toHaveTextContent(/drums.*Yours/);
-    await expect(row(canvas, /The Low Tides/)).toHaveTextContent(/bass.*Built-in/);
+    await expect(row(canvas, /Neo soul/)).toHaveTextContent(/bass.*Built-in/);
   },
 };
 
@@ -51,7 +51,7 @@ export const FiltersBySource: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole('tab', { name: /^Built-in/ }));
-    await expect(rows(canvasElement)).toEqual(['marlo-vey/drums', 'the-low-tides/bass']);
+    await expect(rows(canvasElement)).toEqual(['metalcore/drums', 'neo-soul/bass']);
     await userEvent.click(canvas.getByRole('tab', { name: /^Yours/ }));
     await expect(rows(canvasElement)).toEqual(['june-okafor/drums', 'my-style/drums']);
     await userEvent.click(canvas.getByRole('tab', { name: /^All/ }));
@@ -62,7 +62,7 @@ export const FiltersBySource: Story = {
 export const FiltersBySearch: Story = {
   args: { query: 'Bass' },
   play: async ({ canvasElement }) => {
-    await expect(rows(canvasElement)).toEqual(['the-low-tides/bass']);
+    await expect(rows(canvasElement)).toEqual(['neo-soul/bass']);
   },
 };
 
@@ -90,11 +90,18 @@ export const DrawerShowsWhatAStyleIsBuiltOnAndContributesIt: Story = {
     const panel = within(canvas.getByRole('complementary', { name: 'Influence My style drums' }));
     await expect(panel.getByText('takes kick.riff, rhythm.cross_bars')).toBeInTheDocument();
     await expect(panel.getByText(/Adds june-okafor\/drums, which it is built on/)).toBeInTheDocument();
+    // a player is shared under a style name, so it waits for one; your own style already has its own
+    await expect(panel.getByRole('button', { name: /Contribute/ })).toBeDisabled();
+    await expect(panel.getByRole('textbox', { name: 'Style name for My style drums' })).toHaveValue('My style');
+    await userEvent.type(panel.getByRole('textbox', { name: 'Style name for June Okafor drums' }), 'Math rock');
     await userEvent.click(panel.getByRole('button', { name: /Contribute/ }));
     const url = new URL(String(open.mock.calls[0][0]));
     await expect(url.searchParams.get('filename')).toMatch(/^knowledge\/contributions\/\d{4}-\d\d-\d\d-my-style-drums-\w+\.md$/);
+    // the file name and the pull request's title are public as well
+    await expect(url.searchParams.get('message') ?? url.searchParams.get('quick_pull') ?? url.href).not.toContain('June');
     const file = lastCopied();
-    await expect(file).toContain('key: influences::june-okafor/drums/fills');
+    await expect(file).toContain('key: influences::math-rock/drums/fills');
+    await expect(file).not.toContain('june-okafor');
     await expect(file).not.toContain('From your MIDI');
     await expect(canvas.getByText(/GitHub/, { selector: '[role="status"]' })).toBeInTheDocument();
     open.mockRestore();
@@ -104,7 +111,7 @@ export const DrawerShowsWhatAStyleIsBuiltOnAndContributesIt: Story = {
 export const DrawerForABuiltInOneHasNoContribute: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(row(canvas, /Marlo Vey/));
+    await userEvent.click(row(canvas, /Metalcore/));
     await expect(drawer(canvas)).toHaveTextContent('Built-in');
     await expect(canvas.queryByRole('button', { name: /Contribute/ })).toBeNull();
   },
@@ -115,7 +122,7 @@ export const DrawerSaysWhyAStyleCantBeContributed: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(row(canvas, /My style/));
-    await expect(drawer(canvas)).toHaveTextContent('built on marlo-vey/drums, which is neither built-in nor one of yours');
+    await expect(drawer(canvas)).toHaveTextContent('built on metalcore/drums, which is neither built-in nor one of yours');
     await expect(canvas.queryByRole('button', { name: /Contribute/ })).toBeNull();
   },
 };
@@ -151,9 +158,9 @@ export const DrawerStepsWithTheArrowsAndClosesOnEscape: Story = {
 };
 
 export const DrawerIsStillOpenAfterAReload: Story = {
-  beforeEach: () => window.history.replaceState(null, '', '?influence=marlo-vey%2Fdrums'),
+  beforeEach: () => window.history.replaceState(null, '', '?influence=metalcore%2Fdrums'),
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByRole('complementary', { name: 'Influence Marlo Vey drums' })).toBeInTheDocument();
+    await expect(within(canvasElement).getByRole('complementary', { name: 'Influence Metalcore drums' })).toBeInTheDocument();
   },
 };
 
@@ -227,7 +234,7 @@ export const KeysOpenTheViewAndThePaletteFiltersIt: Story = {
     await userEvent.keyboard('{Control>}k{/Control}');
     await userEvent.click(await body.findByRole('option', { name: /Filter influences/ }));
     await userEvent.click(await body.findByRole('option', { name: 'Built-in' }));
-    await waitFor(() => expect(rows(canvasElement)).toEqual(['marlo-vey/drums', 'the-low-tides/bass']));
+    await waitFor(() => expect(rows(canvasElement)).toEqual(['metalcore/drums', 'neo-soul/bass']));
     for (const [option, prompt] of [[/add a player/, /how a player plays/], [/add your own style/, /my own style/]]) {
       await waitFor(() => expect(body.queryByRole('dialog')).toBeNull());
       await userEvent.keyboard('{Control>}k{/Control}');
@@ -252,11 +259,12 @@ export const KeysPaletteUsesAndContributesTheOpenInfluence: Story = {
     await userEvent.click(row(canvas, /June Okafor/));
     await run(/use June Okafor drums/);
     await waitFor(() => expect(lastCopied()).toBe('Write the drums like June Okafor (saved influence june-okafor/drums).'));
+    await userEvent.type(await body.findByRole('textbox', { name: 'Style name for June Okafor drums' }), 'Math rock');
     await run(/Contribute June Okafor drums/);
     await waitFor(() => expect(open).toHaveBeenCalledTimes(1));
-    await userEvent.click(row(canvas, /Marlo Vey/));
+    await userEvent.click(row(canvas, /Metalcore/));
     await userEvent.keyboard('{Control>}k{/Control}');
-    await expect(await body.findByRole('option', { name: /use Marlo Vey drums/ })).toBeInTheDocument();
+    await expect(await body.findByRole('option', { name: /use Metalcore drums/ })).toBeInTheDocument();
     await expect(body.queryByRole('option', { name: /Contribute/ })).toBeNull();
     open.mockRestore();
   },

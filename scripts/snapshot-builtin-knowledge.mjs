@@ -18,8 +18,8 @@ const url = process.env.REAPER_MCP_LOREKIT_URL || constant('LOREKIT_DEFAULT_URL'
 const token = process.env.REAPER_MCP_LOREKIT_TOKEN || constant('BUILTIN_LOREKIT_TOKEN');
 const scope = constant('BUILTIN_SCOPE');
 const builtInTag = constant('BUILTIN_TAG');
-const keyPrefixes = ['plugins::', 'mixing-lessons::'];
-const bucketTags = ['plugin-knowledge', 'loop::mixing-lessons'];
+const keyPrefixes = ['plugins::', 'mixing-lessons::', 'influences::'];
+const bucketTags = ['plugin-knowledge', 'loop::mixing-lessons', 'influence'];
 const file = join(root, 'apps/reaper-mcp-server/src/tools/builtin-knowledge.snapshot.json');
 
 if (!url || !token || !scope || !builtInTag) throw new Error('Could not resolve the LoreKit url, token, scope and tag.');

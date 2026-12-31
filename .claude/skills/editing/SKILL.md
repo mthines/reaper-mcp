@@ -8,7 +8,8 @@ description: >
   Changes notes and items, not levels or FX; use /mixer for those. Use when asked
   to edit, rewrite, tighten, comp, change the groove, compare parts, turn humming
   or beatboxing into music, or split a recording into stems. Also writes parts in a saved
-  player's style when the request names that influence ("drums influenced by X"). Triggers on "edit
+  player's or a style's influence when the request names it ("drums influenced by X", "in the metalcore
+  style"). Triggers on "edit
   the drums", "align the backing vocals", "change the chorus", "make a variation", "A/B these takes",
   "comp this", "tighten the timing", "compose from this recording", "turn my
   humming into a song", "split stems", "/editing".
@@ -97,10 +98,13 @@ decide what to do. Explain mode is never on otherwise.
    and carry on (or bootstrap it when the user asked for the plugin by name). LoreKit
    not connected: say so once and use the built-in read only.
 
-## Parts influenced by a player
+## Parts written with an influence
 
-Only when the request names an influence ("influenced by X", "like X would play it"). A saved
-influence has no effect on any other request: don't read it.
+Only when the request names an influence: a player, a band or a style ("influenced by X", "like X would play
+it", "in the metalcore style"). A style name (`metalcore`, `progressive metal`) is an influence like an
+artist's name: you know the genre, and you still read its records before writing. A plain genre word with no
+record behind it (a pop beat) is not one: write it as usual and say nothing about influences. A saved influence has no
+effect on any other request: don't read it.
 
 1. Load `~/.claude/knowledge/reference/influences.md`, the instrument's checklist and its grid format
    (`drum-grid.md` for drums, `note-grid.md` for bass) next to it (in a clone: `knowledge/reference/`). They are in the knowledge folder, not in this
@@ -108,7 +112,7 @@ influence has no effect on any other request: don't read it.
 2. **Read the profile by its key**, before writing anything, one key per `memory.read` call (`scope` and
    `key`, never a `refs` list):
    `memory.read { scope: "project::reaper-mcp", key: "user::influences::<artist-slug>/<instrument>" }`
-   (`Sleep Token` → `sleep-token`; no instrument named: the one of the part being written). Don't use
+   (`Progressive metal` → `progressive-metal`; no instrument named: the one of the part being written). Don't use
    `memory.search` to find it; a search can miss a record that a read returns. **Writing a section or a
    song, more than one part, or a part against existing ones:** first read
    `user::influences::<artist-slug>/composition`, the band's habits: take key, tempo, form and texture from
@@ -116,6 +120,11 @@ influence has no effect on any other request: don't read it.
    Against existing music, never change the key, tempo or form already there. Then read the pattern
    records the job needs: the same key plus the types its checklist names (drums `/grooves`, `/fills`,
    `/polyrhythms`, `/cymbals`; bass `/riffs`, `/fills`; guitar `/riffs`, `/leads`, `/chords`, `/fills`).
+   **No record of yours, or no LoreKit connection:** read the built-in ones with `get_builtin_knowledge`, the
+   same keys in the same order without `user::` (`influences::metalcore/composition`, then each instrument's
+   profile `influences::metalcore/drums` before its patterns), and say you used them. A request that names a band you
+   have no record for: `list_builtin_knowledge { kind: "influences" }` and use the built-in style whose
+   `Inspired by` line lists it.
 3. Follow "Using an influence" in `influences.md`: the record adds to what you know of them and corrects
    it, never replaces it. Then start from the traits that identify the player most.
    Drums, bass and guitar: write a new grid and convert it (`drum_grid_to_midi`, or `note_grid_to_midi` with
@@ -125,7 +134,7 @@ influence has no effect on any other request: don't read it.
    two names are a blend.
 
 **Preview:** when `list_tool_categories` returns `previewFeatures` with `influence-styles`, also follow
-`reference/influence-styles.md` (next to `influences.md`): built-in influences, the user's own style built
+`reference/influence-styles.md` (next to `influences.md`): the user's own style built
 on others, and a default style saved in their preferences. With the preview on, that saved default counts as
 naming the style: this section then applies to a part whose request names no influence.
 

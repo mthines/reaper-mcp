@@ -51,43 +51,41 @@ describe('previewFeatures', () => {
 describe('built-in influences', () => {
   const rows = [
     { key: 'plugins::a/b', tags: ['plugin-knowledge', 'layer::built-in'], preview: 'plugin' },
-    { key: 'influences::erra/drums', tags: ['influence', 'layer::built-in'], preview: 'profile' },
-    { key: 'user::influences::erra/drums', tags: ['influence', 'layer::user'], preview: 'mine' },
+    { key: 'influences::metalcore/drums', tags: ['influence', 'layer::built-in'], preview: 'profile' },
+    { key: 'user::influences::metalcore/drums', tags: ['influence', 'layer::user'], preview: 'mine' },
   ];
 
-  it('are refused and left out while the flag is off', async () => {
+  it('are read by key and listed by kind with the flag off', async () => {
     flag('off');
     const tools = captureTools(registerKnowledgeTools);
 
-    const read = await tools['get_builtin_knowledge']({ key: 'influences::erra/drums' });
-    expect(read.isError).toBe(true);
-    expect(fetchMock).not.toHaveBeenCalled();
+    fetchMock.mockResolvedValue(rpc({ value: '# Metalcore drums', updated_at: '2026-12-30' }));
+    const read = await tools['get_builtin_knowledge']({ key: 'influences::metalcore/drums' });
+    expect(body(read).record).toEqual({ value: '# Metalcore drums', updated_at: '2026-12-30' });
 
     fetchMock.mockResolvedValue(rpc({ entries: rows }));
-    const listed = body(await tools['list_builtin_knowledge']({ tags: ['influence'] }));
-    expect(listed.entries.map((e: { key: string }) => e.key)).toEqual(['plugins::a/b']);
+    const listed = body(await tools['list_builtin_knowledge']({ kind: 'influences' }));
+    expect(listed.entries.map((e: { key: string }) => e.key)).toEqual(['influences::metalcore/drums']);
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).params.arguments.tags).toEqual(['influence']);
   });
 
-  it('do not use up the search limit while the flag is off', async () => {
-    flag('off');
+  it('stay out of the plugin and lesson listings, and out of the search limit', async () => {
     const tools = captureTools(registerKnowledgeTools);
+
+    fetchMock.mockResolvedValue(rpc({ entries: rows }));
+    const listed = body(await tools['list_builtin_knowledge']({}));
+    expect(listed.entries.map((e: { key: string }) => e.key)).toEqual(['plugins::a/b']);
 
     fetchMock.mockResolvedValue(rpc({ entries: [rows[1], rows[0], { ...rows[0], key: 'plugins::c/d' }] }));
     const found = body(await tools['list_builtin_knowledge']({ query: 'drum', limit: 1 }));
     expect(found.entries.map((e: { key: string }) => e.key)).toEqual(['plugins::a/b']);
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body).params.arguments.limit).toBe(100);
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).params.arguments.limit).toBe(100);
   });
 
-  it('are read and listed while the flag is on', async () => {
-    flag('on');
+  it('never include a user record, whatever the key asks for', async () => {
     const tools = captureTools(registerKnowledgeTools);
-
-    fetchMock.mockResolvedValue(rpc({ value: '# ERRA drums', updated_at: '2026-12-30' }));
-    const read = await tools['get_builtin_knowledge']({ key: 'influences::erra/drums' });
-    expect(body(read).record).toEqual({ value: '# ERRA drums', updated_at: '2026-12-30' });
-
-    fetchMock.mockResolvedValue(rpc({ entries: rows }));
-    const listed = body(await tools['list_builtin_knowledge']({ tags: ['influence'] }));
-    expect(listed.entries.map((e: { key: string }) => e.key)).toEqual(['plugins::a/b', 'influences::erra/drums']);
+    const read = await tools['get_builtin_knowledge']({ key: 'user::influences::metalcore/drums' });
+    expect(read.isError).toBe(true);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

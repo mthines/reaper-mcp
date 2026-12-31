@@ -28,8 +28,8 @@ describe('listInfluences', () => {
     ]);
     expect(all[0].builtOn).toEqual([{ from: 'june-okafor/drums', takes: 'fills.*' }]);
     expect(all[1].builtOn).toEqual([]);
-    expect(influencePrompt(all[1])).toBe('Write the drums like Marlo Vey (saved influence marlo-vey/drums).');
-    expect(influencePrompt({ ...all[1], instrument: 'composition', id: 'marlo-vey/composition' })).toBe('Write the parts like Marlo Vey (saved influence marlo-vey/composition).');
+    expect(influencePrompt(all[1])).toBe('Write the drums in the marlo vey style (built-in influence marlo-vey/drums).');
+    expect(influencePrompt({ ...all[1], instrument: 'composition', id: 'marlo-vey/composition' })).toBe('Write the parts in the marlo vey style (built-in influence marlo-vey/composition).');
   });
 
   it('shows yours instead of a built-in one with the same id', () => {
@@ -65,6 +65,36 @@ describe('contributionOffer', () => {
     const o = offer(all, 'my-style/drums');
     expect(keys(o)).toEqual(['user::influences::my-style/drums', 'user::influences::june/drums', 'user::influences::ash/drums']);
     expect(o).toMatchObject({ includes: ['june/drums', 'ash/drums'] });
+  });
+
+  it('shares a player under the style name given, in the key, tag, title and the table that builds on it', () => {
+    const all = listInfluences([own('my-style/drums', style('june/drums', 'marlo/drums')), own('june/drums', '# June drums'), own('june/drums/fills', '# June drum fills\n## Fill', 'mine')], [builtIn('marlo/drums')]);
+    expect(contributionOffer(find(all, 'my-style/drums'), all)).toMatchObject({ unnamed: [{ id: 'june/drums' }] });
+    const o = contributionOffer(find(all, 'my-style/drums'), all, { 'june/drums': 'Math Rock' });
+    if (!('records' in o)) throw new Error(o.blocked);
+    expect(o.unnamed).toEqual([]);
+    expect(o.records.map((r) => [r.key, r.tags.find((t) => t.startsWith('influence::'))])).toEqual([
+      ['user::influences::my-style/drums', 'influence::my-style/drums'],
+      ['user::influences::math-rock/drums', 'influence::math-rock/drums'],
+      ['user::influences::math-rock/drums/fills', 'influence::math-rock/drums'],
+    ]);
+    expect(o.records[1].value).toBe('# Math Rock drums');
+    expect(o.records[2].value).toBe('# Math Rock drum fills\n## Fill');
+    expect(o.records[0].value).toContain('| math-rock/drums |');
+    // a built-in source is already a style, and the other column is left alone
+    expect(o.records[0].value).toContain('| marlo/drums |');
+  });
+
+  it('keeps the offer, and says why, when a name clashes or is a built-in one', () => {
+    const all = listInfluences([own('june/drums', '# June drums'), own('ash/drums', '# Ash drums'), own('my-style/drums', style('june/drums', 'ash/drums'))], [builtIn('metalcore/drums')]);
+    const problem = (names: Record<string, string>) => {
+      const o = contributionOffer(find(all, 'my-style/drums'), all, names);
+      return 'records' in o ? (o.problem ?? '') : o.blocked;
+    };
+    expect(problem({ 'june/drums': 'Metal', 'ash/drums': 'metal' })).toContain('same style name');
+    expect(problem({ 'june/drums': 'Metalcore', 'ash/drums': 'Sludge' })).toContain('already a built-in metalcore/drums');
+    expect(problem({ 'june/drums': '!!!', 'ash/drums': 'Sludge' })).toContain('letters');
+    expect(problem({ 'june/drums': 'Post-métal / Blåst', 'ash/drums': 'Sludge' })).toBe('');
   });
 
   it('survives two styles built on each other', () => {

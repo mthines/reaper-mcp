@@ -9,13 +9,15 @@ import { BUILTIN_SCOPE, BUILTIN_TAG } from './knowledge.js';
 const MAX_AGE_DAYS = 120;
 
 describe('builtin-knowledge.snapshot.json', () => {
-  it('holds built-in plugin and lesson records with a body, and no user:: key', () => {
+  it('holds built-in plugin, lesson and influence records with a body, and no user:: key', () => {
     expect(snapshot.scope).toBe(BUILTIN_SCOPE);
     expect(snapshot.records.length).toBeGreaterThan(100);
     expect(snapshot.records.some((r) => r.key.startsWith('plugins::'))).toBe(true);
     expect(snapshot.records.some((r) => r.key.startsWith('mixing-lessons::'))).toBe(true);
+    // offline, a style name still finds its profile
+    expect(snapshot.records.some((r) => r.key === 'influences::metalcore/drums')).toBe(true);
     for (const r of snapshot.records) {
-      expect(r.key).toMatch(/^(plugins|mixing-lessons)::/);
+      expect(r.key).toMatch(/^(plugins|mixing-lessons|influences)::/);
       expect(r.tags).toContain(BUILTIN_TAG);
       expect(r.value.trim()).not.toBe('');
     }

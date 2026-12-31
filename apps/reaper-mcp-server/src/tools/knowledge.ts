@@ -2,7 +2,6 @@ import { z } from 'zod/v4';
 import { SpanStatusCode, trace } from '@opentelemetry/api';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { noteLoggedFailure } from '../call-outcome.js';
-import { evaluateServerFlag } from '../flags.js';
 import { emitLog } from '../telemetry.js';
 import { answerFromSnapshot, loadSnapshot } from './builtin-knowledge-snapshot.js';
 
@@ -34,8 +33,8 @@ export const BUILTIN_LOREKIT_TOKEN = 'lk_ro_9YKX9WXJXZYKDQeRrG3bRt9XxYDn77Rj';
 export const BUILTIN_SCOPE = 'project::reaper-mcp';
 export const BUILTIN_TAG = 'layer::built-in';
 
-const BUCKET_TAGS = { plugins: 'plugin-knowledge', lessons: 'loop::mixing-lessons' } as const;
-const KEY_PREFIXES = { plugins: 'plugins::', lessons: 'mixing-lessons::' } as const;
+const BUCKET_TAGS = { plugins: 'plugin-knowledge', lessons: 'loop::mixing-lessons', influences: 'influence' } as const;
+const KEY_PREFIXES = { plugins: 'plugins::', lessons: 'mixing-lessons::', influences: 'influences::' } as const;
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const TIMEOUT_MS = 3_000;
 const BREAKER_THRESHOLD = 3;
@@ -249,11 +248,8 @@ function isBuiltIn(entry: LoreKitEntry): boolean {
 
 const DEFAULT_SEARCH_LIMIT = 5;
 
-/** Influences are a preview: without the flag they are neither listed nor readable. */
-const INFLUENCE_PREFIX = 'influences::';
-
-function isBuiltInKey(key: string, influences: boolean): boolean {
-  return key.startsWith(KEY_PREFIXES.plugins) || key.startsWith(KEY_PREFIXES.lessons) || (influences && key.startsWith(INFLUENCE_PREFIX));
+function isBuiltInKey(key: string): boolean {
+  return Object.values(KEY_PREFIXES).some((prefix) => key.startsWith(prefix));
 }
 
 const UNKNOWN_RECORD_NOTE = 'LoreKit did not answer and the fallback has no record for this key. LoreKit may have it: the record is UNKNOWN, not missing. Do not bootstrap it; ask again when LoreKit answers.';
@@ -276,29 +272,28 @@ function fail(err: unknown) {
 export function registerKnowledgeTools(server: McpServer): void {
   server.tool(
     'list_builtin_knowledge',
-    'List the built-in (read-only, curated) mix knowledge: plugin records and mixing lessons. Without query: summaries (key, tags, preview) — filter plugins by tags such as "category::eq" or "fx::Pro-Q 3". With query: full-text search returning full bodies. Combine with the user\'s own LoreKit layer (user:: keys), which overrides these.',
+    'List the built-in (read-only, curated) knowledge: plugin records, mixing lessons and, with kind "influences", playing styles (metalcore). Without query: summaries (key, tags, preview) — filter plugins by tags such as "category::eq" or "fx::Pro-Q 3". With query: full-text search returning full bodies. Combine with the user\'s own LoreKit layer (user:: keys), which overrides these.',
     {
-      kind: z.enum(['plugins', 'lessons', 'all']).optional().describe('Which bucket (default all)'),
+      kind: z.enum(['plugins', 'lessons', 'influences', 'all']).optional().describe('Which bucket. Default all: plugins and lessons. influences: the playing styles ("influences::<style>/<instrument>"), only for a request that names an artist or a style'),
       tags: z.array(z.string()).optional().describe('List mode: return rows having ANY of these tags (e.g. ["category::compressor"])'),
       query: z.string().optional().describe('Full-text search instead of a list (e.g. "drum bus attack")'),
-      limit: z.coerce.number().int().min(1).max(100).optional().describe('Max results (default 50 for list, 5 for search)'),
+      limit: z.coerce.number().int().min(1).max(100).optional().describe('Max results (default 50 for list, 100 for influences, 5 for search)'),
     },
     async ({ kind = 'all', tags, query, limit }) => {
       try {
-        const influences = await evaluateServerFlag('influence-styles');
-        const wantKey = (key: string) => kind === 'all' ? isBuiltInKey(key, influences) : key.startsWith(KEY_PREFIXES[kind]);
+        // influences are only for a request that asks for one: never part of the plugin and lesson listings
+        const wantKey = (key: string) => kind === 'all' ? isBuiltInKey(key) && !key.startsWith(KEY_PREFIXES.influences) : key.startsWith(KEY_PREFIXES[kind]);
         let entries: LoreKitEntry[];
         let answer: KnowledgeAnswer;
         if (query) {
           const searchTags = kind === 'all' ? [BUILTIN_TAG] : [BUILTIN_TAG, BUCKET_TAGS[kind]];
-          // hidden influence rows would use up the limit: over-fetch, then cut to what was asked
-          const searchLimit = influences || kind !== 'all' ? (limit ?? DEFAULT_SEARCH_LIMIT) : 100;
+          // influence rows left out here would use up the limit: over-fetch, then cut to what was asked
+          const searchLimit = kind === 'all' ? 100 : (limit ?? DEFAULT_SEARCH_LIMIT);
           answer = await callLoreKit('memory.search', { q: query, scopes: [BUILTIN_SCOPE], tags: searchTags, limit: searchLimit });
           entries = (answer.data as { entries?: LoreKitEntry[] } | null)?.entries ?? [];
         } else {
-          const everything = [...Object.values(BUCKET_TAGS), ...(influences ? ['influence'] : [])];
-          const listTags = tags?.length ? tags : kind === 'all' ? everything : [BUCKET_TAGS[kind]];
-          answer = await callLoreKit('memory.list', { scope: BUILTIN_SCOPE, tags: listTags, view: 'summary', limit: limit ?? 50 });
+          const listTags = tags?.length ? tags : kind === 'all' ? [BUCKET_TAGS.plugins, BUCKET_TAGS.lessons] : [BUCKET_TAGS[kind]];
+          answer = await callLoreKit('memory.list', { scope: BUILTIN_SCOPE, tags: listTags, view: 'summary', limit: limit ?? (kind === 'influences' ? 100 : 50) });
           entries = (answer.data as { entries?: LoreKitEntry[] } | null)?.entries ?? [];
         }
         const rows = entries
@@ -314,13 +309,13 @@ export function registerKnowledgeTools(server: McpServer): void {
 
   server.tool(
     'get_builtin_knowledge',
-    'Read one built-in (read-only) record by key: "plugins::<vendor>/<plugin>" (e.g. "plugins::fabfilter/pro-q-3") or "mixing-lessons::<slug>". Returns null when the built-in layer has no such record, but only when the result has no `source` field; with `source` "snapshot" or "stale" LoreKit did not answer, so a null means UNKNOWN (the record may exist) and must not be read as missing. The user\'s own "user::" record of the same name, if any, overrides it.',
+    'Read one built-in (read-only) record by key: "plugins::<vendor>/<plugin>" (e.g. "plugins::fabfilter/pro-q-3"), "mixing-lessons::<slug>" or "influences::<style>/<instrument>" (e.g. "influences::metalcore/drums", plus its "/<type>" pattern records). Returns null when the built-in layer has no such record, but only when the result has no `source` field; with `source` "snapshot" or "stale" LoreKit did not answer, so a null means UNKNOWN (the record may exist) and must not be read as missing. The user\'s own "user::" record of the same name, if any, overrides it.',
     {
       key: z.string().describe('Built-in key, e.g. "plugins::fabfilter/pro-q-3"'),
     },
     async ({ key }) => {
-      if (!isBuiltInKey(key, await evaluateServerFlag('influence-styles'))) {
-        return fail(new Error('Key must start with "plugins::" or "mixing-lessons::" (user:: keys live in your own LoreKit memory).'));
+      if (!isBuiltInKey(key)) {
+        return fail(new Error('Key must start with "plugins::", "mixing-lessons::" or "influences::" (user:: keys live in your own LoreKit memory).'));
       }
       try {
         const answer = await callLoreKit('memory.read', { scope: BUILTIN_SCOPE, key });

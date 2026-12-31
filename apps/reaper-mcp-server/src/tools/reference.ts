@@ -22,7 +22,7 @@ export function registerReferenceTools(server: McpServer): void {
     'streaming service or video site. Use this, not separate_stems (which keeps its stems), for reference songs. ' +
     'Separation from a mix is rough: say so. Requires the Python sidecar with separation.',
     {
-      song: z.string().min(1).max(200).describe('Artist, title and section, to label the traits, e.g. "Sleep Token - Caramel, verse"'),
+      song: z.string().min(1).max(200).describe('Artist, title and section, to label the traits, e.g. "Band name - Song title, verse"'),
       path: z.string().min(1).optional().describe('Absolute path of a full mix (WAV/FLAC/AIFF/MP3/OGG)'),
       bassPath: z.string().min(1).optional().describe('Absolute path of a bass stem'),
       drumsPath: z.string().min(1).optional().describe('Absolute path of a drum stem'),

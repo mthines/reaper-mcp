@@ -105,10 +105,9 @@ that would relax an existing hard rule.
 Maintainer only: turn a proven `user::` record into a built-in default every user
 of the `reaper-mcp` org sees.
 
-Influence records (`user::influences::…`) are never published, unless `list_tool_categories` returns
-`previewFeatures` with `influence-styles`: then follow "Publish" in `knowledge/reference/influence-styles.md`.
-Without the preview there is no built-in layer for them,
-and a record tagged `origin::transcribed` must stay private for good.
+Influence records (`user::influences::…`) are published only when `list_tool_categories` returns
+`previewFeatures` with `influence-styles`: then follow "Publish" in `knowledge/reference/influence-styles.md`
+(a style name, never a band's). A record tagged `origin::transcribed` stays private for good.
 
 1. `org.list` — continue only if the `reaper-mcp` org is listed with a writing
    role (member, admin or owner). A viewer, or no membership: say so and stop

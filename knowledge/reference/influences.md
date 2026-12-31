@@ -12,14 +12,14 @@ An influence is how one player plays one instrument, saved so a part can be writ
 | `synth` | [`influences-synth.md`](influences-synth.md) | checklist only |
 | `composition` | [`influences-composition.md`](influences-composition.md) | a band's DNA: how it writes songs and how its parts lock |
 
-A request that names a band but no instrument ("make it like TesseracT") means the record for the
+A request that names a band but no instrument ("make it metalcore") means the record for the
 instrument of the part being written. **A section or a song, more than one part, or a part written against
 existing ones:** read the band's `composition` record first and follow it, then each instrument's.
 
 ## Records
 
 Scope `project::reaper-mcp`, through the `memory.*` tools, like the rest of the user layer
-(`memory-protocol.md`). `<id>` is `<artist-slug>/<instrument>`, e.g. `sleep-token/drums`.
+(`memory-protocol.md`). `<id>` is `<artist-slug>/<instrument>`, e.g. `metalcore/drums`.
 
 | Key | Holds |
 |-----|-------|
@@ -36,7 +36,24 @@ creating one per pattern. All records of an influence carry the same tags:
 | `origin::transcribed` | Taken from a real song, a recording or MIDI the user supplied. **Stays in the user layer: never publish it, never paste it into a pull request** |
 
 A record mixes no origins: transcribed patterns go in their own record (`…/grooves-transcribed`).
-There is no built-in layer for influences yet.
+### Built-in influences
+
+Read-only styles that ship for everyone, with or without a LoreKit account.
+
+| Layer | Key | Read with |
+|-------|-----|-----------|
+| Yours | `user::influences::<id>` (and `/<type>`) | `memory.read` |
+| Built-in | `influences::<id>` (and `/<type>`) | `get_builtin_knowledge` |
+
+A built-in influence is a style (`metalcore`), never a band or a player: no band name in its id or title.
+Under the title, its profile says `Inspired by bands like …`, listing only bands the profile draws on.
+
+- **Yours first.** No record of yours under that id, or no LoreKit connection: read the built-in one, and say
+  you did. Yours replaces the built-in one as a whole.
+- **The request names a band** you have no record of: `list_builtin_knowledge { kind: "influences" }`, use
+  the style whose `Inspired by` line lists it, and say so in one line ("I used the built-in metalcore style,
+  which draws on that band"). Your own knowledge of the band still applies.
+- **The request names the style:** "your own knowledge of them" below means the bands on that line.
 
 ## Shared core
 
@@ -107,7 +124,9 @@ and one fenced grid block.
 
 ## Using an influence
 
-Only when the request names one ("influenced by X", "like X would play it", "X-style drums").
+Only when the request names one ("influenced by X", "like X would play it", "X-style drums"). X may be a
+player, a band or a style (`metalcore`). Knowing the genre well doesn't replace reading its records. A plain
+genre word with no record behind it (a pop beat) is not an influence: write as usual and say nothing.
 A saved influence changes nothing about any other request: don't list, read or mention it.
 
 **A record adds to what you already know about the artist and corrects it. It never replaces it.** Before
@@ -121,7 +140,8 @@ cymbals, the layers, how sections differ. Then apply the record to that:
   artist's limits; if your own idea of them reaches further, keep it.
 
 1. Read the profile: `memory.read { scope: "project::reaper-mcp", key: "user::influences::<id>" }`.
-   None saved: say so in one line, offer `/add-influence`, and write from general knowledge.
+   None saved: read the built-in one (above). Neither: say so in one line, offer `/add-influence`, and write
+   from general knowledge.
 2. Read the pattern records the job needs (a whole song section needs all of them).
 3. **Start from "Identifies them most".** Those come first and are unmistakable in the part; the other
    rows fill in around them. Don't average everything into a moderate part: a ranked trait at the low end
