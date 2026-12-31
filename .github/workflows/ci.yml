@@ -222,14 +222,14 @@ jobs:
           pip install numpy soundfile pytest pillow
 
       - name: Install sampled-preview test dependencies
-        run: sudo apt-get update && sudo apt-get install -y libfluidsynth3 timgm6mb-soundfont
+        run: sudo apt-get update && sudo apt-get install -y libfluidsynth3 timgm6mb-soundfont ffmpeg
 
       - name: Sidecar tests
         env:
           REAPER_MCP_TEST_SOUNDFONT: /usr/share/sounds/sf2/TimGM6mb.sf2
         run: python -m pytest apps/reaper-mcp-server/sidecar/tests -q
 
-      # The /clip-video skill's scripts, against a stand-in MCP server (ffmpeg is on the runner image)
+      # The /clip-video skill's scripts, against a stand-in MCP server (ffmpeg comes from the apt step above)
       - name: Skill script tests
         env:
           PYTHONDONTWRITEBYTECODE: '1'

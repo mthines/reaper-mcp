@@ -478,6 +478,7 @@ def doubled_job(tmp_path, quirk):
     return Fake(tmp_path, tracks=tracks)
 
 
+@needs_ffmpeg
 def test_render_revives_a_doubled_side_that_drops_out(tmp_path):
     import numpy as np
     from clipvideo import audio
@@ -506,6 +507,7 @@ def test_render_revives_a_part_alone_on_a_track_whose_effect_loads_mute(tmp_path
     assert "a: silent (attempt 1)" in result.stdout
 
 
+@needs_ffmpeg
 def test_render_comes_back_to_a_doubled_side_that_starts_slowly(tmp_path):
     fake = doubled_job(tmp_path, "slow")  # mute past all the attempts in a row
     (tmp_path / "a2.mid").write_bytes((tmp_path / "a.mid").read_bytes())
@@ -519,6 +521,7 @@ def test_render_comes_back_to_a_doubled_side_that_starts_slowly(tmp_path):
     assert result.stdout.index("rendered b mix") < result.stdout.index("rendered a mix")
 
 
+@needs_ffmpeg
 def test_render_flags_a_doubled_side_that_is_far_louder_than_its_pair(tmp_path):
     fake = doubled_job(tmp_path, None)
     state = json.loads((tmp_path / "state.json").read_text())
