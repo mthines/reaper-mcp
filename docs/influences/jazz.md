@@ -157,6 +157,7 @@ Soft snare remarks on offbeats.
 meter: 4/4
 step: 1/8t
 velocity: X=86-96 x=70-82 g=24-42
+velocity.kick: g=22-34
 timing.hat_pedal: -10..-4
 ride      | x.. X.x x.. X.x | x.. X.x x.. X.x | x.. X.x x.. X.x | x.. X.x x.. X.x |
 hat_pedal | ... x.. ... x.. | ... x.. ... x.. | ... x.. ... x.. | ... x.. ... x.. |
@@ -204,6 +205,7 @@ A little stronger, snare answering.
 meter: 4/4
 step: 1/8t
 velocity: X=94-104 x=78-90 g=30-48
+velocity.kick: g=22-34
 crash     | x.. ... ... ... | ... ... ... ... |
 ride      | ... X.x x.. X.x | x.. X.x x.. X.x |
 hat_pedal | ... x.. ... x.. | ... x.. ... x.. |
@@ -220,6 +222,7 @@ tags: ["influence","influence::jazz/drums","origin::original"]
 meter: 4/4
 step: 1/8t
 velocity: x=62-76 g=34-48
+velocity.kick: g=22-34
 ride      | x.. x.x x.. ... |
 hat_pedal | ... x.. ... x.. |
 snare     | ... ... ... g.x |
@@ -231,6 +234,7 @@ kick      | g.. g.. g.. g.. |
 meter: 4/4
 step: 1/8t
 velocity: X=84-94 x=64-78 g=34-48
+velocity.kick: g=22-34
 ride      | x.. x.x ... ... |
 hat_pedal | ... x.. ... x.. |
 snare     | ... ... xgx x.X |
@@ -242,6 +246,7 @@ kick      | g.. g.. g.. g.. |
 meter: 4/4
 step: 1/8t
 velocity: X=82-92 x=64-78 g=30-42
+velocity.kick: g=22-34
 ride      | x.. x.x ... ... |
 hat_pedal | ... x.. ... x.. |
 snare     | ... ... x.x ... |
@@ -255,6 +260,7 @@ kick      | g.. g.. g.. g.. |
 meter: 4/4
 step: 1/8t
 velocity: X=86-96 x=68-82 g=24-36
+velocity.kick: g=22-34
 ride      | x.. x.x x.. x.x |
 hat_pedal | ... x.. ... x.. |
 snare     | ... ... ... x.. |
@@ -266,6 +272,7 @@ kick      | g.. g.. g.. g.X |
 meter: 4/4
 step: 1/8t
 velocity: X=80-90 x=60-74 g=30-44
+velocity.kick: g=22-34
 ride      | x.. x.x x.. x.x |
 hat_pedal | ... x.. ... x.. |
 snare     | ... ... g.. x.. |
@@ -278,6 +285,7 @@ kick      | g.. g.. g.. g.. |
 meter: 4/4
 step: 1/8t
 velocity: x=58-72 g=30-42
+velocity.kick: g=22-34
 ride       | x.. x.x x.. x.x |
 hat_pedal  | ... x.. ... x.. |
 side_stick | ... ... x.x .x. |
@@ -289,6 +297,7 @@ kick       | g.. g.. g.. g.. |
 meter: 4/4
 step: 1/8t
 velocity: X=80-90 x=62-76 g=28-40
+velocity.kick: g=22-34
 ride      | x.. x.x x.. ... |
 hat_pedal | ... x.. ... x.. |
 snare     | ... ... ... gxX |
@@ -300,6 +309,7 @@ kick      | g.. g.. g.. g.. |
 meter: 4/4
 step: 1/8t
 velocity: X=92-102 x=64-78 g=26-38
+velocity.kick: g=22-34
 ride      | x.. x.x x.. ... |
 crash     | ... ... ... ..X |
 hat_pedal | ... x.. ... x.. |
