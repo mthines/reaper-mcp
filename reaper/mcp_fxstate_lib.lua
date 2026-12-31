@@ -98,8 +98,12 @@ function M.get_fx_state(api, params, ctx)
     local t = trim(loc.lines[i])
     if t ~= "" then data[#data + 1] = t end
   end
-  if #data < 2 then return nil, "FX " .. loc.index .. " has no saved state to read" end
-  local ok, werr = ctx.write(params.outFile, data[1] .. "\n" .. table.concat(data, "", 2) .. "\n")
+  -- REAPER wraps base64 at 128 characters, and a multi-output plugin's header is longer than one line. The
+  -- header is its own base64 block, so it ends at the first short or padded line.
+  local n = 1
+  while n < #data and #data[n] == 128 and not data[n]:find("=$") do n = n + 1 end
+  if n >= #data then return nil, "FX " .. loc.index .. " has no saved state to read" end
+  local ok, werr = ctx.write(params.outFile, table.concat(data, "", 1, n) .. "\n" .. table.concat(data, "", n + 1) .. "\n")
   if not ok then return nil, "could not write " .. tostring(params.outFile) .. ": " .. tostring(werr) end
   return { name = loc.fx.name, format = "vst3" }
 end

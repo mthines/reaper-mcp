@@ -77,6 +77,18 @@ describe('mcp_fxstate_lib.lua (wasmoon)', () => {
     `);
   });
 
+  it('get: keeps a header that REAPER wrapped over two lines together (multi-output plugins)', async () => {
+    await runLua(`
+      local first, rest = string.rep("HDRA", 32), string.rep("HDRB", 25) .. "HD=="
+      local chunk = CHUNK:gsub("HDRB64[%w=]*", first .. "\\n" .. rest, 1)
+      local api, files = fresh(chunk), {}
+      assert(fx.get_fx_state(api, { trackIndex = 0, fxIndex = 0, outFile = "/bridge/fxstate_abc.out" }, new_ctx(files)))
+      local header, state = files["/bridge/fxstate_abc.out"]:match("^([^\\n]+)\\n([^\\n]+)\\n$")
+      assert(header == first .. rest, "whole header: " .. #header)
+      assert(state == string.rep("QUJD", 200), "state: " .. #state)
+    `);
+  });
+
   it('get: refuses a plugin that is not a VST3, naming it, and an index past the chain, counting the FX', async () => {
     await runLua(`
       local api, files = fresh(), {}
