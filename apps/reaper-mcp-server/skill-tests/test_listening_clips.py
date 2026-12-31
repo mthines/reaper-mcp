@@ -758,6 +758,18 @@ def test_probe_moves_a_side_that_no_reload_revives_to_a_new_track(tmp_path):
 
 
 @needs_ffmpeg
+def test_probe_leaves_a_side_that_is_only_quieter_on_its_track(tmp_path):
+    fake = doubled_job(tmp_path, None)
+    state = json.loads((tmp_path / "state.json").read_text())
+    state["tracks"][1]["gain"] = 4.0  # so L sounds, 12 dB down
+    (tmp_path / "state.json").write_text(json.dumps(state))
+    result = fake.run("render")
+    assert result.returncode == 1 and "guitar: the sides differ by 12 dB after 8 tries" in result.stdout, result.stdout
+    assert "stays mute" not in result.stdout
+    assert not {"add_track", "copy_fx"} & {name for name, _ in fake.calls()}
+
+
+@needs_ffmpeg
 def test_probe_waits_for_samples_that_are_still_loading(tmp_path):
     midi(tmp_path / "a.mid", [(beat, 0.5, 40, 100) for beat in range(8)])
     job = make_job(tmp_path, [{"name": "bass"}], [{"name": "a", "parts": {"bass": "a.mid"}}])

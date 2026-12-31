@@ -377,12 +377,30 @@ def _side_gap(stems: dict) -> float:
     return float(max(levels) - min(levels))
 
 
-def _dropped(stems: dict) -> list:
-    """The sides that are digitally silent, for all or part of the file, while another side plays."""
-    peaks = {}
+def _peaks(stems: dict, block: int) -> dict:
+    """{side: the peak of every `block` samples of its stem, read at 8 kHz}."""
+    out = {}
     for side, path in stems.items():
         wave = audio.decode(path, 8000)
-        peaks[side] = np.array([np.abs(wave[i : i + 8000]).max(initial=0) for i in range(0, len(wave), 8000)])
+        out[side] = np.array([np.abs(wave[i : i + block]).max(initial=0) for i in range(0, len(wave), block)])
+    return out
+
+
+def _muted(stems: dict) -> set:
+    """The sides that are digitally silent most of the time another side sounds: mute, also when a moment got
+    through first, and not merely quieter."""
+    peaks = _peaks(stems, 400)  # 50 ms
+    out = set()
+    for side, mine in peaks.items():
+        heard = np.max([p for s, p in peaks.items() if s != side], axis=0) > 10 ** (-40 / 20)
+        if heard.any() and np.mean(mine[heard] < 10 ** (-80 / 20)) > 0.5:
+            out.add(side)
+    return out
+
+
+def _dropped(stems: dict) -> list:
+    """The sides that are digitally silent, for all or part of the file, while another side plays."""
+    peaks = _peaks(stems, 8000)
     out = []
     for side, mine in peaks.items():
         others = np.max([p for s, p in peaks.items() if s != side], axis=0)
@@ -422,11 +440,12 @@ def _render_one(client: Client, name: str, folder: str, doubled: list, singles: 
     dropped |= {top for part in by_part for top in part if top in quiet}  # both sides too: the others cover them
     dropped |= {top for _, top in singles if top in quiet}
     gap = max((_side_gap(part) for part in by_part), default=0.0) if not dropped else 0.0
+    mute = set().union(*(_muted(part) | (set(part) & quiet) for part in by_part))
     for stem in stems.values():
         os.remove(stem)
     return {"file": path, "lufs": analysis.get("lufsIntegrated"), "peak": analysis.get("samplePeak"),
             "silent": silent(analysis), "warnings": reply.get("warnings", []), "dropped": sorted(dropped),
-            "quietStems": sorted(quiet), "sideGapDb": round(gap, 1), "sideLevels": levels}
+            "quietStems": sorted(quiet), "muteSides": sorted(mute), "sideGapDb": round(gap, 1), "sideLevels": levels}
 
 
 def _mute(result: dict, alone: set) -> bool:
@@ -523,13 +542,14 @@ def _probe(job: Job, client: Client, parts: dict, doubled: dict, part_tracks: li
             result = _render_one(client, part.name, folder, [pair] if pair else [], [] if pair else sides)
             quiet = [(c, top) for c, top in sides if pair and top in result["quietStems"]]
             uneven = result["sideGapDb"] > SIDE_GAP_DB
+            mute = [(c, top) for c, top in sides if pair and top in result["muteSides"]]
             if not (result["silent"] or quiet or uneven):
                 passes += 1
                 continue
             passes, tries = 0, tries + 1
-            if pair and not result["silent"] and tries == MOVE_AFTER and not moved:
+            if mute and not result["silent"] and tries == MOVE_AFTER and not moved:
                 levels = result["sideLevels"]
-                bad = min(sides, key=lambda side: levels[side[1]])
+                bad = min(mute, key=lambda side: levels[side[1]])
                 slot = sides.index(bad)
                 new_side, new = _move_side(client, tracks, bad, [s for s in sides if s is not bad])
                 track = parts[part.name][slot]  # the sides are in the order of the part's tracks
