@@ -29,7 +29,7 @@ def wave_of(t, rate, length_s):
     if t.get("mute") or t.get("quirk") == "dead" or (t.get("quirk") == "unloaded" and not t.get("loaded")):
         return out
     quirk = t.get("quirk")
-    if quirk in ("once", "quits", "loading", "gone") and t["items"]:
+    if quirk in ("once", "quits", "loading", "gone", "fades") and t["items"]:
         t["renders"] = t.get("renders", 0) + 1
         if quirk == "loading" and t["renders"] <= 3:  # samples still loading: silent, whatever is reloaded
             return out
@@ -58,7 +58,8 @@ def wave_of(t, rate, length_s):
         t["loaded"] = False
     if quirk == "stuck":  # this track stays mute a moment into every render, whatever is reloaded
         out[int(0.02 * rate) :] = 0
-    return out * t.get("gain", 1.0)
+    faded = 0.1 if quirk == "fades" and t.get("renders", 0) > 2 else 1.0  # fine twice, then 20 dB down
+    return out * t.get("gain", 1.0) * faded
 
 
 def write(path, out, rate):

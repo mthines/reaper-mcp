@@ -826,6 +826,15 @@ def test_deliver_nothing_while_both_sides_stay_mute_beside_another_part(tmp_path
 
 
 @needs_ffmpeg
+def test_deliver_nothing_when_one_side_is_far_down_in_the_mix_only(tmp_path):
+    fake = doubled_job(tmp_path, "fades")  # level in the probe, 20 dB down in the mix
+    result = fake.run("render")
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "a mix: the sides differ by 20 dB" in result.stdout
+    assert not (tmp_path / "out" / "a.mp3").exists()
+
+
+@needs_ffmpeg
 def test_mixonly_by_default_and_each_part_alone_with_parts(tmp_path):
     job = blank_job(tmp_path)
     notes.prepare(job)

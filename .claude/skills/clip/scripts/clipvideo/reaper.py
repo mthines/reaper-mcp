@@ -652,7 +652,7 @@ def render(job: Job, client: Client, say, parts_too: bool = False) -> dict:
                                 f"{'' if result['silent'] else ' while the rest plays'} "
                                 "(an amp or instrument that loads mute, or an empty preset)")
         warnings.extend(f"{clip.name} {key}: {w}" for w in result["warnings"])
-        if only and result["sideGapDb"] > SIDE_GAP_DB:
+        if result["sideGapDb"] > SIDE_GAP_DB:
             problems.append(f"{clip.name} {key}: the sides differ by {result['sideGapDb']:.0f} dB (an amp that did not load?)")
 
     try:
