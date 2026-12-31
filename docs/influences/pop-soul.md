@@ -314,7 +314,7 @@ meter: 4/4
 step: 1/16
 chords: Dmaj7
 velocity: x=86-92 X=102-106
-bass | 1X - - - - - . 1 . . 5 - - - 1 - |
+bass | 1X:slide - - - - - . 1 . . 5 - - - 1 - |
 ```
 
 ## Hazy line, minor · up to the third at the end
@@ -323,7 +323,7 @@ meter: 4/4
 step: 1/16
 chords: C#m7
 velocity: x=86-92 X=102-106
-bass | 1X - - - - - . 1 . . 5 - - - 3 - |
+bass | 1X:slide - - - - - . 1 . . 5 - - - 3 - |
 ```
 
 ## Hazy line, walking off the chord
@@ -332,7 +332,7 @@ meter: 4/4
 step: 1/16
 chords: F#m7 E7
 velocity: x=86-92 X=102-106
-bass | 1'X - - - - - . 1' . . 5' - - b7 5 - | 1'X - - - - - . 1' . . 5' - - 1' - - |
+bass | 1'X:slide - - - - - . 1' . . 5' - - b7 5 - | 1'X:slide - - - - - . 1' . . 5' - - 1' - - |
 ```
 
 ## Bounce line, minor · octave jumps with a flat seventh
@@ -424,7 +424,7 @@ meter: 4/4
 step: 1/16
 chords: Fm9
 velocity: X=80-84 x=72-78 o=56-68 g=42-50
-guitar | . b3''+5''+b7'' . b3''+5''+b7''g . . b3''+5''+b7''X . . b3''+5''+b7''o . b3''+5''+b7'' . . . b3''+5''+b7''o |
+guitar | . b3''+5''+b7'':mute . b3''+5''+b7''g:mute . . b3''+5''+b7''X:mute . . b3''+5''+b7''o:mute . b3''+5''+b7'':mute . . . b3''+5''+b7''o:mute |
 ```
 
 ## The same on a thirteenth
@@ -433,7 +433,7 @@ meter: 4/4
 step: 1/16
 chords: Bb13
 velocity: X=80-84 x=72-78 o=56-68 g=42-50
-guitar | . b7'+3''+6'' . b7'+3''+6''g . . b7'+3''+6''X . . b7'+3''+6''o . b7'+3''+6'' . . . b7'+3''+6''o |
+guitar | . b7'+3''+6'':mute . b7'+3''+6''g:mute . . b7'+3''+6''X:mute . . b7'+3''+6''o:mute . b7'+3''+6'':mute . . . b7'+3''+6''o:mute |
 ```
 
 ## On a major ninth
@@ -442,7 +442,7 @@ meter: 4/4
 step: 1/16
 chords: Ebmaj9
 velocity: X=80-84 x=72-78 o=56-68 g=42-50
-guitar | . 3'+5'+7' . 3'+5'+7'g . . 3'+5'+7'X . . 3'+5'+7'o . 3'+5'+7' . . . 3'+5'+7'o |
+guitar | . 3'+5'+7':mute . 3'+5'+7'g:mute . . 3'+5'+7'X:mute . . 3'+5'+7'o:mute . 3'+5'+7':mute . . . 3'+5'+7'o:mute |
 ```
 
 ## On a major seventh
@@ -451,7 +451,7 @@ meter: 4/4
 step: 1/16
 chords: Abmaj7
 velocity: X=80-84 x=72-78 o=56-68 g=42-50
-guitar | . 7'+3''+5'' . 7'+3''+5''g . . 7'+3''+5''X . . 7'+3''+5''o . 7'+3''+5'' . . . 7'+3''+5''o |
+guitar | . 7'+3''+5'':mute . 7'+3''+5''g:mute . . 7'+3''+5''X:mute . . 7'+3''+5''o:mute . 7'+3''+5'':mute . . . 7'+3''+5''o:mute |
 ```
 
 <!-- lorekit-record
