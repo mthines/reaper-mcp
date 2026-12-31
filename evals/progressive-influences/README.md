@@ -37,3 +37,6 @@ figures are measured over the heavy bars only.
   not.
 - Most targets are guesses; none was measured from recordings.
 - Nothing here measures the riff that restarts on each downbeat, or the sound.
+- The words-only arm (`progressive-name`) is kept empty only because the style is not published: its runs already
+  look up the built-in `progressive-metal` record. Once the style is published they would read it, so any new run
+  has to block that read for this arm first.
