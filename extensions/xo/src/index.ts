@@ -18,7 +18,7 @@ async function openXo(api: ExtensionApi, trackIndex: number, fxIndex?: number): 
     if (!res.success) return { ok: false, error: res.error ?? 'could not read the track' };
     const all = (res.data as { fxList?: { index: number; name: string }[] } | undefined)?.fxList ?? [];
     const found = all.filter((f) => XO_VST3.test(f.name));
-    if (found.length === 0) return { ok: false, error: `No XO on track ${trackIndex} (only the VST3 version of XO can be edited)` };
+    if (found.length === 0) return { ok: false, error: `No XO found by name on track ${trackIndex} (only the VST3 version of XO can be edited). If XO was renamed, pass fxIndex` };
     if (found.length > 1) return { ok: false, error: `Track ${trackIndex} has ${found.length} XOs (FX ${found.map((f) => f.index).join(', ')}); pass fxIndex` };
     index = found[0].index;
   }

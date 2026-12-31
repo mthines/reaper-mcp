@@ -133,7 +133,7 @@ describe('xo extension', () => {
   });
 
   it.each([
-    ['no XO', 0, 'No XO'],
+    ['no XO', 0, 'If XO was renamed, pass fxIndex'],
     ['two XOs', 2, 'pass fxIndex'],
   ])('asks which FX to edit when the track has %s', async (_, count, error) => {
     const xo = fx[1];
