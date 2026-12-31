@@ -6,11 +6,13 @@ import { notesOf } from '../lib/midi.mjs';
 export const BARS = 16;
 const HALF = BARS / 2;
 const TOGETHER = 0.07;
+/** How early a note may be and still belong to the bar it leads into, in beats */
+const EARLY = 0.06;
 const share = (xs, test) => (xs.length ? xs.filter(test).length / xs.length : 0);
 
 const track = (output, name) => notesOf({ ...output, tracks: output.tracks.filter((t) => t.name === name) })
-  .filter((n) => n.beat < BARS * 4 - 0.06);
-const inBar = (notes, bar) => notes.filter((n) => n.beat >= bar * 4 - 0.06 && n.beat < (bar + 1) * 4 - 0.06)
+  .filter((n) => n.beat < BARS * 4 - EARLY);
+const inBar = (notes, bar) => notes.filter((n) => n.beat >= bar * 4 - EARLY && n.beat < (bar + 1) * 4 - EARLY)
   .map((n) => ({ ...n, pos: Math.max(0, n.beat - bar * 4) }));
 const at = (notes, pos) => notes.some((n) => Math.abs(n.pos - pos) <= TOGETHER);
 const BEATS = [0, 1, 2, 3];
@@ -28,7 +30,7 @@ export function pop(output) {
   const compared = [...Array(HALF).keys()].filter((i) => Number.isFinite(roots[i]) && Number.isFinite(roots[i + HALF]));
   // A bar's bass rhythm, as 16th slots
   const rhythms = bars.map((bar) => [...new Set(inBar(bass, bar).map((n) => Math.round(n.pos * 4)))].join(' ')).filter(Boolean);
-  const onsets = (half) => pitched.flat().filter((n) => (n.beat < HALF * 4 - 0.06) === (half === 0))
+  const onsets = (half) => pitched.flat().filter((n) => (n.beat < HALF * 4 - EARLY) === (half === 0))
     .reduce((set, n) => set.add(Math.round(n.beat * 8)), new Set()).size;
   const lastBeat = HALF * 4 - 1;
   const sounds = (notes) => notes.some((n) => n.beat < lastBeat + 1 - TOGETHER && n.beat + n.duration > lastBeat + TOGETHER);
