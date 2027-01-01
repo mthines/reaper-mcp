@@ -144,12 +144,19 @@ export async function remoteCommand(argv: string[], pageFile: string): Promise<n
       }
     };
     const timer = setInterval(tick, TICK_MS);
+    const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
+    // A closed terminal stops a server started in it, not a switched one: Node undoes nohup's ignoring of SIGHUP
+    const onSignal = (signal: NodeJS.Signals) => {
+      if (signal !== 'SIGHUP' || !switched) stop();
+    };
     const stop = () => {
       clearInterval(timer);
+      for (const s of signals) process.off(s, onSignal);
       resolve();
     };
-    process.once('SIGINT', stop);
-    process.once('SIGTERM', stop);
+    for (const s of signals) process.on(s, onSignal);
+    // Also after an uncaught error, and for a command still being written when it stops
+    process.off('exit', withdrawCommands).once('exit', withdrawCommands);
     tick();
   });
   server.close();
@@ -159,6 +166,5 @@ export async function remoteCommand(argv: string[], pageFile: string): Promise<n
   // Left alone when a newer server holds remote.on: it is that one's by now
   if (!textOf(onFile)) rmSync(feedFile, { force: true });
   withdrawCommands();
-  process.once('exit', withdrawCommands); // one that was still being written just now
   return 0;
 }

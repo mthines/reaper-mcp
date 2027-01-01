@@ -122,6 +122,23 @@ describe('the phone remote’s server', () => {
     await play;
   });
 
+  it('takes back its Play when the terminal it was started in closes, which a switched server survives', async () => {
+    writeFileSync(join(dir, 'heartbeat.json'), '{}');
+    const byHand = launch();
+    const phone = await pairedPhone();
+    const play = phone.post('/api/transport', { action: 'play' }).catch(() => undefined); // hung up on
+    await vi.waitFor(() => expect(waiting()).toHaveLength(1), WAIT);
+    process.emit('SIGHUP', 'SIGHUP');
+    await expect(byHand).resolves.toBe(0);
+    expect(waiting()).toEqual([]);
+    await play;
+
+    switchOn('run-1');
+    const other = await pairedPhone();
+    process.emit('SIGHUP', 'SIGHUP');
+    expect(await other.status()).toBe(404);
+  });
+
   it('starts no render for a mix that was still being prepared when it was turned off', async () => {
     writeFileSync(join(dir, 'heartbeat.json'), '{}');
     switchOn('run-1');
