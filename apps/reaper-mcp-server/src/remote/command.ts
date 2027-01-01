@@ -10,7 +10,7 @@ import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'nod
 import type { Server } from 'node:http';
 import { networkInterfaces, tmpdir, type NetworkInterfaceInfo } from 'node:os';
 import { join } from 'node:path';
-import { ensureBridgeDir, sendCommand } from '../bridge.js';
+import { ensureBridgeDir, sendCommand, withdrawCommands } from '../bridge.js';
 import { Mix } from './mix.js';
 import { Phones } from './phones.js';
 import { createRemoteServer, type Bridge } from './server.js';
@@ -158,5 +158,7 @@ export async function remoteCommand(argv: string[], pageFile: string): Promise<n
   if (inCharge()) rmSync(onFile, { force: true });
   // Left alone when a newer server holds remote.on: it is that one's by now
   if (!textOf(onFile)) rmSync(feedFile, { force: true });
+  withdrawCommands();
+  process.once('exit', withdrawCommands); // one that was still being written just now
   return 0;
 }

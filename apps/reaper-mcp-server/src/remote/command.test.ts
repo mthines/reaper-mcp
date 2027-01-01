@@ -1,7 +1,7 @@
 /** `reaper-mcp remote` as it runs: over real HTTP, ruled by the files the Phone remote switch writes. */
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { request, type IncomingMessage } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -29,6 +29,8 @@ afterEach(async () => {
 });
 
 const feed = () => JSON.parse(readFileSync(join(dir, 'remote.json'), 'utf8')) as { port: number; code: string };
+/** The commands waiting for REAPER */
+const waiting = () => readdirSync(dir).filter((f) => f.startsWith('command_')).map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')) as { id: string; type: string });
 const WAIT = { timeout: 5000, interval: 20 };
 
 /** What the switch does on every start */
@@ -52,7 +54,8 @@ async function pairedPhone() {
   const res = await pair(code);
   const cookie = (res.headers.get('set-cookie') ?? '').split(';')[0];
   // A mix that does not exist answers 404 to a paired phone, and asks REAPER nothing
-  return { port, pair, status: async () => (await fetch(`${base}/api/mix/none`, { headers: { cookie } })).status };
+  const post = (path: string, body: unknown) => fetch(base + path, { method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  return { port, pair, post, status: async () => (await fetch(`${base}/api/mix/none`, { headers: { cookie } })).status };
 }
 
 describe('the phone remote’s server', () => {
@@ -102,6 +105,21 @@ describe('the phone remote’s server', () => {
     await expect(server).resolves.toBe(0);
     await expect(phone.status()).rejects.toThrow();
     expect(existsSync(join(dir, 'remote_phones.json'))).toBe(true);
+  });
+
+  it('takes back a Play REAPER never got to, so the next REAPER does not run it, and leaves other programs’ commands', async () => {
+    writeFileSync(join(dir, 'heartbeat.json'), '{}');
+    writeFileSync(join(dir, 'command_other.json'), JSON.stringify({ id: 'other', type: 'play' }));
+    const reaper = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)']);
+    const server = switchOn('run-1', `--reaper-pid=${reaper.pid}`);
+    const phone = await pairedPhone();
+    const play = phone.post('/api/transport', { action: 'play' }).catch(() => undefined); // hung up on
+    await vi.waitFor(() => expect(waiting().map((c) => c.type)).toContain('_navigator_transport'), WAIT);
+
+    reaper.kill();
+    await server;
+    expect(waiting().map((c) => c.id)).toEqual(['other']);
+    await play;
   });
 
   it('says in words the switch passes on why it cannot start', async () => {
