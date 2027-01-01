@@ -102,6 +102,9 @@ events:
   influence_opened:          # the Influences view (preview): never a name or id
     layer: [user, built-in]
     style: boolean           # built on other influences
+  influence_part_switched:   # another part of the open influence, from the drawer's switcher or the palette; never a name or id
+    layer: [user, built-in]  # of the part switched to
+    style: boolean
   influence_prompt_copied:
     prompt: [use, player, style]
   influences_filtered:

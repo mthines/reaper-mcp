@@ -55,6 +55,7 @@ export type TrackEvent =
   | { name: 'plugin_contribute_clicked'; count: number; prefilled: boolean }
   | { name: 'plugin_publish_completed'; outcome: 'published' | 'refused' | 'failed'; removed_copy: boolean; replaced: boolean }
   | { name: 'influence_opened'; layer: 'user' | 'built-in'; style: boolean }
+  | { name: 'influence_part_switched'; layer: 'user' | 'built-in'; style: boolean }
   | { name: 'influence_prompt_copied'; prompt: 'use' | 'player' | 'style' }
   | { name: 'influences_filtered'; filter: 'all' | 'user' | 'built-in' }
   | { name: 'influence_contribute_clicked'; count: number; prefilled: boolean }

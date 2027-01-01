@@ -47,6 +47,11 @@ export function InfluencesView({ feed, query, now, onOpenSettings }: { feed: Inf
     track({ name: 'influence_opened', layer: i.layer, style: i.builtOn.length > 0 });
     setOpenId(i.id, 'push');
   };
+  const switchPart = (id: string) => {
+    const part = feed.influences.find((i) => i.id === id);
+    if (part && id !== openId) track({ name: 'influence_part_switched', layer: part.layer, style: part.builtOn.length > 0 });
+    setOpenId(id, 'replace');
+  };
   const chooseFilter = (f: Filter) => {
     if (f !== filter) track({ name: 'influences_filtered', filter: f });
     setFilter(f);
@@ -185,7 +190,7 @@ export function InfluencesView({ feed, query, now, onOpenSettings }: { feed: Inf
           all={feed.influences}
           builtInMissing={feed.builtInMissing}
           now={now}
-          onPart={(id) => setOpenId(id, 'replace')}
+          onPart={switchPart}
           onClose={() => setOpenId(null)}
           onContribute={contribute}
         />
