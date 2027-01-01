@@ -933,13 +933,10 @@ switch (command) {
     break;
 
   case 'remote':
-    remoteCommand(process.argv.slice(3), join(resolveAssetDir(__dirname, 'bridge-ui'), BRIDGE_UI_FILE)).then(
-      (code) => process.exit(code),
-      (err: unknown) => {
-        console.error(err instanceof Error ? err.message : err);
-        process.exit(1);
-      },
-    );
+    initTelemetry().then(() => remoteCommand(process.argv.slice(3), join(resolveAssetDir(__dirname, 'bridge-ui'), BRIDGE_UI_FILE))).catch((err: unknown) => {
+      console.error(err instanceof Error ? err.message : err);
+      return 1;
+    }).then((code) => shutdownTelemetry().finally(() => process.exit(code)));
     break;
 
   case 'extension':

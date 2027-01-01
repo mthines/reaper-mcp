@@ -69,7 +69,10 @@ export class Mix {
     // Set before the first await, so a second request in the same moment joins this one
     this.#running = this.#render().then(
       () => { this.#error = null; },
-      (err: unknown) => { this.#error = err instanceof MixError ? err.message : 'The mix could not be prepared.'; },
+      (err: unknown) => {
+        if (!(err instanceof MixError)) console.error('[reaper-mcp remote] The mix could not be prepared:', err);
+        this.#error = err instanceof MixError ? err.message : 'The mix could not be prepared.';
+      },
     ).finally(() => { this.#running = null; });
   }
 
