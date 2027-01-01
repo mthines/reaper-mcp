@@ -18,6 +18,8 @@ afterEach(() => server?.close());
 async function check(active: Page[] | number, archived: Page[] = [{ entries: [] }]) {
   server = createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://fake');
+    // The check must list everything the token can read, never one scope
+    if (url.searchParams.has('scope')) return void res.writeHead(400).end('{}');
     if (typeof active === 'number') {
       res.writeHead(active).end('{}');
       return;
