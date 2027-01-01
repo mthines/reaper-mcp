@@ -12,6 +12,7 @@ const LIB = readFileSync(join(__dirname, '../../../reaper/mcp_navigator_lib.lua'
 
 const FAKE = `
   play, cursor, playpos, rep, changes = 0, 0, 0, 0, 7
+  project = "song A"
   time_sel, loop_pts, added, pressed = {0, 0}, {0, 0}, {}, {}
   local red, blue = 0x1000000 | 0x0000FF, 0x1000000 | 0xFF0000 -- REAPER's native order here is BGR
   tracks = {
@@ -71,6 +72,8 @@ const FAKE = `
     end,
     Undo_BeginBlock = function() end,
     Undo_EndBlock = function(name) undo = name end,
+    EnumProjects = function() return project, project .. ".rpp" end,
+    GetProjectStateChangeCount = function() return changes end,
     AddProjectMarker2 = function(_, rgn, pos, _, name) added[#added + 1] = { pos, name }; changes = changes + 1; return 9 end,
   }
   lib = dofile("/lib/nav.lua")
@@ -166,6 +169,14 @@ describe('transport', () => {
     const lua = await start();
     expect(await lua.doString('return request({ action = "repeat", on = true })')).toMatchObject({ repeat: true });
     expect(await lua.doString('return request({ action = "repeat", on = false })')).toMatchObject({ repeat: false });
+  });
+
+  it('tells two open projects with the same change count apart', async () => {
+    const lua = await start();
+    const first = await lua.doString('return lib.stamp(api)');
+    expect(await lua.doString('return lib.stamp(api)')).toBe(first);
+    expect(await lua.doString('project = "song B"; return lib.stamp(api)')).not.toBe(first);
+    expect(await lua.doString('project = "song A"; changes = changes + 1; return lib.stamp(api)')).not.toBe(first);
   });
 
   it('adds a marker as one undo step and reports the counter it moved', async () => {

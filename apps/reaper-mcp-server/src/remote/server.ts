@@ -74,7 +74,7 @@ export function createRemoteServer({ bridge, phones, mix, pageFile, inCharge = (
       return { transport, mix: mix.status() };
     },
     'POST /api/transport': async (body) => {
-      const state = await ask('_navigator_transport', parseJson(body, TransportBody), STATE_TIMEOUT_MS) as { changesBefore: number; changes: number };
+      const state = await ask('_navigator_transport', parseJson(body, TransportBody), STATE_TIMEOUT_MS) as { changesBefore: string; changes: string };
       mix.follow(state.changesBefore, state.changes);
       return { transport: state, mix: mix.status() };
     },

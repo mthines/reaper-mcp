@@ -3,7 +3,7 @@ import type { Song } from './song.js';
 /** 40 bars of 4/4 at 120 BPM (2 s a bar) on a ruler that starts at 1:00 and bar 5, in three regions */
 export const SONG: Song = {
   project: 'Night Drive',
-  changes: 7,
+  changes: 'a:7',
   length: 80,
   rulerOffset: 60,
   firstBar: 5,

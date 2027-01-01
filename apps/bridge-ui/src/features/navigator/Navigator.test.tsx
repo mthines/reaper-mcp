@@ -14,7 +14,7 @@ function fakeServer() {
   const s = {
     song: SONG,
     songHeld: undefined as Promise<void> | undefined,
-    transport: { changes: 7, playing: false, paused: false, recording: false, position: 0, repeat: false } as Transport,
+    transport: { changes: 'a:7', playing: false, paused: false, recording: false, position: 0, repeat: false } as Transport,
     mix: { state: 'none' } as Mix,
     code: null as string | null,
     down: null as Refused | null,
@@ -78,7 +78,7 @@ function fakeAudio() {
   });
 }
 
-const READY: Mix = { state: 'ready', id: 'a1', changes: 7, length: 80, bytes: 1000 };
+const READY: Mix = { state: 'ready', id: 'a1', changes: 'a:7', length: 80, bytes: 1000 };
 // The other projects test alongside in CI: room for a busy machine
 const TIMEOUT = { timeout: 30_000 };
 const waitFor = <T,>(check: () => T) => waitForIn(check, { timeout: 10_000 });
@@ -302,7 +302,7 @@ describe('states', TIMEOUT, () => {
   });
 
   it('says when the project changed since the mix, and keeps the old mix playable while the new one renders', async () => {
-    server.mix = { ...READY, changes: 6 } as Mix;
+    server.mix = { ...READY, changes: 'a:6' } as Mix;
     open();
     await userEvent.click(await appear('Update mix'));
     await says(/keep listening to the previous mix/);
@@ -312,7 +312,7 @@ describe('states', TIMEOUT, () => {
   it('offers a new mix only once the song is there: a render hides a song that has not arrived', async () => {
     let arrive!: () => void;
     server.songHeld = new Promise((resolve) => (arrive = resolve));
-    server.mix = { ...READY, changes: 6 } as Mix;
+    server.mix = { ...READY, changes: 'a:6' } as Mix;
     open();
     await waitFor(() => expect(document.querySelector('audio')).toHaveAttribute('src'));
     expect(page.queryByRole('button', { name: 'Update mix' })).toBeNull();

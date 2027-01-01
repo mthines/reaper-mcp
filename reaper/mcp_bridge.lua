@@ -1423,17 +1423,17 @@ end
 -- The phone's Navigator (apps/reaper-mcp-server/src/remote)
 handlers._navigator_feed = function()
   if not ext.navigator then return nil, "mcp_navigator_lib.lua is missing: run reaper-mcp setup" end
-  return ext.navigator.feed(reaper, reaper.GetProjectStateChangeCount(0), (select(2, reaper.EnumProjects(-1)) or ""):match("([^/\\]+)$") or "")
+  return ext.navigator.feed(reaper, ext.navigator.stamp(reaper), (select(2, reaper.EnumProjects(-1)) or ""):match("([^/\\]+)$") or "")
 end
 
 handlers._navigator_state = function()
   if not ext.navigator then return nil, "mcp_navigator_lib.lua is missing: run reaper-mcp setup" end
-  return ext.navigator.state(reaper, reaper.GetProjectStateChangeCount(0))
+  return ext.navigator.state(reaper, ext.navigator.stamp(reaper))
 end
 
 handlers._navigator_transport = function(params)
   if not ext.navigator then return nil, "mcp_navigator_lib.lua is missing: run reaper-mcp setup" end
-  return ext.navigator.transport(reaper, params, function() return reaper.GetProjectStateChangeCount(0) end)
+  return ext.navigator.transport(reaper, params, function() return ext.navigator.stamp(reaper) end)
 end
 
 -- The whole mix, through the analysis tools' render cache

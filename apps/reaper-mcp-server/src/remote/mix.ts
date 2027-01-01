@@ -10,11 +10,11 @@ const run = promisify(execFile);
 /** REAPER answers nothing while it renders; a long song with heavy plugins takes minutes */
 const RENDER_TIMEOUT_MS = 30 * 60_000;
 
-export interface MixFile { id: string; path: string; type: string; bytes: number; changes: number; length: number }
+export interface MixFile { id: string; path: string; type: string; bytes: number; changes: string; length: number }
 export type MixStatus =
   | { state: 'none' | 'rendering' }
   | { state: 'failed'; error: string }
-  | { state: 'ready'; id: string; changes: number; length: number; bytes: number };
+  | { state: 'ready'; id: string; changes: string; length: number; bytes: number };
 
 /** Writes `wav` as compressed audio next to `base`; answers the file it made. */
 export type Encode = (wav: string, base: string) => Promise<{ path: string; type: string }>;
@@ -58,8 +58,8 @@ export class Mix {
     return this.#file?.id === id ? this.#file : null;
   }
 
-  /** The phone moved REAPER's change counter itself (a loop range, a marker): the audio is still the song's. */
-  follow(before: number, after: number): void {
+  /** The phone changed the song itself (a loop range, a marker): the audio is still the song's. */
+  follow(before: string, after: string): void {
     if (this.#file?.changes === before) this.#file.changes = after;
   }
 
@@ -82,12 +82,12 @@ export class Mix {
   }
 
   async #render(): Promise<void> {
-    const before = await this.#ask<{ changes: number }>('_navigator_state');
+    const before = await this.#ask<{ changes: string }>('_navigator_state');
     if (this.#file && this.#file.changes === before.changes) return;
     const { length } = await this.#ask<{ length: number }>('_navigator_feed');
     if (!(length > 0)) throw new MixError('The project is empty, so there is nothing to play.');
     const { wavPath } = await this.#ask<{ wavPath: string }>('_navigator_render', { length }, RENDER_TIMEOUT_MS);
-    const after = await this.#ask<{ changes: number }>('_navigator_state');
+    const after = await this.#ask<{ changes: string }>('_navigator_state');
     await mkdir(this.dir, { recursive: true, mode: 0o700 });
     const id = `${Date.now().toString(36)}-${++this.#made}`;
     const out = await this.encode(wavPath, join(this.dir, id));

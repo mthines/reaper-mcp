@@ -12,6 +12,11 @@ M.MAX_BARS = 5000
 
 local BARS = 1 -- format_timestr_pos mode: measures.beats
 
+--- Which song this is, as it is now. REAPER counts changes per project, so two open projects can have the same count.
+function M.stamp(api)
+  return tostring((api.EnumProjects(-1))) .. ":" .. tostring((api.GetProjectStateChangeCount(0)))
+end
+
 --- "97.1.00": the bar, beat and hundredths REAPER's ruler shows at a position
 function M.bar_label(api, pos)
   return api.format_timestr_pos(pos, "", BARS)
@@ -182,7 +187,7 @@ function actions.marker(api, p)
 end
 
 --- One transport request: { action = play|pause|seek|repeat|loop|marker, position?, on?, start?, end?, name? }.
---- Answers the new state; changesBefore lets the caller see that only this request moved REAPER's change counter.
+--- Answers the new state; changesBefore lets the caller see that only this request changed the song.
 --- stamp is a function here: it is read before and after.
 function M.transport(api, p, stamp)
   local run = type(p.action) == "string" and actions[p.action]

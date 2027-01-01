@@ -1,8 +1,8 @@
 /** The calls this page makes to the phone's server (apps/reaper-mcp-server/src/remote/server.ts). */
 
 export interface Transport {
-  /** REAPER's change counter */
-  changes: number;
+  /** Names the open project and its change count; another value is another song, or the song changed */
+  changes: string;
   playing: boolean;
   paused: boolean;
   recording: boolean;
@@ -12,7 +12,7 @@ export interface Transport {
   loopEnd?: number;
 }
 
-export interface ReadyMix { state: 'ready'; id: string; changes: number; length: number; bytes: number }
+export interface ReadyMix { state: 'ready'; id: string; changes: string; length: number; bytes: number }
 export type Mix = { state: 'none' | 'rendering' } | { state: 'failed'; error: string } | ReadyMix;
 
 /** transport is null while REAPER renders: it answers nothing then */

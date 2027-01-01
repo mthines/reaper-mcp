@@ -5,8 +5,8 @@ export interface SongTrack { index: number; name: string; color?: number; muted?
 export interface SongMark { id: number; name: string; start: number; color?: number }
 export interface Song {
   project: string;
-  /** REAPER's change counter when this was read */
-  changes: number;
+  /** Transport's changes when this was read */
+  changes: string;
   length: number;
   /** What REAPER's ruler shows at second 0 */
   rulerOffset: number;
