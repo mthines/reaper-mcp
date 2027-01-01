@@ -19,6 +19,32 @@ and the code disagree, the code wins and this page has a bug.
 | **FX chains and templates stay in REAPER's folders** | `save_fx_chain` and `save_track_template` take a name under `FXChains/` or `TrackTemplates/`. Absolute paths, drive letters and `..` are refused. An existing file is replaced only with `overwrite: true`. | `resource_path()` in `reaper/mcp_items_lib.lua` |
 | **See everything it does** | Every command is logged with timing and errors in the bridge window, tagged by session. | `apps/bridge-ui` |
 
+## The phone remote
+
+**Phone remote** (Settings on the bridge page, off by default and behind the `phone-remote` flag) starts a small server
+that listens on every network interface of your computer, on port 8097 or the next free one. Nothing listens before it is
+turned on.
+
+| Guarantee | How it works | Where |
+|---|---|---|
+| **Only paired phones** | A phone pairs with a code that works once, for 10 minutes, and is refused after 5 wrong tries. Every other call answers 401 without the cookie it got, and nothing reaches REAPER. The computer keeps only hashes of those cookies. | `apps/reaper-mcp-server/src/remote/phones.ts`, `server.ts` |
+| **A short list of actions** | Read the song map and the transport, play, pause, move, repeat, loop, add a marker, render the mix to a temp file. There is no route to any other command. | `api` in `apps/reaper-mcp-server/src/remote/server.ts` |
+| **Off means off** | Turning the switch off stops the server and forgets every paired phone. | `reaper/mcp_remote_lib.lua` |
+| **Gone when REAPER is** | The server stops within seconds of REAPER quitting. It starts again with REAPER while the switch is on, and the phones stay paired. One you started yourself (`reaper-mcp remote`) runs until you stop it. | `apps/reaper-mcp-server/src/remote/command.ts` |
+
+What it does not cover:
+
+- **Read-only mode and Pause do not stop a paired phone.** They hold back agents; the phone is you.
+- **The page is plain HTTP.** Someone who can record the traffic on your network could copy a phone's cookie. Use it on
+  networks you trust, or through Tailscale, which encrypts it.
+- **REAPER's own web interface has no password.** `reaper-mcp setup` enables it on port 8099 for the bridge page, and
+  REAPER listens on your network with it. Anyone who can reach that port can already control REAPER. They can also turn
+  the phone remote on from there, even with the `phone-remote` flag off, read its pairing code and pair a device of
+  their own, which can then fetch the rendered mix. Settings shows the switch whenever the remote is on, and how many
+  phones are paired. To close that, set a password in REAPER (Preferences → Control/OSC/web) or block port 8099 in your
+  computer's firewall. Then turn the phone remote on and off once: a device that is already paired stays paired until the
+  remote is turned off.
+
 ## What is not enforced
 
 - **Snapshots are not automatic.** The mix skills save a snapshot before and after a task, and `run_plan` has an

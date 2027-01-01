@@ -41,7 +41,7 @@ events:
   update_whats_new_shown:    # the "See what's new" toast after an update's reload
     source: [npm, clone]
   setting_changed:
-    setting: [paused, readonly, open_on_start, dev, autostart, error_notifications, usage_stats]
+    setting: [paused, readonly, open_on_start, dev, autostart, phone_remote, error_notifications, usage_stats]
     enabled: boolean
     source: [settings, notice]
   feature_flag_exposed:      # a flag was read by the page, once per flag per page load (lib/flag-store.ts); arms of an experiment compare on variant

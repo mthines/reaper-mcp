@@ -1,0 +1,15 @@
+.group { display: grid; gap: 4px; }
+.group h3 { margin: 0 0 4px; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.hint { margin: 0; font-size: 11.5px; line-height: 1.45; color: var(--muted); }
+.failed { display: grid; gap: 8px; justify-items: start; }
+.failed p { margin: 0; font-size: 11.5px; line-height: 1.45; color: var(--bad); }
+
+.pair { display: grid; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); }
+.qr { display: block; width: min(100%, 200px); justify-self: center; border-radius: 8px; background: var(--text); fill: var(--bg); }
+.addresses { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.addresses legend { padding: 0; margin-bottom: 6px; font-size: 13px; }
+.address { display: flex; align-items: baseline; gap: 8px; font-size: 12px; cursor: pointer; }
+.address span { min-width: 0; overflow-wrap: anywhere; }
+.address span span { display: block; color: var(--muted); user-select: all; }
+.code { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.codeText { font: 600 20px/1.4 var(--mono); letter-spacing: 0.08em; user-select: all; }

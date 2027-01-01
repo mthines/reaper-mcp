@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { manualInstallHint, openInBrowserToInstall, promptInstall, useInstallState } from '../../lib/install.js';
 import { track, type TrackEvent, type UsageStatsState } from '../../lib/analytics.js';
-import type { BridgeSettings, SettingKey } from '../../lib/status.js';
+import type { BridgeSettings, PhoneRemoteStatus, SettingKey } from '../../lib/status.js';
 import { notificationPermission } from '../../app/useErrorNotifications.js';
 import { LoreKitSetting, PublishSetting } from './LoreKitSettings.js';
+import { PhoneRemote, type PhoneRemoteAction } from '../remote/index.js';
 import { Icon, Toggle } from '../../components/index.js';
 import { cx } from '../../lib/cx.js';
 import drawerStyles from '../../styles/drawer.module.css';
@@ -26,6 +27,8 @@ export function SettingsPanel({
   onRestart,
   autostartInstalled,
   onOpenDeveloper,
+  phoneRemote,
+  onPhoneRemote,
 }: {
   settings: BridgeSettings;
   onSet: (key: SettingKey, on: boolean) => void;
@@ -47,6 +50,9 @@ export function SettingsPanel({
   autostartInstalled?: boolean;
   /** Opens the Developer drawer (feature flags); offered only in developer mode */
   onOpenDeveloper?: () => void;
+  /** Absent when this bridge cannot start the phone remote */
+  phoneRemote?: PhoneRemoteStatus;
+  onPhoneRemote?: (action: PhoneRemoteAction) => void;
 }) {
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => ev.key === 'Escape' && onClose();
@@ -103,6 +109,7 @@ export function SettingsPanel({
           />
           <InstallSetting />
         </div>
+        {phoneRemote && onPhoneRemote && <PhoneRemote remote={phoneRemote} onRequest={onPhoneRemote} />}
         <div className={styles.settingGroup}>
           <h3>Bridge</h3>
           {settings.autostart !== undefined && (

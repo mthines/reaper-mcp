@@ -1,0 +1,307 @@
+/** The phone remote's server over real HTTP, with a fake REAPER behind it. */
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFile } from 'node:fs/promises';
+import type { Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { addresses } from './command.js';
+import { Mix, type Encode } from './mix.js';
+import { CODE_TTL_MS, Phones } from './phones.js';
+import { createRemoteServer, type Bridge } from './server.js';
+
+/** 1000 bytes whose value is their own position (mod 251), so a wrong offset shows */
+const AUDIO = Buffer.from(Array.from({ length: 1000 }, (_, i) => i % 251));
+
+const cleanups: (() => void)[] = [];
+afterEach(() => {
+  for (const c of cleanups.splice(0)) c();
+  vi.restoreAllMocks();
+});
+
+async function start() {
+  const dir = mkdtempSync(join(tmpdir(), 'remote-test-'));
+  writeFileSync(join(dir, 'page.html'), '<title>Navigator</title>');
+  writeFileSync(join(dir, 'mcp_bridge_icon_192.png'), 'icon');
+  writeFileSync(join(dir, 'render.wav'), AUDIO);
+  const calls: { type: string; params?: Record<string, unknown> }[] = [];
+  const reaper = { changes: 1, renders: 0, finishRender: null as null | (() => void), holdRender: false, answer: null as null | Awaited<ReturnType<Bridge>> };
+  const bridge: Bridge = async (type, params) => {
+    calls.push({ type, params });
+    if (reaper.answer) return reaper.answer;
+    if (type === '_navigator_state') return { success: true, data: { changes: reaper.changes, playing: false, position: 0 } };
+    if (type === '_navigator_feed') return { success: true, data: { length: 12, tracks: [] } };
+    if (type === '_navigator_transport') {
+      const changesBefore = reaper.changes;
+      if (params?.['action'] === 'marker') reaper.changes += 1;
+      return { success: true, data: { changesBefore, changes: reaper.changes, playing: params?.['action'] === 'play' } };
+    }
+    reaper.renders += 1;
+    if (reaper.holdRender) await new Promise<void>((r) => { reaper.finishRender = r; });
+    return { success: true, data: { wavPath: join(dir, 'render.wav'), changes: reaper.changes } };
+  };
+  const clock = { now: 1_000_000 };
+  const phones = new Phones(join(dir, 'phones.json'), () => clock.now);
+  const encode: Encode = async (wav, base) => {
+    await copyFile(wav, `${base}.m4a`);
+    return { path: `${base}.m4a`, type: 'audio/mp4' };
+  };
+  const mix = new Mix(bridge, join(dir, 'mixes'), encode);
+  const server: Server = createRemoteServer({ bridge, phones, mix, pageFile: join(dir, 'page.html') });
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  cleanups.push(() => { server.closeAllConnections(); server.close(); rmSync(dir, { recursive: true, force: true }); });
+
+  let cookie = '';
+  const get = (path: string, headers: Record<string, string> = {}) => fetch(base + path, { headers: { cookie, ...headers } });
+  const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
+    fetch(base + path, { method: 'POST', headers: { cookie, 'content-type': 'application/json', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) });
+  const pair = async (code = phones.code?.code ?? '') => {
+    const res = await post('/api/pair', { code });
+    if (res.ok) cookie = (res.headers.get('set-cookie') ?? '').split(';')[0];
+    return res;
+  };
+  const readyMix = async () => {
+    await post('/api/mix', {});
+    await mix.settled();
+    return ((await (await get('/api/state')).json()) as { mix: { id: string; state: string } }).mix;
+  };
+  return { dir, base, calls, reaper, phones, mix, clock, get, post, pair, readyMix, forget: () => { cookie = ''; } };
+}
+
+describe('pairing', () => {
+  it('a code pairs one phone, which then reaches REAPER', async () => {
+    const s = await start();
+    const code = s.phones.code!.code;
+    const res = await s.pair(code);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('set-cookie')).toMatch(/HttpOnly; SameSite=Strict/);
+    expect((await s.get('/api/song')).status).toBe(200);
+    s.forget();
+    expect((await s.pair(code)).status).toBe(403);
+  });
+
+  it('takes the code as people type it', async () => {
+    const s = await start();
+    const code = s.phones.code!.code;
+    expect((await s.pair(` ${code.slice(0, 4).toLowerCase()}-${code.slice(4)} `)).status).toBe(200);
+  });
+
+  it('a code stops working after ten minutes', async () => {
+    const s = await start();
+    const code = s.phones.code!.code;
+    s.clock.now += CODE_TTL_MS;
+    expect((await s.pair(code)).status).toBe(403);
+    expect(s.phones.code).toBeNull();
+  });
+
+  it('five wrong codes lock the right one out until there is a new one', async () => {
+    const s = await start();
+    const code = s.phones.code!.code;
+    const statuses: number[] = [];
+    for (let i = 0; i < 5; i++) statuses.push((await s.pair('WRONGONE')).status);
+    expect(statuses).toEqual([403, 403, 403, 403, 429]);
+    expect((await s.pair(code)).status).toBe(429);
+    s.phones.newCode();
+    expect((await s.pair()).status).toBe(200);
+  });
+
+  it.each([
+    ['GET', '/api/song'], ['GET', '/api/state'], ['POST', '/api/transport'], ['POST', '/api/mix'], ['GET', '/api/mix/abc'], ['GET', '/api/else'],
+  ])('%s %s answers 401 to a phone that is not paired, and REAPER hears nothing', async (method, path) => {
+    const s = await start();
+    const res = method === 'GET' ? await s.get(path, { cookie: `${s.phones.cookie}=guess` }) : await s.post(path, { action: 'play' });
+    expect(res.status).toBe(401);
+    expect(s.calls).toEqual([]);
+  });
+
+  it('a phone paired with a second REAPER on this computer stays paired with the first', async () => {
+    const first = await start();
+    const second = await start();
+    const jar = new Map<string, string>(); // as a browser keeps them: by name, for every port of the host
+    for (const s of [first, second]) {
+      const [name, value] = (await s.pair()).headers.get('set-cookie')!.split(';')[0].split('=');
+      jar.set(name, value);
+    }
+    const cookie = [...jar].map(([name, value]) => `${name}=${value}`).join('; ');
+    expect((await first.get('/api/song', { cookie })).status).toBe(200);
+    expect((await second.get('/api/song', { cookie })).status).toBe(200);
+  });
+
+  it('a paired phone stays paired when the server restarts, and its secret is not in the file', async () => {
+    const s = await start();
+    const secret = (await s.pair()).headers.get('set-cookie')!.split(';')[0].split('=')[1];
+    expect(new Phones(join(s.dir, 'phones.json')).knows(secret)).toBe(true);
+    expect(readFileSync(join(s.dir, 'phones.json'), 'utf8')).not.toContain(secret);
+  });
+});
+
+it('serves the page and the icon it links to a phone that is not paired yet', async () => {
+  const s = await start();
+  expect(await (await s.get('/phone')).text()).toContain('Navigator');
+  const icon = await s.get('/mcp_bridge_icon_192.png');
+  expect(icon.status).toBe(200);
+  expect(icon.headers.get('content-type')).toBe('image/png');
+});
+
+describe('ranges', () => {
+  it.each([
+    ['bytes=0-1', 0, 1],
+    ['bytes=300-699', 300, 699],
+    ['bytes=990-', 990, 999],
+    ['bytes=-10', 990, 999],
+    ['bytes=900-5000', 900, 999],
+  ])('%s answers exactly those bytes', async (range, first, last) => {
+    const s = await start();
+    await s.pair();
+    const { id } = await s.readyMix();
+    const res = await s.get(`/api/mix/${id}`, { range });
+    expect(res.status).toBe(206);
+    expect(res.headers.get('content-range')).toBe(`bytes ${first}-${last}/1000`);
+    expect(res.headers.get('content-length')).toBe(String(last - first + 1));
+    expect(Buffer.from(await res.arrayBuffer()).equals(AUDIO.subarray(first, last + 1))).toBe(true);
+  });
+
+  it('answers the whole file without a range, and says ranges work', async () => {
+    const s = await start();
+    await s.pair();
+    const { id } = await s.readyMix();
+    const res = await s.get(`/api/mix/${id}`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('accept-ranges')).toBe('bytes');
+    expect(res.headers.get('content-type')).toBe('audio/mp4');
+    expect(Buffer.from(await res.arrayBuffer()).equals(AUDIO)).toBe(true);
+  });
+
+  it('answers 416 past the end', async () => {
+    const s = await start();
+    await s.pair();
+    const { id } = await s.readyMix();
+    const res = await s.get(`/api/mix/${id}`, { range: 'bytes=1000-' });
+    expect(res.status).toBe(416);
+    expect(res.headers.get('content-range')).toBe('bytes */1000');
+  });
+});
+
+describe('one render', () => {
+  it('two requests at once render once, and the phone hears that it is rendering', async () => {
+    const s = await start();
+    await s.pair();
+    s.reaper.holdRender = true;
+    await Promise.all([s.post('/api/mix', {}), s.post('/api/mix', {})]);
+    await vi.waitFor(() => expect(s.reaper.finishRender).not.toBeNull());
+    expect(await (await s.get('/api/state')).json()).toEqual({ transport: null, mix: { state: 'rendering' } });
+    s.reaper.finishRender!();
+    await s.mix.settled();
+    expect(s.reaper.renders).toBe(1);
+    expect(await (await s.get('/api/state')).json()).toMatchObject({ mix: { state: 'ready', length: 12, bytes: 1000 } });
+  });
+
+  it('keeps the file while the song is the same, and renders again once it changed', async () => {
+    const s = await start();
+    await s.pair();
+    const first = await s.readyMix();
+    expect((await s.readyMix()).id).toBe(first.id);
+    expect(s.reaper.renders).toBe(1);
+    s.reaper.changes = 2;
+    const second = await s.readyMix();
+    expect(s.reaper.renders).toBe(2);
+    expect(second.id).not.toBe(first.id);
+    expect((await s.get(`/api/mix/${first.id}`)).status).toBe(404);
+  });
+
+  it('keeps the song it rendered when another project is opened right after', async () => {
+    const s = await start();
+    await s.pair();
+    s.reaper.holdRender = true;
+    await s.post('/api/mix', {});
+    await vi.waitFor(() => expect(s.reaper.finishRender).not.toBeNull());
+    s.reaper.finishRender!();
+    await Promise.resolve(); // the render has answered
+    s.reaper.changes = 2;
+    await s.mix.settled();
+    expect(s.mix.status()).toMatchObject({ state: 'ready', changes: 1 });
+  });
+
+  it('a marker set from the phone does not make the mix old', async () => {
+    const s = await start();
+    await s.pair();
+    const { id } = await s.readyMix();
+    await s.post('/api/transport', { action: 'marker', position: 3 });
+    expect((await s.readyMix()).id).toBe(id);
+    expect(s.reaper.renders).toBe(1);
+  });
+
+  it('reports a failed render in plain words and the next try works', async () => {
+    const s = await start();
+    await s.pair();
+    s.reaper.answer = { success: false, error: 'Render failed: /Users/me/Secret Song.rpp', unreachable: false };
+    await s.post('/api/mix', {});
+    await s.mix.settled();
+    expect(s.mix.status()).toEqual({ state: 'failed', error: 'REAPER could not render the mix. Look at REAPER on the computer for a message.' });
+    s.reaper.answer = null;
+    expect((await s.readyMix()).state).toBe('ready');
+  });
+});
+
+describe('refuses', () => {
+  it.each([
+    ['not JSON', 'play'],
+    ['an unknown action', { action: 'record' }],
+    ['a negative position', { action: 'seek', position: -1 }],
+    ['a position that is text', { action: 'seek', position: '4' }],
+    ['half a loop', { action: 'loop', start: 4 }],
+    ['a loop that ends before it starts', { action: 'loop', start: 4, end: 2 }],
+    ['fields the page does not send', { action: 'play', type: '_log_result' }],
+    ['a body past the limit', { action: 'marker', position: 1, name: 'x'.repeat(5000) }],
+  ])('%s with 400, and REAPER hears nothing', async (_what, body) => {
+    const s = await start();
+    await s.pair();
+    expect((await s.post('/api/transport', body)).status).toBe(400);
+    expect(s.calls).toEqual([]);
+  });
+
+  it('another site, and a form another site could post', async () => {
+    const s = await start();
+    await s.pair();
+    expect((await s.post('/api/transport', { action: 'play' }, { origin: 'https://evil.example' })).status).toBe(403);
+    expect((await s.post('/api/transport', { action: 'play' }, { origin: 'null' })).status).toBe(403);
+    expect((await s.post('/api/transport', { action: 'play' }, { 'content-type': 'text/plain' })).status).toBe(400);
+    expect(s.calls).toEqual([]);
+    expect((await s.post('/api/transport', { action: 'play' }, { origin: s.base })).status).toBe(200);
+  });
+
+  it('says REAPER is not answering with 503, without the bridge’s own text', async () => {
+    const s = await start();
+    await s.pair();
+    s.reaper.answer = { success: false, error: 'Timeout: no response from REAPER Lua bridge after 3000ms', unreachable: true };
+    const res = await s.post('/api/transport', { action: 'play' });
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ error: { code: 'reaper_unreachable', message: 'REAPER is not answering. Check that it is open on the computer.' } });
+  });
+
+  it('keeps a crash’s path and line off the phone, and passes a refusal on', async () => {
+    const s = await start();
+    await s.pair();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    s.reaper.answer = { success: false, error: 'Handler error: /Users/me/Library/mcp_navigator_lib.lua:12: boom' };
+    const crash = await s.get('/api/song');
+    expect(crash.status).toBe(502);
+    expect(await crash.text()).not.toContain('/Users');
+    s.reaper.answer = { success: false, error: 'REAPER is recording, so the phone leaves the transport alone.' };
+    expect(await (await s.get('/api/song')).json()).toMatchObject({ error: { message: 'REAPER is recording, so the phone leaves the transport alone.' } });
+  });
+});
+
+describe('addresses', () => {
+  const ip = (address: string, internal = false) => [{ address, internal, family: 'IPv4' as const, netmask: '', mac: '', cidr: null }];
+
+  it('offers the home network, an iPhone hotspot and Tailscale, not other tunnels or virtual machines', () => {
+    expect(addresses(8097, { lo0: ip('127.0.0.1', true), en0: ip('192.168.86.234'), en5: ip('172.20.10.2'), utun4: ip('100.76.12.64'), utun6: ip('10.2.0.2'), bridge100: ip('192.168.64.1') })).toEqual([
+      { url: 'http://192.168.86.234:8097/phone', kind: 'network' },
+      { url: 'http://172.20.10.2:8097/phone', kind: 'network' },
+      { url: 'http://100.76.12.64:8097/phone', kind: 'tailscale' },
+    ]);
+  });
+});

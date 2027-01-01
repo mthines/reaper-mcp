@@ -13,7 +13,7 @@ const REAPER_DIR = join(__dirname, '../../../reaper');
 const FAKE_SRC = readFileSync(join(__dirname, '__fixtures__/fake_reaper.lua'), 'utf8');
 const SCRIPTS = '/reaper/Scripts/';
 const BRIDGE_DIR = `${SCRIPTS}mcp_bridge_data/`;
-const LIBS = ['mcp_plan_lib.lua', 'mcp_actions_lib.lua', 'mcp_tracks_lib.lua', 'mcp_project_lib.lua', 'mcp_items_lib.lua', 'mcp_envelopes_lib.lua', 'mcp_edit_views_lib.lua'];
+const LIBS = ['mcp_plan_lib.lua', 'mcp_actions_lib.lua', 'mcp_tracks_lib.lua', 'mcp_project_lib.lua', 'mcp_items_lib.lua', 'mcp_envelopes_lib.lua', 'mcp_edit_views_lib.lua', 'mcp_navigator_lib.lua', 'mcp_render_lib.lua'];
 
 interface BridgeResponse {
   id: string;
@@ -89,6 +89,45 @@ describe('mcp_bridge.lua over file IPC', () => {
     const bridge = await startBridge();
     const res = await bridge.send('get_project_info');
     expect(res).toMatchObject({ id: 't1', success: true });
+  });
+
+  it('tells the phone’s server which open project it speaks of, also when both have the same change count', async () => {
+    const bridge = await startBridge();
+    await bridge.lua(`
+      project = "song A"
+      reaper.EnumProjects = function() return project, project end
+      reaper.GetProjectStateChangeCount = function() return 7 end
+      reaper.GetSet_LoopTimeRange = function() return 0, 0 end
+      reaper.GetSetRepeat = function() return 0 end
+      reaper.GetProjectLength = function() return 4 end
+      reaper.GetProjectTimeOffset = function() return 0 end
+      reaper.format_timestr_pos = function() return "1.1.00" end
+      reaper.EnumProjectMarkers3 = function() return 0 end
+      reaper.TimeMap_GetMeasureInfo = function(_, i) return i * 2.0, 0, 0, 4 end
+      -- A render writes the file its settings name
+      local set = {}
+      reaper.GetTempPath = function() return "/reaper/" end
+      reaper.GetSetProjectInfo = function(_, k, v, w) if w then set[k] = v end return set[k] or 0 end
+      reaper.GetSetProjectInfo_String = function(_, k, v, w) if w then set[k] = v end return true, set[k] or "" end
+      reaper.Main_OnCommand = function(id)
+        if id ~= 42230 then return end
+        local f = assert(io.open(set.RENDER_FILE .. set.RENDER_PATTERN .. ".wav", "w")); f:write("RIFF"); f:close()
+      end
+    `);
+    const asked = [['_navigator_state'], ['_navigator_feed'], ['_navigator_transport', { action: 'repeat', on: true }], ['_navigator_render', { length: 4 }]] as const;
+    const changes = async () => {
+      const all: unknown[] = [];
+      for (const [type, params] of asked) {
+        const res = await bridge.send(type, params);
+        expect(res.success, res.error).toBe(true);
+        all.push(res.data?.['changes']);
+      }
+      expect(new Set(all).size).toBe(1); // the page and the mix compare them with each other
+      return all[0];
+    };
+    const first = await changes();
+    await bridge.lua('project = "song B"');
+    expect(await changes()).not.toBe(first);
   });
 
   // Seen live (REAPER 7.86): I_CUSTOMCOLOR reads 16576 on a track whose color was never set; only the 0x1000000 bit says it is in use

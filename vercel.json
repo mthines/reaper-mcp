@@ -110,6 +110,10 @@
       "destination": "/mcp_bridge_docs_second-opinion.html?page=docs"
     },
     {
+      "source": "/docs/phone-remote",
+      "destination": "/mcp_bridge_docs_phone-remote.html?page=docs"
+    },
+    {
       "source": "/docs/second-reaper",
       "destination": "/mcp_bridge_docs_second-reaper.html?page=docs"
     },

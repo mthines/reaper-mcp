@@ -9,6 +9,7 @@ import { App } from './app/App.js';
 import { Changelog } from './features/changelog/index.js';
 import { Docs, parseBridgeUrl } from './features/docs/index.js';
 import { CommandProvider } from './features/command/index.js';
+import { Navigator } from './features/navigator/index.js';
 import { startSiteAnalytics } from './lib/analytics.js';
 import { legacyDemoAddress } from './lib/legacy-demo.js';
 
@@ -35,14 +36,18 @@ if (docsPage || changelogPage) startSiteAnalytics(docsPage ? 'docs' : 'changelog
 // prose worth reading in your own language, so they opt back in.
 if (docsPage || changelogPage) document.documentElement.removeAttribute('translate');
 
+// The phone's server (`reaper-mcp remote`) serves this same file at /phone: the Navigator, which never talks to the bridge itself
+const phonePage = location.pathname === '/phone';
+if (phonePage) document.title = 'REAPER Navigator';
+
 root.render(
-  <CommandProvider>
+  phonePage ? <Navigator.Page /> : <CommandProvider>
     {docsPage ? <Docs.PageRoute /> : changelogPage ? <Changelog.PageRoute /> : <App />}
   </CommandProvider>,
 );
 
 // Installable app: the service worker is scoped to /mcp_bridge* so REAPER's other web remotes are untouched
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+if (!phonePage && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('/mcp_bridge_sw.js', { scope: '/mcp_bridge' }).catch(() => {
     // not installable here (e.g. a non-localhost http origin); the page works the same without it
   });

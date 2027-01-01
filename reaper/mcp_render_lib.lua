@@ -92,15 +92,16 @@ end
 -- Cache
 -- ---------------------------------------------------------------------------
 
--- The project's state as the cache sees it: our write counter plus REAPER's own. nil when REAPER
--- cannot say, which turns the cache off.
+-- The project's state as the cache sees it: our write counter plus REAPER's own, which counts per project, so the
+-- project too: two open songs can have the same count. nil when REAPER cannot say, which turns the cache off.
 local function stamp_parts(reaper)
   if not reaper.GetProjectStateChangeCount then return nil end
   return epoch, reaper.GetProjectStateChangeCount(0)
 end
 local function stamp_of(reaper)
   local e, c = stamp_parts(reaper)
-  return e and (e .. ":" .. tostring(c)) or nil
+  local project = reaper.EnumProjects and (reaper.EnumProjects(-1))
+  return e and (e .. ":" .. tostring(project) .. ":" .. tostring(c)) or nil
 end
 
 local function drop(env, i)

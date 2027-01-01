@@ -28,7 +28,7 @@ export type TrackEvent =
   | { name: 'update_finished'; result: 'ready' | 'current' | 'failed'; source: 'npm' | 'clone' }
   | { name: 'update_reload_clicked'; source: 'npm' | 'clone' }
   | { name: 'update_whats_new_shown'; source: 'npm' | 'clone' }
-  | { name: 'setting_changed'; setting: 'paused' | 'readonly' | 'open_on_start' | 'dev' | 'autostart' | 'error_notifications' | 'usage_stats'; enabled: boolean; source: 'settings' | 'notice' }
+  | { name: 'setting_changed'; setting: 'paused' | 'readonly' | 'open_on_start' | 'dev' | 'autostart' | 'phone_remote' | 'error_notifications' | 'usage_stats'; enabled: boolean; source: 'settings' | 'notice' }
   | { name: 'app_install_clicked'; state: string }
   | { name: 'feature_flag_exposed'; flag: string; variant: string; reason: 'static' | 'split' | 'override' }
   | { name: 'bridge_restart_clicked'; source: 'settings' }

@@ -3,6 +3,9 @@ name: Flag off
 # Containment for `influence-styles`: at this commit's default, the bridge page (and its ?demo) shows no Influences
 # view, menu entry, shortcut or palette command, and asks neither the site nor LoreKit for influences.
 #
+# Containment for `phone-remote`: at this commit's default, Settings on the bridge page shows no Phone remote switch
+# and the page never asks the bridge to start the phone's server. `reaper-mcp remote`, typed in a terminal, is not behind the flag.
+#
 # The merge gate reads the check run by its exact name and wants exactly one successful run of it at the PR head,
 # so it is a workflow of its own: ci.yml runs again on ready_for_review and would report the name twice.
 #
@@ -25,11 +28,12 @@ jobs:
   flag-default:
     runs-on: ubuntu-latest
     outputs:
-      influence-styles: ${{ steps.read.outputs.value }}
+      influence-styles: ${{ steps.read.outputs.influence-styles }}
+      phone-remote: ${{ steps.read.outputs.phone-remote }}
     steps:
       - uses: actions/checkout@v4
       - id: read
-        run: echo "value=$(jq -r '.flags[] | select(.key == "influence-styles") | .defaultVariant' libs/feature-flags/generated/flags.manifest.json)" >> "$GITHUB_OUTPUT"
+        run: jq -r '.flags[] | "\(.key)=\(.defaultVariant)"' libs/feature-flags/generated/flags.manifest.json >> "$GITHUB_OUTPUT"
 
   influence-styles:
     name: atelier/flag-off/influence-styles
@@ -56,3 +60,27 @@ jobs:
           # The test would skip itself if the registry said "on" while the manifest still said "off": fail instead
           FLAG_OFF_CHECK: '1'
         run: pnpm --dir apps/bridge-ui exec vitest run src/app/influences-flag-off.test.tsx --passWithNoTests=false
+
+  phone-remote:
+    name: atelier/flag-off/phone-remote
+    needs: flag-default
+    if: needs.flag-default.outputs.phone-remote == 'off'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'pnpm'
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: The page with the flag at its default
+        env:
+          # The test would skip itself if the registry said "on" while the manifest still said "off": fail instead
+          FLAG_OFF_CHECK: '1'
+        run: pnpm --dir apps/bridge-ui exec vitest run src/app/phone-remote-flag-off.test.tsx --passWithNoTests=false

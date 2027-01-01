@@ -1,0 +1,115 @@
+-- =============================================================================
+-- Phone remote switch (apps/bridge-ui, Settings → Phone remote)
+-- =============================================================================
+-- The phone talks to a small server of its own (`reaper-mcp remote`), never to REAPER's web interface: that one
+-- leaks a socket for every client that hangs up, which a phone on a mobile network does all the time. This lib
+-- owns whether that server runs. Page requests arrive through the bridge's control channel (action + token):
+--
+--   remoteon     turn it on, remembered over restarts (ExtState cfg_remote)
+--   remoteoff    turn it off and forget every paired phone
+--   remotepair   ask the server for a new pairing code
+--
+-- Files in the bridge folder, shared with the server (apps/reaper-mcp-server/src/remote/command.ts):
+--   remote.on             which start is current, a new value each time; a server stops once it is not its own
+--   remote.pair           rewritten to ask for a new pairing code
+--   remote.json           written by the server every few seconds: { at, port, urls, code, codeExpires, phones }
+--   remote.log            what the server printed; names the reason when it could not start
+--   remote_phones.json    the paired phones (hashed); removed when it is turned off
+--
+-- Loaded by mcp_bridge.lua (keeps the bridge under Lua's 200-locals limit).
+-- =============================================================================
+
+local M = {}
+
+local ctx
+local KEY = "cfg_remote"
+local STALE_S = 15      -- the server writes remote.json every 2 s; a render does not block it
+local RETRY_S = 60      -- a server that died is started again at most this often
+local POLL_S = 1
+local last_poll, started_at, feed = -math.huge, -math.huge, nil
+local last_clock, woke_at = nil, -math.huge
+local values = 0
+local problem = nil     -- why the last start failed, for the person in Settings
+local NO_REASON = "The phone remote did not start. Run reaper-mcp setup in a terminal, then try again. If it still fails, restart REAPER."
+
+-- ctx: api (reaper), section (ExtState section), dir (bridge folder), read_file, write_file, remove, decode,
+-- clock() (wall clock in seconds), launch(run) → true when the server process was started (false: no CLI known)
+function M.init(c)
+  ctx = c
+  last_poll, started_at, feed, values = -math.huge, -math.huge, nil, 0
+  problem = nil
+  last_clock, woke_at = nil, -math.huge
+end
+
+function M.enabled() return ctx.api.GetExtState(ctx.section, KEY) == "1" end
+
+local function read_feed()
+  local text = ctx.read_file(ctx.dir .. "remote.json")
+  local ok, value = pcall(ctx.decode, text or "")
+  feed = ok and type(value) == "table" and type(value.at) == "number" and ctx.clock() - value.at / 1000 < STALE_S and value or nil
+end
+
+local function new_value()
+  values = values + 1
+  return ctx.clock() .. "-" .. values
+end
+
+local function start(now)
+  started_at = now
+  ctx.remove(ctx.dir .. "remote.log") -- an earlier start's reason
+  local run = new_value()
+  ctx.write_file(ctx.dir .. "remote.on", run)
+  ctx.launch(run)
+end
+
+-- The server's own words (remote/command.ts) as soon as it gives up; a start that stays silent gets a general hint
+local function find_problem(now)
+  local reason = (ctx.read_file(ctx.dir .. "remote.log") or ""):match("Phone remote could not start%. ([^\r\n]+)")
+  return reason or (now - started_at > STALE_S and NO_REASON or nil)
+end
+
+--- Returns true when the action was one of ours
+function M.request(action, now)
+  if action == "remoteon" then
+    ctx.api.SetExtState(ctx.section, KEY, "1", true)
+    read_feed()
+    problem = nil
+    if not feed then start(now) end
+  elseif action == "remoteoff" then
+    ctx.api.SetExtState(ctx.section, KEY, "0", true)
+    for _, f in ipairs({ "remote.on", "remote.json", "remote_phones.json", "remote.pair" }) do ctx.remove(ctx.dir .. f) end
+    feed, problem = nil, nil
+  elseif action == "remotepair" then
+    if M.enabled() then ctx.write_file(ctx.dir .. "remote.pair", new_value()) end
+  else
+    return false
+  end
+  last_poll = -math.huge
+  return true
+end
+
+--- From the defer loop. Returns true when what status() reports may have changed.
+function M.poll(now)
+  if now - last_poll < POLL_S then return false end
+  last_poll = now
+  -- After a sleep remote.json looks old though its server is alive: give that one time to write again
+  local clock = ctx.clock()
+  if last_clock and clock - last_clock > STALE_S then woke_at = now end
+  last_clock = clock
+  if not M.enabled() then return false end
+  read_feed()
+  if feed then
+    problem = nil
+  elseif now - woke_at > STALE_S then
+    if now - started_at > RETRY_S then start(now) else problem = find_problem(now) or problem end
+  end
+  return true
+end
+
+--- For the status feed: nil while it is off
+function M.status()
+  if not M.enabled() then return { on = false } end
+  return { on = true, running = feed ~= nil, error = problem, urls = feed and feed.urls, code = feed and feed.code, codeExpires = feed and feed.codeExpires, phones = feed and feed.phones }
+end
+
+return M

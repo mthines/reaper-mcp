@@ -227,7 +227,9 @@ describe('cli helpers', () => {
       expect(REAPER_ASSETS).toContain('mcp_fxstate_lib.lua');
       expect(REAPER_ASSETS).toContain('mcp_extensions_lib.lua');
       expect(REAPER_ASSETS).toContain('mcp_ui.jsfx-inc');
-      expect(REAPER_ASSETS.length).toBe(29);
+      expect(REAPER_ASSETS).toContain('mcp_navigator_lib.lua');
+      expect(REAPER_ASSETS).toContain('mcp_remote_lib.lua');
+      expect(REAPER_ASSETS.length).toBe(31);
     });
 
     it('retires the gfx snapshot manager (replaced by the status page Snapshots tab)', () => {

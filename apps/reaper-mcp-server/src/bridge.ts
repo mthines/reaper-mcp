@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { unlinkSync } from 'node:fs';
 import { appendFile, readFile, rename, writeFile, readdir, unlink, mkdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { homedir, platform } from 'node:os';
@@ -232,6 +233,23 @@ export function bridgeDownMessage(status: BridgeStatus, resourcePath: string = g
   }
 }
 
+/** The command files of this process that REAPER has not answered yet. */
+const unansweredFiles = new Set<string>();
+
+/**
+ * Take back every command of this process that REAPER has not answered, for a process about to exit: the bridge runs
+ * a command file whatever its age, so the next REAPER would. One REAPER already runs is not interrupted.
+ */
+export function withdrawCommands(): void {
+  for (const path of unansweredFiles) {
+    try {
+      unlinkSync(path);
+    } catch {
+      // REAPER removed it, or it is not written yet
+    }
+  }
+}
+
 /** Commands this process is still waiting on; REAPER may be busy with one (a render stops the heartbeat). */
 let inFlight = 0;
 
@@ -300,7 +318,11 @@ const NOOP_TRACER = new ProxyTracerProvider().getTracer('noop');
  * as part of its work included (`_chord_grid`, `_item_range`, `_midi_pitch_profile`):
  * hiding those left a tool that failed inside one with no child span to say why.
  */
-const UNTRACED_COMMANDS: ReadonlySet<string> = new Set(['_bridge_diagnostics', '_session', '_log_result']);
+const UNTRACED_COMMANDS: ReadonlySet<string> = new Set([
+  '_bridge_diagnostics', '_session', '_log_result',
+  // The phone asks for these several times a second
+  '_navigator_state', '_navigator_transport',
+]);
 
 export async function sendCommand(
   type: CommandType,
@@ -339,6 +361,7 @@ export async function sendCommand(
       };
 
       let counted = false;
+      let sentFile = '';
       try {
         if (profiling) t['spanSetup'] = now() - t0;
 
@@ -389,6 +412,8 @@ export async function sendCommand(
         // directly by io.open(), bypassing the directory cache entirely.
         const tWrite = now();
         const commandPath = join(dir, `command_${id}.json`);
+        sentFile = commandPath;
+        unansweredFiles.add(sentFile);
         await writeCommandFile(dir, id, JSON.stringify(command, null, 2), commandPath);
         const notifyPath = join(dir, '_notify');
         // Only a shortcut: without it the bridge finds the file by listing the folder. Windows refuses the open while the
@@ -533,6 +558,7 @@ export async function sendCommand(
         throw err;
       } finally {
         if (counted) inFlight--;
+        unansweredFiles.delete(sentFile);
       }
     }
   );

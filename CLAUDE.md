@@ -126,7 +126,7 @@ reaper-mcp/
     src/main.tsx              # Entry: renders app/App.tsx, registers the service worker; mcp_bridge.html is translate="no" (a translator breaks React's DOM swaps), lifted here for the docs and changelog pages
     src/app/                  # The page shell: App, Header, Notices, Offline, BridgeBoundary (keeps a render error in the bridge view or offline screen from blanking the page; reports it as page_error) + the hooks that poll the bridge
     src/components/           # Shared UI with no bridge knowledge: Combobox (+ .Grouped), Toggle, Notice, Mark, ResizeHandle, Markdown, Icon.*
-    src/features/<feature>/   # One folder per area: log, stats, timeline, settings, developer, measurements, edit-views, plugins, influences, snapshots
+    src/features/<feature>/   # One folder per area: log, stats, timeline, settings, developer, measurements, edit-views, plugins, influences, snapshots, remote (Settings' Phone remote switch), navigator (the phone's page)
                               # Each folder's index.ts exports a composite, namespaced component (Log.Rows, Log.Details,
                               # Measurement.Loudness, EditView.Section, Snapshots.SaveForm, Plugins.Details, Settings.LoreKit,
                               # Stats.Sparkline) plus its public functions; code outside a folder imports only its index
@@ -1167,6 +1167,12 @@ open http://localhost:8099/mcp_bridge.html; curl http://127.0.0.1:8099/_/GET/EXT
   in the folder and removes them in one bot commit. Records too long for the URL open with a paste prompt
   (`PASTE_HERE` in `src/features/plugins/contribute.ts`) and are on the clipboard. Client: `src/features/plugins/lorekit.ts`,
   hook: `src/features/plugins/useKnowledge.ts`, matching: `src/features/plugins/plugins.ts`.
+- Phone remote (preview, flag `phone-remote`; `src/features/remote/` is the switch, `src/features/navigator/` the page a phone opens): `main.tsx`
+  draws `Navigator.Page` instead of the bridge page at `/phone`, which only the phone's own server serves (`reaper-mcp remote`,
+  `apps/reaper-mcp-server/src/remote/`: pairing, song map, transport, and a rendered mix with the byte ranges iOS needs). That page never
+  calls `/_/`, and a phone never talks to REAPER's web server. The bridge starts and stops the server (`reaper/mcp_remote_lib.lua`, control
+  requests `remoteon`/`remoteoff`/`remotepair`, `control.phoneRemote` in the status feed) and answers it through `reaper/mcp_navigator_lib.lua`.
+  The switch stays visible while the remote is on, whatever the flag says. What a phone may do: `docs/SAFETY.md`; guide: `docs/guides/phone-remote.md`.
 - Influences view (preview, flag `influence-styles`; `src/features/influences/`): the viewer's `user::influences::` records
   (LoreKit REST, read token) and the built-in profiles (`/api/plugins/influences`, an empty list is valid), one entry per artist or style
   with a tag per part (`groupInfluences()`), yours replacing a built-in part of the same id; its drawer switches between the parts. Read only while the view is open; with the flag off there is no tab and no

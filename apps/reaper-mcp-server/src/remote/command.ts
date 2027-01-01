@@ -1,0 +1,170 @@
+/**
+ * `reaper-mcp remote`: runs the phone remote's server. The bridge page's Phone remote switch starts it with
+ * `--switched=<run>` (reaper/mcp_remote_lib.lua) and writes that run to `remote.on` in the bridge folder; run by hand
+ * it writes its own. A server stops once `remote.on` no longer names its run: the switch was turned off, or a newer
+ * server took over. A switched one also stops once REAPER (`--reaper-pid`) has quit. It makes a new code when
+ * `remote.pair` changes.
+ */
+import { randomUUID } from 'node:crypto';
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import type { Server } from 'node:http';
+import { networkInterfaces, tmpdir, type NetworkInterfaceInfo } from 'node:os';
+import { join } from 'node:path';
+import { ensureBridgeDir, sendCommand, withdrawCommands } from '../bridge.js';
+import { Mix } from './mix.js';
+import { Phones } from './phones.js';
+import { createRemoteServer, type Bridge } from './server.js';
+
+/** mcp_remote_lib.lua shows what follows this in Settings, so those messages are written for a person */
+const CANNOT_START = 'Phone remote could not start. ';
+
+const DEFAULT_PORT = 8097;
+const PORT_TRIES = 10;
+const TICK_MS = 1000;
+const PUBLISH_EVERY_MS = 2000;
+
+export interface RemoteAddress { url: string; kind: 'network' | 'tailscale' }
+
+/** Tailscale gives every device an address in 100.64.0.0/10, reachable from anywhere the phone also runs it. */
+const isTailscale = (address: string) => {
+  const [a, b] = address.split('.').map(Number);
+  return a === 100 && b >= 64 && b < 128;
+};
+/** Home networks and phone hotspots. Anything else (a VPN's tunnel, a public address) is not where the phone is. */
+const isPrivate = (address: string) => /^(192\.168\.|172\.(1[6-9]|2\d|3[01])\.|10\.)/.test(address);
+
+export function addresses(port: number, interfaces: NodeJS.Dict<NetworkInterfaceInfo[]> = networkInterfaces()): RemoteAddress[] {
+  const out: RemoteAddress[] = [];
+  for (const [name, list] of Object.entries(interfaces)) {
+    for (const { address, family, internal } of list ?? []) {
+      if (internal || family !== 'IPv4') continue;
+      if (isTailscale(address)) out.push({ url: `http://${address}:${port}/phone`, kind: 'tailscale' });
+      // bridge*/vmnet* are virtual machines' networks, utun*/tun*/wg* are VPN tunnels
+      else if (isPrivate(address) && !/^(utun|tun|wg|bridge|vmnet|vmenet|docker|veth)/.test(name)) out.push({ url: `http://${address}:${port}/phone`, kind: 'network' });
+    }
+  }
+  return out.sort((a, b) => a.kind.localeCompare(b.kind));
+}
+
+const bridge: Bridge = async (type, params, timeoutMs) => {
+  // Internal commands are not CommandTypes: they are no tools
+  const res = await sendCommand(type as Parameters<typeof sendCommand>[0], params, timeoutMs);
+  return { ...res, unreachable: !res.success && /^(Timeout|Bridge not running):/.test(res.error ?? '') };
+};
+
+/** Listens on `first`, or the next free port: a second REAPER's remote takes the one after. */
+async function listen(server: Server, first: number): Promise<number> {
+  for (let port = first; port < first + PORT_TRIES; port++) {
+    const ok = await new Promise<boolean>((resolve, reject) => {
+      const onError = (err: NodeJS.ErrnoException) => (err.code === 'EADDRINUSE' ? resolve(false) : reject(err));
+      server.once('error', onError);
+      server.listen(port, '0.0.0.0', () => {
+        server.off('error', onError);
+        resolve(true);
+      });
+    });
+    if (ok) return port;
+  }
+  throw new Error(`${CANNOT_START}Other programs use all of its ports (${first} to ${first + PORT_TRIES - 1}). Close one of them, or restart the computer, then try again.`);
+}
+
+const textOf = (file: string) => {
+  try {
+    return readFileSync(file, 'utf8');
+  } catch {
+    return '';
+  }
+};
+
+const optionOf = (argv: string[], name: string) => argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
+
+/** Asks the system, not the bridge: a REAPER that renders for minutes answers nothing but is still there. */
+function isRunning(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    return (err as NodeJS.ErrnoException).code !== 'ESRCH';
+  }
+}
+
+/** @param pageFile - The built bridge page (mcp_bridge.html). */
+export async function remoteCommand(argv: string[], pageFile: string): Promise<number> {
+  if (!existsSync(pageFile)) throw new Error(`${CANNOT_START}Its page is missing from this install. Install reaper-mcp again (in a clone: pnpm nx build bridge-ui).`);
+  const switched = optionOf(argv, 'switched');
+  const reaperPid = Number(optionOf(argv, 'reaper-pid'));
+  const run = switched ?? `terminal-${process.pid}-${Date.now()}`;
+  const dir = await ensureBridgeDir();
+  const file = (name: string) => join(dir, name);
+  const onFile = file('remote.on');
+  const pairFile = file('remote.pair');
+  const feedFile = file('remote.json');
+  const scratch = join(tmpdir(), `reaper-mcp-remote-${randomUUID()}`); // made with the first mix, so a failed start leaves nothing
+  const phones = new Phones(file('remote_phones.json'));
+  const inCharge = () => textOf(onFile) === run;
+  // Preparing a mix takes several commands: once the remote is off, the ones still to come stay unsent
+  const whileInCharge: Bridge = async (...command) => (inCharge() ? bridge(...command) : { success: false, unreachable: true });
+  const mix = new Mix(whileInCharge, scratch);
+  const server = createRemoteServer({ bridge: whileInCharge, phones, mix, pageFile, inCharge });
+  const port = await listen(server, Number(process.env['REAPER_REMOTE_PORT']) || DEFAULT_PORT);
+  if (!switched) writeFileSync(onFile, run);
+
+  const publish = () => {
+    const code = phones.code;
+    const text = JSON.stringify({ at: Date.now(), port, urls: addresses(port), code: code?.code, codeExpires: code?.expires, phones: phones.count });
+    writeFileSync(file('remote.json.tmp'), text, { mode: 0o600 });
+    renameSync(file('remote.json.tmp'), feedFile); // the bridge never reads half a file
+  };
+  if (!switched) {
+    console.log('Phone remote is running. Open one of these on your phone:');
+    for (const a of addresses(port)) console.log(`  ${a.url}${a.kind === 'tailscale' ? '   (Tailscale: works away from home)' : ''}`);
+    console.log(`Pairing code: ${phones.code?.code} (10 minutes, one phone). Ctrl+C stops it.`);
+  }
+
+  await new Promise<void>((resolve) => {
+    let pairRequest = textOf(pairFile);
+    let published = 0;
+    let shown = '';
+    const tick = () => {
+      if (!inCharge()) {
+        if (!switched) console.log('Stopped: the phone remote was turned off in REAPER, or started again.');
+        return stop();
+      }
+      if (reaperPid > 0 && !isRunning(reaperPid)) return stop();
+      const asked = textOf(pairFile);
+      if (asked !== pairRequest) {
+        pairRequest = asked;
+        if (asked) phones.newCode();
+      }
+      const now = `${phones.code?.code} ${phones.count}`;
+      if (now !== shown || Date.now() - published >= PUBLISH_EVERY_MS) {
+        shown = now;
+        published = Date.now();
+        publish();
+      }
+    };
+    const timer = setInterval(tick, TICK_MS);
+    const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
+    // A closed terminal stops a server started in it, not a switched one: Node undoes nohup's ignoring of SIGHUP
+    const onSignal = (signal: NodeJS.Signals) => {
+      if (signal !== 'SIGHUP' || !switched) stop();
+    };
+    const stop = () => {
+      clearInterval(timer);
+      for (const s of signals) process.off(s, onSignal);
+      resolve();
+    };
+    for (const s of signals) process.on(s, onSignal);
+    // Also after an uncaught error, and for a command still being written when it stops
+    process.off('exit', withdrawCommands).once('exit', withdrawCommands);
+    tick();
+  });
+  server.close();
+  server.closeAllConnections();
+  rmSync(scratch, { recursive: true, force: true });
+  if (inCharge()) rmSync(onFile, { force: true });
+  // Left alone when a newer server holds remote.on: it is that one's by now
+  if (!textOf(onFile)) rmSync(feedFile, { force: true });
+  withdrawCommands();
+  return 0;
+}
