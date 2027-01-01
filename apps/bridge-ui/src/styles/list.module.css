@@ -7,7 +7,7 @@
   color: var(--muted);
   display: inline-flex; align-items: center; gap: 6px;
 }
-.seg button[aria-selected='true'] { background: var(--panel-2); color: var(--text); box-shadow: 0 0 0 1px var(--line-2); }
+.seg button[aria-selected='true'], .seg button[aria-pressed='true'] { background: var(--panel-2); color: var(--text); box-shadow: 0 0 0 1px var(--line-2); }
 .chips {
   display: flex; gap: 6px; flex-wrap: wrap;
   padding: 7px 8px;

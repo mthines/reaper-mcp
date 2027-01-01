@@ -15,13 +15,13 @@ const examples = [
 const meta = {
   title: 'Features/Influences/InfluenceDetails',
   component: Influences.Details,
-  args: { influence: examples[0].influence, all: DEMO_INFLUENCES.influences, now: EXAMPLE_NOW, onClose: fn(), onContribute: fn() },
+  args: { influence: examples[0].influence, all: DEMO_INFLUENCES.influences, now: EXAMPLE_NOW, onPart: fn(), onClose: fn(), onContribute: fn() },
   decorators: [(Story) => <div className="story-drawer"><Story /></div>],
 } satisfies Meta<typeof Influences.Details>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** One influence: your style, a player you saved, and a built-in one */
+/** One part of an influence: your style, a player you saved, and a built-in one */
 export const Default: Story = {
   decorators: [],
   render: (args) => (

@@ -77,6 +77,28 @@ export function listInfluences(own: InfluenceRecord[], builtIn: BuiltInProfile[]
   return [...byId.values()].sort((a, b) => Number(b.layer === 'user') - Number(a.layer === 'user') || a.name.localeCompare(b.name) || a.instrument.localeCompare(b.instrument));
 }
 
+/** One artist or style with its parts: what the list shows as one entry */
+export interface InfluenceGroup {
+  /** `<artist-or-style>` */
+  slug: string;
+  name: string;
+  /** By instrument */
+  parts: Influence[];
+}
+
+/** The parts under their artist or style, in the order `listInfluences` first names each: yours first, then by name. */
+export function groupInfluences(influences: Influence[]): InfluenceGroup[] {
+  const bySlug = new Map<string, InfluenceGroup>();
+  for (const i of influences) {
+    const slug = i.id.split('/')[0];
+    const group = bySlug.get(slug) ?? { slug, name: i.name, parts: [] };
+    group.parts.push(i);
+    bySlug.set(slug, group);
+  }
+  for (const { parts } of bySlug.values()) parts.sort((a, b) => a.instrument.localeCompare(b.instrument));
+  return [...bySlug.values()];
+}
+
 /** What to ask the agent to use an influence: nothing uses one unless the request names it. */
 export const influencePrompt = (i: Influence) => {
   // A `composition` record is how a whole band's parts relate, not an instrument to write

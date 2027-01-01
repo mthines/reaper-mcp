@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
-import { CommandProvider } from './index.js';
+import { CommandPaletteButton, CommandProvider } from './index.js';
 import { Harness } from './CommandPalette.stories.js';
 
 const meta = {
@@ -30,6 +30,23 @@ export const RunsACommandChosenFromThePalette: Story = {
     await expect(body(canvasElement).getAllByRole('option')).toHaveLength(1);
     await userEvent.keyboard('{Enter}');
     // It fades out first, then leaves
+    await waitFor(() => expect(body(canvasElement).queryByRole('dialog')).toBeNull());
+    await expect(ran(canvasElement)).toBe('Show only errors');
+  },
+};
+
+export const TheFloatingButtonOpensThePalette: Story = {
+  render: () => (
+    <>
+      <CommandPaletteButton floating />
+      <Harness />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    // By label: it only shows at 720 px and below, and a hidden element has no role query name
+    await userEvent.click(within(canvasElement).getByLabelText('Command palette'));
+    await userEvent.type(await body(canvasElement).findByRole('combobox', { name: 'Search commands' }), 'errors');
+    await userEvent.click(body(canvasElement).getByRole('option'));
     await waitFor(() => expect(body(canvasElement).queryByRole('dialog')).toBeNull());
     await expect(ran(canvasElement)).toBe('Show only errors');
   },

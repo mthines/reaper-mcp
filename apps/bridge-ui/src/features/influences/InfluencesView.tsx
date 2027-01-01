@@ -7,13 +7,14 @@ import { Icon } from '../../components/index.js';
 import { useCommand } from '../command/index.js';
 import { formatContribution, newContributionFile, toastText, type ContributedRecord } from '../plugins/index.js';
 import { InfluenceDetails, LAYER_LABEL } from './InfluenceDetails.js';
-import { ADD_PROMPTS, type Influence } from './influences.js';
+import { ADD_PROMPTS, groupInfluences, type Influence, type InfluenceGroup } from './influences.js';
 import type { InfluenceFeed } from './useInfluences.js';
 import listStyles from '../../styles/list.module.css';
 import styles from './Influences.module.css';
 
 type Filter = 'all' | Influence['layer'];
 const FILTERS = ['all', 'user', 'built-in'] as const;
+const LAYERS = ['user', 'built-in'] as const;
 const isFilter = (v: unknown): v is Filter => FILTERS.includes(v as Filter);
 const EMPTY: Record<Filter, string> = {
   all: 'No influences yet. Add one with the buttons above.',
@@ -24,23 +25,32 @@ const EMPTY: Record<Filter, string> = {
 /** Your influences and the built-in ones, how to add your own, and a drawer for each. */
 export function InfluencesView({ feed, query, now, onOpenSettings }: { feed: InfluenceFeed; query: string; now: number; onOpenSettings?: () => void }) {
   const [filter, setFilter] = useUrlState<Filter>('layer', 'all', { validate: isFilter });
-  // The open influence, by id: it opens once the feed has listed it (also after a reload)
+  // The open part, by id (`metalcore/drums`): it opens once the feed has listed it (also after a reload)
   const [openId, setOpenId] = useUrlState<string | null>('influence', null, { validate: isStringOrNull });
   const [copied, copy] = useCopy();
   const q = query.trim().toLowerCase();
-  const matching = feed.influences.filter(
-    (i) =>
-      (filter === 'all' || i.layer === filter) &&
-      (!q || [i.name, i.instrument, i.id, ...i.builtOn.map((b) => b.from)].some((text) => text.toLowerCase().includes(q))),
-  );
+  const matches = (i: Influence) =>
+    (filter === 'all' || i.layer === filter) && (!q || [i.name, i.instrument, i.id, ...i.builtOn.map((b) => b.from)].some((text) => text.toLowerCase().includes(q)));
+  const groups = groupInfluences(feed.influences);
+  // An entry is listed when one of its parts matches, and opens on that part
+  const matching = groups.flatMap((g) => {
+    const first = g.parts.find(matches);
+    return first ? [{ ...g, first }] : [];
+  });
   const open = feed.influences.find((i) => i.id === openId);
+  const openSlug = groups.find((g) => g.parts.some((i) => i.id === openId))?.slug;
   // After a failed read the alert says it: "you have none" would be a guess
   const empty = q ? 'No influences match.' : feed.problem ? null : filter === 'user' && feed.userLayer === 'off' ? 'Yours show up once your LoreKit is connected.' : EMPTY[filter];
 
-  const openRow = (i: Influence) => {
-    if (open?.id === i.id) return setOpenId(null);
+  const openRow = (group: InfluenceGroup, i: Influence) => {
+    if (openSlug === group.slug) return setOpenId(null);
     track({ name: 'influence_opened', layer: i.layer, style: i.builtOn.length > 0 });
     setOpenId(i.id, 'push');
+  };
+  const switchPart = (id: string) => {
+    const part = feed.influences.find((i) => i.id === id);
+    if (part && id !== openId) track({ name: 'influence_part_switched', layer: part.layer, style: part.builtOn.length > 0 });
+    setOpenId(id, 'replace');
   };
   const chooseFilter = (f: Filter) => {
     if (f !== filter) track({ name: 'influences_filtered', filter: f });
@@ -69,9 +79,9 @@ export function InfluencesView({ feed, query, now, onOpenSettings }: { feed: Inf
     if ((ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') || !open) return;
     if (ev.target instanceof HTMLElement && ev.target.closest('input, textarea, [role="dialog"], [role="separator"], [role="menu"], [role="region"]')) return;
     ev.preventDefault();
-    const i = matching.findIndex((x) => x.id === open.id);
+    const i = matching.findIndex((g) => g.slug === openSlug);
     const next = matching[i + (ev.key === 'ArrowDown' ? 1 : -1)];
-    if (next) setOpenId(next.id, 'replace');
+    if (next) setOpenId(next.first.id, 'replace');
   });
   useEffect(() => {
     const listener = (ev: KeyboardEvent) => onKey(ev);
@@ -79,10 +89,9 @@ export function InfluencesView({ feed, query, now, onOpenSettings }: { feed: Inf
     return () => window.removeEventListener('keydown', listener);
   }, []);
 
-  const shownId = open?.id;
   useEffect(() => {
-    if (shownId) document.querySelector(`[data-influence="${CSS.escape(shownId)}"]`)?.scrollIntoView({ block: 'nearest' });
-  }, [shownId]);
+    if (openSlug) document.querySelector(`[data-influence="${CSS.escape(openSlug)}"]`)?.scrollIntoView({ block: 'nearest' });
+  }, [openSlug]);
 
   return (
     <div className={cx(listStyles.rows, styles.view)}>
@@ -130,27 +139,41 @@ export function InfluencesView({ feed, query, now, onOpenSettings }: { feed: Inf
             <button key={f} role="tab" aria-selected={filter === f} className={listStyles.chip} onClick={() => chooseFilter(f)}>
               {f !== 'all' && <i className="kdot" data-coverage={f === 'user' ? 'learned' : f} />}
               {f === 'all' ? 'All' : LAYER_LABEL[f]}
-              <span className="count">{f === 'all' ? feed.influences.length : feed.influences.filter((i) => i.layer === f).length}</span>
+              <span className="count">{f === 'all' ? groups.length : groups.filter((g) => g.parts.some((i) => i.layer === f)).length}</span>
             </button>
           ))}
         </div>
       </div>
 
-      {matching.map((i) => (
-        <div key={i.id} data-influence={i.id} className={cx(styles.row, open?.id === i.id ? styles.rowOpen : '')}>
-          <button className={styles.rowMain} onClick={() => openRow(i)}>
-            <i className="kdot" data-coverage={i.layer === 'user' ? 'learned' : 'built-in'} />
-            <span className={styles.name}>
-              <span className={styles.title}>{i.name}</span>
-              {i.builtOn.length > 0 && <span className={styles.sources}>built on {i.builtOn.map((b) => b.from).join(', ')}</span>}
-            </span>
-            <span className={listStyles.tag}>{i.instrument}</span>
-            <span className={styles.state} data-layer={i.layer}>
-              {LAYER_LABEL[i.layer]}
-            </span>
-          </button>
-        </div>
-      ))}
+      {matching.map((g) => {
+        const layers = LAYERS.filter((l) => g.parts.some((i) => i.layer === l));
+        const sources = [...new Set(g.parts.flatMap((i) => i.builtOn.map((b) => b.from)))];
+        return (
+          <div key={g.slug} data-influence={g.slug} className={cx(styles.row, openSlug === g.slug ? styles.rowOpen : '')}>
+            <button className={styles.rowMain} onClick={() => openRow(g, g.first)}>
+              <i className="kdot" data-coverage={layers[0] === 'user' ? 'learned' : 'built-in'} />
+              <span className={styles.name}>
+                <span className={styles.title}>{g.name}</span>
+                {sources.length > 0 && <span className={styles.sources}>built on {sources.join(', ')}</span>}
+              </span>
+              <span className={styles.parts}>
+                {g.parts.map((i) => (
+                  <span key={i.id} className={listStyles.tag} data-part>
+                    {i.instrument}
+                  </span>
+                ))}
+              </span>
+              <span className={styles.states}>
+                {layers.map((l) => (
+                  <span key={l} className={styles.state} data-layer={l}>
+                    {LAYER_LABEL[l]}
+                  </span>
+                ))}
+              </span>
+            </button>
+          </div>
+        );
+      })}
 
       {feed.loading ? (
         <div className={cx(listStyles.empty, styles.empty)} role="status">
@@ -160,7 +183,18 @@ export function InfluencesView({ feed, query, now, onOpenSettings }: { feed: Inf
         matching.length === 0 && empty && <div className={cx(listStyles.empty, styles.empty)}>{empty}</div>
       )}
 
-      {open && <InfluenceDetails key={open.id} influence={open} all={feed.influences} builtInMissing={feed.builtInMissing} now={now} onClose={() => setOpenId(null)} onContribute={contribute} />}
+      {open && (
+        <InfluenceDetails
+          key={openSlug}
+          influence={open}
+          all={feed.influences}
+          builtInMissing={feed.builtInMissing}
+          now={now}
+          onPart={switchPart}
+          onClose={() => setOpenId(null)}
+          onContribute={contribute}
+        />
+      )}
       {copied && (
         <div className={styles.toast} role="status">
           {toastText(copied)}

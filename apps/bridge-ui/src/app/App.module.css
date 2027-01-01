@@ -35,3 +35,8 @@
   .shell { padding: 10px 12px 8px; gap: 10px; }
   .shell:not(.overviewOn) > .overview, .footer { display: none; }
 }
+
+/* Room under the end of the page for the floating palette button (after the short-window padding, which it outranks) */
+@media (max-width: 720px) {
+  .shell { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+}

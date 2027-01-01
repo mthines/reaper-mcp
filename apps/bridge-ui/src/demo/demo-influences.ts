@@ -28,6 +28,14 @@ export const DEMO_BUILT_IN: BuiltInProfile[] = [
   },
   {
     ...record(
+      'influences::metalcore/bass',
+      profile('Metalcore bass', ['`rhythm.lock` - lock to the kick', '`notes.root` - stay on the root under the breakdown'], [['rhythm.lock', '0.9..1', 'one bass note per kick']]),
+      2,
+    ),
+    patterns: 2,
+  },
+  {
+    ...record(
       'influences::neo-soul/bass',
       profile('Neo soul bass', ['`rhythm.offbeat` - push into the next bar', '`dynamics.velocity_sd` - hard downbeats, soft runs'], [['rhythm.offbeat', '0.25..0.4', 'land the change an eighth early']]),
       9,
@@ -48,6 +56,11 @@ export const DEMO_OWN: InfluenceRecord[] = [
       ['rhythm.cross_grouping', '5', 'group the kick in fives for two beats'],
       ['density.per_bar', '18..26', 'busy verses, open choruses'],
     ]),
+    6,
+  ),
+  record(
+    'user::influences::june-okafor/bass',
+    profile('June Okafor bass', ['`rhythm.cross_bars` - follow the five-note figures of the kick'], [['rhythm.cross_grouping', '5', 'group in fives with the kick']]),
     6,
   ),
   record('user::influences::june-okafor/drums/grooves', '## Verse · 4/4\nKick in fives under a steady ride.', 6, 'original'),

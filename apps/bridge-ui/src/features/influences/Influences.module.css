@@ -17,7 +17,7 @@
 .rowOpen { background: rgba(124, 196, 255, 0.07); border-left-color: var(--accent); }
 .rowMain {
   flex: 1; min-width: 0; min-height: 42px;
-  display: grid; grid-template-columns: 10px minmax(0, 1fr) auto 52px; align-items: center; gap: 12px;
+  display: grid; grid-template-columns: 10px minmax(0, 1fr) auto 52px; align-items: center; gap: 4px 12px;
   padding: 4px 0 4px 12px;
   border: 0; background: none; text-align: left;
 }
@@ -25,12 +25,16 @@
 .name { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; min-width: 0; }
 .title { font-size: 13px; overflow-wrap: anywhere; }
 .sources { font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; }
+.parts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+/* Yours over Built-in for an influence with parts of both */
+.states { display: grid; }
 .state { font-size: 11.5px; text-align: right; white-space: nowrap; }
 .state:where([data-layer='user']) { color: var(--live); }
 .state:where([data-layer='built-in']) { color: var(--accent); }
 
 .badge:where([data-layer='user']) { color: var(--live); background: rgba(74, 222, 128, 0.09); border: 1px solid rgba(74, 222, 128, 0.25); }
 .badge:where([data-layer='built-in']) { color: var(--accent); background: rgba(124, 196, 255, 0.08); border: 1px solid rgba(124, 196, 255, 0.25); }
+.partSwitch { align-self: flex-start; flex-wrap: wrap; margin: 12px 18px 0; }
 .prompt { white-space: pre-wrap; overflow-wrap: anywhere; }
 .copy { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; color: var(--accent); border-color: rgba(124, 196, 255, 0.3); }
 .copyDone { color: var(--live); border-color: rgba(74, 222, 128, 0.4); }
@@ -45,7 +49,14 @@
 .markdown { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 12px 12px; font-size: 12.5px; line-height: 1.55; user-select: text; overflow-wrap: anywhere; }
 .markdown:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
-/* Wide: instrument and source stay near the name, as the Plugins rows do; the row itself still spans the list */
+/* Narrow: the part tags take a line of their own under the name */
+@media (max-width: 720px) {
+  .rowMain { grid-template-columns: 10px minmax(0, 1fr) 52px; }
+  .parts { grid-column: 2 / -1; grid-row: 2; justify-content: flex-start; }
+  .states { grid-column: 3; grid-row: 1; }
+}
+
+/* Wide: parts and source stay near the name, as the Plugins rows do; the row itself still spans the list */
 @media (min-width: 1200px) {
   .row { padding-right: max(14px, calc(100% - 1060px)); }
 }

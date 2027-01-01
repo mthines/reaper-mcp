@@ -4,7 +4,7 @@ Same convention as LoreKit web (its `command-coverage` skill): ⌘K opens a pale
 
 ## The rule
 
-- **Every view and every real action gets a palette entry.** That is the floor; a missing entry is always a gap.
+- **Every view and every real action gets a palette entry.** That is the floor; a missing entry is always a gap. At 720 px or narrower the palette opens from a floating button (`<CommandPaletteButton floating />` in `App.tsx`), so entries must work by touch.
 - **A shortcut is earned.** Add one only when the action is frequent, global to its screen, and flow-critical. Occasional things (settings toggles, timeline range, links, plugin filters, rename) stay palette-only.
 - **Never put a bare key on a destructive action** (clear the log, delete a snapshot). The palette entry may only open the inline confirm.
 - **`g` is navigation only.** Never bind an action to `g` + letter.
