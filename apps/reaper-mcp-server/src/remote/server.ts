@@ -11,6 +11,7 @@
 import { createReadStream } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { dirname, join } from 'node:path';
 import { pipeline } from 'node:stream';
 import { z } from 'zod/v4';
 import type { Mix, MixFile } from './mix.js';
@@ -19,6 +20,8 @@ import type { Phones } from './phones.js';
 /** A bridge command; `unreachable` tells "REAPER is not answering" from "REAPER said no". */
 export type Bridge = (type: string, params?: Record<string, unknown>, timeoutMs?: number) => Promise<{ success: boolean; data?: unknown; error?: string; unreachable?: boolean }>;
 
+/** The icon the page links; it is built next to the page */
+const ICON = 'mcp_bridge_icon_192.png';
 const MAX_BODY = 4096;
 const STATE_TIMEOUT_MS = 3000;
 
@@ -101,6 +104,10 @@ export function createRemoteServer({ bridge, phones, mix, pageFile, inCharge = (
     if (path === '/phone' && req.method === 'GET') {
       const page = await readFile(pageFile);
       return void res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer' }).end(page);
+    }
+    if (path === `/${ICON}` && req.method === 'GET') {
+      const icon = await readFile(join(dirname(pageFile), ICON));
+      return void res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'max-age=86400' }).end(icon);
     }
     if (!path.startsWith('/api/')) throw new Refusal(404, 'not_found', 'There is nothing here.');
 

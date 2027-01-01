@@ -23,6 +23,7 @@ afterEach(() => {
 async function start() {
   const dir = mkdtempSync(join(tmpdir(), 'remote-test-'));
   writeFileSync(join(dir, 'page.html'), '<title>Navigator</title>');
+  writeFileSync(join(dir, 'mcp_bridge_icon_192.png'), 'icon');
   writeFileSync(join(dir, 'render.wav'), AUDIO);
   const calls: { type: string; params?: Record<string, unknown> }[] = [];
   const reaper = { changes: 1, renders: 0, finishRender: null as null | (() => void), holdRender: false, answer: null as null | Awaited<ReturnType<Bridge>> };
@@ -134,6 +135,14 @@ describe('pairing', () => {
     expect(new Phones(join(s.dir, 'phones.json')).knows(secret)).toBe(true);
     expect(readFileSync(join(s.dir, 'phones.json'), 'utf8')).not.toContain(secret);
   });
+});
+
+it('serves the page and the icon it links to a phone that is not paired yet', async () => {
+  const s = await start();
+  expect(await (await s.get('/phone')).text()).toContain('Navigator');
+  const icon = await s.get('/mcp_bridge_icon_192.png');
+  expect(icon.status).toBe(200);
+  expect(icon.headers.get('content-type')).toBe('image/png');
 });
 
 describe('ranges', () => {
