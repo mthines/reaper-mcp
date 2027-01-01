@@ -14,6 +14,9 @@ import { Mix } from './mix.js';
 import { Phones } from './phones.js';
 import { createRemoteServer, type Bridge } from './server.js';
 
+/** mcp_remote_lib.lua shows what follows this in Settings, so those messages are written for a person */
+const CANNOT_START = 'Phone remote could not start. ';
+
 const DEFAULT_PORT = 8097;
 const PORT_TRIES = 10;
 const TICK_MS = 1000;
@@ -61,7 +64,7 @@ async function listen(server: Server, first: number): Promise<number> {
     });
     if (ok) return port;
   }
-  throw new Error(`Ports ${first} to ${first + PORT_TRIES - 1} are all in use. Set REAPER_REMOTE_PORT to another one.`);
+  throw new Error(`${CANNOT_START}Other programs use all of its ports (${first} to ${first + PORT_TRIES - 1}). Close one of them, or restart the computer, then try again.`);
 }
 
 const textOf = (file: string) => {
@@ -86,7 +89,7 @@ function isRunning(pid: number): boolean {
 
 /** @param pageFile - The built bridge page (mcp_bridge.html). */
 export async function remoteCommand(argv: string[], pageFile: string): Promise<number> {
-  if (!existsSync(pageFile)) throw new Error(`The page is missing (${pageFile}). Build it first: pnpm nx build bridge-ui`);
+  if (!existsSync(pageFile)) throw new Error(`${CANNOT_START}Its page is missing from this install. Install reaper-mcp again (in a clone: pnpm nx build bridge-ui).`);
   const switched = optionOf(argv, 'switched');
   const reaperPid = Number(optionOf(argv, 'reaper-pid'));
   const run = switched ?? `terminal-${process.pid}-${Date.now()}`;

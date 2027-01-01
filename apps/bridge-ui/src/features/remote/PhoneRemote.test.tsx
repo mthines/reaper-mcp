@@ -61,6 +61,14 @@ describe('Phone remote in Settings', () => {
     expect(page.getByText('2 phones are paired.')).toBeInTheDocument();
   });
 
+  it('says why it could not start, and starts it again on request', async () => {
+    const request = await openSettings({ on: true, running: false, error: 'Other programs use all of its ports.' });
+    expect(page.getByRole('alert')).toHaveTextContent('Other programs use all of its ports.');
+    expect(page.queryByText('Starting…')).toBeNull();
+    await userEvent.click(page.getByRole('button', { name: 'Try again' }));
+    expect(request.mock.calls).toEqual([['remoteon']]);
+  });
+
   it('is absent where the bridge cannot start it', async () => {
     await openSettings(undefined);
     expect(page.queryByText('Phone remote')).toBeNull();

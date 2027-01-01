@@ -24,7 +24,13 @@ export function PhoneRemote({ remote, onRequest }: { remote: PhoneRemoteStatus; 
           onRequest(on ? 'remoteon' : 'remoteoff');
         }}
       />
-      {remote.on && (remote.running ? <Pair remote={remote} onNewCode={() => onRequest('remotepair')} /> : <p className={styles.hint} role="status">Starting…</p>)}
+      {remote.on && remote.running && <Pair remote={remote} onNewCode={() => onRequest('remotepair')} />}
+      {remote.on && !remote.running && (remote.error ? (
+        <div className={styles.failed} role="alert">
+          <p>{remote.error}</p>
+          <button className="btn btn-sm" onClick={() => onRequest('remoteon')}>Try again</button>
+        </div>
+      ) : <p className={styles.hint} role="status">Starting…</p>)}
     </div>
   );
 }

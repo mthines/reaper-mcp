@@ -91,6 +91,8 @@ export interface BridgeControl {
 export interface PhoneRemoteStatus {
   on: boolean;
   running?: boolean;
+  /** Why it is not running, in words for a person */
+  error?: string;
   /** Where a phone can open it; an empty Lua table can arrive as `{}` */
   urls?: { url: string; kind: 'network' | 'tailscale' }[] | Record<string, never>;
   /** Absent once it was used or has expired */

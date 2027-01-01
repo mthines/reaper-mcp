@@ -117,6 +117,30 @@ describe('phone remote switch', () => {
     expect(await s.launched()).toBe(1);
   });
 
+  it('tells why the server could not start, and forgets it once one runs', async () => {
+    const s = await start();
+    await s.request('remoteon');
+    await s.run(`files["/b/remote.log"] = "[reaper-mcp] Telemetry off\\nPhone remote could not start. Other programs use all of its ports.\\n"; tick(1)`);
+    expect(await s.status()).toMatchObject({ on: true, running: false, error: 'Other programs use all of its ports.' });
+    await s.run('for _ = 1, 65 do tick(1) end'); // it tries again by itself meanwhile
+    expect(await s.launched()).toBe(2);
+    expect((await s.status())['error']).toBe('Other programs use all of its ports.');
+    await s.request('remoteon');
+    await s.run('tick(1)');
+    expect((await s.status())['error']).toBeUndefined();
+    await s.run('files["/b/remote.json"] = (wall * 1000) .. " ABCD2345"; tick(1)');
+    expect(await s.status()).toMatchObject({ running: true });
+  });
+
+  it('gives a hint when the server never says anything', async () => {
+    const s = await start();
+    await s.request('remoteon');
+    await s.run('for _ = 1, 10 do tick(1) end');
+    expect((await s.status())['error']).toBeUndefined();
+    await s.run('for _ = 1, 10 do tick(1) end');
+    expect((await s.status())['error']).toMatch(/did not start.*reaper-mcp setup/);
+  });
+
   it('turning it off stops the server and forgets the paired phones', async () => {
     const s = await start('1');
     await s.run('files["/b/remote_phones.json"] = "x"; files["/b/remote.on"] = "1"; files["/b/remote.json"] = (wall * 1000) .. " ABCD2345"');

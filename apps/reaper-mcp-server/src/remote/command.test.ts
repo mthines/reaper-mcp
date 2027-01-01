@@ -83,6 +83,10 @@ describe('the phone remote’s server', () => {
     expect(existsSync(join(dir, 'remote_phones.json'))).toBe(true);
   });
 
+  it('says in words the switch passes on why it cannot start', async () => {
+    await expect(remoteCommand(['--switched=run-1'], join(root, 'gone.html'))).rejects.toThrow(/^Phone remote could not start\. Its page is missing/);
+  });
+
   it('started by hand it runs without the switch, and steps down when the switch starts another', async () => {
     const byHand = launch();
     const phone = await pairedPhone();
