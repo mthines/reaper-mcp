@@ -9,7 +9,7 @@
 --   remoteoff    turn it off and forget every paired phone
 --   remotepair   ask the server for a new pairing code
 --
--- Files in the bridge folder, shared with the server (apps/reaper-mcp-server/src/remote/switch.ts):
+-- Files in the bridge folder, shared with the server (apps/reaper-mcp-server/src/remote/command.ts):
 --   remote.on             which start is current, a new value each time; a server stops once it is not its own
 --   remote.pair           rewritten to ask for a new pairing code
 --   remote.json           written by the server every few seconds: { at, port, urls, code, codeExpires, phones }
