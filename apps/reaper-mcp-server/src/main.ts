@@ -3,6 +3,7 @@
 import { createInterface } from 'node:readline';
 import { SpanKind, SpanStatusCode } from '@opentelemetry/api';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { remoteCommand } from './remote/command.js';
 import { createServer } from './server.js';
 import { resolveProfile } from './profile.js';
 import { checkExtensions, loadExtensions } from './extensions.js';
@@ -931,6 +932,16 @@ switch (command) {
     );
     break;
 
+  case 'remote':
+    remoteCommand(process.argv.slice(3), join(resolveAssetDir(__dirname, 'bridge-ui'), BRIDGE_UI_FILE)).then(
+      (code) => process.exit(code),
+      (err: unknown) => {
+        console.error(err instanceof Error ? err.message : err);
+        process.exit(1);
+      },
+    );
+    break;
+
   case 'extension':
   case 'extensions':
     extensionCommand(process.argv.slice(3)).then(
@@ -985,6 +996,8 @@ Usage:
   reaper-mcp extension        Manage opt-in extensions: list | add <name|folder|git-url> | link <folder> | remove <name> | new <name>
   reaper-mcp instance         A second REAPER for the agent to work in while you work in yours: create <name> | start <name> [project.rpp] |
                               connect <name> | stop <name> | list | remove <name>
+  reaper-mcp remote           Serve the phone Navigator (see and play your song from your phone) until Ctrl+C; the bridge page's
+                              Settings > Phone remote does the same with a switch
   reaper-mcp init             Connect the harnesses you have installed (Claude Code, Codex CLI, Gemini CLI, Cursor) and suggest the ones you don't;
                               --harness claude,codex or --all to pick by hand. From npm it also installs the skills.
                               --lorekit local also gives them a local LoreKit memory (notes in ~/.lorekit, no account)

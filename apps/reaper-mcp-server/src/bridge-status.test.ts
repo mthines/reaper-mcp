@@ -12,7 +12,7 @@ const REAPER_DIR = join(__dirname, '../../../reaper');
 const FAKE_SRC = readFileSync(join(__dirname, '__fixtures__/fake_reaper.lua'), 'utf8');
 const SCRIPTS = '/reaper/Scripts/';
 const BRIDGE_DIR = `${SCRIPTS}mcp_bridge_data/`;
-const LIBS = ['mcp_plan_lib.lua', 'mcp_actions_lib.lua', 'mcp_tracks_lib.lua', 'mcp_project_lib.lua', 'mcp_items_lib.lua', 'mcp_envelopes_lib.lua', 'mcp_recording_lib.lua', 'mcp_edit_views_lib.lua', 'mcp_arrange_lib.lua', 'mcp_midi_lib.lua', 'mcp_mixing_lib.lua', 'mcp_render_lib.lua', 'mcp_fxtags_lib.lua'];
+const LIBS = ['mcp_plan_lib.lua', 'mcp_actions_lib.lua', 'mcp_tracks_lib.lua', 'mcp_project_lib.lua', 'mcp_items_lib.lua', 'mcp_envelopes_lib.lua', 'mcp_recording_lib.lua', 'mcp_edit_views_lib.lua', 'mcp_arrange_lib.lua', 'mcp_midi_lib.lua', 'mcp_mixing_lib.lua', 'mcp_render_lib.lua', 'mcp_fxtags_lib.lua', 'mcp_navigator_lib.lua', 'mcp_remote_lib.lua'];
 
 interface Entry { n: number; t: number; c: string; ok: boolean; s?: string; p?: string; e?: string; r?: Record<string, unknown> }
 type Row = [number, number, number, number, number];
@@ -1949,5 +1949,32 @@ describe('quit request from an instance', () => {
     await bridge.set('request', `quit-${control.token}`);
     await bridge.status();
     expect(await bridge.eval('ran_command')).toBeNull();
+  });
+});
+
+describe('phone remote switch', () => {
+  const NPM = {
+    [`${SCRIPTS}mcp_update.conf`]: 'mode=npm\nnode=/usr/local/bin/node\ncli=/pkg/main.js\ndev=0\n',
+    '/pkg/main.js': '',
+  };
+  const EXEC = 'launched = nil; os.execute = function(cmd) if cmd:find(" remote ", 1, true) then launched = cmd end; return true end';
+
+  it('starts the server of this install for this run’s token', async () => {
+    const bridge = await startBridge(EXEC, NPM);
+    const { control } = await bridge.status();
+    expect(control).toMatchObject({ phoneRemote: { on: false } });
+    await bridge.set('request', `remoteon-${control.token}`);
+    await bridge.status(); // the request is read after this tick's publish
+    expect((await bridge.status()).control).toMatchObject({ phoneRemote: { on: true, running: false } });
+    expect(await bridge.eval('launched')).toContain("'/usr/local/bin/node' '/pkg/main.js' remote --switched");
+  });
+
+  it('ignores a wrong token', async () => {
+    const bridge = await startBridge(EXEC, NPM);
+    await bridge.status();
+    await bridge.set('request', 'remoteon-0123456789abcdef');
+    await bridge.status();
+    expect((await bridge.status()).control).toMatchObject({ phoneRemote: { on: false } });
+    expect(await bridge.eval('launched')).toBeNull();
   });
 });

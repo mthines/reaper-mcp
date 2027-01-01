@@ -167,6 +167,9 @@ local edit_lib_ok, edit_lib = pcall(dofile, script_dir .. "mcp_edit_views_lib.lu
 local snaps_lib_ok, snaps_lib = pcall(dofile, script_dir .. "mcp_snapshots_ui_lib.lua")
 -- LoreKit tokens shared through ~/.config/reaper-mcp (same install rules).
 ext.prefs = (function() local ok, lib = pcall(dofile, script_dir .. "mcp_prefs_lib.lua"); return ok and lib or nil end)()
+-- The phone's Navigator, and the switch for the server it talks to (same install rules).
+ext.navigator = (function() local ok, lib = pcall(dofile, script_dir .. "mcp_navigator_lib.lua"); return ok and lib or nil end)()
+ext.remote = (function() local ok, lib = pcall(dofile, script_dir .. "mcp_remote_lib.lua"); return ok and lib or nil end)()
 -- The FX browser's categories for list_available_fx / search_fx (same install rules).
 ext.fxtags = (function() local ok, lib = pcall(dofile, script_dir .. "mcp_fxtags_lib.lua"); return ok and lib or nil end)()
 
@@ -1404,7 +1407,7 @@ function handlers.get_transport_state(params)
   local tempo = reaper.Master_GetTempo()
   local ts_num, ts_den = reaper.TimeMap_GetTimeSigAtTime(0, 0)
 
-  return {
+  local out = {
     playing = (play_state & 1) ~= 0,
     recording = (play_state & 4) ~= 0,
     paused = (play_state & 2) ~= 0,
@@ -1414,6 +1417,28 @@ function handlers.get_transport_state(params)
     timeSignatureNumerator = ts_num,
     timeSignatureDenominator = ts_den,
   }
+  return ext.navigator and ext.navigator.add_bars(reaper, out, { cursorBar = cursor_pos, playBar = play_pos }) or out
+end
+
+-- The phone's Navigator (apps/reaper-mcp-server/src/remote)
+handlers._navigator_feed = function()
+  if not ext.navigator then return nil, "mcp_navigator_lib.lua is missing: run reaper-mcp setup" end
+  return ext.navigator.feed(reaper, reaper.GetProjectStateChangeCount(0), (select(2, reaper.EnumProjects(-1)) or ""):match("([^/\\]+)$") or "")
+end
+
+handlers._navigator_state = function()
+  if not ext.navigator then return nil, "mcp_navigator_lib.lua is missing: run reaper-mcp setup" end
+  return ext.navigator.state(reaper, reaper.GetProjectStateChangeCount(0))
+end
+
+handlers._navigator_transport = function(params)
+  if not ext.navigator then return nil, "mcp_navigator_lib.lua is missing: run reaper-mcp setup" end
+  return ext.navigator.transport(reaper, params, function() return reaper.GetProjectStateChangeCount(0) end)
+end
+
+-- The whole mix, through the analysis tools' render cache
+handlers._navigator_render = function(params)
+  return ext.render.run("render_track", { trackIndex = -1, startTime = 0, endTime = params.length, commandId = params.commandId, feeders = false })
 end
 
 function handlers.set_cursor_position(params)
@@ -4436,12 +4461,13 @@ end
 
 function handlers.get_time_selection(params)
   local start_pos, end_pos = reaper.GetSet_LoopTimeRange(false, false, 0, 0, false)
-  return {
+  local out = {
     start = start_pos,
     ["end"] = end_pos,
     length = end_pos - start_pos,
     hasSelection = end_pos > start_pos,
   }
+  return ext.navigator and ext.navigator.add_bars(reaper, out, { startBar = start_pos, endBar = end_pos }) or out
 end
 
 function handlers.set_time_selection(params)
@@ -5164,7 +5190,11 @@ local READONLY_ALLOW = {
 -- `_` commands used to skip pause and read-only entirely. Housekeeping still does
 -- (sessions, the page's tool log, diagnostics). Agent-facing internals do not:
 -- reads pass read-only, writes do not, and pause refuses every one of them.
-ext.housekeeping = { _session = true, _log_result = true, _bridge_diagnostics = true }
+-- The phone's Navigator is the person, not an agent, so it is not held back either.
+ext.housekeeping = {
+  _session = true, _log_result = true, _bridge_diagnostics = true,
+  _navigator_feed = true, _navigator_state = true, _navigator_transport = true, _navigator_render = true,
+}
 ext.internal_reads = {
   _get_take_pitch = true, _pitch_lane_read = true,
   _midi_pitch_profile = true, _chord_grid = true, _item_range = true,
@@ -5347,6 +5377,16 @@ function sidecar_job.start(kind)
   status_dirty = true
 end
 
+-- The phone remote's server, detached like the jobs above; it stops by itself when remote.on goes away
+function sidecar_job.start_remote()
+  local conf = not is_windows and update_config() or nil
+  local cli = conf and sidecar_job.cli(conf)
+  if not cli then return false end
+  os.execute("REAPER_RESOURCE_PATH=" .. shell_quote(reaper.GetResourcePath()) .. " nohup " .. shell_quote(conf.node or "node") .. " "
+    .. shell_quote(cli) .. " remote --switched < /dev/null > " .. shell_quote(bridge_dir .. "remote.log") .. " 2>&1 &")
+  return true
+end
+
 function sidecar_job.poll(now)
   local st = sidecar_job.state
   if not st or st.state ~= "running" or now - sidecar_job.last_poll < 1 then return end
@@ -5386,6 +5426,7 @@ local function check_control(now)
       elseif sidecar_job.flags[action] then
         if not (update and update.state == "running") then sidecar_job.start(action) end
       elseif action == "restart" and can_restart then restart_bridge(action) return
+      elseif ext.remote and ext.remote.request(action, now) then status_dirty = true
       -- `reaper-mcp instance stop` off macOS: File: Quit REAPER (40004), which asks about unsaved changes itself.
       -- Only an instance obeys, so a stray request can never close the REAPER a person works in.
       elseif action == "quit" and ext.instance then log_event("bridge_quit", {}) reaper.Main_OnCommand(40004, 0) return end
@@ -5478,6 +5519,8 @@ local function control_status()
     snapshots = snaps_lib_ok,
     -- The page keeps its LoreKit tokens in ~/.config/reaper-mcp (mcp_prefs_lib.lua)
     sharedTokens = ext.prefs ~= nil,
+    -- The phone remote's switch (mcp_remote_lib.lua); absent where the bridge cannot start its server
+    phoneRemote = ext.remote and sidecar_job.can and ext.remote.status() or nil,
   }
 end
 
@@ -6103,6 +6146,13 @@ if ext.prefs then
   })
 end
 
+if ext.remote then
+  ext.remote.init({
+    api = reaper, section = STATUS_SECTION, dir = bridge_dir, read_file = read_file, write_file = write_file, remove = os.remove,
+    decode = plan_lib_ok and plan_lib.json_decode or json_decode, clock = os.time, launch = sidecar_job.start_remote,
+  })
+end
+
 -- =============================================================================
 -- Heartbeat
 -- =============================================================================
@@ -6165,6 +6215,7 @@ local function main_loop()
   if snaps_lib_ok then snaps_lib.poll(now) end
   if env_ext.ok then pcall(env_ext.lib.pitch_lane_poll, reaper) end -- re-apply pitch lanes whose targets were edited
   if ext.prefs then ext.prefs.poll() end
+  if ext.remote and ext.remote.poll(now) then status_dirty = true end
 
   reaper.defer(main_loop)
 end

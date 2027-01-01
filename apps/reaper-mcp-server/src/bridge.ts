@@ -300,7 +300,11 @@ const NOOP_TRACER = new ProxyTracerProvider().getTracer('noop');
  * as part of its work included (`_chord_grid`, `_item_range`, `_midi_pitch_profile`):
  * hiding those left a tool that failed inside one with no child span to say why.
  */
-const UNTRACED_COMMANDS: ReadonlySet<string> = new Set(['_bridge_diagnostics', '_session', '_log_result']);
+const UNTRACED_COMMANDS: ReadonlySet<string> = new Set([
+  '_bridge_diagnostics', '_session', '_log_result',
+  // The phone asks for these several times a second
+  '_navigator_state', '_navigator_transport',
+]);
 
 export async function sendCommand(
   type: CommandType,

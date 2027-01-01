@@ -1,0 +1,124 @@
+/**
+ * The Phone remote switch (reaper/mcp_remote_lib.lua) in real Lua (wasmoon): what it starts, what it leaves on disk for the
+ * server, and what it tells the page. The control token is the bridge's own check: bridge-status.test.ts.
+ */
+import { describe, it, expect, afterEach } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { LuaFactory, type LuaEngine } from 'wasmoon';
+
+const LIB = readFileSync(join(__dirname, '../../../reaper/mcp_remote_lib.lua'), 'utf8');
+
+let engine: LuaEngine | undefined;
+afterEach(() => {
+  engine?.global.close();
+  engine = undefined;
+});
+
+async function start(saved = '') {
+  const factory = new LuaFactory();
+  await factory.mountFile('/lib/remote.lua', LIB);
+  const l = await factory.createEngine();
+  engine = l;
+  l.global.set('SAVED', saved);
+  await l.doString(`
+    files, launched, wall, now = {}, 0, 1000, 0
+    ext = { ["MCPBridge/cfg_remote"] = SAVED }
+    persisted = nil
+    remote = dofile("/lib/remote.lua")
+    remote.init({
+      api = {
+        GetExtState = function(s, k) return ext[s .. "/" .. k] or "" end,
+        SetExtState = function(s, k, v, persist) ext[s .. "/" .. k] = v; persisted = persist end,
+      },
+      section = "MCPBridge", dir = "/b/",
+      read_file = function(p) return files[p] end,
+      write_file = function(p, text) files[p] = text end,
+      remove = function(p) files[p] = nil end,
+      decode = function(text)
+        local at, code = text:match("^(%d+) (%w+)$")
+        if not at then error("bad json") end
+        return { at = tonumber(at), code = code, urls = { "http://192.168.1.5:8097" }, phones = 1 }
+      end,
+      clock = function() return wall end,
+      launch = function() launched = launched + 1; return true end,
+    })
+    function tick(s) now = now + s; wall = wall + s; remote.poll(now) end
+  `);
+  return {
+    run: (code: string) => l.doString(code),
+    request: (action: string) => l.doString(`return remote.request("${action}", now)`),
+    status: () => l.doString('return remote.status()') as Promise<Record<string, unknown>>,
+    launched: () => l.doString('return launched') as Promise<number>,
+    has: (file: string) => l.doString(`return files["/b/${file}"] ~= nil`) as Promise<boolean>,
+  };
+}
+
+describe('phone remote switch', () => {
+  it('starts nothing until it is turned on', async () => {
+    const s = await start();
+    await s.run('for _ = 1, 200 do tick(1) end');
+    expect(await s.launched()).toBe(0);
+    expect(await s.status()).toEqual({ on: false });
+  });
+
+  it('starts the server when turned on, remembers it, and reports the address once the server is up', async () => {
+    const s = await start();
+    expect(await s.request('remoteon')).toBe(true);
+    expect(await s.launched()).toBe(1);
+    expect(await s.has('remote.on')).toBe(true);
+    expect(await s.run('return persisted')).toBe(true);
+    expect(await s.status()).toMatchObject({ on: true, running: false });
+    await s.run('files["/b/remote.json"] = (wall * 1000) .. " ABCD2345"; tick(2)');
+    expect(await s.status()).toMatchObject({ on: true, running: true, code: 'ABCD2345', urls: ['http://192.168.1.5:8097'] });
+  });
+
+  it('turning it on twice starts one server', async () => {
+    const s = await start();
+    await s.request('remoteon');
+    await s.run('files["/b/remote.json"] = (wall * 1000) .. " ABCD2345"');
+    await s.request('remoteon');
+    expect(await s.launched()).toBe(1);
+  });
+
+  it('starts again with the bridge while it stays on', async () => {
+    const s = await start('1');
+    await s.run('tick(1)');
+    expect(await s.launched()).toBe(1);
+  });
+
+  it('starts a server that died again, but not in a tight loop', async () => {
+    const s = await start('1');
+    await s.run('tick(1); for _ = 1, 50 do tick(1) end');
+    expect(await s.launched()).toBe(1);
+    await s.run('for _ = 1, 20 do tick(1) end');
+    expect(await s.launched()).toBe(2);
+  });
+
+  it('turning it off stops the server and forgets the paired phones', async () => {
+    const s = await start('1');
+    await s.run('files["/b/remote_phones.json"] = "x"; files["/b/remote.on"] = "1"; files["/b/remote.json"] = (wall * 1000) .. " ABCD2345"');
+    await s.request('remoteoff');
+    expect(await s.has('remote.on')).toBe(false);
+    expect(await s.has('remote_phones.json')).toBe(false);
+    await s.run('for _ = 1, 200 do tick(1) end');
+    expect(await s.launched()).toBe(0);
+    expect(await s.status()).toEqual({ on: false });
+  });
+
+  it('asks for a new pairing code only while it is on', async () => {
+    const off = await start();
+    await off.request('remotepair');
+    expect(await off.has('remote.pair')).toBe(false);
+    const on = await start('1');
+    await on.request('remotepair');
+    const first = await on.run('return files["/b/remote.pair"]');
+    await on.request('remotepair');
+    expect(await on.run('return files["/b/remote.pair"]')).not.toBe(first);
+  });
+
+  it('leaves other page requests to the bridge', async () => {
+    const s = await start();
+    expect(await s.request('update')).toBe(false);
+  });
+});

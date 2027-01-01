@@ -1,0 +1,90 @@
+-- =============================================================================
+-- Phone remote switch (apps/bridge-ui, Settings → Phone remote)
+-- =============================================================================
+-- The phone talks to a small server of its own (`reaper-mcp remote`), never to REAPER's web interface: that one
+-- leaks a socket for every client that hangs up, which a phone on a mobile network does all the time. This lib
+-- owns whether that server runs. Page requests arrive through the bridge's control channel (action + token):
+--
+--   remoteon     turn it on, remembered over restarts (ExtState cfg_remote)
+--   remoteoff    turn it off and forget every paired phone
+--   remotepair   ask the server for a new pairing code
+--
+-- Files in the bridge folder, shared with the server (apps/reaper-mcp-server/src/remote/switch.ts):
+--   remote.on             exists while it is on; the server stops when it goes away
+--   remote.pair           rewritten to ask for a new pairing code
+--   remote.json           written by the server every few seconds: { at, port, urls, code, codeExpires, phones }
+--   remote_phones.json    the paired phones (hashed); removed when it is turned off
+--
+-- Loaded by mcp_bridge.lua (keeps the bridge under Lua's 200-locals limit).
+-- =============================================================================
+
+local M = {}
+
+local ctx
+local KEY = "cfg_remote"
+local STALE_S = 15      -- the server writes remote.json every 2 s; a render does not block it
+local RETRY_S = 60      -- a server that died is started again at most this often
+local POLL_S = 1
+local last_poll, started_at, feed = -math.huge, -math.huge, nil
+local pair_count = 0
+
+-- ctx: api (reaper), section (ExtState section), dir (bridge folder), read_file, write_file, remove, decode,
+-- clock() (wall clock in seconds), launch() → true when the server process was started (false: no CLI known)
+function M.init(c)
+  ctx = c
+  last_poll, started_at, feed, pair_count = -math.huge, -math.huge, nil, 0
+end
+
+function M.enabled() return ctx.api.GetExtState(ctx.section, KEY) == "1" end
+
+local function read_feed()
+  local text = ctx.read_file(ctx.dir .. "remote.json")
+  local ok, value = pcall(ctx.decode, text or "")
+  feed = ok and type(value) == "table" and type(value.at) == "number" and ctx.clock() - value.at / 1000 < STALE_S and value or nil
+end
+
+local function start(now)
+  started_at = now
+  ctx.write_file(ctx.dir .. "remote.on", "1")
+  ctx.launch()
+end
+
+--- Returns true when the action was one of ours
+function M.request(action, now)
+  if action == "remoteon" then
+    ctx.api.SetExtState(ctx.section, KEY, "1", true)
+    read_feed()
+    if not feed then start(now) end
+  elseif action == "remoteoff" then
+    ctx.api.SetExtState(ctx.section, KEY, "0", true)
+    for _, f in ipairs({ "remote.on", "remote.json", "remote_phones.json", "remote.pair" }) do ctx.remove(ctx.dir .. f) end
+    feed = nil
+  elseif action == "remotepair" then
+    if M.enabled() then
+      pair_count = pair_count + 1
+      ctx.write_file(ctx.dir .. "remote.pair", ctx.clock() .. "-" .. pair_count)
+    end
+  else
+    return false
+  end
+  last_poll = -math.huge
+  return true
+end
+
+--- From the defer loop. Returns true when what status() reports may have changed.
+function M.poll(now)
+  if now - last_poll < POLL_S then return false end
+  last_poll = now
+  if not M.enabled() then return false end
+  read_feed()
+  if not feed and now - started_at > RETRY_S then start(now) end
+  return true
+end
+
+--- For the status feed: nil while it is off
+function M.status()
+  if not M.enabled() then return { on = false } end
+  return { on = true, running = feed ~= nil, urls = feed and feed.urls, code = feed and feed.code, codeExpires = feed and feed.codeExpires, phones = feed and feed.phones }
+end
+
+return M
