@@ -95,19 +95,22 @@ export async function remoteCommand(argv: string[], pageFile: string): Promise<n
   const run = switched ?? `terminal-${process.pid}-${Date.now()}`;
   const dir = await ensureBridgeDir();
   const file = (name: string) => join(dir, name);
+  const onFile = file('remote.on');
+  const pairFile = file('remote.pair');
+  const feedFile = file('remote.json');
   const scratch = mkdtempSync(join(tmpdir(), 'reaper-mcp-remote-'));
   const phones = new Phones(file('remote_phones.json'));
   const mix = new Mix(bridge, scratch);
-  const inCharge = () => textOf(file('remote.on')) === run;
+  const inCharge = () => textOf(onFile) === run;
   const server = createRemoteServer({ bridge, phones, mix, pageFile, inCharge });
   const port = await listen(server, Number(process.env['REAPER_REMOTE_PORT']) || DEFAULT_PORT);
-  if (!switched) writeFileSync(file('remote.on'), run);
+  if (!switched) writeFileSync(onFile, run);
 
   const publish = () => {
     const code = phones.code;
     const text = JSON.stringify({ at: Date.now(), port, urls: addresses(port), code: code?.code, codeExpires: code?.expires, phones: phones.count });
     writeFileSync(file('remote.json.tmp'), text, { mode: 0o600 });
-    renameSync(file('remote.json.tmp'), file('remote.json')); // the bridge never reads half a file
+    renameSync(file('remote.json.tmp'), feedFile); // the bridge never reads half a file
   };
   if (!switched) {
     console.log('Phone remote is running. Open one of these on your phone:');
@@ -116,7 +119,7 @@ export async function remoteCommand(argv: string[], pageFile: string): Promise<n
   }
 
   await new Promise<void>((resolve) => {
-    let pairRequest = textOf(file('remote.pair'));
+    let pairRequest = textOf(pairFile);
     let published = 0;
     let shown = '';
     const tick = () => {
@@ -125,7 +128,7 @@ export async function remoteCommand(argv: string[], pageFile: string): Promise<n
         return stop();
       }
       if (reaperPid > 0 && !isRunning(reaperPid)) return stop();
-      const asked = textOf(file('remote.pair'));
+      const asked = textOf(pairFile);
       if (asked !== pairRequest) {
         pairRequest = asked;
         if (asked) phones.newCode();
@@ -149,8 +152,8 @@ export async function remoteCommand(argv: string[], pageFile: string): Promise<n
   server.close();
   server.closeAllConnections();
   rmSync(scratch, { recursive: true, force: true });
-  if (inCharge()) rmSync(file('remote.on'), { force: true });
+  if (inCharge()) rmSync(onFile, { force: true });
   // Left alone when a newer server holds remote.on: it is that one's by now
-  if (!textOf(file('remote.on'))) rmSync(file('remote.json'), { force: true });
+  if (!textOf(onFile)) rmSync(feedFile, { force: true });
   return 0;
 }
