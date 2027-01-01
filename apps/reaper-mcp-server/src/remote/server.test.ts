@@ -211,6 +211,19 @@ describe('one render', () => {
     expect((await s.get(`/api/mix/${first.id}`)).status).toBe(404);
   });
 
+  it('keeps the song it rendered when another project is opened right after', async () => {
+    const s = await start();
+    await s.pair();
+    s.reaper.holdRender = true;
+    await s.post('/api/mix', {});
+    await vi.waitFor(() => expect(s.reaper.finishRender).not.toBeNull());
+    s.reaper.finishRender!();
+    await Promise.resolve(); // the render has answered
+    s.reaper.changes = 2;
+    await s.mix.settled();
+    expect(s.mix.status()).toMatchObject({ state: 'ready', changes: 1 });
+  });
+
   it('a marker set from the phone does not make the mix old', async () => {
     const s = await start();
     await s.pair();

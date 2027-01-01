@@ -104,8 +104,17 @@ describe('mcp_bridge.lua over file IPC', () => {
       reaper.format_timestr_pos = function() return "1.1.00" end
       reaper.EnumProjectMarkers3 = function() return 0 end
       reaper.TimeMap_GetMeasureInfo = function(_, i) return i * 2.0, 0, 0, 4 end
+      -- A render writes the file its settings name
+      local set = {}
+      reaper.GetTempPath = function() return "/reaper/" end
+      reaper.GetSetProjectInfo = function(_, k, v, w) if w then set[k] = v end return set[k] or 0 end
+      reaper.GetSetProjectInfo_String = function(_, k, v, w) if w then set[k] = v end return true, set[k] or "" end
+      reaper.Main_OnCommand = function(id)
+        if id ~= 42230 then return end
+        local f = assert(io.open(set.RENDER_FILE .. set.RENDER_PATTERN .. ".wav", "w")); f:write("RIFF"); f:close()
+      end
     `);
-    const asked = [['_navigator_state'], ['_navigator_feed'], ['_navigator_transport', { action: 'repeat', on: true }]] as const;
+    const asked = [['_navigator_state'], ['_navigator_feed'], ['_navigator_transport', { action: 'repeat', on: true }], ['_navigator_render', { length: 4 }]] as const;
     const changes = async () => {
       const all: unknown[] = [];
       for (const [type, params] of asked) {
