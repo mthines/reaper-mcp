@@ -19,7 +19,7 @@ When the connector is running, a small window opens next to REAPER. Think of it 
 - **Cards.** A change shows its before and after: a mixer, a plugin's knobs, notes on a piano roll, automation curves. A measurement shows what it read, like a spectrum or a loudness curve.
 - **Snapshots.** Save your mix, or flip between saved ones to compare while you listen.
 - **Plugins.** Which of your plugins the assistant knows about.
-- **Influences** (a preview, off until you run `reaper-mcp flags set influence-styles on`). Playing styles you saved, plus built-in ones (which work without this page: ask for "drums in the metalcore style"). Nothing uses them on its own. The buttons copy the prompt to use one or to add your own, and Contribute offers yours to everyone. Yours show up once your LoreKit is connected in Settings; notes kept only on your computer don't.
+- **Influences** (a preview, off until you run `reaper-mcp flags set influence-styles on`). Playing styles you saved, plus built-in ones (which work without this page: ask for "drums in the metalcore style"). Nothing uses them on its own. Each artist or style is one entry, tagged with its parts (drums, bass and so on), and its drawer switches between them. The buttons copy the prompt to use a part or to add your own, and Contribute offers yours to everyone. Yours show up once your LoreKit is connected in Settings; notes kept only on your computer don't.
 - **Settings.** Read-only mode, Pause, start with REAPER, and the usage statistics switch. See [safety](undo-and-safety.md).
 
 ![A call opened: what changed, and how it was before](media/bridge-drawer.png)

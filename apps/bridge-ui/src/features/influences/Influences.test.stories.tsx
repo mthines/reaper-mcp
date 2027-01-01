@@ -36,11 +36,104 @@ const row = (canvas: ReturnType<typeof within>, name: RegExp) => canvas.getByRol
 const rows = (canvasElement: HTMLElement) => [...canvasElement.querySelectorAll('[data-influence]')].map((el) => el.getAttribute('data-influence'));
 const drawer = (canvas: ReturnType<typeof within>) => canvas.queryByRole('complementary', { name: /^Influence / });
 
+export const OneEntryPerInfluenceTagsItsParts: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(rows(canvasElement)).toEqual(['june-okafor', 'my-style', 'metalcore', 'neo-soul']);
+    const parts = (name: RegExp) => [...row(canvas, name).querySelectorAll('[data-part]')].map((el) => el.textContent);
+    await expect(parts(/June Okafor/)).toEqual(['bass', 'drums']);
+    await expect(parts(/Metalcore/)).toEqual(['bass', 'drums']);
+    await expect(parts(/Neo soul/)).toEqual(['bass']);
+    // the chips count influences, not parts
+    await expect(canvas.getByRole('tab', { name: /^All/ })).toHaveTextContent('4');
+  },
+};
+
+export const DrawerSwitchesBetweenTheParts: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(row(canvas, /June Okafor/));
+    const panel = () => within(canvas.getByRole('complementary', { name: /^Influence June Okafor/ }));
+    const part = (name: string) => within(panel().getByRole('group', { name: 'Part' })).getByRole('button', { name });
+    await expect(part('bass')).toHaveAttribute('aria-pressed', 'true');
+    await expect(panel().getByText('user::influences::june-okafor/bass')).toBeInTheDocument();
+    part('drums').focus();
+    await userEvent.keyboard('{Enter}');
+    await expect(part('drums')).toHaveAttribute('aria-pressed', 'true');
+    // the keyboard stays where it was, so the next part is one Tab away
+    await expect(part('drums')).toHaveFocus();
+    await expect(panel().getByText('user::influences::june-okafor/drums')).toBeInTheDocument();
+    await expect(panel().getByText('3 records')).toBeInTheDocument();
+    await userEvent.click(panel().getByRole('button', { name: /copy prompt/i }));
+    await waitFor(() => expect(lastCopied()).toBe('Write the drums like June Okafor (saved influence june-okafor/drums).'));
+    // pressing the open part again keeps it open, and the copied note belongs to the part it was copied from
+    await userEvent.click(part('drums'));
+    await expect(part('drums')).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(part('bass'));
+    await expect(panel().queryByRole('button', { name: /Copied/ })).toBeNull();
+    // one click on the row closes the influence, whichever part is open
+    await userEvent.click(row(canvas, /June Okafor/));
+    await expect(drawer(canvas)).toBeNull();
+  },
+};
+
+const MIXED = listInfluences(DEMO_OWN.filter((r) => r.key === 'user::influences::june-okafor/drums'), [
+  { ...DEMO_OWN.find((r) => r.key === 'user::influences::june-okafor/drums')!, key: 'influences::june-okafor/bass', value: '# June Okafor bass', patterns: 0 },
+]);
+
+export const FiltersAndSearchWorkByPart: Story = {
+  args: { feed: { ...DEMO_INFLUENCES, influences: MIXED } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // yours and built-in parts of one influence are one entry, listed under both
+    await expect(rows(canvasElement)).toEqual(['june-okafor']);
+    await expect(row(canvas, /June Okafor/)).toHaveTextContent(/Yours.*Built-in/);
+    for (const [tab, record] of [[/^Yours/, 'user::influences::june-okafor/drums'], [/^Built-in/, 'influences::june-okafor/bass']] as const) {
+      await userEvent.click(canvas.getByRole('tab', { name: tab }));
+      await expect(rows(canvasElement)).toEqual(['june-okafor']);
+      // the entry opens on the part that matched
+      await userEvent.click(row(canvas, /June Okafor/));
+      await expect(within(canvas.getByRole('complementary')).getByText(record)).toBeInTheDocument();
+      await userEvent.click(row(canvas, /June Okafor/));
+    }
+  },
+};
+
+export const SearchingForAPartOpensIt: Story = {
+  args: { query: 'drums' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(rows(canvasElement)).toEqual(['june-okafor', 'my-style', 'metalcore']);
+    await userEvent.click(row(canvas, /June Okafor/));
+    await expect(canvas.getByRole('complementary', { name: 'Influence June Okafor drums' })).toBeInTheDocument();
+  },
+};
+
+export const KeysPaletteOpensAPartAndArrowsStepInfluences: Story = {
+  render: () => <InLog />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.keyboard('gi');
+    await userEvent.click(row(canvas, /June Okafor/));
+    await userEvent.keyboard('{Control>}k{/Control}');
+    await userEvent.click(await body.findByRole('option', { name: /Open a part/ }));
+    await userEvent.click(await body.findByRole('option', { name: /^drums/ }));
+    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull());
+    await expect(canvas.getByRole('complementary', { name: 'Influence June Okafor drums' })).toBeInTheDocument();
+    // one press moves to the next influence, not to the next part
+    await userEvent.keyboard('{ArrowDown}');
+    await expect(canvas.getByRole('complementary', { name: 'Influence My style drums' })).toBeInTheDocument();
+    await userEvent.keyboard('{ArrowUp}');
+    await expect(canvas.getByRole('complementary', { name: 'Influence June Okafor bass' })).toBeInTheDocument();
+  },
+};
+
 export const ListsYoursAndTheBuiltInOnes: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText('Nothing uses these on its own.')).toBeInTheDocument();
-    await expect(rows(canvasElement)).toEqual(['june-okafor/drums', 'my-style/drums', 'metalcore/drums', 'neo-soul/bass']);
+    await expect(rows(canvasElement)).toEqual(['june-okafor', 'my-style', 'metalcore', 'neo-soul']);
     await expect(row(canvas, /My style/)).toHaveTextContent('built on metalcore/drums, june-okafor/drums');
     await expect(row(canvas, /My style/)).toHaveTextContent(/drums.*Yours/);
     await expect(row(canvas, /Neo soul/)).toHaveTextContent(/bass.*Built-in/);
@@ -51,18 +144,18 @@ export const FiltersBySource: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole('tab', { name: /^Built-in/ }));
-    await expect(rows(canvasElement)).toEqual(['metalcore/drums', 'neo-soul/bass']);
+    await expect(rows(canvasElement)).toEqual(['metalcore', 'neo-soul']);
     await userEvent.click(canvas.getByRole('tab', { name: /^Yours/ }));
-    await expect(rows(canvasElement)).toEqual(['june-okafor/drums', 'my-style/drums']);
+    await expect(rows(canvasElement)).toEqual(['june-okafor', 'my-style']);
     await userEvent.click(canvas.getByRole('tab', { name: /^All/ }));
     await expect(rows(canvasElement)).toHaveLength(4);
   },
 };
 
 export const FiltersBySearch: Story = {
-  args: { query: 'Bass' },
+  args: { query: 'Neo' },
   play: async ({ canvasElement }) => {
-    await expect(rows(canvasElement)).toEqual(['neo-soul/bass']);
+    await expect(rows(canvasElement)).toEqual(['neo-soul']);
   },
 };
 
@@ -71,6 +164,7 @@ export const DrawerOpensFromARowAndCopiesThePrompt: Story = {
     const canvas = within(canvasElement);
     row(canvas, /June Okafor/).focus();
     await userEvent.keyboard('{Enter}');
+    await userEvent.click(canvas.getByRole('button', { name: 'drums' }));
     const panel = within(canvas.getByRole('complementary', { name: 'Influence June Okafor drums' }));
     await expect(panel.getByRole('region', { name: 'Profile' })).toHaveTextContent('Identifies them most');
     await expect(panel.getByText('3 records')).toBeInTheDocument();
@@ -150,7 +244,7 @@ export const DrawerStepsWithTheArrowsAndClosesOnEscape: Story = {
     await userEvent.keyboard('{ArrowDown}');
     await expect(canvas.getByRole('complementary', { name: 'Influence My style drums' })).toBeInTheDocument();
     // The row stepped to is brought into view
-    await waitFor(() => expect(scrolled.at(-1)).toBe('my-style/drums'));
+    await waitFor(() => expect(scrolled.at(-1)).toBe('my-style'));
     Element.prototype.scrollIntoView = scrollIntoView;
     await userEvent.keyboard('{Escape}');
     await expect(drawer(canvas)).toBeNull();
@@ -234,7 +328,7 @@ export const KeysOpenTheViewAndThePaletteFiltersIt: Story = {
     await userEvent.keyboard('{Control>}k{/Control}');
     await userEvent.click(await body.findByRole('option', { name: /Filter influences/ }));
     await userEvent.click(await body.findByRole('option', { name: 'Built-in' }));
-    await waitFor(() => expect(rows(canvasElement)).toEqual(['metalcore/drums', 'neo-soul/bass']));
+    await waitFor(() => expect(rows(canvasElement)).toEqual(['metalcore', 'neo-soul']));
     for (const [option, prompt] of [[/add a player/, /how a player plays/], [/add your own style/, /my own style/]]) {
       await waitFor(() => expect(body.queryByRole('dialog')).toBeNull());
       await userEvent.keyboard('{Control>}k{/Control}');
@@ -257,6 +351,7 @@ export const KeysPaletteUsesAndContributesTheOpenInfluence: Story = {
     };
     await userEvent.keyboard('gi');
     await userEvent.click(row(canvas, /June Okafor/));
+    await userEvent.click(canvas.getByRole('button', { name: 'drums' }));
     await run(/use June Okafor drums/);
     await waitFor(() => expect(lastCopied()).toBe('Write the drums like June Okafor (saved influence june-okafor/drums).'));
     await userEvent.type(await body.findByRole('textbox', { name: 'Style name for June Okafor drums' }), 'Math rock');
@@ -264,7 +359,7 @@ export const KeysPaletteUsesAndContributesTheOpenInfluence: Story = {
     await waitFor(() => expect(open).toHaveBeenCalledTimes(1));
     await userEvent.click(row(canvas, /Metalcore/));
     await userEvent.keyboard('{Control>}k{/Control}');
-    await expect(await body.findByRole('option', { name: /use Metalcore drums/ })).toBeInTheDocument();
+    await expect(await body.findByRole('option', { name: /use Metalcore bass/ })).toBeInTheDocument();
     await expect(body.queryByRole('option', { name: /Contribute/ })).toBeNull();
     open.mockRestore();
   },
