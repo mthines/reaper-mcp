@@ -126,6 +126,11 @@ export const KeysPaletteOpensAPartAndArrowsStepInfluences: Story = {
     await expect(canvas.getByRole('complementary', { name: 'Influence My style drums' })).toBeInTheDocument();
     await userEvent.keyboard('{ArrowUp}');
     await expect(canvas.getByRole('complementary', { name: 'Influence June Okafor bass' })).toBeInTheDocument();
+    // an influence with one part has nothing to pick
+    await userEvent.click(row(canvas, /Neo soul/));
+    await userEvent.keyboard('{Control>}k{/Control}');
+    await body.findByRole('option', { name: /use Neo soul bass/ });
+    await expect(body.queryByRole('option', { name: /Open a part/ })).toBeNull();
   },
 };
 
