@@ -14,6 +14,8 @@ const hash = (token: string) => createHash('sha256').update(token).digest('hex')
 export type PairResult = { ok: true; token: string } | { ok: false; reason: 'wrong' | 'expired' | 'locked' };
 
 export class Phones {
+  /** Browsers share cookies between the ports of one computer, so each REAPER's remote names its own */
+  readonly cookie: string;
   #hashes: string[];
   #code = '';
   #expires = 0;
@@ -21,6 +23,7 @@ export class Phones {
 
   /** @param file - Where the paired phones are kept (hashed, readable by the owner only). */
   constructor(private readonly file: string, private readonly now: () => number = Date.now) {
+    this.cookie = `reaper_remote_${hash(file).slice(0, 12)}`;
     this.#hashes = readHashes(file);
     this.newCode();
   }

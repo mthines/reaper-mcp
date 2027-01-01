@@ -110,9 +110,22 @@ describe('pairing', () => {
     ['GET', '/api/song'], ['GET', '/api/state'], ['POST', '/api/transport'], ['POST', '/api/mix'], ['GET', '/api/mix/abc'], ['GET', '/api/else'],
   ])('%s %s answers 401 to a phone that is not paired, and REAPER hears nothing', async (method, path) => {
     const s = await start();
-    const res = method === 'GET' ? await s.get(path, { cookie: 'reaper_remote=guess' }) : await s.post(path, { action: 'play' });
+    const res = method === 'GET' ? await s.get(path, { cookie: `${s.phones.cookie}=guess` }) : await s.post(path, { action: 'play' });
     expect(res.status).toBe(401);
     expect(s.calls).toEqual([]);
+  });
+
+  it('a phone paired with a second REAPER on this computer stays paired with the first', async () => {
+    const first = await start();
+    const second = await start();
+    const jar = new Map<string, string>(); // as a browser keeps them: by name, for every port of the host
+    for (const s of [first, second]) {
+      const [name, value] = (await s.pair()).headers.get('set-cookie')!.split(';')[0].split('=');
+      jar.set(name, value);
+    }
+    const cookie = [...jar].map(([name, value]) => `${name}=${value}`).join('; ');
+    expect((await first.get('/api/song', { cookie })).status).toBe(200);
+    expect((await second.get('/api/song', { cookie })).status).toBe(200);
   });
 
   it('a paired phone stays paired when the server restarts, and its secret is not in the file', async () => {

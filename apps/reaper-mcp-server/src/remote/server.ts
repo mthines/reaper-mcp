@@ -19,7 +19,6 @@ import type { Phones } from './phones.js';
 /** A bridge command; `unreachable` tells "REAPER is not answering" from "REAPER said no". */
 export type Bridge = (type: string, params?: Record<string, unknown>, timeoutMs?: number) => Promise<{ success: boolean; data?: unknown; error?: string; unreachable?: boolean }>;
 
-const COOKIE = 'reaper_remote';
 const MAX_BODY = 4096;
 const STATE_TIMEOUT_MS = 3000;
 
@@ -111,10 +110,10 @@ export function createRemoteServer({ bridge, phones, mix, pageFile, inCharge = (
       const result = phones.pair((await readJson(req, PairBody)).code);
       if (!result.ok) throw new Refusal(PAIR_REFUSED[result.reason][0], result.reason, PAIR_REFUSED[result.reason][1]);
       // No Secure: the page is plain http on the home network; Tailscale encrypts the rest
-      res.setHeader('set-cookie', `${COOKIE}=${result.token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000`);
+      res.setHeader('set-cookie', `${phones.cookie}=${result.token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000`);
       return sendJson(res, 200, { paired: true });
     }
-    if (!phones.knows(cookieOf(req))) throw new Refusal(401, 'not_paired', 'Pair this phone first.');
+    if (!phones.knows(cookieOf(req, phones.cookie))) throw new Refusal(401, 'not_paired', 'Pair this phone first.');
 
     const mixId = /^\/api\/mix\/([\w-]+)$/.exec(path)?.[1];
     if (mixId && (req.method === 'GET' || req.method === 'HEAD')) {
@@ -160,10 +159,10 @@ async function readJson<T>(req: IncomingMessage, schema: z.ZodType<T>): Promise<
   return parsed.data;
 }
 
-function cookieOf(req: IncomingMessage): string | undefined {
+function cookieOf(req: IncomingMessage, wanted: string): string | undefined {
   for (const part of (req.headers.cookie ?? '').split(';')) {
     const [name, value] = part.trim().split('=');
-    if (name === COOKIE) return value;
+    if (name === wanted) return value;
   }
   return undefined;
 }
