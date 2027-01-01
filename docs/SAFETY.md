@@ -22,8 +22,8 @@ and the code disagree, the code wins and this page has a bug.
 ## The phone remote
 
 **Phone remote** (Settings on the bridge page, off by default and behind the `phone-remote` flag) starts a small server
-that listens on every network interface of your computer, on port 8097 or the next free one. Nothing listens before you
-turn it on.
+that listens on every network interface of your computer, on port 8097 or the next free one. Nothing listens before it is
+turned on.
 
 | Guarantee | How it works | Where |
 |---|---|---|
@@ -38,9 +38,12 @@ What it does not cover:
 - **The page is plain HTTP.** Someone who can record the traffic on your network could copy a phone's cookie. Use it on
   networks you trust, or through Tailscale, which encrypts it.
 - **REAPER's own web interface has no password.** `reaper-mcp setup` enables it on port 8099 for the bridge page, and
-  REAPER listens on your network with it. Anyone who can reach that port can already control REAPER, and while the phone
-  remote is on they can read its pairing code there too. To close that, set a password in REAPER (Preferences →
-  Control/OSC/web) or block port 8099 in your computer's firewall.
+  REAPER listens on your network with it. Anyone who can reach that port can already control REAPER. They can also turn
+  the phone remote on from there, even with the `phone-remote` flag off, read its pairing code and pair a device of
+  their own, which can then fetch the rendered mix. Settings shows the switch whenever the remote is on, and how many
+  phones are paired. To close that, set a password in REAPER (Preferences → Control/OSC/web) or block port 8099 in your
+  computer's firewall. Then turn the phone remote on and off once: a device that is already paired stays paired until the
+  remote is turned off.
 
 ## What is not enforced
 
