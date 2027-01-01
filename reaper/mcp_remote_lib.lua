@@ -10,7 +10,7 @@
 --   remotepair   ask the server for a new pairing code
 --
 -- Files in the bridge folder, shared with the server (apps/reaper-mcp-server/src/remote/switch.ts):
---   remote.on             exists while it is on; the server stops when it goes away
+--   remote.on             which start is current, a new value each time; a server stops once it is not its own
 --   remote.pair           rewritten to ask for a new pairing code
 --   remote.json           written by the server every few seconds: { at, port, urls, code, codeExpires, phones }
 --   remote_phones.json    the paired phones (hashed); removed when it is turned off
@@ -26,13 +26,13 @@ local STALE_S = 15      -- the server writes remote.json every 2 s; a render doe
 local RETRY_S = 60      -- a server that died is started again at most this often
 local POLL_S = 1
 local last_poll, started_at, feed = -math.huge, -math.huge, nil
-local pair_count = 0
+local values = 0
 
 -- ctx: api (reaper), section (ExtState section), dir (bridge folder), read_file, write_file, remove, decode,
--- clock() (wall clock in seconds), launch() → true when the server process was started (false: no CLI known)
+-- clock() (wall clock in seconds), launch(run) → true when the server process was started (false: no CLI known)
 function M.init(c)
   ctx = c
-  last_poll, started_at, feed, pair_count = -math.huge, -math.huge, nil, 0
+  last_poll, started_at, feed, values = -math.huge, -math.huge, nil, 0
 end
 
 function M.enabled() return ctx.api.GetExtState(ctx.section, KEY) == "1" end
@@ -43,10 +43,16 @@ local function read_feed()
   feed = ok and type(value) == "table" and type(value.at) == "number" and ctx.clock() - value.at / 1000 < STALE_S and value or nil
 end
 
+local function new_value()
+  values = values + 1
+  return ctx.clock() .. "-" .. values
+end
+
 local function start(now)
   started_at = now
-  ctx.write_file(ctx.dir .. "remote.on", "1")
-  ctx.launch()
+  local run = new_value()
+  ctx.write_file(ctx.dir .. "remote.on", run)
+  ctx.launch(run)
 end
 
 --- Returns true when the action was one of ours
@@ -60,10 +66,7 @@ function M.request(action, now)
     for _, f in ipairs({ "remote.on", "remote.json", "remote_phones.json", "remote.pair" }) do ctx.remove(ctx.dir .. f) end
     feed = nil
   elseif action == "remotepair" then
-    if M.enabled() then
-      pair_count = pair_count + 1
-      ctx.write_file(ctx.dir .. "remote.pair", ctx.clock() .. "-" .. pair_count)
-    end
+    if M.enabled() then ctx.write_file(ctx.dir .. "remote.pair", new_value()) end
   else
     return false
   end

@@ -41,7 +41,7 @@ async function start(saved = '') {
         return { at = tonumber(at), code = code, urls = { "http://192.168.1.5:8097" }, phones = 1 }
       end,
       clock = function() return wall end,
-      launch = function() launched = launched + 1; return true end,
+      launch = function(r) launched, run = launched + 1, r; return true end,
     })
     function tick(s) now = now + s; wall = wall + s; remote.poll(now) end
   `);
@@ -79,6 +79,17 @@ describe('phone remote switch', () => {
     await s.run('files["/b/remote.json"] = (wall * 1000) .. " ABCD2345"');
     await s.request('remoteon');
     expect(await s.launched()).toBe(1);
+  });
+
+  it('names every start anew, so a server from before the switch was turned off knows it is not the one', async () => {
+    const s = await start();
+    await s.request('remoteon');
+    const first = await s.run('return files["/b/remote.on"]');
+    await s.request('remoteoff');
+    await s.request('remoteon');
+    expect(await s.launched()).toBe(2);
+    expect(await s.run('return files["/b/remote.on"]')).not.toBe(first);
+    expect(await s.run('return files["/b/remote.on"] == run')).toBe(true);
   });
 
   it('starts again with the bridge while it stays on', async () => {

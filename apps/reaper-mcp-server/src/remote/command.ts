@@ -1,7 +1,8 @@
 /**
  * `reaper-mcp remote`: runs the phone remote's server. The bridge page's Phone remote switch starts it with
- * `--switched` (reaper/mcp_remote_lib.lua), and then the switch's files in the bridge folder rule it: it stops when
- * `remote.on` goes away and makes a new code when `remote.pair` changes. Run by hand it stays until Ctrl+C.
+ * `--switched=<run>` (reaper/mcp_remote_lib.lua) and writes that run to `remote.on` in the bridge folder; run by hand
+ * it writes its own. A server stops once `remote.on` no longer names its run: the switch was turned off, or a newer
+ * server took over. It makes a new code when `remote.pair` changes.
  */
 import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import type { Server } from 'node:http';
@@ -70,17 +71,22 @@ const textOf = (file: string) => {
   }
 };
 
+const optionOf = (argv: string[], name: string) => argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
+
 /** @param pageFile - The built bridge page (mcp_bridge.html). */
 export async function remoteCommand(argv: string[], pageFile: string): Promise<number> {
   if (!existsSync(pageFile)) throw new Error(`The page is missing (${pageFile}). Build it first: pnpm nx build bridge-ui`);
-  const switched = argv.includes('--switched');
+  const switched = optionOf(argv, 'switched');
+  const run = switched ?? `terminal-${process.pid}-${Date.now()}`;
   const dir = await ensureBridgeDir();
   const file = (name: string) => join(dir, name);
   const scratch = mkdtempSync(join(tmpdir(), 'reaper-mcp-remote-'));
   const phones = new Phones(file('remote_phones.json'));
   const mix = new Mix(bridge, scratch);
-  const server = createRemoteServer({ bridge, phones, mix, pageFile });
+  const inCharge = () => textOf(file('remote.on')) === run;
+  const server = createRemoteServer({ bridge, phones, mix, pageFile, inCharge });
   const port = await listen(server, Number(process.env['REAPER_REMOTE_PORT']) || DEFAULT_PORT);
+  if (!switched) writeFileSync(file('remote.on'), run);
 
   const publish = () => {
     const code = phones.code;
@@ -98,8 +104,11 @@ export async function remoteCommand(argv: string[], pageFile: string): Promise<n
     let pairRequest = textOf(file('remote.pair'));
     let published = 0;
     let shown = '';
-    const timer = setInterval(() => {
-      if (switched && !existsSync(file('remote.on'))) return stop();
+    const tick = () => {
+      if (!inCharge()) {
+        if (!switched) console.log('Stopped: the phone remote was turned off in REAPER, or started again.');
+        return stop();
+      }
       const asked = textOf(file('remote.pair'));
       if (asked !== pairRequest) {
         pairRequest = asked;
@@ -111,18 +120,21 @@ export async function remoteCommand(argv: string[], pageFile: string): Promise<n
         published = Date.now();
         publish();
       }
-    }, TICK_MS);
+    };
+    const timer = setInterval(tick, TICK_MS);
     const stop = () => {
       clearInterval(timer);
       resolve();
     };
     process.once('SIGINT', stop);
     process.once('SIGTERM', stop);
-    publish();
+    tick();
   });
   server.close();
   server.closeAllConnections();
   rmSync(scratch, { recursive: true, force: true });
-  rmSync(file('remote.json'), { force: true });
+  if (inCharge()) rmSync(file('remote.on'), { force: true });
+  // Left alone when a newer server holds remote.on: it is that one's by now
+  if (!textOf(file('remote.on'))) rmSync(file('remote.json'), { force: true });
   return 0;
 }

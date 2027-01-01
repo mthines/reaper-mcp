@@ -48,7 +48,8 @@ const PAIR_REFUSED = {
   locked: [429, 'Too many wrong codes. Get a new one on the computer.'],
 } as const;
 
-export function createRemoteServer({ bridge, phones, mix, pageFile }: { bridge: Bridge; phones: Phones; mix: Mix; pageFile: string }): Server {
+/** @param inCharge - False from the moment the remote is turned off or another server took over; no phone gets in after that. */
+export function createRemoteServer({ bridge, phones, mix, pageFile, inCharge = () => true }: { bridge: Bridge; phones: Phones; mix: Mix; pageFile: string; inCharge?: () => boolean }): Server {
   const ask = async (type: string, params?: Record<string, unknown>, timeoutMs?: number): Promise<unknown> => {
     const res = await bridge(type, params, timeoutMs);
     if (res.success) return res.data;
@@ -104,6 +105,7 @@ export function createRemoteServer({ bridge, phones, mix, pageFile }: { bridge: 
     }
     if (!path.startsWith('/api/')) throw new Refusal(404, 'not_found', 'There is nothing here.');
 
+    if (!inCharge()) throw new Refusal(401, 'not_paired', 'The phone remote was turned off on the computer.');
     if (req.method === 'POST') refuseCrossSite(req);
     if (path === '/api/pair' && req.method === 'POST') {
       const result = phones.pair((await readJson(req, PairBody)).code);

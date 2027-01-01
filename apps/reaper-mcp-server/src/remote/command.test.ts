@@ -1,0 +1,80 @@
+/** `reaper-mcp remote` as it runs: over real HTTP, ruled by the files the Phone remote switch writes. */
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { remoteCommand } from './command.js';
+
+let root: string;
+let dir: string;
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), 'remote-command-'));
+  dir = join(root, 'Scripts', 'mcp_bridge_data');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(root, 'page.html'), '<title>Navigator</title>');
+  vi.stubEnv('REAPER_RESOURCE_PATH', root);
+  vi.stubEnv('REAPER_REMOTE_PORT', '28097');
+  vi.spyOn(console, 'log').mockImplementation(() => undefined);
+});
+const running: Promise<number>[] = [];
+afterEach(async () => {
+  rmSync(join(dir, 'remote.on'), { force: true });
+  await Promise.all(running.splice(0));
+  rmSync(root, { recursive: true, force: true });
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+const feed = () => JSON.parse(readFileSync(join(dir, 'remote.json'), 'utf8')) as { port: number; code: string };
+const WAIT = { timeout: 5000, interval: 20 };
+
+/** What the switch does on every start */
+function switchOn(run: string, ...more: string[]) {
+  writeFileSync(join(dir, 'remote.on'), run);
+  return launch(`--switched=${run}`, ...more);
+}
+function launch(...argv: string[]) {
+  const ended = remoteCommand(argv, join(root, 'page.html'));
+  running.push(ended);
+  return ended;
+}
+function switchOff() {
+  for (const f of ['remote.on', 'remote.json', 'remote_phones.json', 'remote.pair']) rmSync(join(dir, f), { force: true });
+}
+async function pairedPhone() {
+  await vi.waitFor(() => expect(existsSync(join(dir, 'remote.json'))).toBe(true), WAIT);
+  const { port, code } = feed();
+  const base = `http://127.0.0.1:${port}`;
+  const pair = (typed: string) => fetch(`${base}/api/pair`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: typed }) });
+  const res = await pair(code);
+  const cookie = (res.headers.get('set-cookie') ?? '').split(';')[0];
+  // A mix that does not exist answers 404 to a paired phone, and asks REAPER nothing
+  return { port, pair, status: async () => (await fetch(`${base}/api/mix/none`, { headers: { cookie } })).status };
+}
+
+describe('the phone remote’s server', () => {
+  it('forgets its phones at once when turned off and on again before it noticed, and leaves the new server alone', async () => {
+    const first = switchOn('run-1');
+    const phone = await pairedPhone();
+    expect(await phone.status()).toBe(404);
+
+    switchOff();
+    switchOn('run-2');
+    expect(await phone.status()).toBe(401);
+
+    await expect(first).resolves.toBe(0);
+    await expect(phone.status()).rejects.toThrow();
+    expect(feed().port).not.toBe(phone.port);
+  });
+
+  it('started by hand it runs without the switch, and steps down when the switch starts another', async () => {
+    const byHand = launch();
+    const phone = await pairedPhone();
+    await new Promise((r) => setTimeout(r, 1500)); // past its next look at the switch's files
+    expect(await phone.status()).toBe(404);
+
+    switchOn('run-1');
+    await expect(byHand).resolves.toBe(0);
+    await vi.waitFor(() => expect(feed().port).not.toBe(phone.port), WAIT);
+  });
+});
