@@ -13,6 +13,7 @@ type Refused = { status: number; code: string; message: string };
 function fakeServer() {
   const s = {
     song: SONG,
+    songHeld: undefined as Promise<void> | undefined,
     transport: { changes: 7, playing: false, paused: false, recording: false, position: 0, repeat: false } as Transport,
     mix: { state: 'none' } as Mix,
     code: null as string | null,
@@ -35,7 +36,10 @@ function fakeServer() {
     }
     if (s.code) return refuse({ status: 401, code: 'not_paired', message: 'Pair this phone first.' });
     if (s.down) return refuse(s.down);
-    if (path === '/api/song') return ok(s.song);
+    if (path === '/api/song') {
+      await s.songHeld;
+      return ok(s.song);
+    }
     if (path === '/api/state') return state();
     if (path === '/api/mix') {
       s.renders += 1;
@@ -300,6 +304,19 @@ describe('states', TIMEOUT, () => {
   it('says when the project changed since the mix, and keeps the old mix playable while the new one renders', async () => {
     server.mix = { ...READY, changes: 6 } as Mix;
     open();
+    await userEvent.click(await appear('Update mix'));
+    await says(/keep listening to the previous mix/);
+    expect(button('Play')).toBeEnabled();
+  });
+
+  it('offers a new mix only once the song is there: a render hides a song that has not arrived', async () => {
+    let arrive!: () => void;
+    server.songHeld = new Promise((resolve) => (arrive = resolve));
+    server.mix = { ...READY, changes: 6 } as Mix;
+    open();
+    await waitFor(() => expect(document.querySelector('audio')).toHaveAttribute('src'));
+    expect(page.queryByRole('button', { name: 'Update mix' })).toBeNull();
+    arrive();
     await userEvent.click(await appear('Update mix'));
     await says(/keep listening to the previous mix/);
     expect(button('Play')).toBeEnabled();

@@ -76,7 +76,8 @@ function MixStatus({ nav }: { nav: NavigatorModel }) {
       </div>
     );
   }
-  if (nav.mode === 'live' || nav.song?.length === 0) return null;
+  // A render started before the song arrived would hide it, and Play with it, until the end
+  if (nav.mode === 'live' || !nav.song?.length) return null;
   if (state === 'failed') {
     return (
       <div className={styles.message} data-tone="bad" role="alert">
@@ -93,7 +94,7 @@ function MixStatus({ nav }: { nav: NavigatorModel }) {
       </div>
     );
   }
-  if (playable || !nav.song) return null;
+  if (playable) return null;
   return (
     <div className={styles.message}>
       <p>To hear the song here, REAPER renders it once and this phone plays the result.</p>
