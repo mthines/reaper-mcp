@@ -12,12 +12,8 @@ import { answerFromSnapshot, loadSnapshot } from './builtin-knowledge-snapshot.j
  * The token is a read-only (`lk_ro_`) token scoped to `project::reaper-mcp` and the
  * `reaper-mcp` org. It ships in the bundle on purpose — it is public. Scope it with
  * LoreKit's `orgs_only` tenancy ("Selected orgs only"), which hides its owner's
- * personal rows. Everything the org holds in that scope is public, archived records
- * included, and the scope is bound to the org: a write there without `org` goes to
- * the org unless its key matches a kept-personal prefix of the binding (`user::`),
- * was kept personal before, or `memory.write` passes `personal: true`.
- * `scripts/check-public-knowledge.mjs` fails when the token can read anything
- * outside the built-in layer (daily). Every row is
+ * personal rows; under any other tenancy the token also sees them, so the owning
+ * account must keep nothing private in that scope. Every row is
  * still filtered to the `layer::built-in` tag here, and a token without the `lk_ro_`
  * prefix is refused, so a misconfigured token can neither leak nor write.
  *
