@@ -34,7 +34,7 @@ The [live demo](https://reaper-mcp.vercel.app/demo) is the same window with pret
 
 ## Shortcuts
 
-Press **Cmd/Ctrl+K** for the command palette, and **?** for the shortcut list.
+Press **Cmd/Ctrl+K** for the command palette, and **?** for the shortcut list. On a phone or a narrow window, tap the **⌘** button at the bottom right.
 
 ## If it's not showing
 

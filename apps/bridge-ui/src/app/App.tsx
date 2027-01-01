@@ -31,6 +31,7 @@ import { NewPlugins, useKnowledge, useLoreKitTokens } from '../features/plugins/
 import { useInfluences } from '../features/influences/index.js';
 import { SETTING_NAME, Settings } from '../features/settings/index.js';
 import { Developer } from '../features/developer/index.js';
+import { CommandPaletteButton } from '../features/command/index.js';
 import { InstallBanner } from '../components/index.js';
 import { Changelog, availableUpdate, parseReleases, useHighlights, useReleases } from '../features/changelog/index.js';
 import { exampleReleaseJson } from '../demo/examples.js';
@@ -368,6 +369,8 @@ export function App() {
           }}
         />
       )}
+      {/* Narrow screens only; last, so it comes after the page in tab order */}
+      <CommandPaletteButton floating />
     </div>
   );
 }
