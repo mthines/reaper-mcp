@@ -997,7 +997,7 @@ open http://localhost:8099/mcp_bridge.html; curl http://127.0.0.1:8099/_/GET/EXT
   Params: `view`, `range`, `span` (dragged timeline span), `filter` (all/errors), `q` (search; replaces, never pushes, written to the URL 300 ms after typing pauses via
   `debounceMs` while the page updates at once; each view keeps its own search, so switching views never carries one over),
   `agent`, `entry` (open command by `n`), `sort` (Tools), `settings`, `developer` (Developer drawer open), `changelog` (What's new open), `newplugins` (the new plugins drawer open) and `release` (the release a version click links to: scrolled to and highlighted), on the docs page `gallery` + `card` (a guide gallery's full screen view, by title and card name; opening and closing push, moving between cards replaces), and on Plugins `coverage`, `inProject`, `plugin`
-  (open plugin by FX name), on Influences `layer` (the source filter) and `influence` (open influence by id). Opening, closing or switching a drawer by click (a row, "Previous call") pushes; ↑/↓ between rows replaces. `view` and `range` default
+  (open plugin by FX name), on Influences `layer` (the source filter) and `influence` (the open part by id, `<artist-or-style>/<instrument>`). Opening, closing or switching a drawer by click (a row, "Previous call") pushes; ↑/↓ between rows and the Influences part switcher replace. `view` and `range` default
   to the last pick in localStorage, so the bridge's bare `mcp_bridge.html` opens where you left off. Use it for any new
   state a viewer would want to go back to or share (tabs, filters, an open drawer); keep transient UI (hover, drag,
   copied flags) and per-viewer preferences (grouping, tokens) in `useState`/localStorage. Give each param a
@@ -1168,8 +1168,8 @@ open http://localhost:8099/mcp_bridge.html; curl http://127.0.0.1:8099/_/GET/EXT
   (`PASTE_HERE` in `src/features/plugins/contribute.ts`) and are on the clipboard. Client: `src/features/plugins/lorekit.ts`,
   hook: `src/features/plugins/useKnowledge.ts`, matching: `src/features/plugins/plugins.ts`.
 - Influences view (preview, flag `influence-styles`; `src/features/influences/`): the viewer's `user::influences::` records
-  (LoreKit REST, read token) and the built-in profiles (`/api/plugins/influences`, an empty list is valid), one row per
-  profile, yours replacing a built-in one. Read only while the view is open; with the flag off there is no tab and no
+  (LoreKit REST, read token) and the built-in profiles (`/api/plugins/influences`, an empty list is valid), one entry per artist or style
+  with a tag per part (`groupInfluences()`), yours replacing a built-in part of the same id; its drawer switches between the parts. Read only while the view is open; with the flag off there is no tab and no
   request. It copies prompts (use one, `/add-influence`), and **Contribute** opens the same GitHub new-file page with the
   profile and its `origin::original` / `origin::mine` patterns, checked by `parseContribution`, never a transcribed one
   (`contributionOffer()` in `influences.ts`).
