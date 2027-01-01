@@ -1,4 +1,6 @@
 /** `reaper-mcp remote` as it runs: over real HTTP, ruled by the files the Phone remote switch writes. */
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -65,6 +67,20 @@ describe('the phone remote’s server', () => {
     await expect(first).resolves.toBe(0);
     await expect(phone.status()).rejects.toThrow();
     expect(feed().port).not.toBe(phone.port);
+  });
+
+  it('stops once REAPER has quit, keeping its phones, and not while REAPER is only busy', async () => {
+    const reaper = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)']); // says nothing, like a long render
+    const server = switchOn('run-1', `--reaper-pid=${reaper.pid}`);
+    const phone = await pairedPhone();
+    await new Promise((r) => setTimeout(r, 1500));
+    expect(await phone.status()).toBe(404);
+
+    reaper.kill();
+    await once(reaper, 'exit');
+    await expect(server).resolves.toBe(0);
+    await expect(phone.status()).rejects.toThrow();
+    expect(existsSync(join(dir, 'remote_phones.json'))).toBe(true);
   });
 
   it('started by hand it runs without the switch, and steps down when the switch starts another', async () => {

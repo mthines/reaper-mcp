@@ -5377,13 +5377,14 @@ function sidecar_job.start(kind)
   status_dirty = true
 end
 
--- The phone remote's server, detached like the jobs above; it stops by itself once remote.on no longer names its run
+-- The phone remote's server, detached like the jobs above; it stops by itself once remote.on no longer names its run,
+-- or REAPER has quit ($PPID: the process this shell was started by)
 function sidecar_job.start_remote(run)
   local conf = not is_windows and update_config() or nil
   local cli = conf and sidecar_job.cli(conf)
   if not cli then return false end
   os.execute("REAPER_RESOURCE_PATH=" .. shell_quote(reaper.GetResourcePath()) .. " nohup " .. shell_quote(conf.node or "node") .. " "
-    .. shell_quote(cli) .. " remote --switched=" .. shell_quote(run) .. " < /dev/null > " .. shell_quote(bridge_dir .. "remote.log") .. " 2>&1 &")
+    .. shell_quote(cli) .. " remote --switched=" .. shell_quote(run) .. " --reaper-pid=$PPID < /dev/null > " .. shell_quote(bridge_dir .. "remote.log") .. " 2>&1 &")
   return true
 end
 

@@ -30,6 +30,7 @@ turn it on.
 | **Only paired phones** | A phone pairs with a code that works once, for 10 minutes, and is refused after 5 wrong tries. Every other call answers 401 without the cookie it got, and nothing reaches REAPER. The computer keeps only hashes of those cookies. | `apps/reaper-mcp-server/src/remote/phones.ts`, `server.ts` |
 | **A short list of actions** | Read the song map and the transport, play, pause, move, repeat, loop, add a marker, render the mix to a temp file. There is no route to any other command. | `api` in `apps/reaper-mcp-server/src/remote/server.ts` |
 | **Off means off** | Turning the switch off stops the server and forgets every paired phone. | `reaper/mcp_remote_lib.lua` |
+| **Gone when REAPER is** | The server stops within seconds of REAPER quitting. It starts again with REAPER while the switch is on, and the phones stay paired. One you started yourself (`reaper-mcp remote`) runs until you stop it. | `apps/reaper-mcp-server/src/remote/command.ts` |
 
 What it does not cover:
 

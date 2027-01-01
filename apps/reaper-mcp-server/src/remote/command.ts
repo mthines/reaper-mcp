@@ -2,7 +2,8 @@
  * `reaper-mcp remote`: runs the phone remote's server. The bridge page's Phone remote switch starts it with
  * `--switched=<run>` (reaper/mcp_remote_lib.lua) and writes that run to `remote.on` in the bridge folder; run by hand
  * it writes its own. A server stops once `remote.on` no longer names its run: the switch was turned off, or a newer
- * server took over. It makes a new code when `remote.pair` changes.
+ * server took over. A switched one also stops once REAPER (`--reaper-pid`) has quit. It makes a new code when
+ * `remote.pair` changes.
  */
 import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import type { Server } from 'node:http';
@@ -73,10 +74,21 @@ const textOf = (file: string) => {
 
 const optionOf = (argv: string[], name: string) => argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 
+/** Asks the system, not the bridge: a REAPER that renders for minutes answers nothing but is still there. */
+function isRunning(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    return (err as NodeJS.ErrnoException).code !== 'ESRCH';
+  }
+}
+
 /** @param pageFile - The built bridge page (mcp_bridge.html). */
 export async function remoteCommand(argv: string[], pageFile: string): Promise<number> {
   if (!existsSync(pageFile)) throw new Error(`The page is missing (${pageFile}). Build it first: pnpm nx build bridge-ui`);
   const switched = optionOf(argv, 'switched');
+  const reaperPid = Number(optionOf(argv, 'reaper-pid'));
   const run = switched ?? `terminal-${process.pid}-${Date.now()}`;
   const dir = await ensureBridgeDir();
   const file = (name: string) => join(dir, name);
@@ -109,6 +121,7 @@ export async function remoteCommand(argv: string[], pageFile: string): Promise<n
         if (!switched) console.log('Stopped: the phone remote was turned off in REAPER, or started again.');
         return stop();
       }
+      if (reaperPid > 0 && !isRunning(reaperPid)) return stop();
       const asked = textOf(file('remote.pair'));
       if (asked !== pairRequest) {
         pairRequest = asked;

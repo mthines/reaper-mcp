@@ -22,7 +22,7 @@ reaper-mcp flags set phone-remote on
 
 Then, in the status window next to REAPER, open **Settings** and switch on **Control REAPER from your phone**. A QR code appears. Scan it with your phone's camera, open the page and tap **Pair**. No camera handy? Type the address and the code below the QR code.
 
-A code pairs one phone and lasts 10 minutes. **New code** makes another. The phone stays paired until you turn the switch off.
+A code pairs one phone and lasts 10 minutes. **New code** makes another. The phone stays paired until you turn the switch off. Quitting REAPER stops the page too, and it comes back when you open REAPER again.
 
 ## Two ways to listen
 
