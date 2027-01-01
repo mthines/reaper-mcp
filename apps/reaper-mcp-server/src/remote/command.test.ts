@@ -148,13 +148,15 @@ describe('the phone remote’s server', () => {
 
     switchOff();
     const asked: string[] = [];
-    const reaper = setInterval(() => { // answers again, whatever it is asked
+    const answerAll = () => { // whatever it is asked
       for (const { id, type } of waiting()) {
         asked.push(type);
         rmSync(join(dir, `command_${id}.json`));
         writeFileSync(join(dir, `response_${id}.json`), JSON.stringify({ id, success: true, data: { changes: 1, length: 12 } }));
       }
-    }, 5);
+    };
+    answerAll(); // before the server notices and takes the command back
+    const reaper = setInterval(answerAll, 5);
     await new Promise((r) => setTimeout(r, 500));
     clearInterval(reaper);
     expect(asked).toEqual(['_navigator_state']);
