@@ -100,9 +100,11 @@ export async function remoteCommand(argv: string[], pageFile: string): Promise<n
   const feedFile = file('remote.json');
   const scratch = mkdtempSync(join(tmpdir(), 'reaper-mcp-remote-'));
   const phones = new Phones(file('remote_phones.json'));
-  const mix = new Mix(bridge, scratch);
   const inCharge = () => textOf(onFile) === run;
-  const server = createRemoteServer({ bridge, phones, mix, pageFile, inCharge });
+  // Preparing a mix takes several commands: once the remote is off, the ones still to come stay unsent
+  const whileInCharge: Bridge = async (...command) => (inCharge() ? bridge(...command) : { success: false, unreachable: true });
+  const mix = new Mix(whileInCharge, scratch);
+  const server = createRemoteServer({ bridge: whileInCharge, phones, mix, pageFile, inCharge });
   const port = await listen(server, Number(process.env['REAPER_REMOTE_PORT']) || DEFAULT_PORT);
   if (!switched) writeFileSync(onFile, run);
 

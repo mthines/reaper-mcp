@@ -2,6 +2,7 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { request, type IncomingMessage } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -67,6 +68,26 @@ describe('the phone remote’s server', () => {
     await expect(first).resolves.toBe(0);
     await expect(phone.status()).rejects.toThrow();
     expect(feed().port).not.toBe(phone.port);
+  });
+
+  it('pairs nobody through a request that was still open when it was turned off', async () => {
+    switchOn('run-1');
+    const { port } = await pairedPhone();
+    await vi.waitFor(() => expect(feed().code).toBeUndefined(), WAIT); // used up
+    writeFileSync(join(dir, 'remote.pair'), 'new');
+    await vi.waitFor(() => expect(feed().code).toBeTruthy(), WAIT);
+    const body = JSON.stringify({ code: feed().code });
+    const held = request({ port, host: '127.0.0.1', path: '/api/pair', method: 'POST', headers: { 'content-type': 'application/json', 'content-length': body.length, expect: '100-continue' } });
+    const answer = once(held, 'response') as Promise<[IncomingMessage]>;
+    held.flushHeaders();
+    await once(held, 'continue'); // the server has the request and waits for its body
+
+    switchOff();
+    held.end(body);
+    const [res] = await answer;
+    res.resume();
+    expect(res.statusCode).toBe(401);
+    expect(existsSync(join(dir, 'remote_phones.json'))).toBe(false);
   });
 
   it('stops once REAPER has quit, keeping its phones, and not while REAPER is only busy', async () => {

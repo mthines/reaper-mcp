@@ -64,7 +64,7 @@ export function createRemoteServer({ bridge, phones, mix, pageFile, inCharge = (
     throw new Refusal(409, 'refused', res.error);
   };
 
-  const api: Record<string, (req: IncomingMessage) => Promise<unknown>> = {
+  const api: Record<string, (body: string) => Promise<unknown>> = {
     'GET /api/song': () => ask('_navigator_feed'),
     'GET /api/state': async () => {
       const status = mix.status();
@@ -73,14 +73,13 @@ export function createRemoteServer({ bridge, phones, mix, pageFile, inCharge = (
       const transport = await ask('_navigator_state', {}, STATE_TIMEOUT_MS);
       return { transport, mix: mix.status() };
     },
-    'POST /api/transport': async (req) => {
-      const body = await readJson(req, TransportBody);
-      const state = await ask('_navigator_transport', body, STATE_TIMEOUT_MS) as { changesBefore: number; changes: number };
+    'POST /api/transport': async (body) => {
+      const state = await ask('_navigator_transport', parseJson(body, TransportBody), STATE_TIMEOUT_MS) as { changesBefore: number; changes: number };
       mix.follow(state.changesBefore, state.changes);
       return { transport: state, mix: mix.status() };
     },
-    'POST /api/mix': async (req) => {
-      await readJson(req, z.strictObject({}));
+    'POST /api/mix': async (body) => {
+      parseJson(body, z.strictObject({}));
       await mix.prepare();
       return { mix: mix.status() };
     },
@@ -111,10 +110,12 @@ export function createRemoteServer({ bridge, phones, mix, pageFile, inCharge = (
     }
     if (!path.startsWith('/api/')) throw new Refusal(404, 'not_found', 'There is nothing here.');
 
-    if (!inCharge()) throw new Refusal(401, 'not_paired', 'The phone remote was turned off on the computer.');
     if (req.method === 'POST') refuseCrossSite(req);
+    const body = req.method === 'POST' ? await readBody(req) : '';
+    // After the body, which a phone can hold open while the remote is turned off; nothing below waits before it acts
+    if (!inCharge()) throw new Refusal(401, 'not_paired', 'The phone remote was turned off on the computer.');
     if (path === '/api/pair' && req.method === 'POST') {
-      const result = phones.pair((await readJson(req, PairBody)).code);
+      const result = phones.pair(parseJson(body, PairBody).code);
       if (!result.ok) throw new Refusal(PAIR_REFUSED[result.reason][0], result.reason, PAIR_REFUSED[result.reason][1]);
       // No Secure: the page is plain http on the home network; Tailscale encrypts the rest
       res.setHeader('set-cookie', `${phones.cookie}=${result.token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000`);
@@ -130,7 +131,7 @@ export function createRemoteServer({ bridge, phones, mix, pageFile, inCharge = (
     }
     const route = api[`${req.method} ${path}`];
     if (!route) throw new Refusal(404, 'not_found', 'There is nothing here.');
-    sendJson(res, 200, await route(req));
+    sendJson(res, 200, await route(body));
   }
 }
 
@@ -147,7 +148,7 @@ function refuseCrossSite(req: IncomingMessage): void {
   if (!/^application\/json\b/.test(req.headers['content-type'] ?? '')) throw new Refusal(400, 'bad_request', 'Expected JSON.');
 }
 
-async function readJson<T>(req: IncomingMessage, schema: z.ZodType<T>): Promise<T> {
+async function readBody(req: IncomingMessage): Promise<string> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of req as AsyncIterable<Buffer>) {
@@ -155,9 +156,13 @@ async function readJson<T>(req: IncomingMessage, schema: z.ZodType<T>): Promise<
     if (size > MAX_BODY) throw new Refusal(400, 'bad_request', 'The request is too long.');
     chunks.push(chunk);
   }
+  return Buffer.concat(chunks).toString('utf8');
+}
+
+function parseJson<T>(body: string, schema: z.ZodType<T>): T {
   let value: unknown;
   try {
-    value = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    value = JSON.parse(body);
   } catch {
     throw new Refusal(400, 'bad_request', 'The request is not valid JSON.');
   }
