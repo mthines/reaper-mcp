@@ -48,7 +48,7 @@ You can also drop a marker at the playhead with a name like "snare too loud", an
 - **On your phone's hotspot.** Connect the computer to the hotspot. The address changes with the network, so scan the new QR code. Your phone has to pair again at the new address.
 - **On mobile data, with the computer at home.** Install [Tailscale](https://tailscale.com/download) on both and sign in with the same account. Pick **Anywhere (Tailscale)** above the pairing code and scan that one. The computer has to be awake.
 
-On this phone uses about 1.5 MB per minute of music you load.
+Listening **On this phone** uses about 1.5 MB of data per minute of music.
 
 ## What a paired phone can do
 
