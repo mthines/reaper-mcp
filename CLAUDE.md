@@ -175,7 +175,6 @@ reaper-mcp/
     gen-feature-flags.mjs     # Generate libs/feature-flags' typed keys + manifest from its registry (`--check` fails on drift; `pnpm nx run feature-flags:generate`)
     ext-call.mjs              # Call any tool on a fresh `reaper-mcp serve` (so a new extension can be tried without restarting Claude Code): --list [prefix] | <tool> [json]
     release-event.mjs         # Record a stable release in Dash0 as a `dash0.changelog.published` log event (annotation on charts; same event name and `changelog.*` attributes as dash0-website, `service.name=reaper-mcp`), OTLP/JSON straight to `DASH0_OTLP_URL`; the release job runs it after the GitHub release (secret DASH0_AUTH_TOKEN, vars DASH0_OTLP_URL / DASH0_DATASET; no-op without them, a failure only warns). Re-run by hand with `--tag vX.Y.Z` (`--dry-run` prints the payload); Dash0 does not deduplicate. Logic + test: apps/reaper-mcp-server/src/release-event.mjs, release-event.test.ts
-    check-public-knowledge.mjs # Fail when the public LoreKit token can read a record outside the built-in layer, active or archived; prints counts only (workflow public-knowledge.yml; test: apps/reaper-mcp-server/src/public-knowledge-check.test.ts)
     plugin-list.mjs           # Rebuild docs/PLUGINS.md's built-in plugin table from LoreKit (logic: apps/bridge-ui/src/features/plugins/plugin-list.mjs)
     snapshot-builtin-knowledge.mjs # Write (or `--check`) apps/reaper-mcp-server/src/tools/builtin-knowledge.snapshot.json: the built-in knowledge layer read from LoreKit, the offline copy `list_builtin_knowledge` / `get_builtin_knowledge` fall back to; run it after publishing built-in records and before a release
 
@@ -518,12 +517,8 @@ TS-only (no bridge command): JSON-RPC to LoreKit with a bundled **public read-on
 (`BUILTIN_LOREKIT_TOKEN`, scoped to `project::reaper-mcp` + the `reaper-mcp` org; override with
 `REAPER_MCP_LOREKIT_TOKEN` / `REAPER_MCP_LOREKIT_URL`). Non-`lk_ro_` tokens are refused, rows are
 filtered to tag `layer::built-in`, responses are cached 10 min. Scope the token with LoreKit's
-`orgs_only` tenancy ("Selected orgs only") so it never sees its owner's personal rows. Everything the org holds in that
-scope is public, archived records included, and the scope is bound to the org: a write without `org` lands there unless
-its key matches a kept-personal prefix of the binding (`user::`) or was kept personal before, or `memory.write` passes
-`personal: true`.
-`scripts/check-public-knowledge.mjs` (workflow `Public knowledge`, daily) fails when the token can read anything outside
-the built-in layer.
+`orgs_only` tenancy ("Selected orgs only") so it never sees its owner's personal rows; under any
+other tenancy it does, and the owning account must keep nothing private in that scope.
 
 **LoreKit down?** The tools must not hang on it (`tools/knowledge.ts`). A live call gives up after 3 s; then the same request's
 earlier answer (`source: "stale"`) or the **snapshot** (`tools/builtin-knowledge.snapshot.json`, `source: "snapshot"` with
