@@ -1436,9 +1436,12 @@ handlers._navigator_transport = function(params)
   return ext.navigator.transport(reaper, params, function() return ext.navigator.stamp(reaper) end)
 end
 
--- The whole mix, through the analysis tools' render cache
+-- The whole mix, through the analysis tools' render cache. changes: the song it rendered, read before anyone can
+-- switch to another project tab.
 handlers._navigator_render = function(params)
-  return ext.render.run("render_track", { trackIndex = -1, startTime = 0, endTime = params.length, commandId = params.commandId, feeders = false })
+  local out, err = ext.render.run("render_track", { trackIndex = -1, startTime = 0, endTime = params.length, commandId = params.commandId, feeders = false })
+  if out then out.changes = ext.navigator.stamp(reaper) end
+  return out, err
 end
 
 function handlers.set_cursor_position(params)

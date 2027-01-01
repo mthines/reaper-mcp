@@ -86,13 +86,12 @@ export class Mix {
     if (this.#file && this.#file.changes === before.changes) return;
     const { length } = await this.#ask<{ length: number }>('_navigator_feed');
     if (!(length > 0)) throw new MixError('The project is empty, so there is nothing to play.');
-    const { wavPath } = await this.#ask<{ wavPath: string }>('_navigator_render', { length }, RENDER_TIMEOUT_MS);
-    const after = await this.#ask<{ changes: string }>('_navigator_state');
+    const { wavPath, changes } = await this.#ask<{ wavPath: string; changes: string }>('_navigator_render', { length }, RENDER_TIMEOUT_MS);
     await mkdir(this.dir, { recursive: true, mode: 0o700 });
     const id = `${Date.now().toString(36)}-${++this.#made}`;
     const out = await this.encode(wavPath, join(this.dir, id));
     const old = this.#file;
-    this.#file = { id, ...out, bytes: (await stat(out.path)).size, changes: after.changes, length };
+    this.#file = { id, ...out, bytes: (await stat(out.path)).size, changes, length };
     if (old) await rm(old.path, { force: true });
   }
 

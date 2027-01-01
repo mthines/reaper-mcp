@@ -71,6 +71,7 @@ reaper = {
   GetOS = function() return w.os_name end,
   ShowConsoleMsg = function() end,
   GetProjectStateChangeCount = function() return w.count end,
+  EnumProjects = function() return w.project or "song A" end,
   GetTrackGUID = function(t) return t.guid or "{MASTER}" end,
   GetParentTrack = function(t) return t.parent end,
   GetTrackNumSends = function(t, cat) if cat == -1 then return t.receives or 0 end return #t.sends end,
@@ -300,6 +301,15 @@ describe('render cache', () => {
       assert(render({ 2 }))
       w.count = w.count + 1 -- the user edited the project
       local b = assert(render({ 2 }))
+      assert(#w.renders == 2 and b.tracks[1].cached == false)
+    `);
+  });
+
+  it('renders another open project with the same change count, instead of serving the first one', async () => {
+    await runWorld(`
+      assert(render({ -1 }))
+      w.project = "song B"
+      local b = assert(render({ -1 }))
       assert(#w.renders == 2 and b.tracks[1].cached == false)
     `);
   });

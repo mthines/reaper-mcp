@@ -39,7 +39,7 @@ async function start() {
     }
     reaper.renders += 1;
     if (reaper.holdRender) await new Promise<void>((r) => { reaper.finishRender = r; });
-    return { success: true, data: { wavPath: join(dir, 'render.wav') } };
+    return { success: true, data: { wavPath: join(dir, 'render.wav'), changes: reaper.changes } };
   };
   const clock = { now: 1_000_000 };
   const phones = new Phones(join(dir, 'phones.json'), () => clock.now);
