@@ -122,6 +122,27 @@ describe('the phone remote’s server', () => {
     await play;
   });
 
+  it('starts no render for a mix that was still being prepared when it was turned off', async () => {
+    writeFileSync(join(dir, 'heartbeat.json'), '{}');
+    switchOn('run-1');
+    const phone = await pairedPhone();
+    await phone.post('/api/mix', {});
+    await vi.waitFor(() => expect(waiting().map((c) => c.type)).toEqual(['_navigator_state']), WAIT);
+
+    switchOff();
+    const asked: string[] = [];
+    const reaper = setInterval(() => { // answers again, whatever it is asked
+      for (const { id, type } of waiting()) {
+        asked.push(type);
+        rmSync(join(dir, `command_${id}.json`));
+        writeFileSync(join(dir, `response_${id}.json`), JSON.stringify({ id, success: true, data: { changes: 1, length: 12 } }));
+      }
+    }, 5);
+    await new Promise((r) => setTimeout(r, 500));
+    clearInterval(reaper);
+    expect(asked).toEqual(['_navigator_state']);
+  });
+
   it('says in words the switch passes on why it cannot start', async () => {
     await expect(remoteCommand(['--switched=run-1'], join(root, 'gone.html'))).rejects.toThrow(/^Phone remote could not start\. Its page is missing/);
   });
