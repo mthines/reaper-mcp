@@ -83,6 +83,21 @@ export interface BridgeControl {
   sidecar?: BridgeSidecarInstall;
   /** The bridge lists, restores and saves snapshots for the page (ExtState snap_seen / snap_req / snapshots) */
   snapshots?: boolean;
+  /** The phone remote's switch; absent when the bridge cannot start its server (no CLI known, or Windows) */
+  phoneRemote?: PhoneRemoteStatus;
+}
+
+/** Settings → Phone remote (reaper/mcp_remote_lib.lua); everything but `on` comes from the running server */
+export interface PhoneRemoteStatus {
+  on: boolean;
+  running?: boolean;
+  /** Where a phone can open it; an empty Lua table can arrive as `{}` */
+  urls?: { url: string; kind: 'network' | 'tailscale' }[] | Record<string, never>;
+  /** Absent once it was used or has expired */
+  code?: string;
+  codeExpires?: number;
+  /** How many phones are paired */
+  phones?: number;
 }
 
 /** Shape published by mcp_bridge.lua to ExtState MCPBridge/status. */

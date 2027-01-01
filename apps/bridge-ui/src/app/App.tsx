@@ -159,6 +159,9 @@ export function App() {
   const knowledge = DEMO ? status?.knowledge : liveKnowledge;
   // The Influences view (preview): read only while it is open, and only with the flag on
   const influencesOn = useFlag('influence-styles');
+  const phoneRemoteFlag = useFlag('phone-remote');
+  // Already on, it stays in Settings whatever the flag says: a server on the network must have an off switch
+  const phoneRemote = phoneRemoteFlag || status?.control?.phoneRemote?.on ? status?.control?.phoneRemote : undefined;
   const liveInfluences = useInfluences(!DEMO && influencesOn && view === 'influences', loreToken);
   const influences = !influencesOn ? undefined : DEMO ? DEMO_INFLUENCES : liveInfluences;
   // One drawer at a time on the right
@@ -320,6 +323,8 @@ export function App() {
                 onRestart={status.control?.canRestart ? () => request('restart') : undefined}
                 autostartInstalled={status.health?.autostart}
                 onOpenDeveloper={openDeveloper}
+                phoneRemote={phoneRemote}
+                onPhoneRemote={request}
               />
             )}
             {developerOpen && settings?.dev === true && (

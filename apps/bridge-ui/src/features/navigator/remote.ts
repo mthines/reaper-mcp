@@ -1,0 +1,81 @@
+/** The calls this page makes to the phone's server (apps/reaper-mcp-server/src/remote/server.ts). */
+
+export interface Transport {
+  /** REAPER's change counter */
+  changes: number;
+  playing: boolean;
+  paused: boolean;
+  recording: boolean;
+  position: number;
+  repeat: boolean;
+  loopStart?: number;
+  loopEnd?: number;
+}
+
+export interface ReadyMix { state: 'ready'; id: string; changes: number; length: number; bytes: number }
+export type Mix = { state: 'none' | 'rendering' } | { state: 'failed'; error: string } | ReadyMix;
+
+/** transport is null while REAPER renders: it answers nothing then */
+export interface RemoteState { transport: Transport | null; mix: Mix }
+
+/** The state plus what a render hides: the last transport REAPER gave, and the mix that can still be played */
+export interface KnownState extends RemoteState { lastTransport: Transport | null; audio: ReadyMix | null }
+
+export type Command =
+  | { action: 'play'; position?: number }
+  | { action: 'pause' }
+  | { action: 'seek'; position: number }
+  | { action: 'repeat'; on: boolean }
+  | { action: 'loop'; start?: number; end?: number }
+  | { action: 'marker'; position: number; name?: string };
+
+/** An answer other than the one asked for; the message is written for the person holding the phone */
+export class RemoteError extends Error {
+  constructor(readonly code: string, message: string) {
+    super(message);
+  }
+}
+
+const UNREACHABLE = 'The computer is not answering. Check that it is awake and that this phone is on the same network.';
+
+/** GET without a body, POST with one */
+export async function call<T>(path: string, body?: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(path, body === undefined ? { cache: 'no-store' } : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  } catch {
+    throw new RemoteError('unreachable', UNREACHABLE);
+  }
+  const answer = (await res.json().catch(() => null)) as (T & { error?: { code: string; message: string } }) | null;
+  if (!res.ok || !answer) throw new RemoteError(answer?.error?.code ?? 'unreachable', answer?.error?.message ?? UNREACHABLE);
+  return answer;
+}
+
+/** The same call as a value, for event handlers */
+export async function attempt<T>(path: string, body: unknown): Promise<{ value: T; error?: undefined } | { value?: undefined; error: RemoteError }> {
+  try {
+    return { value: await call<T>(path, body) };
+  } catch (error) {
+    return { error: error instanceof RemoteError ? error : new RemoteError('unreachable', UNREACHABLE) };
+  }
+}
+
+export function remember(before: KnownState | undefined, next: RemoteState): KnownState {
+  const keepsAudio = next.mix.state === 'rendering' || next.mix.state === 'failed';
+  return {
+    ...next,
+    lastTransport: next.transport ?? before?.lastTransport ?? null,
+    audio: next.mix.state === 'ready' ? next.mix : keepsAudio ? before?.audio ?? null : null,
+  };
+}
+
+/** Where REAPER is `elapsed` seconds after it reported its transport */
+export function playedOn(t: Transport, elapsed: number): number {
+  if (!t.playing) return t.position;
+  const position = t.position + Math.max(0, elapsed);
+  const { loopStart, loopEnd } = t;
+  if (t.repeat && loopStart !== undefined && loopEnd !== undefined && t.position < loopEnd && position >= loopEnd) {
+    return loopStart + ((position - loopEnd) % (loopEnd - loopStart));
+  }
+  return position;
+}

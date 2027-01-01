@@ -6,11 +6,13 @@
 
 /** Every declared flag key. */
 export type FlagKey =
-  | 'influence-styles';
+  | 'influence-styles'
+  | 'phone-remote';
 
 /** Flag key -> its evaluated value type. */
 export interface FlagValueMap {
   'influence-styles': boolean;
+  'phone-remote': boolean;
 }
 
 /** The value type `evaluateFlag(key, …)` resolves to for a given key. */
@@ -19,4 +21,5 @@ export type FlagValue<K extends FlagKey> = FlagValueMap[K];
 /** Every declared flag key, in registry order, for runtime iteration. */
 export const FLAG_KEYS: readonly FlagKey[] = [
   'influence-styles',
+  'phone-remote',
 ];

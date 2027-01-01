@@ -27,6 +27,16 @@ const REGISTRY_INPUT = [
     owner: 'reaper-mcp',
     tags: ['server'],
   },
+  {
+    key: 'phone-remote',
+    description:
+      'Preview of the phone remote: the switch in the bridge page\'s Settings that lets a paired phone see the song, move around in it and listen. Once it is on, the switch stays visible so it can be turned off.',
+    type: 'boolean',
+    variants: { off: false, on: true },
+    defaultVariant: 'off',
+    owner: 'reaper-mcp',
+    tags: ['bridge-ui'],
+  },
 ] satisfies unknown[];
 
 /** The validated, canonical set of flags. Import this, never `REGISTRY_INPUT`. */
