@@ -5,7 +5,8 @@
  * server took over. A switched one also stops once REAPER (`--reaper-pid`) has quit. It makes a new code when
  * `remote.pair` changes.
  */
-import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import type { Server } from 'node:http';
 import { networkInterfaces, tmpdir, type NetworkInterfaceInfo } from 'node:os';
 import { join } from 'node:path';
@@ -98,7 +99,7 @@ export async function remoteCommand(argv: string[], pageFile: string): Promise<n
   const onFile = file('remote.on');
   const pairFile = file('remote.pair');
   const feedFile = file('remote.json');
-  const scratch = mkdtempSync(join(tmpdir(), 'reaper-mcp-remote-'));
+  const scratch = join(tmpdir(), `reaper-mcp-remote-${randomUUID()}`); // made with the first mix, so a failed start leaves nothing
   const phones = new Phones(file('remote_phones.json'));
   const inCharge = () => textOf(onFile) === run;
   // Preparing a mix takes several commands: once the remote is off, the ones still to come stay unsent
