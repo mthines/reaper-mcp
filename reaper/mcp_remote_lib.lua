@@ -26,6 +26,7 @@ local STALE_S = 15      -- the server writes remote.json every 2 s; a render doe
 local RETRY_S = 60      -- a server that died is started again at most this often
 local POLL_S = 1
 local last_poll, started_at, feed = -math.huge, -math.huge, nil
+local last_clock, woke_at = nil, -math.huge
 local values = 0
 
 -- ctx: api (reaper), section (ExtState section), dir (bridge folder), read_file, write_file, remove, decode,
@@ -33,6 +34,7 @@ local values = 0
 function M.init(c)
   ctx = c
   last_poll, started_at, feed, values = -math.huge, -math.huge, nil, 0
+  last_clock, woke_at = nil, -math.huge
 end
 
 function M.enabled() return ctx.api.GetExtState(ctx.section, KEY) == "1" end
@@ -78,9 +80,13 @@ end
 function M.poll(now)
   if now - last_poll < POLL_S then return false end
   last_poll = now
+  -- After a sleep remote.json looks old though its server is alive: give that one time to write again
+  local clock = ctx.clock()
+  if last_clock and clock - last_clock > STALE_S then woke_at = now end
+  last_clock = clock
   if not M.enabled() then return false end
   read_feed()
-  if not feed and now - started_at > RETRY_S then start(now) end
+  if not feed and now - started_at > RETRY_S and now - woke_at > STALE_S then start(now) end
   return true
 end
 

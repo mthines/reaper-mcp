@@ -106,6 +106,17 @@ describe('phone remote switch', () => {
     expect(await s.launched()).toBe(2);
   });
 
+  it('leaves the server alone when the computer wakes from sleep, and starts another only if it is really gone', async () => {
+    const s = await start('1');
+    const serverWrites = 'files["/b/remote.json"] = (wall * 1000) .. " ABCD2345"';
+    await s.run(`${serverWrites}; for _ = 1, 5 do tick(1) end`);
+    await s.run(`wall = wall + 3600; tick(1); ${serverWrites}; tick(1)`);
+    expect(await s.launched()).toBe(0);
+    expect(await s.status()).toMatchObject({ running: true });
+    await s.run('wall = wall + 3600; for _ = 1, 20 do tick(1) end');
+    expect(await s.launched()).toBe(1);
+  });
+
   it('turning it off stops the server and forgets the paired phones', async () => {
     const s = await start('1');
     await s.run('files["/b/remote_phones.json"] = "x"; files["/b/remote.on"] = "1"; files["/b/remote.json"] = (wall * 1000) .. " ABCD2345"');
