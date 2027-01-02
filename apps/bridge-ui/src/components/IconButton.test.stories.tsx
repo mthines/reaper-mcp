@@ -37,17 +37,33 @@ export const LongPressNamesAndATapPresses: Story = {
   },
 };
 
+// jsdom has no PointerEvent
+const systemMenu = () => Object.assign(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }), { pointerType: 'touch' });
+
 export const TheSystemsOwnLongPressNamesAtOnce: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     const button = canvas.getByRole('button', { name: 'Add marker' });
     await press(button);
-    const menu = Object.assign(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }), { pointerType: 'touch' }); // jsdom has no PointerEvent
+    const menu = systemMenu();
     button.dispatchEvent(menu);
     await expect(menu.defaultPrevented).toBe(true);
     await waitFor(() => expect(canvas.getByText('Add marker')).toBeInTheDocument(), { timeout: 300 });
     await lift(button);
     await expect(args.onClick).not.toHaveBeenCalled();
+  },
+};
+
+/** Windows sends its long press once the finger is up */
+export const ASystemMenuAfterTheLiftLetsTheNameGo: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const button = canvas.getByRole('button', { name: 'Add marker' });
+    await press(button);
+    await waitFor(() => expect(canvas.getByText('Add marker')).toBeInTheDocument());
+    await fireEvent.pointerUp(button, { pointerType: 'touch' });
+    button.dispatchEvent(systemMenu());
+    await waitFor(() => expect(canvas.queryByText('Add marker')).toBeNull(), { timeout: 3000 });
   },
 };
 
