@@ -9,6 +9,8 @@ const nav: NavigatorModel = {
   song: SONG,
   projects: [{ id: 'a', name: 'Night Drive' }],
   project: 'a',
+  instance: undefined,
+  playFrom: fn(),
   error: null,
   notice: null,
   playing: false,

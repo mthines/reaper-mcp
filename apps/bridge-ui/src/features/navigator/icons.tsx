@@ -1,6 +1,12 @@
 /** The transport's icons, drawn for a thumb: larger than the page's shared ones */
 const icon = { viewBox: '0 0 24 24', fill: 'currentColor', 'aria-hidden': true } as const;
 
+export const MicIcon = () => (
+  <svg {...icon} width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+    <rect x="9" y="2" width="6" height="13" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6" />
+  </svg>
+);
+
 export const PlayIcon = () => <svg {...icon} width="30" height="30"><path d="M7 4.5v15l12.5-7.5z" /></svg>;
 export const PauseIcon = () => <svg {...icon} width="30" height="30"><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" /></svg>;
 

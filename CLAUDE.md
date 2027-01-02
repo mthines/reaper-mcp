@@ -232,7 +232,7 @@ reaper-mcp/
 | `@reaper-mcp/collection-api` | `libs/collection-api` | none (bundled) | Search, filters, sorting, cursor paging and caching for any list endpoint, from one definition per list |
 | `@reaper-mcp/plugin-records` | `libs/plugin-records` | none (bundled) | The plugin record: parsing a LoreKit row, and how the list is searched; site-api and the page import it |
 
-## MCP Tools (197 total)
+## MCP Tools (198 total)
 
 Every tool that takes a `trackIndex` (except media item, MIDI, item/take, track-template, `measure_track_alignment` and `verify_edit` tools) accepts `-1` for the **master track**; track references (`track`, `from`, `to`) also accept an exact name, a `"{GUID}"`, or `"master"`.
 
@@ -301,7 +301,7 @@ Every tool that takes a `trackIndex` (except media item, MIDI, item/take, track-
 | `get_midi_item_properties` | `tools/midi.ts` | Get MIDI item properties (position, length, note/CC count, mute, loop) |
 | `set_midi_item_properties` | `tools/midi.ts` | Set MIDI item properties (position, length, mute, loop source) |
 
-### Composition (7)
+### Composition (9)
 
 | Tool | File | Description |
 |------|------|-------------|
@@ -310,6 +310,7 @@ Every tool that takes a `trackIndex` (except media item, MIDI, item/take, track-
 | `drum_grid_to_midi` | `tools/drum-grid.ts` | A drum grid (`knowledge/reference/drum-grid.md`: meter, step incl. triplets, lanes by drum name, velocity and timing ranges) → a .mid on the kit's note map, placed with `import_midi_file`. Server only (`drum-grid.ts`), no REAPER |
 | `note_grid_to_midi` | `tools/note-grid.ts` | A bass note grid (`knowledge/reference/note-grid.md`: a chord degree per step, so a stored riff moves to any progression; holds, ghosts, articulations) over `chords` → a .mid with the plugin's keyswitches, plus `characteristics`. Server only (`note-grid.ts`), no REAPER |
 | `import_midi_file` | `tools/composition.ts` | Import a .mid (type 0/1, ≤5 MB, ≤20000 notes) without REAPER's dialog: merged onto a track or one new named track per file track; file tempo reported, not applied |
+| `list_voice_sketches` | `tools/voice-sketch.ts` | Navigator takes for the active project, with local WAV paths and positions in seconds |
 | `transcribe_voice_sketch` | `tools/voice-sketch.ts` | Voice recording → detected notes, tempo/key and a generated band arrangement; optional MIDI + sampled stems. See [usage and limits](docs/TOOLS.md#voice-recording-to-an-arrangement) |
 | `detect_key` | `tools/composition.ts` | Key from a track's MIDI notes (drums skipped) or the track's audio (read before track FX and fader, rendered when it can't be) / an audio file (sidecar chroma): key, confidence, relative, top 3, 12-bin chroma; `itemIndex` reads one item's range |
 | `detect_chords` | `tools/composition.ts` | Chords per bar or beat (project tempo map; a file by `bpm` or windows) from MIDI notes or the track's audio (read before FX, rendered when it can't be) / a file (sidecar chroma per segment, or the opt-in chord model `--with-chords`, `engine` auto/model/template): key, progression, spans with roman numeral, slash bass (MIDI or model) and `bassMidi` for a bass line; `itemIndex`, paginated |
@@ -603,7 +604,7 @@ its source or a control label. Generated plugins themselves contain no telemetry
 
 | Tool | File | Description |
 |------|------|-------------|
-| `list_tool_categories` | `tools/categories.ts` | List all tool categories with descriptions and tool names (compact — avoids loading all 197 schemas) |
+| `list_tool_categories` | `tools/categories.ts` | List all tool categories with descriptions and tool names (compact — avoids loading all 198 schemas) |
 | `enable_tool_category` | `tools/categories.ts` | Get full tool list for a category; signals intent to use that category |
 | `disable_tool_category` | `tools/categories.ts` | Semantic context-budget hint that a category is no longer needed |
 

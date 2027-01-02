@@ -8,7 +8,10 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { registerVoiceSketchTools } from './voice-sketch.js';
 import { getSidecarClient, type VoiceSketchResult } from '../sidecar.js';
 import { parseSmf } from '../smf.js';
+import { sendCommand } from '../bridge.js';
+import { saveTake, sketchFolder } from '../remote/sketches.js';
 
+vi.mock('../bridge.js', () => ({ sendCommand: vi.fn() }));
 vi.mock('../sidecar.js', () => ({ getSidecarClient: vi.fn() }));
 vi.mock('../tool-log.js', () => ({ logToolResult: vi.fn() }));
 
@@ -52,6 +55,20 @@ async function call(args: Record<string, unknown>) {
 }
 
 describe('voice sketch tool', () => {
+  it('finds a saved project’s recordings after reopening, with local paths and precise insertion times', async () => {
+    const state = { resource: dir, projectPath: '/music/song.rpp', changes: 'original:1' };
+    const folder = sketchFolder(state).dir;
+    vi.spyOn(Date, 'now').mockReturnValueOnce(1000).mockReturnValueOnce(2000);
+    await saveTake(folder, 4, Buffer.alloc(48000));
+    const take = await saveTake(folder, 12.345, Buffer.alloc(96000));
+    vi.restoreAllMocks();
+    vi.mocked(sendCommand).mockResolvedValue({ id: '1', timestamp: 1, success: true, data: { ...state, changes: 'reopened:2' } });
+    const response = await client.callTool({ name: 'list_voice_sketches', arguments: { offset: '1', limit: '1' } });
+    const data = JSON.parse((response.content as { text: string }[])[0].text);
+    expect(data).toMatchObject({ total: 2, hasMore: false, takes: [{ id: take.id, position: 12.345, duration: 2 }] });
+    expect((await readFile(data.takes[0].path)).length).toBe(96044);
+  });
+
   it('exports every note and tempo while paging the reply, including adjacent repeated pitches and drum channels', async () => {
     const outputPath = join(dir, 'sketch.mid');
     const { response, data } = await call({ outputPath, arrange: false, offset: '1', limit: '1' });

@@ -8,8 +8,24 @@ import { writeSmf, type SmfTrack } from '../smf.js';
 import { logToolResult } from '../tool-log.js';
 import { SETUP_SIDECAR_COMMAND, sidecarNotInstalledMessage } from '../sidecar-hint.js';
 import { arrangeVoiceSketch, secondsAtBeat } from '../voice-arrangement.js';
+import { sendCommand } from '../bridge.js';
+import { listTakes, sketchFolder, sketchState } from '../remote/sketches.js';
 
 export function registerVoiceSketchTools(server: McpServer): void {
+  server.tool(
+    'list_voice_sketches',
+    'List Navigator recordings for the active project in this REAPER instance, oldest first. Each take has a local WAV path and a position in project seconds. For a requested part, pass its path to transcribe_voice_sketch with arrange:false and use its position for import_midi_file. Listing never edits the project. Use limit:0 for a count.',
+    { offset: z.coerce.number().int().min(0).default(0), limit: z.coerce.number().int().min(0).max(100).default(25) },
+    async ({ offset, limit }) => {
+      const reply = await sendCommand('_navigator_state' as Parameters<typeof sendCommand>[0], { sketches: true });
+      const state = sketchState.safeParse(reply.data);
+      if (!reply.success || !state.success) return { isError: true, content: [{ type: 'text', text: reply.error || 'Update the REAPER bridge to list voice sketches.' }] };
+      const { project, dir } = sketchFolder(state.data);
+      const files = await listTakes(dir);
+      const takes = files.slice(offset, offset + limit).map(({ take, path }) => ({ ...take, path }));
+      return { content: [{ type: 'text', text: JSON.stringify({ project, projectPath: state.data.projectPath, total: files.length, offset, hasMore: offset + takes.length < files.length, takes }) }] };
+    },
+  );
   server.tool(
     'transcribe_voice_sketch',
     'Compose an editable musical draft from humming, singing, beatboxing, or a mixture. ' +

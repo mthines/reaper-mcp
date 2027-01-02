@@ -30,6 +30,7 @@ async function start(standing: { inCharge?: () => boolean; turnedOff?: () => boo
   const bridge: Bridge = async (type, params) => {
     calls.push({ type, params });
     if (reaper.answer) return reaper.answer;
+    if (type === '_navigator_state' && params?.['sketches']) return { success: true, data: { changes: reaper.changes, resource: dir, projectPath: '' } };
     if (type === '_navigator_state') return { success: true, data: { changes: reaper.changes, playing: false, position: 0 } };
     if (type === '_page_values') {
       const ops = params?.['ops'] as { get?: string }[];
@@ -76,6 +77,37 @@ async function start(standing: { inCharge?: () => boolean; turnedOff?: () => boo
 }
 
 describe('computer-wide pairing', () => {
+  it('keeps multiple takes at one position private to the paired project and instance', async () => {
+    const instances = new Map<string, { bridge: Bridge; mix: Mix }>();
+    const s = await start({ instances: () => instances });
+    const url = '/api/sketches?project=a';
+    const save = (data: string, headers = {}) => s.post(url + '&position=32.125', data, { 'content-type': 'application/octet-stream', ...headers });
+    expect((await s.get(url)).status).toBe(401);
+    expect((await save('ab')).status).toBe(401);
+    await s.pair();
+    expect((await save('ab', { origin: 'https://example.org' })).status).toBe(403);
+    expect((await save('abc')).status).toBe(400);
+    const first = await (await save('ab'.repeat(24000))).json() as { id: string };
+    const second = await (await save('cd'.repeat(12000))).json() as { id: string };
+    expect(first).toMatchObject({ position: 32.125, duration: 1 });
+    expect(second.id).not.toBe(first.id);
+    expect(first).not.toHaveProperty('path');
+    expect(await (await s.get(url)).json()).toEqual({ takes: [first, second] });
+    const play = url + '&id=' + first.id;
+    const wav = Buffer.from(await (await s.get(play)).arrayBuffer());
+    expect(wav.toString('ascii', 0, 4)).toBe('RIFF');
+    expect(wav.readUInt32LE(24)).toBe(24000);
+    expect(wav.subarray(44)).toEqual(Buffer.from('ab'.repeat(24000)));
+    expect(await (await s.get(url + '&id=' + second.id, { range: 'bytes=44-47' })).text()).toBe('cdcd');
+    instances.set('other', { mix: s.mix, bridge: async () => ({ success: true, data: { changes: 'a:1', resource: join(s.dir, 'other'), projectPath: '' } }) });
+    expect((await s.get(play + '&instance=other')).status).toBe(404);
+    s.reaper.changes = 'b:1';
+    expect((await save('ef')).status).toBe(409);
+    expect(await (await s.get('/api/sketches?project=b')).json()).toEqual({ takes: [] });
+    s.forget();
+    expect((await s.get(play)).status).toBe(401);
+  });
+
   it('discovers running instances after pairing and isolates their songs, controls and audio', async () => {
     const instances = new Map<string, { bridge: Bridge; mix: Mix }>();
     const s = await start({ instances: () => instances });
