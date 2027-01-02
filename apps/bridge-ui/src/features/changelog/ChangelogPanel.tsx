@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { Icon, ResizeHandle, Toggle, useDrawerWidth } from '../../components/index.js';
+import { Drawer, Icon, Toggle } from '../../components/index.js';
 import { useCommand } from '../command/index.js';
 import { REPO_URL } from '../../lib/links.js';
 import { load, save } from '../../lib/storage.js';
@@ -8,7 +8,6 @@ import { track } from '../../lib/analytics.js';
 import { compareVersions, failureReason, updateLog } from '../../lib/update.js';
 import type { BridgeUpdate } from '../../lib/status.js';
 import { cx } from '../../lib/cx.js';
-import drawerStyles from '../../styles/drawer.module.css';
 import {
   availableUpdate,
   BETAS_KEY,
@@ -60,7 +59,6 @@ export function ChangelogPanel({
   installableUpTo?: string;
   onClose: () => void;
 }) {
-  const width = useDrawerWidth(CHANGELOG_DRAWER_WIDTH_PX);
   const [betas, setBetas] = useState(() => load(BETAS_KEY) === '1');
   // `?release=0.78.0`: the release a link points at, scrolled to and highlighted (a version click sets it)
   const [linked, setLinked] = useUrlState<string | null>('release', null, { validate: isStringOrNull });
@@ -103,22 +101,20 @@ export function ChangelogPanel({
   const waiting = newest && (installableUpTo === undefined || compareVersions(newest.version, installableUpTo) <= 0) ? newest : null;
 
   return (
-    <aside className={cx(drawerStyles.drawer, styles.drawer)} aria-label="What’s new" style={width.style}>
-      <ResizeHandle fraction={width.fraction} onCommit={width.setFraction} defaultPx={CHANGELOG_DRAWER_WIDTH_PX} />
-      <div className={drawerStyles.drawerHead}>
-        <div className={drawerStyles.drawerTitle}>
-          <Icon.Spark /> What’s new
-        </div>
-        <div className={styles.headActions}>
-          <a className="icon-btn" href={pageHref} target="_blank" rel="noreferrer" aria-label="Open what’s new as a page" title="Open as a page">
-            <Icon.Expand />
-          </a>
-          <button className="icon-btn" onClick={close} aria-label="Close what’s new" title="Close (Esc)">
-            <Icon.Close />
-          </button>
-        </div>
-      </div>
-      <div className={drawerStyles.drawerBody}>
+    <Drawer
+      className={styles.drawer}
+      label="What’s new"
+      title={<><Icon.Spark /> What’s new</>}
+      actions={
+        <a className="icon-btn" href={pageHref} target="_blank" rel="noreferrer" aria-label="Open what’s new as a page" title="Open as a page">
+          <Icon.Expand />
+        </a>
+      }
+      closeLabel="Close what’s new"
+      onClose={close}
+      defaultPx={CHANGELOG_DRAWER_WIDTH_PX}
+    >
+      <Drawer.Body>
         {/* Never "up to date" before the releases are in: the list says it is loading or couldn't reach GitHub */}
         {(ready || (update?.state === 'running' && update.kind !== 'rebuild')) && (
           <UpdateCard current={current} waiting={waiting} canUpdate={canUpdate} busy={busy} reapack={reapack} update={update} onUpdate={onUpdate} />
@@ -155,8 +151,8 @@ export function ChangelogPanel({
         <a className={styles.allLink} href={`${REPO_URL}/releases`} target="_blank" rel="noreferrer">
           All releases on GitHub
         </a>
-      </div>
-    </aside>
+      </Drawer.Body>
+    </Drawer>
   );
 }
 

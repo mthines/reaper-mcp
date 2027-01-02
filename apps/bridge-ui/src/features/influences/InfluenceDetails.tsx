@@ -3,7 +3,7 @@ import { track } from '../../lib/analytics.js';
 import { formatAgo } from '../../lib/format.js';
 import { useCopy } from '../../lib/useCopy.js';
 import { cx } from '../../lib/cx.js';
-import { Icon, Markdown, ResizeHandle, useDrawerWidth } from '../../components/index.js';
+import { Drawer, Icon, Markdown } from '../../components/index.js';
 import { useCommand } from '../command/index.js';
 import type { ContributedRecord } from '../plugins/index.js';
 import { contributionOffer, groupInfluences, influencePrompt, styleNameOf, type Influence } from './influences.js';
@@ -34,7 +34,6 @@ export function InfluenceDetails({
   onClose: () => void;
 }) {
   const { influence: i, all } = part;
-  const width = useDrawerWidth();
   const parts = groupInfluences(all).find((g) => g.parts.some((p) => p.id === i.id))?.parts ?? [i];
   // Kept here, so a name typed for one part is still there after a look at another
   const [styleNames, setStyleNames] = useState<Record<string, string>>({});
@@ -63,17 +62,7 @@ export function InfluenceDetails({
   }, [onClose]);
 
   return (
-    <aside className={drawerStyles.drawer} aria-label={`Influence ${i.name} ${i.instrument}`} style={width.style}>
-      <ResizeHandle fraction={width.fraction} onCommit={width.setFraction} />
-      <div className={drawerStyles.drawerHead}>
-        <div className={drawerStyles.drawerTitle}>
-          <i className="kdot" data-coverage={i.layer === 'user' ? 'learned' : 'built-in'} />
-          <span>{i.name}</span>
-        </div>
-        <button className="icon-btn" onClick={onClose} aria-label="Close" title="Close (Esc)">
-          ✕
-        </button>
-      </div>
+    <Drawer label={`Influence ${i.name} ${i.instrument}`} title={<><i className="kdot" data-coverage={i.layer === 'user' ? 'learned' : 'built-in'} /><span>{i.name}</span></>} onClose={onClose}>
       <div className={cx(listStyles.seg, styles.partSwitch)} role="group" aria-label="Part">
         {parts.map((p) => (
           <button key={p.id} aria-pressed={p.id === i.id} onClick={() => onPart(p.id)}>
@@ -83,7 +72,7 @@ export function InfluenceDetails({
       </div>
       {/* Keyed by part, so the scroll and the "Copied" note start over; the switcher keeps the focus */}
       <PartBody key={i.id} {...part} styleNames={styleNames} onStyleNames={setStyleNames} />
-    </aside>
+    </Drawer>
   );
 }
 
@@ -111,7 +100,7 @@ function PartBody({
   useCommand({ contextual: true, id: 'influences-contribute', label: `Contribute ${i.name} ${i.instrument} to everyone`, group: 'Influences', description: 'share pull request', onSelect: contribute }, records !== null);
 
   return (
-    <div className={drawerStyles.drawerBody}>
+    <Drawer.Body>
       <div className={cx(drawerStyles.resultBadge, styles.badge)} data-layer={i.layer}>
         {LAYER_LABEL[i.layer]}
       </div>
@@ -203,6 +192,6 @@ function PartBody({
             </p>
           </>
         ))}
-    </div>
+    </Drawer.Body>
   );
 }

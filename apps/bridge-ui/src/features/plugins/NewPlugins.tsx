@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Icon, Toggle, useDrawerWidth, ResizeHandle } from '../../components/index.js';
+import { Drawer, Icon, Toggle } from '../../components/index.js';
 import { useCommand } from '../command/index.js';
 import { track, type TrackEvent } from '../../lib/analytics.js';
 import { REPO_URL } from '../../lib/links.js';
@@ -72,7 +72,7 @@ export function NewPlugins({ source, open, onOpenChange, onTrack = track }: { so
   return (
     <>
       {bannerOn && !open && news !== undefined && news.total > 0 && <Banner total={news.total} contributors={news.contributors} onOpen={openList} onDismiss={dismiss} />}
-      {open && <Drawer groups={groups} fresh={new Set(fresh.map((r) => r.key))} bannerOn={bannerOn} loading={!records && !failed} failed={failed} onRetry={retry} onBanner={chooseBanner} onSeen={() => markSeen(newestContribution(records ?? []))} onClose={() => onOpenChange(false)} />}
+      {open && <Panel groups={groups} fresh={new Set(fresh.map((r) => r.key))} bannerOn={bannerOn} loading={!records && !failed} failed={failed} onRetry={retry} onBanner={chooseBanner} onSeen={() => markSeen(newestContribution(records ?? []))} onClose={() => onOpenChange(false)} />}
     </>
   );
 }
@@ -101,14 +101,13 @@ function Banner({ total, contributors, onOpen, onDismiss }: { total: number; con
   );
 }
 
-function Drawer({ groups, fresh, loading, failed, onRetry, bannerOn, onBanner, onSeen, onClose }: { groups: Contribution[]; fresh: Set<string>; loading: boolean; failed: boolean; onRetry: () => void; bannerOn: boolean; onBanner: (on: boolean) => void; onSeen: () => void; onClose: () => void }) {
+function Panel({ groups, fresh, loading, failed, onRetry, bannerOn, onBanner, onSeen, onClose }: { groups: Contribution[]; fresh: Set<string>; loading: boolean; failed: boolean; onRetry: () => void; bannerOn: boolean; onBanner: (on: boolean) => void; onSeen: () => void; onClose: () => void }) {
   // What was new when it opened stays marked, though opening it is what marks it seen; a drawer opened by a link
   // before the records load waits for them, or the marks would be lost
   const [marked, setMarked] = useState<Set<string> | null>(fresh.size > 0 ? fresh : null);
   if (marked === null && fresh.size > 0) setMarked(fresh);
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  const width = useDrawerWidth();
   // Opening it is looking at it
   useEffect(onSeen, [onSeen]);
   useEffect(() => {
@@ -124,17 +123,8 @@ function Drawer({ groups, fresh, loading, failed, onRetry, bannerOn, onBanner, o
   const total = new Set(groups.flatMap((g) => g.records.map((r) => r.key))).size;
 
   return (
-    <aside className={drawerStyles.drawer} aria-label="New plugins" style={width.style}>
-      <ResizeHandle fraction={width.fraction} onCommit={width.setFraction} />
-      <div className={drawerStyles.drawerHead}>
-        <div className={drawerStyles.drawerTitle}>
-          <span>New plugins</span>
-        </div>
-        <button className="icon-btn" onClick={onClose} aria-label="Close" title="Close (Esc)">
-          ✕
-        </button>
-      </div>
-      <div className={drawerStyles.drawerBody}>
+    <Drawer label="New plugins" title="New plugins" onClose={onClose}>
+      <Drawer.Body>
         <div className={styles.hero}>
           <h2>{total > 0 ? `${plural(total, 'plugin', 'plugins')} the mixer now knows` : 'Plugins the mixer now knows'}</h2>
           <p>Each one comes with what it does, settings that work and the gotchas, so the mix skills use it well from the first session. Thank you to everyone who taught it.</p>
@@ -191,13 +181,13 @@ function Drawer({ groups, fresh, loading, failed, onRetry, bannerOn, onBanner, o
             </section>
           );
         })}
-      </div>
+      </Drawer.Body>
       <div className={styles.foot}>
         <a className={styles.listLink} href={PLUGIN_LIST_URL} target="_blank" rel="noreferrer">
           See the full list of supported plugins <Icon.External />
         </a>
         <Toggle label="Show a banner when new plugins arrive" hint="Plugins added by contributors since you last looked" on={bannerOn} onChange={onBanner} />
       </div>
-    </aside>
+    </Drawer>
   );
 }

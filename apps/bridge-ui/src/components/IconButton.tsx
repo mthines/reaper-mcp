@@ -12,6 +12,8 @@ type Props = {
   label: string;
   /** Shown and read out in place of the name while set, for a press whose result is not on screen: "Copied" */
   done?: string | false;
+  /** A key that does the same, added to the tip where there is a mouse */
+  shortcut?: string;
   /** Replaces the default look, a 44 px square */
   className?: string;
   ref?: Ref<HTMLButtonElement>;
@@ -21,7 +23,7 @@ type Props = {
  * A button drawn as an icon. Its name shows in a tip on a long press, under a resting mouse and on Tab, also while it
  * is disabled. A long press only asks for the name, so it does not press the button.
  */
-export function IconButton({ label, done, className = styles.button, type = 'button', children, ...rest }: Props) {
+export function IconButton({ label, done, shortcut, className = styles.button, type = 'button', children, ...rest }: Props) {
   const [open, setOpen] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   const held = useRef(false);
@@ -83,7 +85,7 @@ export function IconButton({ label, done, className = styles.button, type = 'but
     >
       <button {...rest} type={type} className={className} aria-label={label}>{children}</button>
       <span aria-live="polite">
-        {done ? <Tip key="done" className={styles.tip}>{done}</Tip> : open && <Tip key="name" className={styles.tip} aria-hidden>{label}</Tip>}
+        {done ? <Tip key="done" className={styles.tip}>{done}</Tip> : open && <Tip key="name" className={styles.tip} aria-hidden>{label}{shortcut && <span className={styles.shortcut}> ({shortcut})</span>}</Tip>}
       </span>
     </span>
   );

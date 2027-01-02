@@ -1,8 +1,7 @@
 import { useEffect, useEffectEvent } from 'react';
-import { Icon, ResizeHandle, useDrawerWidth } from '../../components/index.js';
+import { Drawer } from '../../components/index.js';
 import { cx } from '../../lib/cx.js';
 import type { FlagRow } from '../../lib/flags.js';
-import drawerStyles from '../../styles/drawer.module.css';
 import listStyles from '../../styles/list.module.css';
 import styles from './DeveloperPanel.module.css';
 
@@ -33,7 +32,6 @@ export function DeveloperPanel({
   onResetAll: () => void;
   onClose: () => void;
 }) {
-  const width = useDrawerWidth(DEVELOPER_DRAWER_WIDTH_PX);
   const onEscape = useEffectEvent(onClose);
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => ev.key === 'Escape' && onEscape();
@@ -43,15 +41,8 @@ export function DeveloperPanel({
   const overridden = rows.filter((r) => r.override !== undefined).length;
 
   return (
-    <aside className={cx(drawerStyles.drawer, styles.drawer)} aria-label="Developer" style={width.style}>
-      <ResizeHandle fraction={width.fraction} onCommit={width.setFraction} defaultPx={DEVELOPER_DRAWER_WIDTH_PX} />
-      <div className={drawerStyles.drawerHead}>
-        <div className={drawerStyles.drawerTitle}>Developer</div>
-        <button className="icon-btn" onClick={onClose} aria-label="Close developer tools" title="Close (Esc)">
-          <Icon.Close />
-        </button>
-      </div>
-      <div className={drawerStyles.drawerBody}>
+    <Drawer className={styles.drawer} label="Developer" title="Developer" closeLabel="Close developer tools" onClose={onClose} defaultPx={DEVELOPER_DRAWER_WIDTH_PX}>
+      <Drawer.Body>
         <section className={styles.section} aria-labelledby="developer-flags">
           <div className={styles.sectionHead}>
             <h3 id="developer-flags">Feature flags</h3>
@@ -103,7 +94,7 @@ export function DeveloperPanel({
             </ul>
           )}
         </section>
-      </div>
-    </aside>
+      </Drawer.Body>
+    </Drawer>
   );
 }
