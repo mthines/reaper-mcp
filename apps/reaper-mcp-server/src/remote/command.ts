@@ -129,8 +129,8 @@ export async function remoteCommand(argv: string[], pageFile: string): Promise<n
     const bridge: Bridge = async (type, params, timeoutMs) => {
       // Rendering takes several commands. Check ownership again before each one.
       if (!inCharge() || (peer && !bridgeAlive(peer))) return { success: false, unreachable: true };
-      const res = await sendCommand(type as Parameters<typeof sendCommand>[0], params, timeoutMs, peerDir);
-      return { ...res, unreachable: !res.success && /^(Timeout|Bridge not running):/.test(res.error ?? '') };
+      const reply = await sendCommand(type as Parameters<typeof sendCommand>[0], params, timeoutMs, peerDir);
+      return { ...reply, unreachable: !reply.success && /^(Timeout|Bridge not running):/.test(reply.error ?? '') };
     };
     const mixDir = join(scratch, randomUUID());
     return { bridge, mix: new Mix(bridge, mixDir), mixDir };
