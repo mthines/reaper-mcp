@@ -58,6 +58,14 @@ describe('the agent opens the phone remote', () => {
     expect(res.content[0].text).toContain(message);
   });
 
+  it('says which link belongs on the phone’s home screen', async () => {
+    const urls = [{ url: 'http://Studio-Mac.local:8097/phone', kind: 'name' }, ...URLS];
+    const res = await open({ on: true, running: true, urls, code: 'ABCD2345', codeExpires: Date.now() + 10 * MINUTE });
+    const { links } = JSON.parse(res.content[0].text) as { links: { link: string; needs: string }[] };
+    expect(links[0]).toEqual({ link: 'http://Studio-Mac.local:8097/phone#code=ABCD2345', needs: expect.stringMatching(/same Wi-Fi.*home screen/) });
+    expect(links.filter((l) => l.needs.includes('home screen'))).toHaveLength(1);
+  });
+
   it('warns when no phone can reach the computer', async () => {
     const res = await open({ on: true, running: true, urls: [], code: 'ABCD2345', codeExpires: Date.now() + 10 * MINUTE });
     expect(JSON.parse(res.content[0].text)).toMatchObject({ links: [], warning: expect.stringContaining('no network') });

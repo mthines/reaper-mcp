@@ -3,13 +3,15 @@
  * `--switched=<run>` (reaper/mcp_remote_lib.lua) and writes that run to `remote.on` in the bridge folder; run by hand
  * it writes its own. A server stops once `remote.on` no longer names its run: the switch was turned off, or a newer
  * server took over. A switched one also stops once REAPER (`--reaper-pid`) has quit. It makes a new code when
- * `remote.pair` changes.
+ * `remote.pair` changes. It keeps its port in `remote.port`, so a page on a phone's home screen still opens next time.
  */
+import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import type { Server } from 'node:http';
 import { networkInterfaces, tmpdir, type NetworkInterfaceInfo } from 'node:os';
 import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { ensureBridgeDir, sendCommand, withdrawCommands } from '../bridge.js';
 import { Mix } from './mix.js';
 import { Phones } from './phones.js';
@@ -20,10 +22,12 @@ const CANNOT_START = 'Phone remote could not start. ';
 
 const DEFAULT_PORT = 8097;
 const PORT_TRIES = 10;
+/** The server this one replaces lets go of the port within a tick */
+const OWN_PORT_WAIT_MS = 3000;
 const TICK_MS = 1000;
 const PUBLISH_EVERY_MS = 2000;
 
-export interface RemoteAddress { url: string; kind: 'network' | 'tailscale' }
+export interface RemoteAddress { url: string; kind: 'name' | 'network' | 'tailscale' }
 
 /** Tailscale gives every device an address in 100.64.0.0/10, reachable from anywhere the phone also runs it. */
 const isTailscale = (address: string) => {
@@ -33,17 +37,30 @@ const isTailscale = (address: string) => {
 /** Home networks and phone hotspots. Anything else (a VPN's tunnel, a public address) is not where the phone is. */
 const isPrivate = (address: string) => /^(192\.168\.|172\.(1[6-9]|2\d|3[01])\.|10\.)/.test(address);
 
-export function addresses(port: number, interfaces: NodeJS.Dict<NetworkInterfaceInfo[]> = networkInterfaces()): RemoteAddress[] {
+/** The name a Mac answers to on any local network. Linux has one only where Avahi runs, so none is offered there. */
+function localName(): string | undefined {
+  if (process.platform !== 'darwin') return undefined;
+  try {
+    const name = execFileSync('/usr/sbin/scutil', ['--get', 'LocalHostName'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return name ? `${name}.local` : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** By name first: it stays the same when the computer changes network, and with it a phone's pairing and home-screen icon. */
+export function addresses(port: number, name?: string, interfaces: NodeJS.Dict<NetworkInterfaceInfo[]> = networkInterfaces()): RemoteAddress[] {
   const out: RemoteAddress[] = [];
-  for (const [name, list] of Object.entries(interfaces)) {
+  for (const [device, list] of Object.entries(interfaces)) {
     for (const { address, family, internal } of list ?? []) {
       if (internal || family !== 'IPv4') continue;
       if (isTailscale(address)) out.push({ url: `http://${address}:${port}/phone`, kind: 'tailscale' });
       // bridge*/vmnet* are virtual machines' networks, utun*/tun*/wg* are VPN tunnels
-      else if (isPrivate(address) && !/^(utun|tun|wg|bridge|vmnet|vmenet|docker|veth)/.test(name)) out.push({ url: `http://${address}:${port}/phone`, kind: 'network' });
+      else if (isPrivate(address) && !/^(utun|tun|wg|bridge|vmnet|vmenet|docker|veth)/.test(device)) out.push({ url: `http://${address}:${port}/phone`, kind: 'network' });
     }
   }
-  return out.sort((a, b) => a.kind.localeCompare(b.kind));
+  if (name && out.some((a) => a.kind === 'network')) out.push({ url: `http://${name}:${port}/phone`, kind: 'name' });
+  return out.sort((a, b) => a.kind.localeCompare(b.kind)); // name, network, tailscale
 }
 
 const bridge: Bridge = async (type, params, timeoutMs) => {
@@ -52,18 +69,25 @@ const bridge: Bridge = async (type, params, timeoutMs) => {
   return { ...res, unreachable: !res.success && /^(Timeout|Bridge not running):/.test(res.error ?? '') };
 };
 
-/** Listens on `first`, or the next free port: a second REAPER's remote takes the one after. */
-async function listen(server: Server, first: number): Promise<number> {
+/** Listens on `own`, the port it had before, or else on `first` or the next free one: a second REAPER's remote takes the one after. */
+async function listen(server: Server, first: number, own?: number): Promise<number> {
+  const free = (port: number) => new Promise<boolean>((resolve, reject) => {
+    const onError = (err: NodeJS.ErrnoException) => {
+      server.off('listening', onListening);
+      if (err.code === 'EADDRINUSE') resolve(false);
+      else reject(err);
+    };
+    const onListening = () => {
+      server.off('error', onError);
+      resolve(true);
+    };
+    server.once('error', onError).once('listening', onListening).listen(port, '0.0.0.0');
+  });
+  for (const until = Date.now() + OWN_PORT_WAIT_MS; own && Date.now() < until; await sleep(100)) {
+    if (await free(own)) return own;
+  }
   for (let port = first; port < first + PORT_TRIES; port++) {
-    const ok = await new Promise<boolean>((resolve, reject) => {
-      const onError = (err: NodeJS.ErrnoException) => (err.code === 'EADDRINUSE' ? resolve(false) : reject(err));
-      server.once('error', onError);
-      server.listen(port, '0.0.0.0', () => {
-        server.off('error', onError);
-        resolve(true);
-      });
-    });
-    if (ok) return port;
+    if (await free(port)) return port;
   }
   throw new Error(`${CANNOT_START}Other programs use all of its ports (${first} to ${first + PORT_TRIES - 1}). Close one of them, or restart the computer, then try again.`);
 }
@@ -106,18 +130,26 @@ export async function remoteCommand(argv: string[], pageFile: string): Promise<n
   const whileInCharge: Bridge = async (...command) => (inCharge() ? bridge(...command) : { success: false, unreachable: true });
   const mix = new Mix(whileInCharge, scratch);
   const server = createRemoteServer({ bridge: whileInCharge, phones, mix, pageFile, inCharge });
-  const port = await listen(server, Number(process.env['REAPER_REMOTE_PORT']) || DEFAULT_PORT);
-  if (!switched) writeFileSync(onFile, run);
+  const first = Number(process.env['REAPER_REMOTE_PORT']) || DEFAULT_PORT;
+  const had = Number(textOf(file('remote.port')));
+  const own = had >= first && had < first + PORT_TRIES ? had : undefined;
+  if (!switched) writeFileSync(onFile, run); // before it listens: one that runs already gives up the port on reading this
+  const port = await listen(server, first, own).catch((err: unknown) => {
+    if (!switched && inCharge()) rmSync(onFile, { force: true });
+    throw err;
+  });
+  if (!own) writeFileSync(file('remote.port'), String(port)); // one that is only taken for now stays its own
+  const name = localName();
 
   const publish = () => {
     const code = phones.code;
-    const text = JSON.stringify({ at: Date.now(), port, urls: addresses(port), code: code?.code, codeExpires: code?.expires, phones: phones.count });
+    const text = JSON.stringify({ at: Date.now(), port, urls: addresses(port, name), code: code?.code, codeExpires: code?.expires, phones: phones.count });
     writeFileSync(file('remote.json.tmp'), text, { mode: 0o600 });
     renameSync(file('remote.json.tmp'), feedFile); // the bridge never reads half a file
   };
   if (!switched) {
     console.log('Phone remote is running. Open one of these on your phone:');
-    for (const a of addresses(port)) console.log(`  ${a.url}${a.kind === 'tailscale' ? '   (Tailscale: works away from home)' : ''}`);
+    for (const a of addresses(port, name)) console.log(`  ${a.url}${a.kind === 'tailscale' ? '   (Tailscale: works away from home)' : ''}`);
     console.log(`Pairing code: ${phones.code?.code} (10 minutes, one phone). Ctrl+C stops it.`);
   }
 

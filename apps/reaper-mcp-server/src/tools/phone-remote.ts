@@ -7,7 +7,7 @@ interface PhoneRemote {
   on: boolean;
   running?: boolean;
   error?: string;
-  urls?: { url: string; kind: 'network' | 'tailscale' }[];
+  urls?: { url: string; kind: 'name' | 'network' | 'tailscale' }[];
   code?: string;
   codeExpires?: number;
   phones?: number;
@@ -19,8 +19,10 @@ const WAIT_MS = 20_000;
 /** Below this the bridge has asked for another code (CODE_LEFT_S there), which is still on its way */
 const CODE_LEFT_MS = 60_000;
 
+const SAME_NETWORK = 'the phone must be on the same Wi-Fi as the computer, or the computer on the phone’s hotspot';
 const REACH = {
-  network: 'the phone must be on the same Wi-Fi as the computer, or the computer on the phone’s hotspot',
+  name: `${SAME_NETWORK}. This link stays the same on every network, so it is the one to add to the phone’s home screen`,
+  network: `${SAME_NETWORK}. For a phone that cannot open the link with the computer’s name`,
   tailscale: 'works from anywhere, with Tailscale on the phone',
 };
 

@@ -13,6 +13,7 @@
 --   remote.on             which start is current, a new value each time; a server stops once it is not its own
 --   remote.pair           rewritten to ask for a new pairing code
 --   remote.json           written by the server every few seconds: { at, port, urls, code, codeExpires, phones }
+--   remote.port           the port the server keeps, also when it is turned off: a phone's home-screen icon points there
 --   remote.log            what the server printed; names the reason when it could not start
 --   remote_phones.json    the paired phones (hashed); removed when it is turned off
 --

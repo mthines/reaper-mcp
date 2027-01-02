@@ -1,5 +1,5 @@
 /** The phone remote's server over real HTTP, with a fake REAPER behind it. */
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { copyFile } from 'node:fs/promises';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -144,6 +144,25 @@ it('serves the page and the icon it links to a phone that is not paired yet', as
   const icon = await s.get('/mcp_bridge_icon_192.png');
   expect(icon.status).toBe(200);
   expect(icon.headers.get('content-type')).toBe('image/png');
+});
+
+it('gives a phone all it needs to add the page as a home-screen app', async () => {
+  const s = await start();
+  const ui = new URL('../../../bridge-ui/', import.meta.url);
+  for (const f of ['mcp_bridge.webmanifest', 'mcp_bridge_icon_192.png', 'mcp_bridge_icon_512.png']) copyFileSync(new URL(`public/${f}`, ui), join(s.dir, f));
+  const linked = [...readFileSync(new URL('mcp_bridge.html', ui), 'utf8').matchAll(/<link [^>]*href="([^"]+)"/g)].map((m) => m[1]);
+  expect(linked).toContain('/mcp_bridge.webmanifest');
+  for (const href of linked) expect((await s.get(href)).status, href).toBe(200);
+
+  const res = await s.get('/mcp_bridge.webmanifest');
+  expect(res.headers.get('content-type')).toBe('application/manifest+json');
+  const app = await res.json() as { icons: { src: string; sizes: string }[] };
+  expect(app).toMatchObject({ name: 'REAPER Navigator', display: 'standalone', start_url: '/phone', scope: '/phone', id: '/phone' });
+  expect(app.icons.map((i) => i.sizes)).toEqual(expect.arrayContaining(['192x192', '512x512']));
+  for (const { src, sizes } of app.icons) {
+    const png = Buffer.from(await (await s.get(src)).arrayBuffer());
+    expect(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, src).toBe(sizes); // the PNG header's own size
+  }
 });
 
 describe('ranges', () => {
@@ -356,10 +375,19 @@ describe('addresses', () => {
   const ip = (address: string, internal = false) => [{ address, internal, family: 'IPv4' as const, netmask: '', mac: '', cidr: null }];
 
   it('offers the home network, an iPhone hotspot and Tailscale, not other tunnels or virtual machines', () => {
-    expect(addresses(8097, { lo0: ip('127.0.0.1', true), en0: ip('192.168.86.234'), en5: ip('172.20.10.2'), utun4: ip('100.76.12.64'), utun6: ip('10.2.0.2'), bridge100: ip('192.168.64.1') })).toEqual([
+    expect(addresses(8097, undefined, { lo0: ip('127.0.0.1', true), en0: ip('192.168.86.234'), en5: ip('172.20.10.2'), utun4: ip('100.76.12.64'), utun6: ip('10.2.0.2'), bridge100: ip('192.168.64.1') })).toEqual([
       { url: 'http://192.168.86.234:8097/phone', kind: 'network' },
       { url: 'http://172.20.10.2:8097/phone', kind: 'network' },
       { url: 'http://100.76.12.64:8097/phone', kind: 'tailscale' },
     ]);
+  });
+
+  it('offers the computer by its name first, where a phone on the same network can look it up', () => {
+    const name = 'Studio-Mac.local';
+    expect(addresses(8098, name, { utun4: ip('100.76.12.64'), en0: ip('192.168.86.234') }).map((a) => a.url)).toEqual([
+      'http://Studio-Mac.local:8098/phone', 'http://192.168.86.234:8098/phone', 'http://100.76.12.64:8098/phone',
+    ]);
+    expect(addresses(8098, name, { utun4: ip('100.76.12.64') })).toEqual([{ url: 'http://100.76.12.64:8098/phone', kind: 'tailscale' }]);
+    expect(addresses(8098, name, { lo0: ip('127.0.0.1', true) })).toEqual([]);
   });
 });

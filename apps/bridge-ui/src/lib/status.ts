@@ -94,7 +94,7 @@ export interface PhoneRemoteStatus {
   /** Why it is not running, in words for a person */
   error?: string;
   /** Where a phone can open it; an empty Lua table can arrive as `{}` */
-  urls?: { url: string; kind: 'network' | 'tailscale' }[] | Record<string, never>;
+  urls?: { url: string; kind: 'name' | 'network' | 'tailscale' }[] | Record<string, never>;
   /** Absent once it was used or has expired */
   code?: string;
   codeExpires?: number;

@@ -54,6 +54,15 @@ describe('Phone remote in Settings', () => {
     expect(request.mock.calls).toEqual([['remotepair'], ['remoteoff']]);
   });
 
+  it('puts the address by name first, for a home-screen icon that keeps working, and keeps the number one', async () => {
+    const byName = 'http://Studio-Mac.local:8097/phone';
+    await openSettings({ on: true, running: true, urls: [{ url: byName, kind: 'name' }, { url: WIFI, kind: 'network' }], code: 'ABCD2345', phones: 0 });
+    expect(page.getAllByRole('radio')[0]).toBe(page.getByRole('radio', { name: /always the same address/ }));
+    expect(qrText()).toBe(`${byName}#code=ABCD2345`);
+    await userEvent.click(page.getByRole('radio', { name: /This Wi-Fi or hotspot/ }));
+    expect(qrText()).toBe(`${WIFI}#code=ABCD2345`);
+  });
+
   it('offers a new code once the code is used, and says when no phone can reach the computer', async () => {
     await openSettings({ on: true, running: true, urls: {}, phones: 2 });
     expect(page.getByText(/on no network a phone can reach/)).toBeInTheDocument();
