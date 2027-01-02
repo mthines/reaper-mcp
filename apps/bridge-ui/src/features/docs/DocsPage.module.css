@@ -112,8 +112,6 @@
 .lookup span { font-size: 14px; color: var(--muted); }
 
 /* ---- A guide ---------------------------------------------------------------------------------------------- */
-.siteFoot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; margin-top: 40px; padding: 20px 0 8px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
-.siteFoot a { color: var(--text); }
 .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: 12px; font-size: 13px; color: var(--muted); }
 .crumbs a { color: var(--muted); }
 .crumbs a:hover { color: var(--text); }

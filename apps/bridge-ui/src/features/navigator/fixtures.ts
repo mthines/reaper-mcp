@@ -24,3 +24,13 @@ export const SONG: Song = {
     { id: 3, name: 'Chorus', start: 32, end: 56 },
   ],
 };
+
+/** A long song: a region every 8 bars, markers inside them, and names that do not fit a tag */
+export const LONG_SONG: Song = {
+  ...SONG,
+  length: 640,
+  bars: Array.from({ length: 320 }, (_, i) => i * 2),
+  tracks: SONG.tracks.map((t) => ({ ...t, items: Array.from({ length: 8 }, (_, i) => t.items.map((item) => ({ ...item, start: item.start + i * 80 }))).flat() })),
+  markers: Array.from({ length: 20 }, (_, i) => ({ id: i + 1, name: i === 7 ? 'the snare is far too loud here and the bass drops out' : i % 3 ? '' : `fix ${i + 1}`, start: i * 32 + 20, color: i % 2 ? 0xf5b84b : undefined })),
+  regions: Array.from({ length: 20 }, (_, i) => ({ id: i + 1, name: i === 2 ? 'Chorus with the whole band and the extra guitars' : ['Intro', 'Verse', 'Chorus', 'Breakdown'][i % 4], start: i * 32, end: i * 32 + 32, color: [0x3f6f99, 0x62c48f, 0xf3a6c0, 0x8f76d6][i % 4] })),
+};

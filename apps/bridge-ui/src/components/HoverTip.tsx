@@ -11,38 +11,44 @@ function boundsOf(el: HTMLElement): { left: number; right: number } {
       return { left: r.left, right: r.right };
     }
   }
-  return { left: 0, right: window.innerWidth };
+  // Not innerWidth: on a phone that grows with whatever sticks out, such as the tip itself
+  return { left: 0, right: document.documentElement.clientWidth };
 }
 
-/**
- * A cell whose value shows in a tip above it while the pointer is over it, at once (a native `title` waits
- * about a second and needs a steady hand on a small mark). Use it for marks that draw a value without printing
- * it: a fader, a pan dot, a bar, a needle with the previous call beside it. Several lines go one per row; the tip
- * slides sideways to stay inside the drawer.
- */
-export function HoverTip({ tip, className, children, ...rest }: { tip: string | string[]; children?: ReactNode } & HTMLAttributes<HTMLElement>) {
-  const [on, setOn] = useState(false);
-  const tipRef = useRef<HTMLSpanElement>(null);
+/** The box a tip is drawn in, above its host (any positioned element); it slides sideways to stay inside the drawer */
+export function Tip({ className, children, ...rest }: HTMLAttributes<HTMLSpanElement>) {
+  const ref = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
-    const el = tipRef.current;
-    if (!on || !el) return;
+    const el = ref.current;
+    if (!el) return;
     el.style.setProperty('--shift', '0px');
     const r = el.getBoundingClientRect();
     const box = boundsOf(el);
     let shift = Math.min(0, box.right - 4 - r.right);
     if (r.left + shift < box.left + 4) shift = box.left + 4 - r.left;
     el.style.setProperty('--shift', `${shift}px`);
-  }, [on]);
+  }, []);
+  return <span {...rest} ref={ref} role="tooltip" className={cx(styles.tip, className)}>{children}</span>;
+}
+
+/**
+ * A cell whose value shows in a tip above it while the pointer is over it, at once (a native `title` waits
+ * about a second and needs a steady hand on a small mark). Use it for marks that draw a value without printing
+ * it: a fader, a pan dot, a bar, a needle with the previous call beside it. Several lines go one per row. For the
+ * name of a button, use `IconButton`.
+ */
+export function HoverTip({ tip, className, children, ...rest }: { tip: string | string[]; children?: ReactNode } & HTMLAttributes<HTMLElement>) {
+  const [on, setOn] = useState(false);
   const lines = typeof tip === 'string' ? [tip] : tip;
   return (
     <span {...rest} className={cx(className, styles.host)} onPointerEnter={() => setOn(true)} onPointerLeave={() => setOn(false)}>
       {children}
       {on && (
-        <span ref={tipRef} role="tooltip" className={cx(styles.tip, 'mono')}>
+        <Tip className="mono">
           {lines.map((l, i) => (
             <span key={i} className={styles.line}>{l}</span>
           ))}
-        </span>
+        </Tip>
       )}
     </span>
   );

@@ -202,6 +202,9 @@ jobs:
       - name: Bridge page views fit their drawer (real browser, 320 / 400 / 980 px)
         run: node apps/bridge-ui/e2e/drawer-widths.mjs
 
+      - name: The phone's page keeps its layout (real browser, 320 to 1280 px)
+        run: node apps/bridge-ui/e2e/phone-page.mjs
+
   # Every sidecar test (correctness against EBU reference signals, and time bounds).
   # CPU torch only: the aesthetics model is mocked, the tests that need Demucs skip themselves, and
   # test_pitch.py leaves out its SwiftF0 cases without a skip, because neither package is installed.
