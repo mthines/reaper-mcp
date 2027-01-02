@@ -146,11 +146,11 @@ REAPER.
 
 ### Harness setup tests (`reaper-mcp init`)
 
-`init` connects whichever of Claude Code, Codex CLI, Gemini CLI and Cursor is installed, and `install-skills` puts the skills
+`init` connects whichever of Claude Code, Codex CLI, Gemini CLI, Antigravity CLI and Cursor is installed, and `install-skills` puts the skills
 where each one reads them. Two tests cover it:
 
 - **In CI, and in `pnpm nx test reaper-mcp-server`:** `src/init-harnesses.test.ts` runs the built package the way an npm user
-  does (outside any clone, an empty `HOME`) against stand-in `claude`, `codex` and `gemini` commands that write the config
+  does (outside any clone, an empty `HOME`) against stand-in `claude`, `codex`, `gemini` and `agy` commands that write the config
   files the real ones do, and snapshots what `init` prints (`src/__snapshots__/init-harnesses.*.txt`; paths and skill counts
   are normalised, but "0 new" on a second run is not). A change to what the setup says or does fails the test until the
   snapshot is reviewed and updated: `pnpm nx test reaper-mcp-server -- src/init-harnesses.test.ts -u`. It needs the build
