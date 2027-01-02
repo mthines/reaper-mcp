@@ -822,6 +822,8 @@ async function serve(): Promise<void> {
       // exits or crashes, and its timers keep the process running.
       process.stdin.once('end', clientGone);
       process.stdin.once('close', clientGone);
+      // The transport closes by itself on a message over its size limit (10 MB) and stops reading, so no 'end' follows
+      server.server.onclose = messageTooLarge;
       server.server.oninitialized = () => {
         setSessionClient(server.server.getClientVersion()?.name);
         setMcpClient(server.server.getClientVersion());
@@ -1058,6 +1060,12 @@ function clientGone(): void {
   if (leaving) return;
   console.error('[reaper-mcp] The MCP client closed the connection');
   flushAndExit(0);
+}
+
+function messageTooLarge(): void {
+  if (leaving) return;
+  console.error('[reaper-mcp] The MCP connection closed: a message was too large');
+  flushAndExit(1);
 }
 
 process.on('SIGINT', () => {
