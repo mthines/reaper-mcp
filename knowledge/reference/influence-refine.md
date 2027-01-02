@@ -22,6 +22,8 @@ until the user stops.
    - No instruments on the tracks: say so, and ask which tracks to use. Ask only about options they can play,
      never from a description.
    - Don't say which you prefer or which is closer to the band, even when asked.
+   - A round shapes the influence, not the song. Add no "current" option 0, don't put the pick into the song and
+     don't follow "Keeping picks": save as in step 3, then only remove the comparison (step 2 of "After the pick").
 3. **Save the answer** before the next round, with `memory.write` as in `/add-influence`:
    - The chosen trait becomes a row with evidence **user**, their words in "Do this". It beats research and
      guesses. Where the row is measured, keep its target and add their words to it; if they contradict it, say so.
