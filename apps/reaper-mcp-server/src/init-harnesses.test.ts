@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { requireBuild, runBuiltSuites, machine as makeMachine, type FakeHarness } from './cli-sandbox.js';
@@ -66,12 +66,28 @@ describe.skipIf(!runBuiltSuites)('reaper-mcp init, run as a user would', () => {
     expect(r.code).toBe(0);
     expect(r.out).toContain('No LoreKit memory added to Antigravity CLI');
     expect(r.out).not.toContain('connect-lorekit');
+    expect(r.out).not.toContain('saves what it learns to LoreKit');
     const servers = JSON.parse(readFileSync(join(m.home, '.gemini', 'config', 'mcp_config.json'), 'utf-8')).mcpServers;
     expect(Object.keys(servers)).toEqual(['reaper']);
     expect(servers.reaper.args.at(-1)).toBe('serve');
     expect(existsSync(join(m.home, '.agents', 'skills', 'mixer', 'SKILL.md'))).toBe(true);
     m.run('install-skills');
     expect(existsSync(join(m.home, '.claude', 'skills'))).toBe(false);
+  });
+
+  it('warns when an instance name is long enough for Antigravity CLI to drop tools', () => {
+    const m = machine('long-instance', ['agy']);
+    const connect = (name: string) => {
+      const dir = join(m.home, '.reaper-mcp', 'instances', name);
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, 'instance.json'), JSON.stringify({ name, resourcePath: join(dir, 'reaper'), port: 8100 }));
+      return m.run('instance', 'connect', name, '--harness', 'antigravity');
+    };
+    const warning = 'Antigravity CLI drops some tools';
+    expect(connect('a'.repeat(20)).out).not.toContain(warning);
+    const long = connect('a'.repeat(21));
+    expect(long.code).toBe(0);
+    expect(long.out).toContain(warning);
   });
 
   it('tells a machine with no harness where to get one, and writes nothing', async () => {
