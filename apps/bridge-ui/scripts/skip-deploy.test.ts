@@ -132,7 +132,7 @@ describe('vercel', () => {
     const { ignoreCommand } = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf-8')) as { ignoreCommand: string };
     commit({ 'reaper/mcp_bridge.lua': 'two' });
     // Vercel runs it from the repository root; here the script sits in the real one and judges the scratch one
-    const command = ignoreCommand.replace(/(\S+\.mjs)/, (path) => join(root, path));
+    const command = ignoreCommand.replace(/(\S+\.mjs)/, (path) => `'${join(root, path).replaceAll("'", "'\\''")}'`);
     const run = (env: Record<string, string>) =>
       spawnSync('sh', ['-c', command], { cwd: repo, env: { ...process.env, ...env } }).status;
     expect(run(production())).toBe(0);
