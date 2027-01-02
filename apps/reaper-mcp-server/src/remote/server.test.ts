@@ -162,12 +162,18 @@ describe('the bridge page on the phone', () => {
     inCharge = false;
     expect((await s.get(ASK, PAGE)).status).toBe(503);
     expect((await s.get('/bridge')).url).toBe(`${s.base}/bridge`);
+    for (const res of [await s.get('/api/state'), await s.post('/api/transport', { action: 'play' }), await s.post('/api/mix', {})]) {
+      expect(res.status).toBe(503);
+      expect(await res.json()).toMatchObject({ error: { code: 'restarting' } });
+    }
     expect(s.calls).toEqual([]);
     turnedOff = true;
     expect((await s.get(ASK, PAGE)).status).toBe(401);
+    expect((await s.get('/api/state')).status).toBe(401);
     turnedOff = false;
     s.forget();
     expect((await s.get(ASK, PAGE)).status).toBe(401);
+    expect((await s.get('/api/state')).status).toBe(401);
   });
 
   it.each(['40044', 'TRANSPORT', 'SET/EXTSTATE/Other/key/1', 'GET/EXTSTATE/Other/key', 'SET/TRACK/1/VOL/0', 'GET/EXTSTATE/MCPBridge/status;1007', 'SET/EXTSTATE/MCPBridge/a/%3B40044', ''])('refuses %j, which the page never asks for', async (command) => {

@@ -120,7 +120,8 @@ export async function remoteCommand(argv: string[], pageFile: string): Promise<n
   const pairFile = file('remote.pair');
   const feedFile = file('remote.json');
   const scratch = join(tmpdir(), `reaper-mcp-remote-${randomUUID()}`); // made with the first mix, so a failed start leaves nothing
-  const phones = new Phones(file('remote_phones.json'));
+  const phonesFile = file('remote_phones.json');
+  const phones = new Phones(phonesFile);
   const inCharge = () => textOf(onFile) === run;
   const home = resolve(getReaperResourcePath());
   const host = listInstances().find((i) => resolve(i.resourcePath) === home)?.name ?? 'default';
@@ -158,7 +159,9 @@ export async function remoteCommand(argv: string[], pageFile: string): Promise<n
     }
     return running;
   }
-  const server = createRemoteServer({ ...target(), host, instances, phones, pageFile, inCharge, turnedOff: () => !existsSync(onFile) });
+  // Turning it off removes both files; on again, only the first is back, and the phones this server remembers are forgotten
+  const turnedOff = () => !existsSync(onFile) || !existsSync(phonesFile);
+  const server = createRemoteServer({ ...target(), host, instances, phones, pageFile, inCharge, turnedOff });
   const first = Number(process.env['REAPER_REMOTE_PORT']) || DEFAULT_PORT;
   const had = Number(textOf(file('remote.port')));
   const own = had >= first && had < first + PORT_TRIES ? had : undefined;

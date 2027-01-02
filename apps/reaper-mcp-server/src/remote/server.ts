@@ -131,6 +131,8 @@ export function createRemoteServer({ bridge, phones, mix, pageFile, inCharge = (
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer' }).end(page);
   };
   const paired = (req: IncomingMessage) => phones.knows(cookieOf(req, phones.cookie));
+  // Not 401: a restart puts a new server in this one's place, and the phone stays paired with it
+  const restarting = () => new Refusal(503, 'restarting', 'The phone remote was just restarted. Give it a moment.');
 
   return createServer((req, res) => {
     handle(req, res).catch((err: unknown) => {
@@ -156,8 +158,7 @@ export function createRemoteServer({ bridge, phones, mix, pageFile, inCharge = (
     if (path.startsWith('/_/') && req.method === 'GET') {
       if (!paired(req) || turnedOff()) throw new Refusal(401, 'not_paired', 'Pair this phone first.');
       if (!req.headers[PAGE_HEADER]) throw new Refusal(403, 'cross_site', 'This request did not come from the bridge page.');
-      // Not 401: a restart puts a new server in this one's place, and the phone stays paired with it
-      if (!inCharge()) throw new Refusal(503, 'restarting', 'The phone remote is restarting.');
+      if (!inCharge()) throw restarting();
       const body = await pageValues(path.slice(3));
       return void res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }).end(body);
     }
@@ -175,7 +176,7 @@ export function createRemoteServer({ bridge, phones, mix, pageFile, inCharge = (
     if (req.method === 'POST') refuseCrossSite(req);
     const body = req.method === 'POST' ? await readBody(req) : '';
     // After the body, which a phone can hold open while the remote is turned off; nothing below waits before it acts
-    if (!inCharge()) throw new Refusal(401, 'not_paired', 'The phone remote was turned off on the computer.');
+    if (!inCharge()) throw paired(req) && !turnedOff() ? restarting() : new Refusal(401, 'not_paired', 'The phone remote was turned off on the computer.');
     if (path === '/api/pair' && req.method === 'POST') {
       const result = phones.pair(parseJson(body, PairBody).code);
       if (!result.ok) throw new Refusal(PAIR_REFUSED[result.reason][0], result.reason, PAIR_REFUSED[result.reason][1]);
@@ -183,7 +184,7 @@ export function createRemoteServer({ bridge, phones, mix, pageFile, inCharge = (
       res.setHeader('set-cookie', `${phones.cookie}=${result.token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000`);
       return sendJson(res, 200, { paired: true });
     }
-    if (!phones.knows(cookieOf(req, phones.cookie))) throw new Refusal(401, 'not_paired', 'Pair this phone first.');
+    if (!paired(req)) throw new Refusal(401, 'not_paired', 'Pair this phone first.');
 
     const targets = new Map<string, Target>([[host, { bridge, mix }], ...(instances?.() ?? [])]);
     const query = new URLSearchParams(search.join('?'));

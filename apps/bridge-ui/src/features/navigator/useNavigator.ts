@@ -26,6 +26,9 @@ function storeMode(mode: Mode): void {
   }
 }
 
+/** Asking again does not help: the person has to pair */
+const unpaired = (error: unknown) => error instanceof RemoteError && error.code === 'not_paired';
+
 /** Everything the Navigator shows and does (`nav`), and the props of the page's <audio> element (`player`) */
 export function useNavigator() {
   const audio = useRef<HTMLAudioElement>(null);
@@ -53,7 +56,7 @@ export function useNavigator() {
       return remember(before, next);
     },
     refetchInterval: ({ state: { data, error } }) => {
-      if (error instanceof RemoteError && error.code === 'not_paired') return false;
+      if (unpaired(error)) return false;
       return data?.transport?.playing && mode === 'live' ? 500 : 1500;
     },
   });
@@ -66,11 +69,14 @@ export function useNavigator() {
     queryKey: ['song', instance, transport?.changes],
     queryFn: () => call<Song>('/api/song' + target(instance)),
     enabled: transport !== null,
+    // A refused song would stay refused: the state recovers without it, and nothing else asks again
+    retry: (_, error) => !unpaired(error),
+    retryDelay: 1500,
     // The song as it was, until its new version is here; never another project's
     placeholderData: (before, query) => (before && query?.queryKey[1] === instance && projectKey(projectOf(before.changes), instance) === project ? before : undefined),
   });
 
-  const error = (state.error ?? song.error) as RemoteError | null;
+  const error = (state.error ?? song.failureReason) as RemoteError | null; // the song's last failure, which stays while it is asked for again
   const connected = transport !== null && !error;
   const repeat = last?.repeat ?? false;
   const loop = last?.loopStart !== undefined && last.loopEnd !== undefined ? { start: last.loopStart, end: last.loopEnd } : undefined;
@@ -266,7 +272,7 @@ export function useNavigator() {
       playable: known?.audio != null,
       outdated: known?.audio != null && last !== null && known.audio.changes !== last.changes,
     },
-    retry: () => void client.refetchQueries(),
+    retry: () => void client.refetchQueries({ type: 'active' }),
     seek,
     togglePlay,
     chooseMode,
