@@ -123,6 +123,28 @@ describe('the phone remote’s server', () => {
     expect(await phone.status()).toBe(404); // still paired
   });
 
+  it('never asks a paired phone to pair again while another server takes over, and pairs nobody meanwhile', async () => {
+    switchOn('run-1');
+    const phone = await pairedPhone();
+    await vi.waitFor(() => expect(feed().code).toBeUndefined(), WAIT); // used up
+    writeFileSync(join(dir, 'remote.pair'), 'new');
+    await vi.waitFor(() => expect(feed().code).toBeTruthy(), WAIT);
+    const phones = readFileSync(join(dir, 'remote_phones.json'), 'utf8');
+
+    writeFileSync(join(dir, 'remote.on'), 'run-2');
+    expect(await phone.status()).toBe(503);
+    expect((await phone.pair(feed().code)).status).toBe(401);
+    expect(readFileSync(join(dir, 'remote_phones.json'), 'utf8')).toBe(phones);
+
+    switchOn('run-2');
+    const heard: number[] = [];
+    await vi.waitFor(async () => {
+      heard.push(await phone.status().catch(() => 0)); // 0: between the two servers nothing listens
+      expect(heard.at(-1)).toBe(404);
+    }, WAIT);
+    expect(heard).not.toContain(401);
+  });
+
   it('takes over the same port when started by hand while another one runs', async () => {
     const first = switchOn('run-1');
     const { port } = await pairedPhone();
