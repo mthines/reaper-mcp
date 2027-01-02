@@ -35,6 +35,10 @@ export function IconButton({ label, done, className = styles.button, type = 'but
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(then, ms);
   };
+  const name = () => {
+    held.current = true;
+    show(true);
+  };
   const release = (ev: PointerEvent) => {
     if (ev.pointerType === 'mouse') return;
     if (held.current) after(LINGER_MS, () => setOpen(false));
@@ -50,15 +54,16 @@ export function IconButton({ label, done, className = styles.button, type = 'but
         held.current = false;
         show(false);
         if (ev.pointerType === 'mouse') return;
-        after(HOLD_MS, () => {
-          held.current = true;
-          setOpen(true);
-        });
+        after(HOLD_MS, name);
       }}
       onPointerUp={release}
       onPointerCancel={release}
-      // Android answers a long press with its own menu or text selection
-      onContextMenu={(ev) => (ev.nativeEvent as globalThis.PointerEvent).pointerType === 'touch' && ev.preventDefault()}
+      // Android's own long press, which can come before ours and then sends no click: a menu, or selected text
+      onContextMenu={(ev) => {
+        if ((ev.nativeEvent as globalThis.PointerEvent).pointerType !== 'touch') return;
+        ev.preventDefault();
+        name();
+      }}
       onClickCapture={(ev) => {
         // A keyboard or a screen reader clicks without a pointer (detail 0), so an earlier hold is not its own
         if (!held.current || ev.detail === 0) return;

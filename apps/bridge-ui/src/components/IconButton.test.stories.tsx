@@ -37,6 +37,20 @@ export const LongPressNamesAndATapPresses: Story = {
   },
 };
 
+export const TheSystemsOwnLongPressNamesAtOnce: Story = {
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const button = canvas.getByRole('button', { name: 'Add marker' });
+    await press(button);
+    const menu = Object.assign(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }), { pointerType: 'touch' }); // jsdom has no PointerEvent
+    button.dispatchEvent(menu);
+    await expect(menu.defaultPrevented).toBe(true);
+    await waitFor(() => expect(canvas.getByText('Add marker')).toBeInTheDocument(), { timeout: 300 });
+    await lift(button);
+    await expect(args.onClick).not.toHaveBeenCalled();
+  },
+};
+
 export const TabNamesAndEnterPresses: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
