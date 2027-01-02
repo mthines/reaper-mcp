@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent } from 'react';
-import { Icon, Markdown, SiteFooter, type MarkdownDoc } from '../../components/index.js';
+import { Icon, Logo, Markdown, SiteFooter, type MarkdownDoc } from '../../components/index.js';
 import { Gallery } from './Gallery.js';
 import { CommandPaletteButton, useCommand } from '../command/index.js';
 import { GuideCommands } from './GuideCommands.js';
@@ -8,7 +8,6 @@ import { groupGuides, hasLevels, isRecipe, neighbours, pageHeadings, SECTIONS, t
 import { useUrlState } from '../../lib/url-state.js';
 import { DEMO_PATH, DOCS_BASE, DOCS_HOME, useBridgeLink, useDocsPath, useGuide, useGuideIndex, type GuideState, type IndexState } from './useDocs.js';
 import { CodeBlock } from './CodeBlock.js';
-import { Logo } from './Logo.js';
 import { PromptBox } from './PromptBox.js';
 import { VideoEmbed } from './VideoEmbed.js';
 import { YourCall } from './YourCall.js';

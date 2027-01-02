@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Logo } from './Logo.js';
+import { Logo } from './index.js';
 
 const meta = {
-  title: 'Features/Docs/Logo',
+  title: 'Components/Logo',
   component: Logo,
   args: { size: 28 },
 } satisfies Meta<typeof Logo>;
