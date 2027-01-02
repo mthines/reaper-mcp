@@ -21,7 +21,7 @@ import { exec as execCb, execFile as execFileCb, spawn } from 'node:child_proces
 import { promisify as promisifyUtil } from 'node:util';
 import { runUpdate, realUpdateDeps } from './update.js';
 import { installClaudeAssets } from './claude-assets.js';
-import { canUseLoreKit, connectLocalLoreKit, harnessName, parseLoreKitFlag } from './lorekit-local.js';
+import { connectLocalLoreKit, harnessName, parseLoreKitFlag } from './lorekit-local.js';
 import { knowledgeCommand } from './knowledge-import.js';
 import { HARNESSES, connectHarness, detectHarnesses, isStale, parseHarnessFlag, realEnv, registeredServer, skillsHomes, type Harness, type HarnessId } from './harnesses.js';
 import { installExamplePlugins } from './jsfx/examples.js';
@@ -380,8 +380,6 @@ async function init(chained = false): Promise<void> {
         console.log(`  ${ui.dim('To add it yourself:')} ${ui.cmd(r.manual ?? '')}`);
       } else if (r.status === 'kept') {
         console.log(`${ui.mark('info')} ${ui.bold(harnessName(id))} already has a "lorekit" server: left as it is`);
-      } else if (r.status === 'unsupported') {
-        console.log(`${ui.mark('info')} No LoreKit memory added to ${ui.bold(harnessName(id))}: it drops tools with a dot in their name, and all of LoreKit's have one`);
       } else {
         console.log(`${ui.mark('ok')} Local LoreKit memory added to ${ui.bold(harnessName(id))} ${ui.dim('(notes live in ~/.lorekit, no account)')}`);
       }
@@ -403,7 +401,7 @@ async function init(chained = false): Promise<void> {
     console.log(`  ${ui.cmd('reaper-mcp setup')}           ${ui.dim('# Lua bridge + JSFX → REAPER')}`);
     console.log('then start (or restart) REAPER: the bridge starts with it.');
   }
-  if (!inClone && ids.some(canUseLoreKit)) {
+  if (!inClone) {
     console.log(`\nWant it to remember plugins and your corrections? Connect LoreKit (free, about five minutes): ${ui.link('https://reaper-mcp.vercel.app/docs/connect-lorekit')}`);
     if (!lorekit) console.log(`Or keep the notes on this computer, no account: ${ui.cmd('reaper-mcp init --lorekit local')}`);
   }
@@ -451,8 +449,7 @@ function installSkills(dryRun = false, ids?: HarnessId[]): void {
       console.log(ui.dim(`  Skipped ${s.path}: ${why}`));
     }
   }
-  const saves = !targets.length || targets.some(canUseLoreKit);
-  if (!dryRun) console.log(`Try /mixer, /critique or /learn-plugin in your harness.${saves ? ' (/learn-plugin saves what it learns to LoreKit, see the README.)' : ''}`);
+  if (!dryRun) console.log('Try /mixer, /critique or /learn-plugin in your harness. (/learn-plugin saves what it learns to LoreKit, see the README.)');
 }
 
 function consoleConsentIO() {

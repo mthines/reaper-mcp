@@ -22,7 +22,7 @@ export interface Harness {
   installHint: string;
   /** Where its skills live: Claude Code reads ~/.claude, the others the shared ~/.agents */
   skillsHome: 'claude' | 'agents';
-  /** It drops every MCP tool with a dot in its name, which is all of LoreKit's (`memory.read`) */
+  /** It drops every MCP tool with a dot in its name, so LoreKit (`memory.read`) has to offer underscore names there */
   noDottedTools?: true;
 }
 
@@ -204,9 +204,9 @@ export interface ConnectResult {
 
 export type Runner = (bin: string, args: string[]) => void;
 
-/** One argument as cmd.exe reads it: wrapped in quotes when it holds a space or a quote (`C:\Program Files\nodejs\node.exe`) */
+/** One argument as cmd.exe reads it: wrapped in quotes when it holds a space, a quote or a `^` (which cmd drops) (`C:\Program Files\nodejs\node.exe`) */
 export function quoteForCmd(arg: string): string {
-  return /[\s"]/.test(arg) ? `"${arg.replace(/"/g, '\\"')}"` : arg;
+  return /[\s"^]/.test(arg) ? `"${arg.replace(/"/g, '\\"')}"` : arg;
 }
 
 const realRunner: Runner = (bin, args) => {

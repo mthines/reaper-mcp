@@ -1,6 +1,6 @@
 ---
 title: Antigravity CLI
-summary: Using Google's Antigravity CLI with reaper-mcp. Community-tested, and memory does not work there yet.
+summary: Using Google's Antigravity CLI with reaper-mcp. Community-tested, and memory needs one setting that init adds for you.
 section: apps
 order: 4
 keywords: google agy gemini
@@ -26,12 +26,28 @@ Restart `agy`, then type `/mcp`, or run `agy mcp list` in a terminal. `reaper` s
 
 Each skill is a slash command: `/mixer`, `/critique` and the rest. `/skills` lists them.
 
+## Give it a memory
+
+For notes that stay on your computer, run this, then restart `agy`:
+
+```bash
+reaper-mcp init --lorekit local
+```
+
+For a LoreKit account, make a key as in [Connect LoreKit](connect-lorekit.md), then paste this with your key in place of `lk_rw_YOUR_KEY`:
+
+```bash
+agy mcp add -e LOREKIT_MODE=remote -e LOREKIT_CACHE=on -e LOREKIT_MCP_URL=https://pqokxlhvnosogizsjztg.supabase.co/functions/v1/mcp -e LOREKIT_TOKEN=lk_rw_YOUR_KEY -e LOREKIT_TOOL_NAMES=underscore lorekit -- npx -y "@lorekit/cli@^1.87.0" mcp
+```
+
+If `/mcp` shows `lorekit` failing, npm may not be offering LoreKit 1.87.0 on your computer yet. Some security tools hide new releases for a few days.
+
 ## Worth knowing
 
-- **Memory doesn't work here yet.** Antigravity drops any tool with a dot in its name, and every LoreKit tool has one. `init` skips it and says so. The REAPER tools work, but each conversation starts fresh and `/learn-plugin` can't save.
+- Memory needs LoreKit's underscore tool names, because Antigravity drops any tool with a dot in its name. See [Give it a memory](#give-it-a-memory).
 - Antigravity asks before it uses a tool. Its own permission settings decide how often.
 - Running [a second REAPER](second-reaper.md)? Keep its name to 20 characters or fewer, or some tools get dropped.
 
 ## How well it's tested
 
-Community-tested. A community member got reaper-mcp working in Antigravity CLI; the maintainer hasn't run it. The automatic setup follows Google's documentation and hasn't been tried against the real app. The Antigravity desktop app and editor are untested. If something breaks, say so on [GitHub](https://github.com/mthines/reaper-mcp/issues).
+Community-tested. A community member got reaper-mcp working in Antigravity CLI; the maintainer hasn't run it. The automatic setup and the memory setting follow Google's documentation and haven't been tried against the real app. The Antigravity desktop app and editor are untested. If something breaks, say so on [GitHub](https://github.com/mthines/reaper-mcp/issues).

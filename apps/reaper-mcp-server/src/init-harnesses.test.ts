@@ -60,15 +60,14 @@ describe.skipIf(!runBuiltSuites)('reaper-mcp init, run as a user would', () => {
     expect(m.run('doctor').out).toMatch(/✓ Mix skills[\s\S]*✓ Knowledge base/);
   });
 
-  it('gives Antigravity CLI its server and skills, and no LoreKit it cannot use', () => {
+  it('gives Antigravity CLI its server and skills, and a LoreKit whose tools it can load', () => {
     const m = machine('only-antigravity', ['agy']);
     const r = m.run('init', '--lorekit', 'local');
     expect(r.code).toBe(0);
-    expect(r.out).toContain('No LoreKit memory added to Antigravity CLI');
-    expect(r.out).not.toContain('connect-lorekit');
-    expect(r.out).not.toContain('saves what it learns to LoreKit');
+    expect(r.out).toContain('Local LoreKit memory added to Antigravity CLI');
     const servers = JSON.parse(readFileSync(join(m.home, '.gemini', 'config', 'mcp_config.json'), 'utf-8')).mcpServers;
-    expect(Object.keys(servers)).toEqual(['reaper']);
+    expect(Object.keys(servers)).toEqual(['reaper', 'lorekit']);
+    expect(servers.lorekit).toEqual({ command: 'npx', args: ['-y', '@lorekit/cli@^1.87.0', 'mcp'], env: { LOREKIT_MODE: 'local', LOREKIT_STORE: join(m.home, '.lorekit'), LOREKIT_TOOL_NAMES: 'underscore' } });
     expect(servers.reaper.args.at(-1)).toBe('serve');
     expect(existsSync(join(m.home, '.agents', 'skills', 'mixer', 'SKILL.md'))).toBe(true);
     m.run('install-skills');

@@ -85,7 +85,7 @@ Use the app's **global** settings with the same variables. Codex CLI takes them 
 
 Restart the app.
 
-Antigravity CLI [can't use LoreKit yet](antigravity-cli.md).
+Antigravity CLI needs [one extra setting](antigravity-cli.md).
 
 :::
 

@@ -215,6 +215,8 @@ describe('quoteForCmd', () => {
 
   it('leaves a plain argument alone and escapes an embedded quote', () => {
     expect(quoteForCmd('serve')).toBe('serve');
+    // cmd drops an unquoted `^`, which would turn a version range into an exact version
+    expect(quoteForCmd('@lorekit/cli@^1.87.0')).toBe('"@lorekit/cli@^1.87.0"');
     expect(quoteForCmd('say "hi"')).toBe('"say \\"hi\\""');
   });
 });
