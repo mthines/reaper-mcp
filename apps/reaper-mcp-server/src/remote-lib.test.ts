@@ -187,12 +187,32 @@ describe('phone remote switch', () => {
     it.each([
       ['was used', 'USED', 600],
       ['runs out within a minute', 'ABCD2345', 59],
+      ['has just over a minute, which is under one by the time the tool looks', 'ABCD2345', 63],
     ])('asks for a new code when the last one %s', async (_what, code, left) => {
       const s = await start('1');
       await s.run(`${feed(code, left)}; tick(2)`);
       await open(s);
       expect(await s.has('remote.pair')).toBe(true);
       expect(await s.launched()).toBe(0);
+    });
+
+    it('waits for a server that is starting, and starts another once that one gave up', async () => {
+      const s = await start();
+      await open(s);
+      await s.run('tick(1)');
+      await open(s);
+      expect(await s.launched()).toBe(1);
+      await s.run('files["/b/remote.log"] = "Phone remote could not start. Other programs use all of its ports.\\n"; tick(1)');
+      expect(await open(s)).toMatchObject({ running: false });
+      expect(await s.launched()).toBe(2);
+    });
+
+    it('leaves a server alone that slept with the computer, and has a new code made for when it is back', async () => {
+      const s = await start('1');
+      await s.run(`${feed('ABCD2345')}; tick(1); now = now + 1; wall = wall + 3600`);
+      await open(s);
+      expect(await s.launched()).toBe(0);
+      expect(await s.has('remote.pair')).toBe(true);
     });
   });
 });
