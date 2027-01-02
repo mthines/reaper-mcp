@@ -30,6 +30,7 @@ function fakeServer() {
     code: null as string | null,
     down: null as Refused | null,
     songRefused: null as Refused | null,
+    songRefusals: 0,
     commands: [] as Command[],
     renders: 0,
     pairs: [] as string[],
@@ -53,7 +54,10 @@ function fakeServer() {
     if (s.down) return refuse(s.down);
     if (path === '/api/song') {
       await s.songHeld;
-      if (s.songRefused) return refuse(s.songRefused);
+      if (s.songRefused) {
+        s.songRefusals += 1;
+        return refuse(s.songRefused);
+      }
       return ok(s.song);
     }
     if (path === '/api/state') return state(instance);
@@ -664,6 +668,12 @@ describe('states', TIMEOUT, () => {
     server.songRefused = { status: 503, code: 'restarting', message: 'The phone remote was just restarted.' };
     open();
     await says(/was just restarted/);
+    let gone = 0; // the message must not blink with every new try
+    const watch = new MutationObserver(() => { if (!/was just restarted/.test(document.body.textContent ?? '')) gone += 1; });
+    watch.observe(document.body, { childList: true, subtree: true, characterData: true });
+    await waitFor(() => expect(server.songRefusals).toBeGreaterThanOrEqual(3));
+    watch.disconnect();
+    expect(gone).toBe(0);
     server.songRefused = null;
     await appear('Play');
     expect(document.body.textContent).not.toMatch(/was just restarted/);

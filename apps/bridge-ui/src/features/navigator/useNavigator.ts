@@ -70,12 +70,13 @@ export function useNavigator() {
     queryFn: () => call<Song>('/api/song' + target(instance)),
     enabled: transport !== null,
     // A refused song would stay refused: the state recovers without it, and nothing else asks again
-    refetchInterval: ({ state: { error } }) => (error && !unpaired(error) ? 1500 : false),
+    retry: (_, error) => !unpaired(error),
+    retryDelay: 1500,
     // The song as it was, until its new version is here; never another project's
     placeholderData: (before, query) => (before && query?.queryKey[1] === instance && projectKey(projectOf(before.changes), instance) === project ? before : undefined),
   });
 
-  const error = (state.error ?? song.error) as RemoteError | null;
+  const error = (state.error ?? song.failureReason) as RemoteError | null; // the song's last failure, which stays while it is asked for again
   const connected = transport !== null && !error;
   const repeat = last?.repeat ?? false;
   const loop = last?.loopStart !== undefined && last.loopEnd !== undefined ? { start: last.loopStart, end: last.loopEnd } : undefined;

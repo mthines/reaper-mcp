@@ -132,7 +132,7 @@ export function createRemoteServer({ bridge, phones, mix, pageFile, inCharge = (
   };
   const paired = (req: IncomingMessage) => phones.knows(cookieOf(req, phones.cookie));
   // Not 401: a restart puts a new server in this one's place, and the phone stays paired with it
-  const restarting = () => new Refusal(503, 'restarting', 'The phone remote was just restarted. Try again in a moment.');
+  const restarting = () => new Refusal(503, 'restarting', 'The phone remote was just restarted. Give it a moment.');
 
   return createServer((req, res) => {
     handle(req, res).catch((err: unknown) => {
