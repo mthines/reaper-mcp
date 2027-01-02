@@ -1225,6 +1225,18 @@ describe('bridge settings from the status page', () => {
     expect(settings).toMatchObject({ readonly: true, paused: false });
   });
 
+  it('read-only mode lets a measurement remove its meters, and leaves the track\'s own FX', async () => {
+    const bridge = await startBridge(`
+      api.tracks[1].fx = { { name = "ReaEQ", guid = "{eq}", params = {} }, { name = "MCP Meters", guid = "{meters}", params = {} } }
+    `);
+    await bridge.set('cfg_readonly', '1');
+    const cleanup = await bridge.send('remove_mcp_meters', { trackIndices: '[0]' });
+    expect(cleanup.error).toBeUndefined();
+    expect(await bridge.eval('#reaper.tracks[1].fx')).toBe(1);
+    expect(await bridge.eval('reaper.tracks[1].fx[1].name')).toBe('ReaEQ');
+    expect((await bridge.send('remove_fx', { trackIndex: 0, fxIndex: 0 })).error).toMatch(/read-only mode/i);
+  });
+
   it('read-only mode allows internal pitch reads and refuses pitch writes', async () => {
     const bridge = await startBridge();
     await bridge.set('cfg_readonly', '1');

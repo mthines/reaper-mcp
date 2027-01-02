@@ -1098,7 +1098,7 @@ open http://localhost:8099/mcp_bridge.html; curl http://127.0.0.1:8099/_/GET/EXT
   `cfg_paused` (in-memory: every command fails until resumed or REAPER restarts, except housekeeping
   `_session` / `_log_result` / `_bridge_diagnostics`), `cfg_readonly` (persistent:
   only `get_`/`list_`/`read_`/`analyze_`/`search_`/`measure_` + transport/navigation pass — `readonly_allows()`,
-  which also allows housekeeping and the internal reads `_get_take_pitch` / `_pitch_lane_read` /
+  which also allows housekeeping, `remove_mcp_meters` (the cleanup after `measure_tracks`) and the internal reads `_get_take_pitch` / `_pitch_lane_read` /
   `_midi_pitch_profile` / `_chord_grid` / `_item_range`; pitch writes `_set_take_pitch` / `_pitch_lane_write` /
   `_pitch_lane_apply` and the `pitch_lane_poll` watcher are refused, except a `run_plan` or `_pitch_lane_apply` dry run
   (`ext.previews`, `dryRun: true` exactly), which writes nothing; any other `_` command is refused too,

@@ -236,12 +236,13 @@ export function measurementOf(e: CommandEntry): Measurement | null {
 export type CommandKind = 'read' | 'write' | 'transport';
 
 const READ_PREFIXES = ['get_', 'list_', 'read_', 'analyze_', 'search_', 'measure_'];
+const READ_EXTRA = new Set(['snapshot_list', 'render_track_to_wav', 'render_tracks_to_wav', 'remove_mcp_meters']);
 const TRANSPORT = new Set(['play', 'stop', 'record', 'set_cursor_position', 'set_time_selection']);
 
 /** Rough intent of a command: inspects the project, changes it, or drives transport. Mirrors the bridge's read-only allowlist. */
 export function commandKind(c: string): CommandKind {
   if (TRANSPORT.has(c)) return 'transport';
-  if (READ_PREFIXES.some((p) => c.startsWith(p)) || c === 'snapshot_list' || c === 'render_track_to_wav' || c === 'render_tracks_to_wav') return 'read';
+  if (READ_PREFIXES.some((p) => c.startsWith(p)) || READ_EXTRA.has(c)) return 'read';
   return 'write';
 }
 

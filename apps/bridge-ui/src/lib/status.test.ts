@@ -202,6 +202,7 @@ describe('settings and params', () => {
 
   it('classifies commands like the bridge read-only gate', () => {
     expect(commandKind('get_fx_parameters')).toBe('read');
+    expect(commandKind('remove_mcp_meters')).toBe('read');
     expect(commandKind('play')).toBe('transport');
     expect(commandKind('run_action')).toBe('write');
   });
