@@ -85,6 +85,8 @@ Use the app's **global** settings with the same variables. Codex CLI and Gemini 
 
 Restart the app.
 
+Antigravity CLI [can't use LoreKit yet](antigravity-cli.md).
+
 :::
 
 ## 4. Check it worked

@@ -82,7 +82,7 @@ New to AI assistants? These are the words the setup guides use. None of them nee
 
 ### AI app
 
-The program you chat with, like Claude Desktop, Claude Code, Codex, Gemini or Cursor. It does the thinking. On its own it can't touch REAPER. See [Set up your AI app](set-up-your-ai-app.md).
+The program you chat with, like Claude Desktop, Claude Code, Codex, Gemini, Antigravity or Cursor. It does the thinking. On its own it can't touch REAPER. See [Set up your AI app](set-up-your-ai-app.md).
 
 ### Model
 

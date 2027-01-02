@@ -563,7 +563,10 @@ It has no model of its own, so the AI is whichever one your client runs.
 | Client | Status |
 |---|---|
 | **Claude Code** | Tested daily. The installer sets it up, and the `/mixer`, `/critique`, `/mastering` and `/editing` skills are written for it. |
-| **Other MCP clients** (Claude Desktop, Cursor, VS Code, …) | Not tested. The tools work from any client that runs a local stdio server: [config](docs/REFERENCE.md#other-mcp-clients). The skills only load where the client reads `SKILL.md` files. |
+| **Codex CLI** | `reaper-mcp init` connects it. It lists the skills and calls the tools ([guide](docs/guides/codex-cli.md)). |
+| **Gemini CLI**, **Cursor** | `reaper-mcp init` connects them. Tool calls not checked ([Gemini](docs/guides/gemini-cli.md), [Cursor](docs/guides/cursor.md)). |
+| **Antigravity CLI** | `reaper-mcp init` connects it. Community-tested, and memory doesn't work there yet ([guide](docs/guides/antigravity-cli.md)). |
+| **Other MCP clients** (Claude Desktop, VS Code, …) | Not tested. The tools work from any client that runs a local stdio server: [config](docs/REFERENCE.md#other-mcp-clients). The skills only load where the client reads `SKILL.md` files. |
 
 **Typed or voice?**
 Typed. reaper-mcp never listens to a microphone for instructions: it gets text from your client.

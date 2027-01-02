@@ -258,7 +258,7 @@ function connect(args: string[], deps: InstanceDeps): number {
   const info = need(args.find((a) => !a.startsWith('-')));
   const env = realEnv();
   const ids = parseHarnessFlag(['', '', ...args]) ?? detectHarnesses(env).map((h) => h.id);
-  if (ids.length === 0) throw new Error('No supported harness found (install Claude Code, Codex CLI, Gemini CLI or Cursor, or pass --harness)');
+  if (ids.length === 0) throw new Error('No supported harness found (install Claude Code, Codex CLI, Gemini CLI, Antigravity CLI or Cursor, or pass --harness)');
   const server = serverSpecFor(info);
   const mainJs = realpathSync(process.argv[1]);
   let failed = false;

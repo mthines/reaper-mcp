@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { requireBuild, runBuiltSuites, machine as makeMachine, type FakeHarness } from './cli-sandbox.js';
@@ -25,7 +25,7 @@ describe.skipIf(!runBuiltSuites)('reaper-mcp init, run as a user would', () => {
   const machine = (name: string, installed: FakeHarness[], opts: { cursor?: boolean } = {}) => makeMachine(sandbox, name, installed, opts);
 
   it('connects every harness it finds and installs the skills where each one reads them', async () => {
-    const m = machine('everything', ['claude', 'codex', 'gemini'], { cursor: true });
+    const m = machine('everything', ['claude', 'codex', 'gemini', 'agy'], { cursor: true });
     const first = m.run('init');
     expect(first.code).toBe(0);
     await expect(first.out).toMatchFileSnapshot('./__snapshots__/init-harnesses.everything.txt');
@@ -36,11 +36,11 @@ describe.skipIf(!runBuiltSuites)('reaper-mcp init, run as a user would', () => {
     expect(existsSync(join(m.home, '.agents', 'knowledge'))).toBe(false);
 
     const doctor = m.run('doctor');
-    expect(doctor.out).toMatch(/MCP config\s+Connected: Claude Code, Codex CLI, Gemini CLI, Cursor/);
+    expect(doctor.out).toMatch(/MCP config\s+Connected: Claude Code, Codex CLI, Gemini CLI, Antigravity CLI, Cursor/);
   });
 
   it('says so when run again, and changes nothing', async () => {
-    const m = machine('again', ['codex', 'gemini'], { cursor: true });
+    const m = machine('again', ['codex', 'gemini', 'agy'], { cursor: true });
     m.run('init');
     const second = m.run('init');
     expect(second.code).toBe(0);
@@ -58,6 +58,20 @@ describe.skipIf(!runBuiltSuites)('reaper-mcp init, run as a user would', () => {
     expect(existsSync(join(m.home, '.claude', 'knowledge'))).toBe(true);
     expect(existsSync(join(m.home, '.claude', 'skills'))).toBe(false);
     expect(m.run('doctor').out).toMatch(/✓ Mix skills[\s\S]*✓ Knowledge base/);
+  });
+
+  it('gives Antigravity CLI its server and skills, and no LoreKit it cannot use', () => {
+    const m = machine('only-antigravity', ['agy']);
+    const r = m.run('init', '--lorekit', 'local');
+    expect(r.code).toBe(0);
+    expect(r.out).toContain('No LoreKit memory added to Antigravity CLI');
+    expect(r.out).not.toContain('connect-lorekit');
+    const servers = JSON.parse(readFileSync(join(m.home, '.gemini', 'config', 'mcp_config.json'), 'utf-8')).mcpServers;
+    expect(Object.keys(servers)).toEqual(['reaper']);
+    expect(servers.reaper.args.at(-1)).toBe('serve');
+    expect(existsSync(join(m.home, '.agents', 'skills', 'mixer', 'SKILL.md'))).toBe(true);
+    m.run('install-skills');
+    expect(existsSync(join(m.home, '.claude', 'skills'))).toBe(false);
   });
 
   it('tells a machine with no harness where to get one, and writes nothing', async () => {
@@ -80,7 +94,7 @@ describe.skipIf(!runBuiltSuites)('reaper-mcp init, run as a user would', () => {
     const m = machine('typo', ['codex']);
     const r = m.run('init', '--harness', 'vim');
     expect(r.code).toBe(1);
-    expect(r.err).toBe('Unknown harness: vim. Use one or more of: claude, codex, gemini, cursor, or --all.\n');
+    expect(r.err).toBe('Unknown harness: vim. Use one or more of: claude, codex, gemini, antigravity, cursor, or --all.\n');
     expect(r.out).toBe('');
   });
 });

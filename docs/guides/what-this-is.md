@@ -22,7 +22,7 @@ It isn't a separate app or a plugin to learn. It's a second pair of hands for th
 - **It makes things.** Hum a melody and get a band arrangement. Describe an effect and get a real plugin with knobs that keeps working without the assistant. Turn the hits in a song into light-show automation.
 - **It works with the plugins you own.** It learns how each one behaves, tests it live, and remembers for next time. Your own plugin notes sit on top of a shared library of built-in ones.
 - **It never works without a net.** Every change is one undo step, snapshots let you flip between versions, and a pause button stops it cold. A status window shows every move with before and after.
-- **It's free and open source**, and it runs in the AI app you may already use: Claude Code, Codex CLI, Gemini CLI or Cursor.
+- **It's free and open source**, and it runs in the AI app you may already use: Claude Code, Codex CLI, Gemini CLI, Antigravity CLI or Cursor.
 
 [See what it can do](what-it-can-do.md) for the whole range, with pictures of what each kind of change looks like.
 

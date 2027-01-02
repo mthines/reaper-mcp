@@ -21,7 +21,7 @@ import { exec as execCb, execFile as execFileCb, spawn } from 'node:child_proces
 import { promisify as promisifyUtil } from 'node:util';
 import { runUpdate, realUpdateDeps } from './update.js';
 import { installClaudeAssets } from './claude-assets.js';
-import { connectLocalLoreKit, harnessName, parseLoreKitFlag } from './lorekit-local.js';
+import { canUseLoreKit, connectLocalLoreKit, harnessName, parseLoreKitFlag } from './lorekit-local.js';
 import { knowledgeCommand } from './knowledge-import.js';
 import { HARNESSES, connectHarness, detectHarnesses, isStale, parseHarnessFlag, realEnv, registeredServer, skillsHomes, type Harness, type HarnessId } from './harnesses.js';
 import { installExamplePlugins } from './jsfx/examples.js';
@@ -314,7 +314,7 @@ async function registerSnapshotActions(): Promise<void> {
   console.log(`${ui.dim('    Bind keys in Actions > Show action list: search')} ${ui.cmd('"mcp_snapshot"')}${ui.dim('.')}`);
 }
 
-// Connect the AI harnesses (Claude Code, Codex CLI, Gemini CLI, Cursor) to this REAPER MCP server: the ones that
+// Connect the AI harnesses (Claude Code, Codex CLI, Gemini CLI, Antigravity CLI, Cursor) to this REAPER MCP server: the ones that
 // are installed get configured, the ones that are not get an install hint. `--harness codex,gemini` or `--all`
 // picks them by hand. Claude Code also gets the tool allow-list, so the REAPER tools are pre-approved everywhere.
 /** An install hint, with a bare URL drawn as a link */
@@ -380,6 +380,8 @@ async function init(chained = false): Promise<void> {
         console.log(`  ${ui.dim('To add it yourself:')} ${ui.cmd(r.manual ?? '')}`);
       } else if (r.status === 'kept') {
         console.log(`${ui.mark('info')} ${ui.bold(harnessName(id))} already has a "lorekit" server: left as it is`);
+      } else if (r.status === 'unsupported') {
+        console.log(`${ui.mark('info')} No LoreKit memory added to ${ui.bold(harnessName(id))}: it drops tools with a dot in their name, and all of LoreKit's have one`);
       } else {
         console.log(`${ui.mark('ok')} Local LoreKit memory added to ${ui.bold(harnessName(id))} ${ui.dim('(notes live in ~/.lorekit, no account)')}`);
       }
@@ -401,7 +403,7 @@ async function init(chained = false): Promise<void> {
     console.log(`  ${ui.cmd('reaper-mcp setup')}           ${ui.dim('# Lua bridge + JSFX → REAPER')}`);
     console.log('then start (or restart) REAPER: the bridge starts with it.');
   }
-  if (!inClone) {
+  if (!inClone && ids.some(canUseLoreKit)) {
     console.log(`\nWant it to remember plugins and your corrections? Connect LoreKit (free, about five minutes): ${ui.link('https://reaper-mcp.vercel.app/docs/connect-lorekit')}`);
     if (!lorekit) console.log(`Or keep the notes on this computer, no account: ${ui.cmd('reaper-mcp init --lorekit local')}`);
   }
@@ -411,7 +413,7 @@ async function init(chained = false): Promise<void> {
 /**
  * Copy the mix skills, agents and knowledge shipped in the npm package (a clone symlinks them instead):
  * into ~/.claude for Claude Code (with the knowledge the skills read), and skills + agents into the shared
- * ~/.agents for Codex CLI, Gemini CLI and Cursor. With no `ids`, for the harnesses that are installed (Claude Code when none is).
+ * ~/.agents for Codex CLI, Gemini CLI, Antigravity CLI and Cursor. With no `ids`, for the harnesses that are installed (Claude Code when none is).
  */
 function installSkills(dryRun = false, ids?: HarnessId[]): void {
   if (findCloneRoot(__dirname)) {
@@ -558,7 +560,7 @@ async function doctor(): Promise<number> {
     const missing = installed.filter((h) => !connected.includes(h));
     core.push({ label: 'MCP config', status: 'ok', detail: `Connected: ${where}${missing.length ? ` · not yet: ${missing.map((h) => h.name).join(', ')} (reaper-mcp init)` : ''}` });
   } else {
-    core.push({ label: 'MCP config', status: 'fail', detail: installed.length ? `Not registered in ${installed.map((h) => h.name).join(', ')}` : 'No supported harness found (Claude Code, Codex CLI, Gemini CLI, Cursor)', fix: fixMcp });
+    core.push({ label: 'MCP config', status: 'fail', detail: installed.length ? `Not registered in ${installed.map((h) => h.name).join(', ')}` : 'No supported harness found (Claude Code, Codex CLI, Gemini CLI, Antigravity CLI, Cursor)', fix: fixMcp });
   }
 
   core.push({ label: 'SWS', status: 'info', detail: 'Checked live: the bridge page shows it, or ask Claude to run list_available_fx' });
@@ -995,7 +997,7 @@ Usage:
                               connect <name> | stop <name> | list | remove <name>
   reaper-mcp remote           Serve the phone Navigator (see and play your song from your phone) until Ctrl+C; the bridge page's
                               Settings > Phone remote does the same with a switch
-  reaper-mcp init             Connect the harnesses you have installed (Claude Code, Codex CLI, Gemini CLI, Cursor) and suggest the ones you don't;
+  reaper-mcp init             Connect the harnesses you have installed (Claude Code, Codex CLI, Gemini CLI, Antigravity CLI, Cursor) and suggest the ones you don't;
                               --harness claude,codex or --all to pick by hand. From npm it also installs the skills.
                               --lorekit local also gives them a local LoreKit memory (notes in ~/.lorekit, no account)
   reaper-mcp knowledge import <file|folder> [--local] [--yes]

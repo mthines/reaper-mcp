@@ -40,15 +40,22 @@ export function parseLoreKitFlag(argv: string[]): 'local' | null {
 
 export interface LocalLoreKitResult {
   id: HarnessId;
-  /** `kept`: the harness already has a `lorekit` server (the hosted one, or an earlier local one); it is left as it is */
-  status: 'connected' | 'kept' | 'failed';
+  /**
+   * `kept`: the harness already has a `lorekit` server (the hosted one, or an earlier local one); it is left as it is.
+   * `unsupported`: the harness would drop every LoreKit tool, so nothing was added.
+   */
+  status: 'connected' | 'kept' | 'unsupported' | 'failed';
   detail?: string;
   manual?: string;
 }
 
-/** Register the local LoreKit in one harness, unless it already has a `lorekit` server of any kind. */
+/** True when a harness can call LoreKit's tools at all, local or hosted */
+export const canUseLoreKit = (id: HarnessId): boolean => !HARNESSES.find((h) => h.id === id)?.noDottedTools;
+
+/** Register the local LoreKit in one harness, unless it already has a `lorekit` server of any kind or cannot use one. */
 export function connectLocalLoreKit(id: HarnessId, node: string, mainJs: string, env: HarnessEnv, run?: Runner): LocalLoreKitResult {
   if (serverExists(id, env, LOREKIT_SERVER)) return { id, status: 'kept' };
+  if (!canUseLoreKit(id)) return { id, status: 'unsupported' };
   const r: ConnectResult = connectHarness(id, node, mainJs, env, run, localServerSpec(env));
   return r.status === 'failed' ? { id, status: 'failed', detail: r.detail, manual: r.manual } : { id, status: 'connected' };
 }
