@@ -37,9 +37,11 @@ listen in REAPER or ask for audio.
 ## After the pick
 
 1. Put the pick into the song.
-2. Remove the whole comparison: delete the temporary tracks and any tempo marker you added, then `remove_time`
-   from where the project used to end to the end of the last option, which takes items, regions and automation
-   together. Check that nothing is left past the old end, apart from options the user wants to keep.
+2. Remove the comparison. When the user wants no option kept after the song, delete the temporary tracks and
+   any tempo marker you added, then `remove_time` from where the project used to end to the end of the last
+   option, which takes items, regions and automation together. `remove_time` would delete a kept option too, so
+   then delete only the other options' temporary tracks, items, regions and automation, and leave the tempo
+   marker it needs. Check that nothing else is left past the old end.
 
 When `list_tool_categories` returns `previewFeatures` with `influence-styles`, also follow "Keeping picks" in
 `influence-styles.md`.
