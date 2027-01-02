@@ -6,7 +6,7 @@ import { useFullRecord } from './record-queries.js';
 import type { RecordSource } from './record-source.js';
 import { learnPrompt } from './teach.js';
 import { formatAgo } from '../../lib/format.js';
-import { Icon, Markdown, ResizeHandle, useDrawerWidth } from '../../components/index.js';
+import { Drawer, Icon, Markdown } from '../../components/index.js';
 import { cx } from '../../lib/cx.js';
 import drawerStyles from '../../styles/drawer.module.css';
 import pluginsViewStyles from './PluginsView.module.css';
@@ -31,7 +31,6 @@ export function PluginDetails({
   publish?: KnowledgeFeed['publish'];
 }) {
   const [copied, setCopied] = useState(false);
-  const width = useDrawerWidth();
   const { record: r, loading, failed, retry } = useFullRecord(library, row.record);
   const { record: shadows } = useFullRecord(library, row.shadows);
   // The names index has only the key: the name of a plugin that isn't installed comes with its full record
@@ -59,18 +58,8 @@ export function PluginDetails({
   };
 
   return (
-    <aside className={drawerStyles.drawer} aria-label={`Plugin ${title}`} style={width.style}>
-      <ResizeHandle fraction={width.fraction} onCommit={width.setFraction} />
-      <div className={drawerStyles.drawerHead}>
-        <div className={drawerStyles.drawerTitle}>
-          <i className="kdot" data-coverage={row.coverage} />
-          <span>{title}</span>
-        </div>
-        <button className="icon-btn" onClick={onClose} aria-label="Close" title="Close (Esc)">
-          ✕
-        </button>
-      </div>
-      <div className={drawerStyles.drawerBody}>
+    <Drawer label={`Plugin ${title}`} title={<><i className="kdot" data-coverage={row.coverage} /><span>{title}</span></>} onClose={onClose}>
+      <Drawer.Body>
         <div className={cx(drawerStyles.resultBadge, styles.covBadge)} data-coverage={row.coverage}>{COVERAGE_LABEL[row.coverage]}</div>
         {row.variants.length === 0 && <p className={drawerStyles.drawerNote}>Not installed in this REAPER.</p>}
         {row.variants.length > 1 && (
@@ -166,7 +155,7 @@ export function PluginDetails({
             <p className={drawerStyles.drawerHint}>Paste into Claude Code. It researches the plugin and probes it on a scratch track.</p>
           </>
         )}
-      </div>
-    </aside>
+      </Drawer.Body>
+    </Drawer>
   );
 }

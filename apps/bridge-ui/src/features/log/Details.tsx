@@ -8,7 +8,7 @@ import { formatAgo, formatDay, formatParams } from '../../lib/format.js';
 import { termFromSelection } from '../../lib/search.js';
 import { speedOf, outcomeOf, type CommandEntry } from '../../lib/commands.js';
 import { sessionHue, sessionName, type Session } from '../../lib/sessions.js';
-import { Icon, ResizeHandle, useDrawerWidth } from '../../components/index.js';
+import { Drawer } from '../../components/index.js';
 import { EditView } from '../edit-views/index.js';
 import { Measurement } from '../measurements/index.js';
 import { cx } from '../../lib/cx.js';
@@ -42,7 +42,6 @@ export function Details({
   history: CommandEntry[];
   onPick: (e: CommandEntry) => void;
 }) {
-  const width = useDrawerWidth();
   const [copied, setCopied] = useState<string | null>(null);
   const time = new Date(e.t);
   const speed = SPEED_LABEL[speedOf(e.c, e.ms)];
@@ -64,10 +63,11 @@ export function Details({
   };
 
   return (
-    <aside className={drawerStyles.drawer} aria-label={`Details for ${e.c}`} style={width.style}>
-      <ResizeHandle fraction={width.fraction} onCommit={width.setFraction} />
-      <div className={drawerStyles.drawerHead}>
-        <div className={styles.headText}>
+    <Drawer
+      label={`Details for ${e.c}`}
+      titleClassName={styles.headText}
+      title={
+        <>
           <h2 className={styles.title}>
             <span className={logRowsStyles.statusDot} data-outcome={outcome} />
             <span>{toolTitle(e.c)}</span>
@@ -88,12 +88,12 @@ export function Details({
             </span>
             <span className={styles.headWhen} title={time.toISOString()}>{formatAgo(now - e.t)}</span>
           </div>
-        </div>
-        <button className="icon-btn" onClick={onClose} aria-label="Close details" title="Close (Esc)">
-          <Icon.Close />
-        </button>
-      </div>
-      <div className={drawerStyles.drawerBody}>
+        </>
+      }
+      closeLabel="Close details"
+      onClose={onClose}
+    >
+      <Drawer.Body>
         <p className={styles.summary} data-outcome={outcome}>
           {session && <i className={`sdot hue-${sessionHue(session.id)}`} />}
           <span className={styles.summaryText}>{summary}</span>
@@ -174,8 +174,8 @@ export function Details({
         <p className={drawerStyles.drawerHint}>
           <kbd>↑</kbd> <kbd>↓</kbd> to move between commands · select a param to filter by it · <kbd>Esc</kbd> to close
         </p>
-      </div>
-    </aside>
+      </Drawer.Body>
+    </Drawer>
   );
 }
 

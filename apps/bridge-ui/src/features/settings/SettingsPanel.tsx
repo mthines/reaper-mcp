@@ -5,8 +5,7 @@ import type { BridgeSettings, PhoneRemoteStatus, SettingKey } from '../../lib/st
 import { notificationPermission } from '../../app/useErrorNotifications.js';
 import { LoreKitSetting, PublishSetting } from './LoreKitSettings.js';
 import { PhoneRemote, type PhoneRemoteAction } from '../remote/index.js';
-import { Icon, Toggle } from '../../components/index.js';
-import { cx } from '../../lib/cx.js';
+import { Drawer, Toggle } from '../../components/index.js';
 import drawerStyles from '../../styles/drawer.module.css';
 import styles from './SettingsPanel.module.css';
 
@@ -63,14 +62,8 @@ export function SettingsPanel({
   const notifyDenied = notificationPermission() === 'denied';
 
   return (
-    <aside className={cx(drawerStyles.drawer, drawerStyles.drawerSettings)} aria-label="Settings">
-      <div className={drawerStyles.drawerHead}>
-        <div className={drawerStyles.drawerTitle}>Settings</div>
-        <button className="icon-btn" onClick={onClose} aria-label="Close settings" title="Close (Esc)">
-          <Icon.Close />
-        </button>
-      </div>
-      <div className={drawerStyles.drawerBody}>
+    <Drawer className={drawerStyles.drawerSettings} label="Settings" title="Settings" closeLabel="Close settings" onClose={onClose} resizable={false}>
+      <Drawer.Body>
         <div className={styles.settingGroup}>
           <h3>Agent control</h3>
           <Toggle
@@ -181,8 +174,8 @@ export function SettingsPanel({
             onChange={onUsageStats}
           />
         </div>
-      </div>
-    </aside>
+      </Drawer.Body>
+    </Drawer>
   );
 }
 
