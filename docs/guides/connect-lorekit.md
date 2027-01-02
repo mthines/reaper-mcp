@@ -45,10 +45,10 @@ Treat it like a password, and never paste it into the chat.
 Leave Claude Code with `/exit` first. Then, in the terminal, paste this with your key in place of `lk_rw_YOUR_KEY`. It's one long line; paste it whole:
 
 ```bash
-claude mcp add --scope user --env LOREKIT_MODE=remote --env LOREKIT_CACHE=on --env LOREKIT_MCP_URL=https://pqokxlhvnosogizsjztg.supabase.co/functions/v1/mcp --env LOREKIT_TOKEN=lk_rw_YOUR_KEY lorekit -- npx -y @lorekit/cli mcp
+claude mcp add --env LOREKIT_MODE=remote --env LOREKIT_CACHE=on --env LOREKIT_MCP_URL=https://pqokxlhvnosogizsjztg.supabase.co/functions/v1/mcp --env LOREKIT_TOKEN=lk_rw_YOUR_KEY --scope user lorekit -- npx -y @lorekit/cli mcp
 ```
 
-It runs LoreKit's command on your computer, which keeps a saved copy of your notes; the first start downloads it. The key now sits in Claude Code's MCP config file instead of a header, so treat that file like the key.
+It runs LoreKit's command on your computer, which keeps a saved copy of your notes; the first start downloads it. The key sits in Claude Code's MCP config file, so treat that file like the key.
 
 `--scope user` makes it work whichever folder you start Claude Code in. Then start Claude Code again with `claude`.
 
@@ -64,7 +64,7 @@ claude mcp add --transport http --scope user lorekit https://pqokxlhvnosogizsjzt
 
 ::: details Using Cursor, Codex CLI or Gemini CLI instead
 
-Use the app's **global** settings with the same variables. Codex CLI and Gemini CLI take them on `codex mcp add --env …` and `gemini mcp add --scope user -e …`, then `-- npx -y @lorekit/cli mcp`. For Cursor, edit `~/.cursor/mcp.json`:
+Use the app's **global** settings with the same variables. Codex CLI takes them as `codex mcp add lorekit --env … -- npx -y @lorekit/cli mcp`, and Gemini CLI as `gemini mcp add --scope user -e … lorekit npx -- -y @lorekit/cli mcp`. For Cursor, edit `~/.cursor/mcp.json`:
 
 ```json
 {

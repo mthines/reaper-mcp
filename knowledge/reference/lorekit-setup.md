@@ -47,7 +47,7 @@ The user-facing version of these steps is https://reaper-mcp.vercel.app/docs/con
    outage cache (`LOREKIT_CACHE=on`), so reads fall back to a saved copy when LoreKit is down:
 
    ```bash
-   claude mcp add --scope user --env LOREKIT_MODE=remote --env LOREKIT_CACHE=on --env LOREKIT_MCP_URL=https://pqokxlhvnosogizsjztg.supabase.co/functions/v1/mcp --env LOREKIT_TOKEN=lk_rw_YOUR_KEY lorekit -- npx -y @lorekit/cli mcp
+   claude mcp add --env LOREKIT_MODE=remote --env LOREKIT_CACHE=on --env LOREKIT_MCP_URL=https://pqokxlhvnosogizsjztg.supabase.co/functions/v1/mcp --env LOREKIT_TOKEN=lk_rw_YOUR_KEY --scope user lorekit -- npx -y @lorekit/cli mcp
    ```
 
    `--scope user` is the point: the mix skills run from whatever folder Claude Code was

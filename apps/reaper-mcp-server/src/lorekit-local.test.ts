@@ -43,10 +43,12 @@ describe('local LoreKit memory', () => {
   it("registers it through each harness's own command with the environment and the server's command", () => {
     const spec = localServerSpec(env);
     const store = `LOREKIT_STORE=${join(tmp, '.lorekit')}`;
-    expect(addCommand('claude', NODE, '/m/main.js', spec)?.args).toEqual(['mcp', 'add', '--scope', 'user', '--env', 'LOREKIT_MODE=local', '--env', store, 'lorekit', '--', 'lorekit', 'mcp']);
+    // Claude Code reads every word after --env as a variable up to the next option, so the name can't come right after it
+    expect(addCommand('claude', NODE, '/m/main.js', spec)?.args).toEqual(['mcp', 'add', '--env', 'LOREKIT_MODE=local', '--env', store, '--scope', 'user', 'lorekit', '--', 'lorekit', 'mcp']);
     expect(addCommand('codex', NODE, '/m/main.js', spec)?.args).toEqual(['mcp', 'add', 'lorekit', '--env', 'LOREKIT_MODE=local', '--env', store, '--', 'lorekit', 'mcp']);
     installed.clear();
-    expect(addCommand('gemini', NODE, '/m/main.js', localServerSpec(env))?.args).toEqual(['mcp', 'add', '--scope', 'user', '-e', 'LOREKIT_MODE=local', '-e', store, 'lorekit', '--', 'npx', '-y', '@lorekit/cli', 'mcp']);
+    // Gemini CLI wants the command itself before the --
+    expect(addCommand('gemini', NODE, '/m/main.js', localServerSpec(env))?.args).toEqual(['mcp', 'add', '--scope', 'user', '-e', 'LOREKIT_MODE=local', '-e', store, 'lorekit', 'npx', '--', '-y', '@lorekit/cli', 'mcp']);
     // the reaper server itself still starts this package
     expect(addCommand('claude', NODE, '/m/main.js')?.args.slice(-3)).toEqual([NODE, '/m/main.js', 'serve']);
   });
@@ -71,7 +73,7 @@ describe('local LoreKit memory', () => {
     };
     const r = connectLocalLoreKit('claude', NODE, '/m/main.js', env, failing);
     expect(r.status).toBe('failed');
-    expect(r.manual).toContain('claude mcp add --scope user --env LOREKIT_MODE=local');
+    expect(r.manual).toMatch(/^claude mcp add --env LOREKIT_MODE=local .* --scope user lorekit -- lorekit mcp$/);
   });
 
   it('leaves an existing lorekit server alone, whatever its shape', () => {
