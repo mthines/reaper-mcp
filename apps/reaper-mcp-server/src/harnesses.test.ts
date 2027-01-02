@@ -208,6 +208,25 @@ describe('harnesses', () => {
   });
 });
 
+describe('the line printed to type by hand', () => {
+  const server = { name: 'lorekit', env: {}, command: { bin: 'npx', args: ['-y', '@lorekit/cli@^1.87.0', 'mcp'] } };
+  const env: HarnessEnv = { home: '/h', hasBinary: () => false };
+  const on = (os: NodeJS.Platform) => {
+    const real = process.platform;
+    Object.defineProperty(process, 'platform', { value: os });
+    try {
+      return manualCommand('antigravity', 'node', '/m/main.js', env, server);
+    } finally {
+      Object.defineProperty(process, 'platform', { value: real });
+    }
+  };
+
+  it('keeps a version range intact when pasted into cmd, and stays plain elsewhere', () => {
+    expect(on('win32')).toBe('agy mcp add lorekit -- npx -y "@lorekit/cli@^1.87.0" mcp');
+    expect(on('linux')).toBe('agy mcp add lorekit -- npx -y @lorekit/cli@^1.87.0 mcp');
+  });
+});
+
 describe('quoteForCmd', () => {
   it('keeps a path with spaces as one argument for cmd.exe', () => {
     expect(quoteForCmd('C:\\Program Files\\nodejs\\node.exe')).toBe('"C:\\Program Files\\nodejs\\node.exe"');
