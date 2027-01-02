@@ -110,8 +110,8 @@ def bass_register(audio: np.ndarray, sr: int) -> dict[str, Any]:
     """Register as shares of sounding time: what still holds in a stem separated from a mix."""
     _times, midi, voiced, _conf, _engine = pitch.contour(audio.mean(axis=0), sr, BASS_FMIN, BASS_FMAX, ENGINE)
     sung = np.round(midi[voiced])
-    if not sung.size:
-        raise ValueError("No pitched notes found in the bass part")
+    if not sung.size:  # a band can have no bass player: the drums still count
+        return {"notMeasured": "no pitched notes found in the bass part: the recording may have no bass"}
     return {
         "timeBelowLowE": round(float(np.mean(sung < LOW_E)), 3),
         "lowestMidi": int(np.percentile(sung, 2)),
@@ -161,10 +161,12 @@ def bass_measures(audio: np.ndarray, sr: int, bpm: float) -> tuple[dict[str, Any
     }, [start for start, _, _ in played]
 
 
-def drum_measures(audio: np.ndarray, sr: int, bpm: float) -> dict[str, Any]:
+def drum_measures(audio: np.ndarray, sr: int, bpm: float, separated: bool = False) -> dict[str, Any]:
     """Hits per bar by band, and how many sit on triplets rather than straight 16ths."""
     duration = audio.shape[1] / sr
     hits = _onsets(audio, sr)
+    if not hits and separated:  # a section can have no drums: the bass still counts
+        return {"notMeasured": "no hits found in the drum part: the recording may have no drums"}
     if not hits:
         raise ValueError("No hits found in the drum part")
     bars = duration / (240.0 / bpm)
@@ -229,7 +231,7 @@ def measure(path: str | None = None, bass_path: str | None = None, drums_path: s
             "separated": bool(path),
         }
         if "drums" in audio:
-            result["drums"] = drum_measures(*audio["drums"], bpm)
+            result["drums"] = drum_measures(*audio["drums"], bpm, separated=bool(path))
         if "bass" in audio and path:
             result["bass"] = bass_register(*audio["bass"])
         elif "bass" in audio:
