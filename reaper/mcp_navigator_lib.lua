@@ -12,26 +12,51 @@ M.MAX_BARS = 5000
 
 local BARS = 1 -- format_timestr_pos mode: measures.beats
 
--- Names an open project: its tab, and the file in it, because REAPER keeps the tab's pointer when another file is opened there
-local function project_id(project, path)
-  local name = (path or ""):match("([^/\\]+)$") or ""
-  return tostring(project) .. ":" .. name, name
+-- What was last seen in each tab, by the tab's pointer: { id, path, track, guid }
+local seen = {}
+
+-- Whether a tab still holds the project it did. REAPER keeps the tab's pointer when another file is opened there, and
+-- the path changes when the same song is saved as a new version. Its tracks tell: saving keeps them, opening makes new ones.
+local function same_project(api, project, was, path)
+  if path ~= "" and path == was.path then return true end
+  if not was.track then return path == was.path end
+  return api.ValidatePtr2(project, was.track, "MediaTrack*") and api.GetTrackGUID(was.track) == was.guid
+end
+
+-- Names an open project for as long as it stays open: an id of its own, and the file name ("" before its first save)
+local function project_id(api, project, path)
+  path = path or ""
+  local key = tostring(project)
+  local was = seen[key]
+  local track = api.GetTrack(project, 0)
+  seen[key] = {
+    id = was and same_project(api, project, was, path) and was.id or api.genGuid(""),
+    path = path, track = track, guid = track and api.GetTrackGUID(track),
+  }
+  return seen[key].id, path:match("([^/\\]+)$") or ""
 end
 
 --- Which song this is, as it is now: "<project id>:<change count>". REAPER counts changes per project, so two open
 --- projects can have the same count.
 function M.stamp(api)
-  return project_id(api.EnumProjects(-1)) .. ":" .. tostring((api.GetProjectStateChangeCount(0)))
+  local id = project_id(api, api.EnumProjects(-1))
+  return id .. ":" .. tostring((api.GetProjectStateChangeCount(0)))
 end
 
--- Every project tab, left to right: project, id, file name ("" before its first save)
-local function each_project(api)
-  local i = -1
-  return function()
-    i = i + 1
-    local project, path = api.EnumProjects(i)
-    if project then return project, project_id(project, path) end
+-- Every project tab, left to right: { project, id, name }. Forgets closed tabs: REAPER can give a new one the same pointer
+local function open_projects(api)
+  local list, still_open = {}, {}
+  while true do
+    local project, path = api.EnumProjects(#list)
+    if not project then break end
+    local id, name = project_id(api, project, path)
+    list[#list + 1] = { project = project, id = id, name = name }
+    still_open[tostring(project)] = true
   end
+  for key in pairs(seen) do
+    if not still_open[key] then seen[key] = nil end
+  end
+  return list
 end
 
 --- "97.1.00": the bar, beat and hundredths REAPER's ruler shows at a position
@@ -149,7 +174,7 @@ end
 --- Where REAPER is now, and which projects it has open. The active one's id is how `changes` begins.
 function M.state(api, stamp)
   local projects = {}
-  for _, id, name in each_project(api) do projects[#projects + 1] = { id = id, name = name } end
+  for i, p in ipairs(open_projects(api)) do projects[i] = { id = p.id, name = p.name } end
   local play = api.GetPlayState()
   local playing = play & 1 ~= 0
   local start, stop = api.GetSet_LoopTimeRange(false, false, 0, 0, false)
@@ -214,11 +239,11 @@ end
 
 -- Makes an open project the active one, for agents too. REAPER may play on in the background (a preference): stop it
 function actions.project(api, p)
-  for project, id in each_project(api) do
-    if id == p.id then
-      if project ~= (api.EnumProjects(-1)) then
+  for _, open in ipairs(open_projects(api)) do
+    if open.id == p.id then
+      if open.project ~= (api.EnumProjects(-1)) then
         if api.GetPlayState() ~= 0 then api.OnStopButton() end
-        api.SelectProjectInstance(project)
+        api.SelectProjectInstance(open.project)
       end
       return
     end
