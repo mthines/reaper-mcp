@@ -98,6 +98,25 @@ describe('phone remote switch', () => {
     expect(await s.launched()).toBe(1);
   });
 
+  it('replaces a server from before the bridge started, which may be an older version, once and without showing its code', async () => {
+    const s = await start('1');
+    const answers = (code: string) => `files["/b/remote.json"] = (wall * 1000) .. " ${code}"`;
+    await s.run(`files["/b/remote.on"] = "before"; ${answers('OLDC2345')}; tick(1)`);
+    expect(await s.launched()).toBe(1);
+    expect(await s.run('return files["/b/remote.on"] == run and run ~= "before"')).toBe(true); // the old one stops on reading this
+    expect((await s.status())['code']).toBeUndefined();
+    await s.run(`for _ = 1, 100 do ${answers('NEWC2345')}; tick(1) end`);
+    expect(await s.launched()).toBe(1);
+    expect(await s.status()).toMatchObject({ running: true, code: 'NEWC2345' });
+  });
+
+  it('leaves a server started by hand alone while the switch is off', async () => {
+    const s = await start();
+    await s.run('files["/b/remote.on"] = "terminal-1"; for _ = 1, 5 do files["/b/remote.json"] = (wall * 1000) .. " ABCD2345"; tick(1) end');
+    expect(await s.launched()).toBe(0);
+    expect(await s.run('return files["/b/remote.on"]')).toBe('terminal-1');
+  });
+
   it('starts a server that died again, but not in a tight loop', async () => {
     const s = await start('1');
     await s.run('tick(1); for _ = 1, 50 do tick(1) end');
@@ -109,12 +128,12 @@ describe('phone remote switch', () => {
   it('leaves the server alone when the computer wakes from sleep, and starts another only if it is really gone', async () => {
     const s = await start('1');
     const serverWrites = 'files["/b/remote.json"] = (wall * 1000) .. " ABCD2345"';
-    await s.run(`${serverWrites}; for _ = 1, 5 do tick(1) end`);
+    await s.run(`for _ = 1, 70 do tick(1); ${serverWrites} end`);
     await s.run(`wall = wall + 3600; tick(1); ${serverWrites}; tick(1)`);
-    expect(await s.launched()).toBe(0);
+    expect(await s.launched()).toBe(1);
     expect(await s.status()).toMatchObject({ running: true });
     await s.run('wall = wall + 3600; for _ = 1, 20 do tick(1) end');
-    expect(await s.launched()).toBe(1);
+    expect(await s.launched()).toBe(2);
   });
 
   it('tells why the server could not start, and forgets it once one runs', async () => {
@@ -189,13 +208,24 @@ describe('phone remote switch', () => {
       ['runs out within a minute', 'ABCD2345', 59],
       ['has just over a minute, which is under one by the time the tool looks', 'ABCD2345', 63],
     ])('asks for a new code when the last one %s', async (_what, code, left) => {
-      const s = await start('1');
+      const s = await start();
+      await s.request('remoteon');
       await s.run(`${feed(code, left)}; tick(2)`);
       expect((await open(s))['code']).toBeUndefined(); // the old one stops working any moment
       expect(await s.has('remote.pair')).toBe(true);
-      expect(await s.launched()).toBe(0);
+      expect(await s.launched()).toBe(1);
       await s.run(`${feed('NEWC2345')}; tick(2)`);
       expect(await s.status()).toMatchObject({ code: 'NEWC2345' });
+    });
+
+    it('never hands out the code of a server from before the bridge started', async () => {
+      const s = await start('1');
+      await s.run(feed('OLDC2345'));
+      expect((await open(s))['code']).toBeUndefined();
+      expect(await s.launched()).toBe(1);
+      await s.run(`${feed('NEWC2345')}; tick(1)`);
+      expect(await open(s)).toMatchObject({ code: 'NEWC2345' });
+      expect(await s.launched()).toBe(1);
     });
 
     it('waits for a server that is starting, and starts another once that one gave up', async () => {
@@ -210,10 +240,11 @@ describe('phone remote switch', () => {
     });
 
     it('leaves a server alone that slept with the computer, and has a new code made for when it is back', async () => {
-      const s = await start('1');
+      const s = await start();
+      await s.request('remoteon');
       await s.run(`${feed('ABCD2345')}; tick(1); now = now + 1; wall = wall + 3600`);
       await open(s);
-      expect(await s.launched()).toBe(0);
+      expect(await s.launched()).toBe(1);
       expect(await s.has('remote.pair')).toBe(true);
     });
   });

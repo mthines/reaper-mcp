@@ -98,6 +98,17 @@ describe('the phone remote’s server', () => {
     expect(await startsOn('run-4')).toBe(28098);
   }, 20_000);
 
+  it('keeps its phones and port when the bridge replaces it, which an update does', async () => {
+    const first = switchOn('run-1');
+    const phone = await pairedPhone();
+    const { code } = feed();
+    switchOn('run-2');
+    await expect(first).resolves.toBe(0);
+    await vi.waitFor(() => expect(feed().code).not.toBe(code), WAIT);
+    expect(feed().port).toBe(phone.port);
+    expect(await phone.status()).toBe(404); // still paired
+  });
+
   it('takes over the same port when started by hand while another one runs', async () => {
     const first = switchOn('run-1');
     const { port } = await pairedPhone();
