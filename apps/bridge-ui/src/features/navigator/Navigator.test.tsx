@@ -29,6 +29,7 @@ function fakeServer() {
     },
     code: null as string | null,
     down: null as Refused | null,
+    songRefused: null as Refused | null,
     commands: [] as Command[],
     renders: 0,
     pairs: [] as string[],
@@ -49,6 +50,7 @@ function fakeServer() {
     if (s.down) return refuse(s.down);
     if (path === '/api/song') {
       await s.songHeld;
+      if (s.songRefused) return refuse(s.songRefused);
       return ok(s.song);
     }
     if (path === '/api/state') return state();
@@ -639,6 +641,15 @@ describe('states', TIMEOUT, () => {
     server.down = null;
     await waitFor(() => expect(button('Play')).toBeEnabled());
     expect(document.body.textContent).not.toMatch(/REAPER is not answering/);
+  });
+
+  it('recovers on its own when only the song was refused, as in the middle of a bridge restart', async () => {
+    server.songRefused = { status: 503, code: 'restarting', message: 'The phone remote was just restarted.' };
+    open();
+    await says(/was just restarted/);
+    server.songRefused = null;
+    await appear('Play');
+    expect(document.body.textContent).not.toMatch(/was just restarted/);
   });
 
   it('says that the computer is gone when the network is', async () => {

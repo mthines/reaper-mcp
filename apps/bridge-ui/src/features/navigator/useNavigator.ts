@@ -26,6 +26,9 @@ function storeMode(mode: Mode): void {
   }
 }
 
+/** Asking again does not help: the person has to pair */
+const unpaired = (error: unknown) => error instanceof RemoteError && error.code === 'not_paired';
+
 /** Everything the Navigator shows and does (`nav`), and the props of the page's <audio> element (`player`) */
 export function useNavigator() {
   const audio = useRef<HTMLAudioElement>(null);
@@ -45,7 +48,7 @@ export function useNavigator() {
     queryKey: STATE,
     queryFn: async () => remember(client.getQueryData<KnownState>(STATE), await call<RemoteState>('/api/state')),
     refetchInterval: ({ state: { data, error } }) => {
-      if (error instanceof RemoteError && error.code === 'not_paired') return false;
+      if (unpaired(error)) return false;
       return data?.transport?.playing && mode === 'live' ? 500 : 1500;
     },
   });
@@ -57,6 +60,8 @@ export function useNavigator() {
     queryKey: ['song', transport?.changes],
     queryFn: () => call<Song>('/api/song'),
     enabled: transport !== null,
+    // A refused song would stay refused: the state recovers without it, and nothing else asks again
+    refetchInterval: ({ state: { error } }) => (error && !unpaired(error) ? 1500 : false),
     // The song as it was, until its new version is here; never another project's
     placeholderData: (before) => (before && projectOf(before.changes) === project ? before : undefined),
   });
