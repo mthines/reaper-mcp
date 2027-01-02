@@ -15,6 +15,7 @@ export const Icon = { GitHub: GitHubIcon, Gear: GearIcon, Close: CloseIcon, Menu
 export { InstallBanner } from './InstallBanner.js';
 export type { ComboboxOption } from './combobox-logic.js';
 export type { GroupedComboboxItem } from './Combobox.js';
+export { Logo, LogoMark } from './Logo.js';
 export { Mark } from './Mark.js';
 export { Markdown } from './Markdown.js';
 export type { GalleryItem, MarkdownDoc } from './Markdown.js';

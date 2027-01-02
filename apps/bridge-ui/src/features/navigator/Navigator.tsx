@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Icon, IconButton, SiteFooter } from '../../components/index.js';
+import { Icon, IconButton, LogoMark, SiteFooter } from '../../components/index.js';
 import { guideUrl } from '../../lib/links.js';
 import { useCopy } from '../../lib/useCopy.js';
 import { ClearIcon, ComputerIcon, FlagIcon, LoopEdgeIcon, LoopSectionIcon, MarkIcon, OptionsIcon, PauseIcon, PhoneIcon, PlayIcon, RepeatIcon, StepIcon, ZoomIcon } from './icons.js';
@@ -50,7 +50,7 @@ function Connected() {
 export function NavigatorView({ nav }: { nav: NavigatorModel }) {
   return (
     <div className={styles.page}>
-      <main className={styles.main}>{nav.error?.code === 'not_paired' ? <Pairing onPaired={nav.retry} /> : <Paired nav={nav} />}</main>
+      <main className={styles.main}>{nav.error?.code === 'not_paired' ? <><SiteLink /><Pairing onPaired={nav.retry} /></> : <Paired nav={nav} />}</main>
       <SiteFooter docsHref={guideUrl()} />
     </div>
   );
@@ -60,7 +60,10 @@ function Paired({ nav }: { nav: NavigatorModel }) {
   const { song, error } = nav;
   return (
     <>
-      {nav.projects.length > 1 ? <ProjectPicker nav={nav} /> : <h1 className={styles.title}>{song?.project || 'Navigator'}</h1>}
+      <div className={styles.head}>
+        <SiteLink />
+        {nav.projects.length > 1 ? <ProjectPicker nav={nav} /> : <h1 className={styles.title}>{song?.project || 'Navigator'}</h1>}
+      </div>
       <div className={styles.modes} role="radiogroup" aria-label="Listen">
         {MODES.map(({ mode, label, icon }) => (
           <label key={mode} className={styles.mode}>
@@ -81,6 +84,10 @@ function Paired({ nav }: { nav: NavigatorModel }) {
       {song ? <SongControls key={nav.project} nav={nav} song={song} /> : !error && nav.mix.state !== 'rendering' && <p className={styles.loading} role="status">Reading the song…</p>}
     </>
   );
+}
+
+function SiteLink() {
+  return <a className={styles.site} href={guideUrl()} target="_blank" rel="noreferrer" aria-label="reaper-mcp website"><LogoMark size={32} /></a>;
 }
 
 /** The page's title while several projects are open: the active one, and the others to go to */

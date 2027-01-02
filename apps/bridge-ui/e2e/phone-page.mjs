@@ -1,6 +1,6 @@
 // Opens the phone's page in the built app, in a real browser, against a stand-in for the phone's server, and fails when
-// the position and its buttons or the loop controls leave their one row, a long press does not name a button, the tags do not follow the song, or the keyboard cannot reach what is drawn.
-//   node apps/bridge-ui/e2e/phone-page.mjs [readout | loop-row | strip | keyboard]    (all of them without one)
+// the logo and the project's name, the position and its buttons or the loop controls leave their one row, a long press does not name a button, the tags do not follow the song, or the keyboard cannot reach what is drawn.
+//   node apps/bridge-ui/e2e/phone-page.mjs [logo | readout | loop-row | strip | keyboard]    (all of them without one)
 // Needs `pnpm nx build bridge-ui` first and a Chromium (`pnpm --filter @mthines/reaper-bridge-ui exec playwright install chromium`).
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
@@ -58,6 +58,27 @@ async function open(width, s, options = {}) {
   return page;
 }
 const noSidewaysScroll = async (page, at) => check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${at}: the page scrolls sideways`);
+
+async function logo() {
+  const LONG_NAME = 'Night Drive, the long version with the second chorus and the new bridge v12.rpp';
+  for (const width of WIDTHS) {
+    for (const projects of [1, 2]) {
+      const at = `${width}, ${projects} open`;
+      const page = await open(width, { ...SHORT, project: LONG_NAME }, { hasTouch: true, isMobile: width < 768 });
+      server.transport.projects = [{ id: 'a', name: LONG_NAME }, { id: 'b', name: 'Slow Song.rpp' }].slice(0, projects);
+      if (projects > 1) await page.getByRole('combobox', { name: 'Project' }).waitFor();
+      const link = await page.getByRole('link', { name: 'reaper-mcp website' }).boundingBox();
+      const title = await page.getByRole('heading', { level: 1 }).boundingBox();
+      check(link.width >= 44 && link.height >= 44, `${at}: the logo is ${link.width} x ${link.height} px to tap`);
+      check(link.x + link.width <= title.x, `${at}: the logo is not left of the project`);
+      check(Math.abs(link.y + link.height / 2 - title.y - title.height / 2) < 2, `${at}: the logo and the project are not in one row`);
+      check(title.x + title.width <= width - 16, `${at}: the project leaves the page's margins`);
+      await noSidewaysScroll(page, at);
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/logo-${width}-${projects}.png` });
+      await page.context().close();
+    }
+  }
+}
 
 async function readout() {
   for (const width of WIDTHS) {
@@ -219,7 +240,7 @@ async function keyboard() {
       if (el.name === 'Loop options') await page.keyboard.press('Enter');
     }
     const names = seen.map((e) => e.name.replace(/\s+/g, ' ').trim());
-    const wanted = [/^Copy the name /, /^Copy position$/, /^Add marker$/, /^Position in the song/, /^Part 1 bar 1\.1/, /^the snare/, /^Chorus with/, /^Zoom in/, /^Play$/, /^Repeat$/, /^Loop section$/, /^Loop options$/, /^Loop from here$/, /^Loop to here$/, /^Clear loop$/, /^Docs$/, /^Ask on Discord$/, /^Report an issue$/, /^GitHub$/];
+    const wanted = [/^reaper-mcp website$/, /^Copy the name /, /^Copy position$/, /^Add marker$/, /^Position in the song/, /^Part 1 bar 1\.1/, /^the snare/, /^Chorus with/, /^Zoom in/, /^Play$/, /^Repeat$/, /^Loop section$/, /^Loop options$/, /^Loop from here$/, /^Loop to here$/, /^Clear loop$/, /^Docs$/, /^Ask on Discord$/, /^Report an issue$/, /^GitHub$/];
     const order = wanted.map((w) => names.findIndex((n) => w.test(n)));
     check(order.every((n, i) => n >= 0 && (i === 0 || n > order[i - 1])), `${width}: Tab goes ${names.join(' → ')}`);
     seen.forEach((e, i) => {
@@ -232,7 +253,7 @@ async function keyboard() {
   }
 }
 
-const parts = { readout, 'loop-row': loopRow, strip, keyboard };
+const parts = { logo, readout, 'loop-row': loopRow, strip, keyboard };
 const only = process.argv[2];
 try {
   for (const [name, run] of Object.entries(parts)) if (!only || name === only) await run();

@@ -231,6 +231,22 @@ describe('main controls', TIMEOUT, () => {
     expect(tags.map((t) => t.getAttribute('aria-current'))).toEqual([null, null, 'true', null]);
   });
 
+  it('opens the website from the logo in a new tab, with one project or several, and before the phone is paired', async () => {
+    const logo = () => page.getByRole('link', { name: 'reaper-mcp website' });
+    const opens = () => [logo().getAttribute('href'), logo().getAttribute('target')];
+    const website = [expect.stringMatching(/\/docs$/), '_blank'];
+    await openLive();
+    expect(opens()).toEqual(website);
+    openSecond();
+    await picker();
+    expect(opens()).toEqual(website);
+    close();
+    server.code = 'ABCD2345';
+    open();
+    await appear('Pair');
+    expect(opens()).toEqual(website);
+  });
+
   it('ends with the footer, also before the phone is paired', async () => {
     const links = () => within(page.getByRole('contentinfo')).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href'), a.getAttribute('target')]);
     const all = [
@@ -517,11 +533,14 @@ describe('project picker', TIMEOUT, () => {
     expect(server.commands).toEqual([{ action: 'project', id: 'b' }]);
   });
 
-  it('is a labelled control the keyboard reaches first', async () => {
+  it('is a labelled control the keyboard reaches right after the logo', async () => {
     openSecond();
     await openLive();
+    const select = await picker();
     await userEvent.tab();
-    expect(await picker()).toHaveFocus();
+    expect(page.getByRole('link', { name: 'reaper-mcp website' })).toHaveFocus();
+    await userEvent.tab();
+    expect(select).toHaveFocus();
   });
 
   it('follows a project opened on the computer, and is not there for one project', async () => {
