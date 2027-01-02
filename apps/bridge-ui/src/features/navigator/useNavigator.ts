@@ -272,7 +272,7 @@ export function useNavigator() {
       playable: known?.audio != null,
       outdated: known?.audio != null && last !== null && known.audio.changes !== last.changes,
     },
-    retry: () => void client.refetchQueries(),
+    retry: () => void client.refetchQueries({ type: 'active' }),
     seek,
     togglePlay,
     chooseMode,
