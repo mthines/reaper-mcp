@@ -251,6 +251,15 @@ export function useNavigator() {
     song: song.data ?? null,
     projects: last?.projects ?? [],
     project,
+    instance,
+    playFrom: (at: number) => {
+      if (mode === 'live') {
+        if (connected) void send({ action: 'play', position: at });
+      } else if (known?.audio) {
+        seekPhone(at);
+        if (audio.current?.paused) togglePlay();
+      }
+    },
     openProject: (p: Project) => void send({ action: 'project', id: p.id }, p.instance),
     error: error ? { code: error.code, message: error.message } : null,
     notice,

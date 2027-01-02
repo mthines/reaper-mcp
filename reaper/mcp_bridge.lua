@@ -1426,8 +1426,12 @@ handlers._navigator_feed = function()
   return ext.navigator.feed(reaper, ext.navigator.stamp(reaper), (select(2, reaper.EnumProjects(-1)) or ""):match("([^/\\]+)$") or "")
 end
 
-handlers._navigator_state = function()
+handlers._navigator_state = function(params)
   if not ext.navigator then return nil, "mcp_navigator_lib.lua is missing: run reaper-mcp setup" end
+  if params and params.sketches then
+    local _, path = reaper.EnumProjects(-1)
+    return { changes = ext.navigator.stamp(reaper), projectPath = path or "", resource = reaper.GetResourcePath() }
+  end
   return ext.navigator.state(reaper, ext.navigator.stamp(reaper))
 end
 

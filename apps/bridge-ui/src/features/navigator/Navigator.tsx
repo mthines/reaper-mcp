@@ -3,10 +3,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Icon, IconButton, LogoMark, SiteFooter } from '../../components/index.js';
 import { PHONE_BRIDGE_PATH, guideUrl } from '../../lib/links.js';
 import { useCopy } from '../../lib/useCopy.js';
-import { ClearIcon, ComputerIcon, FlagIcon, LoopEdgeIcon, LoopSectionIcon, MarkIcon, OptionsIcon, PauseIcon, PlayIcon, RepeatIcon, StepIcon, ZoomIcon } from './icons.js';
+import { ClearIcon, ComputerIcon, FlagIcon, LoopEdgeIcon, LoopSectionIcon, MarkIcon, MicIcon, OptionsIcon, PauseIcon, PlayIcon, RepeatIcon, StepIcon, ZoomIcon } from './icons.js';
 import { Pairing } from './Pairing.js';
-import { projectKey } from './remote.js';
+import { projectKey, projectOf } from './remote.js';
 import { SongMap } from './SongMap.js';
+import { VoiceSketches } from './VoiceSketches.js';
 import { barLabel, cssColor, describePosition, rulerLabel, sectionAt, stepBar, stepMark, stops, type Section, type Song } from './song.js';
 import { useView } from './view.js';
 import { useNavigator, type Mode, type NavigatorModel } from './useNavigator.js';
@@ -165,6 +166,7 @@ function SongControls({ nav, song }: { nav: NavigatorModel; song: Song }) {
   const { position, loop, playing } = nav;
   const map = useView(song.length, position);
   const [markerAt, setMarkerAt] = useState<number | null>(null);
+  const [sketch, setSketch] = useState<{ url: string; at: number } | null>(null);
   const [loopOptions, setLoopOptions] = useState(false);
   const addMarker = useRef<HTMLButtonElement>(null);
   if (song.length === 0) return <p className={styles.loading} role="status">This project is empty. Add something in REAPER and it shows up here.</p>;
@@ -203,8 +205,14 @@ function SongControls({ nav, song }: { nav: NavigatorModel; song: Song }) {
             {copied === 'position' ? <Icon.Check /> : <Icon.Copy />}
           </IconButton>
           <IconButton ref={addMarker} label="Add marker" aria-expanded={markerAt !== null} disabled={!nav.connected} onClick={() => setMarkerAt(markerAt === null ? position : null)}><FlagIcon /></IconButton>
+          <IconButton label="Voice sketches" aria-expanded={!!sketch} onClick={() => {
+            const query = new URLSearchParams({ project: projectOf(song.changes) });
+            if (nav.instance !== undefined) query.set('instance', nav.instance);
+            setSketch(sketch ? null : { url: `/api/sketches?${query}`, at: position });
+          }}><MicIcon /></IconButton>
         </div>
       </div>
+      {sketch && <VoiceSketches {...sketch} song={song} canPlay={canPlay} playFrom={nav.playFrom} />}
       {markerAt !== null && (
         <MarkerForm
           nav={nav}

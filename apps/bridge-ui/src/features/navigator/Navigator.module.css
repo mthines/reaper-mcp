@@ -71,6 +71,17 @@
 .addMarker { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
 .addMarker label { grid-column: 1 / -1; }
 
+.sketches, .take { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.sketches { padding: 14px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--panel); }
+.sketches p { margin: 0; }
+.sketches [role='alert'] { color: var(--bad); }
+.sketches audio { width: 100%; }
+.sketchRow, .sketchRow label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
+.sketchRow label { min-height: 44px; }
+.sketchRow input { width: 18px; min-height: 18px; margin: 0; padding: 0; accent-color: var(--accent); }
+.sketches input[type='file'] { padding: 10px; }
+.take { padding-top: 10px; border-top: 1px solid var(--line); font-size: 14px; }
+
 .pairing { display: grid; gap: 12px; max-width: 420px; width: 100%; margin: 8vh auto 0; }
 .pairing h1 { margin: 0; font-size: 22px; }
 .pairing p { margin: 0; color: var(--muted); }

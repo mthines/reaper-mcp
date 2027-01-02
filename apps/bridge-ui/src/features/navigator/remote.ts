@@ -50,7 +50,9 @@ export class RemoteError extends Error {
 export async function call<T>(path: string, body?: unknown): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(path, body === undefined ? { cache: 'no-store' } : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    if (body === undefined) res = await fetch(path, { cache: 'no-store' });
+    else if (body instanceof ArrayBuffer) res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body });
+    else res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   } catch {
     throw new RemoteError('unreachable', UNREACHABLE);
   }

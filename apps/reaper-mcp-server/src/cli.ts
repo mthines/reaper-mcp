@@ -369,6 +369,7 @@ export const MCP_TOOL_NAMES = [
   'measure_reference_audio',
   'detect_key',
   'detect_chords',
+  'list_voice_sketches',
   'transcribe_voice_sketch',
   'get_midi_cc',
   'insert_midi_cc',

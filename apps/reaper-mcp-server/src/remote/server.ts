@@ -19,6 +19,7 @@ import { pipeline } from 'node:stream';
 import { z } from 'zod/v4';
 import type { Mix, MixFile } from './mix.js';
 import type { Phones } from './phones.js';
+import { listTakes, MAX_PCM, saveTake, sketchFolder, sketchState } from './sketches.js';
 
 /** A bridge command; `unreachable` tells "REAPER is not answering" from "REAPER said no". */
 export type Bridge = (type: string, params?: Record<string, unknown>, timeoutMs?: number) => Promise<{ success: boolean; data?: unknown; error?: string; unreachable?: boolean }>;
@@ -172,8 +173,11 @@ export function createRemoteServer({ bridge, phones, mix, pageFile, inCharge = (
     }
     if (!path.startsWith('/api/')) throw new Refusal(404, 'not_found', 'There is nothing here.');
 
-    if (req.method === 'POST') refuseCrossSite(req);
-    const body = req.method === 'POST' ? await readBody(req) : '';
+    const upload = path === '/api/sketches' && req.method === 'POST';
+    if (req.method === 'POST') refuseCrossSite(req, upload);
+    if (upload && (!inCharge() || !paired(req))) throw new Refusal(401, 'not_paired', 'Pair this phone first.');
+    const pcm = upload ? await readBody(req, MAX_PCM) : null;
+    const body = req.method === 'POST' && !upload ? (await readBody(req, MAX_BODY)).toString('utf8') : '';
     // After the body, which a phone can hold open while the remote is turned off; nothing below waits before it acts
     if (!inCharge()) throw new Refusal(401, 'not_paired', 'The phone remote was turned off on the computer.');
     if (path === '/api/pair' && req.method === 'POST') {
@@ -190,6 +194,25 @@ export function createRemoteServer({ bridge, phones, mix, pageFile, inCharge = (
     const instance = query.get('instance') ?? host;
     const target = targets.get(instance);
     if (!target || query.getAll('instance').length > 1) throw new Refusal(409, 'instance_gone', 'That REAPER instance is no longer available.');
+    if (path === '/api/sketches' && (upload || req.method === 'GET' || req.method === 'HEAD')) {
+      const state = sketchState.safeParse(await ask(target.bridge, '_navigator_state', { sketches: true }, STATE_TIMEOUT_MS));
+      if (!state.success) throw new Refusal(503, 'outdated', 'Update the REAPER bridge to use voice sketches.');
+      const { project, dir } = sketchFolder(state.data);
+      if (query.get('project') !== project) throw new Refusal(409, 'project_changed', 'Select the original project and try again.');
+      if (!inCharge() || !paired(req)) throw new Refusal(401, 'not_paired', 'Pair this phone first.');
+      if (pcm) {
+        const position = query.get('position');
+        if (!position?.trim() || !seconds.safeParse(Number(position)).success || !pcm.length || pcm.length % 2) {
+          throw new Refusal(400, 'bad_request', 'Check the recording and its start time.');
+        }
+        return sendJson(res, 200, await saveTake(dir, Number(position), pcm));
+      }
+      const files = await listTakes(dir);
+      if (!query.has('id')) return sendJson(res, 200, { takes: files.map(f => f.take) });
+      const file = files.find(f => f.take.id === query.get('id'));
+      if (!file) throw new Refusal(404, 'not_found', 'That take is no longer available.');
+      return sendFile(req, res, { ...file, type: 'audio/wav' });
+    }
     if (path === '/api/song' && req.method === 'GET') return sendJson(res, 200, await ask(target.bridge, '_navigator_feed'));
     const mixId = /^\/api\/mix\/([\w-]+)$/.exec(path)?.[1];
     if (mixId && (req.method === 'GET' || req.method === 'HEAD')) {
@@ -212,8 +235,8 @@ export function createRemoteServer({ bridge, phones, mix, pageFile, inCharge = (
   }
 }
 
-/** A page on another site can make a browser post here, but not as JSON from this origin. */
-function refuseCrossSite(req: IncomingMessage): void {
+/** Both accepted content types require a preflight from another origin. */
+function refuseCrossSite(req: IncomingMessage, upload: boolean): void {
   const origin = req.headers.origin;
   let sameSite = true;
   try {
@@ -222,18 +245,19 @@ function refuseCrossSite(req: IncomingMessage): void {
     sameSite = false; // "null": a sandboxed page or a file
   }
   if (!sameSite) throw new Refusal(403, 'cross_site', 'This request came from another site.');
-  if (!/^application\/json\b/.test(req.headers['content-type'] ?? '')) throw new Refusal(400, 'bad_request', 'Expected JSON.');
+  const type = req.headers['content-type']?.split(';')[0].trim();
+  if (type !== (upload ? 'application/octet-stream' : 'application/json')) throw new Refusal(400, 'bad_request', upload ? 'Expected audio.' : 'Expected JSON.');
 }
 
-async function readBody(req: IncomingMessage): Promise<string> {
+async function readBody(req: IncomingMessage, limit: number): Promise<Buffer> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of req as AsyncIterable<Buffer>) {
     size += chunk.length;
-    if (size > MAX_BODY) throw new Refusal(400, 'bad_request', 'The request is too long.');
+    if (size > limit) throw new Refusal(400, 'bad_request', 'The request is too long.');
     chunks.push(chunk);
   }
-  return Buffer.concat(chunks).toString('utf8');
+  return Buffer.concat(chunks);
 }
 
 function parseJson<T>(body: string, schema: z.ZodType<T>): T {
@@ -274,8 +298,8 @@ export function byteRange(header: string | undefined, size: number): [number, nu
   return first >= size ? 'outside' : [first, last];
 }
 
-function sendFile(req: IncomingMessage, res: ServerResponse, file: MixFile): void {
-  const headers = { 'content-type': file.type, 'accept-ranges': 'bytes', 'cache-control': 'private, max-age=86400' };
+function sendFile(req: IncomingMessage, res: ServerResponse, file: Pick<MixFile, 'type' | 'bytes' | 'path'>): void {
+  const headers = { 'content-type': file.type, 'accept-ranges': 'bytes', 'cache-control': file.type === 'audio/wav' ? 'no-store' : 'private, max-age=86400' };
   const range = byteRange(req.headers.range, file.bytes);
   if (range === 'outside') return void res.writeHead(416, { 'content-range': `bytes */${file.bytes}` }).end();
   const [first, last] = range ?? [0, file.bytes - 1];

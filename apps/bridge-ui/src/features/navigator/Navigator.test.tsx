@@ -30,6 +30,9 @@ function fakeServer() {
     code: null as string | null,
     down: null as Refused | null,
     commands: [] as Command[],
+    takes: [] as { id: string; position: number; duration: number; created: number }[],
+    uploads: [] as RequestInit[],
+    rejectSave: false,
     renders: 0,
     pairs: [] as string[],
   };
@@ -41,6 +44,14 @@ function fakeServer() {
     const instance = url.searchParams.get('instance') ?? undefined;
     path = url.pathname;
     await new Promise((r) => setTimeout(r, 5));
+    if (path === '/api/sketches') {
+      if (init?.method !== 'POST') return ok({ takes: s.takes });
+      s.uploads.push(init);
+      if (s.rejectSave) return refuse({ status: 409, code: 'busy', message: 'Try again later.' });
+      const take = { id: `voice-${s.takes.length}`, position: Number(url.searchParams.get('position')), duration: 2, created: Date.now() };
+      s.takes.push(take);
+      return ok(take);
+    }
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;
     if (path === '/api/pair') {
       s.pairs.push(body.code);
@@ -136,7 +147,97 @@ async function openLive() {
   await appear('Play');
 }
 
+function fakeMic() {
+  const stop = vi.fn();
+  const stream = { getTracks: () => [{ stop }] };
+  const getUserMedia = vi.fn(async () => stream);
+  const start = vi.fn();
+  const revoke = vi.fn();
+  vi.stubGlobal('isSecureContext', true);
+  vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { mediaDevices: { getUserMedia } }));
+  vi.stubGlobal('URL', class extends URL {
+    static override createObjectURL = () => 'blob:preview';
+    static override revokeObjectURL = revoke;
+  });
+  vi.stubGlobal('Blob', class extends Blob {
+    override async arrayBuffer() { return new ArrayBuffer(2); }
+  });
+  vi.stubGlobal('MediaRecorder', class {
+    state = 'inactive';
+    ondataavailable!: (event: { data: Blob }) => void;
+    onstop!: () => void;
+    start() { this.state = 'recording'; start(); }
+    stop() {
+      this.state = 'inactive';
+      this.ondataavailable({ data: new Blob(['voice']) });
+      this.onstop();
+    }
+  });
+  const context = vi.fn(() => ({ decodeAudioData: async () => ({
+    length: 3, numberOfChannels: 2, getChannelData: (channel: number) => [-1, channel, 1],
+  }) }));
+  vi.stubGlobal('OfflineAudioContext', context);
+  return { getUserMedia, start, stream, stop, revoke, context };
+}
+
 describe('main controls', TIMEOUT, () => {
+  it('offers phone recording and explains when the link needs HTTPS', async () => {
+    await openLive();
+    await userEvent.click(button('Voice sketches'));
+    expect(page.getByText(/HTTPS/)).toBeInTheDocument();
+    expect(document.querySelector('input[accept="audio/*"][capture]')).not.toBeNull();
+  });
+
+  it('previews and retakes locally, then retries raw mono PCM at the exact spot tapped, even after seeking', async () => {
+    const mic = fakeMic();
+    server.transport.position = 16.12345;
+    server.takes.push({ id: 'old', position: 2, duration: 1, created: 1 });
+    await openLive();
+    await userEvent.click(button('Voice sketches'));
+    expect(mic.getUserMedia).not.toHaveBeenCalled();
+    await userEvent.click(button('Next bar'));
+    await userEvent.click(button('Record'));
+    await userEvent.click(await appear('Stop recording'));
+    expect(mic.stop).toHaveBeenCalled();
+    expect(page.getByLabelText('Preview take')).toHaveAttribute('controls');
+    await userEvent.click(button('Retake'));
+    expect(mic.revoke).toHaveBeenCalledWith('blob:preview');
+    await userEvent.click(page.getByLabelText('Play song from here'));
+    await userEvent.click(button('Record'));
+    await waitFor(() => expect(server.commands.at(-1)).toEqual({ action: 'play', position: 16.12345 }));
+    await userEvent.click(button('Stop recording'));
+    expect(server.uploads).toHaveLength(0);
+    server.rejectSave = true;
+    await userEvent.click(button('Save take'));
+    const retry = await appear('Retry save');
+    expect(page.getByLabelText('Preview take')).toBeInTheDocument();
+    server.rejectSave = false;
+    await userEvent.click(retry);
+    expect(await page.findByLabelText('Take 2 at 1:16.1')).toHaveAttribute('src', '/api/sketches?project=a&id=voice-1');
+    expect(page.getByLabelText('Take 1 at 1:02.0')).toHaveAttribute('controls');
+    expect(mic.context).toHaveBeenCalledWith(1, 1, 24000);
+    expect(server.takes[1].position).toBe(16.12345);
+    expect(server.uploads[1].headers).toEqual({ 'content-type': 'application/octet-stream' });
+    expect([...new Uint8Array(server.uploads[1].body as ArrayBuffer)]).toEqual([0, 128, 0, 64, 255, 127]);
+  });
+
+  it('offers a file after denial and releases permission granted after closing', async () => {
+    const mic = fakeMic();
+    mic.getUserMedia.mockRejectedValueOnce(new Error('Denied'));
+    await openLive();
+    await userEvent.click(button('Voice sketches'));
+    await userEvent.click(button('Record'));
+    expect(await page.findByRole('alert')).toHaveTextContent('Allow microphone access');
+    expect(page.getByLabelText('Record or choose audio')).toBeInTheDocument();
+    let allow!: () => void;
+    mic.getUserMedia.mockImplementationOnce(() => new Promise((resolve) => { allow = () => resolve(mic.stream); }));
+    await userEvent.click(button('Record'));
+    await userEvent.click(button('Voice sketches'));
+    allow();
+    await waitFor(() => expect(mic.stop).toHaveBeenCalled());
+    expect(mic.start).not.toHaveBeenCalled();
+  });
+
   it('moves by sections, markers and bars, and reads out the section, bar and ruler time', async () => {
     await openLive();
     await userEvent.click(button(/^Chorus/));
@@ -525,6 +626,25 @@ describe('view follows', TIMEOUT, () => {
 });
 
 describe('project picker', TIMEOUT, () => {
+  it('lists takes for the raw tab ID on its own instance and cancels a count-in when leaving it', async () => {
+    const mic = fakeMic();
+    openSecond();
+    server.transport.projects[1].instance = 'studio';
+    await openLive();
+    const select = await picker();
+    await userEvent.selectOptions(select, 'Slow Song.rpp');
+    await waitFor(() => expect(button(/^Ballad/)).toBeInTheDocument());
+    await userEvent.click(button('Voice sketches'));
+    expect(fetch).toHaveBeenCalledWith('/api/sketches?project=b&instance=studio', expect.anything());
+    await userEvent.click(page.getByLabelText('3-second count-in'));
+    await userEvent.click(button('Record'));
+    await page.findByText('Recording in 3…');
+    await userEvent.selectOptions(select, 'a');
+    await waitFor(() => expect(mic.stop).toHaveBeenCalled());
+    expect(mic.start).not.toHaveBeenCalled();
+    expect(server.uploads).toHaveLength(0);
+  });
+
   it('groups projects by instance and sends the selected tab to its own REAPER', async () => {
     openSecond();
     server.transport.projects[1].instance = 'studio';

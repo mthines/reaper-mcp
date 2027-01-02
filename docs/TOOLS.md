@@ -154,11 +154,18 @@ Workflow: [knowledge/workflows/transient-lighting.md](../knowledge/workflows/tra
 | `import_midi_file` | Import a .mid file as MIDI items, one call, no dialog |
 | `drum_grid_to_midi` | A drum grid (meter, subdivision incl. triplets, lanes by drum name) → a .mid on the kit's note map; format in `knowledge/reference/drum-grid.md` |
 | `note_grid_to_midi` | A bass note grid (chord degrees per step, articulations) over a chord progression → a .mid, with keyswitches; format in `knowledge/reference/note-grid.md` |
+| `list_voice_sketches` | Navigator takes for this instance's active project, oldest first. Returns local WAV paths, positions in project seconds, durations and IDs. Use `offset` and `limit` to page, or `limit: 0` for a count. |
 | `transcribe_voice_sketch` | Humming/beatboxing → quantized melody, tentative percussion, tempo/key, and a generated band arrangement. Optional MIDI, sampled mix, and separate instrument stems |
 | `detect_key` | The key of a MIDI track, a track's audio (read before track FX, rendered when that can't be read), one media item or an audio file, with confidence and the chroma |
 | `detect_chords` | The chords per bar or beat of a MIDI track, a track's audio (read before track FX, rendered when that can't be read), one media item or an audio file: progression, roman numerals, bass notes for a bass line. Audio uses the chord model when installed (`reaper-mcp setup-sidecar --with-chords`: sevenths and inversions from a full mix), else chroma templates |
 
 #### Voice recording to an arrangement
+
+In [Navigator](guides/phone-remote.md), open **Voice sketches** at the spot you want, record on the device you're using, listen back and save. Each save keeps a separate take, even at the same position. Any paired device can play the takes. The WAVs stay in `Voice Sketches` in that REAPER instance's resource folder until you remove them. Save the project first: sketches follow its file path. Unsaved tabs have a temporary identity and changing the path starts a new list.
+
+Direct recording needs microphone permission and HTTPS on a phone. A private HTTPS reverse proxy such as Tailscale Serve can forward to the phone remote's port (usually `127.0.0.1:8098`); preserve the original Host header and open `/phone` on the HTTPS address. Pair again there. A Tailscale IP with plain HTTP doesn't enable the browser microphone. On the computer, `http://localhost:8098/phone` also works. On plain LAN links some phones can open their recorder instead; HTTP doesn't encrypt the upload.
+
+For a single part, call `list_voice_sketches` on the correct instance. Use the chosen `path` with `transcribe_voice_sketch`, `arrange: false`, the project BPM and `mode: "drums"` or `"melody"`. Check the detected notes before importing the MIDI at the take's `position`. Saving alone never edits the arrangement.
 
 Build the server, then restart your MCP connection to discover `transcribe_voice_sketch` in the MIDI category.
 Install the core sidecar if it isn't installed:
