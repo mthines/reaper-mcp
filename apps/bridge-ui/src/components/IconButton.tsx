@@ -25,6 +25,7 @@ export function IconButton({ label, done, className = styles.button, type = 'but
   const [open, setOpen] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   const held = useRef(false);
+  const down = useRef(false);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const show = (on: boolean) => {
@@ -40,6 +41,7 @@ export function IconButton({ label, done, className = styles.button, type = 'but
     show(true);
   };
   const release = (ev: PointerEvent) => {
+    down.current = false;
     if (ev.pointerType === 'mouse') return;
     if (held.current) after(LINGER_MS, () => setOpen(false));
     else show(false);
@@ -52,6 +54,7 @@ export function IconButton({ label, done, className = styles.button, type = 'but
       onPointerLeave={(ev) => ev.pointerType === 'mouse' && show(false)}
       onPointerDown={(ev) => {
         held.current = false;
+        down.current = true;
         show(false);
         if (ev.pointerType === 'mouse') return;
         after(HOLD_MS, name);
@@ -62,8 +65,10 @@ export function IconButton({ label, done, className = styles.button, type = 'but
       onContextMenu={(ev) => {
         if ((ev.nativeEvent as globalThis.PointerEvent).pointerType !== 'touch') return;
         ev.preventDefault();
-        // Windows sends it once the finger is up, when the name is already on its way out
-        if (!held.current) name();
+        if (held.current) return;
+        name();
+        // Windows sends it once the finger is up, so no release follows to hide the name
+        if (!down.current) after(LINGER_MS, () => setOpen(false));
       }}
       onClickCapture={(ev) => {
         // A keyboard or a screen reader clicks without a pointer (detail 0), so an earlier hold is not its own

@@ -39,6 +39,8 @@ export const LoopSectionIcon = () => <svg {...line} width="20" height="20"><path
 export const LoopEdgeIcon = ({ edge }: { edge: 'start' | 'end' }) => (
   <svg {...line} width="20" height="20"><path d={edge === 'start' ? 'M7 4H4v16h3M9 12h11M16 8l4 4-4 4' : 'M17 4h3v16h-3M4 12h11M11 8l4 4-4 4'} /></svg>
 );
+/** Sliders: more settings */
+export const OptionsIcon = () => <svg {...line} width="20" height="20"><path d="M4 8h8M18 8h2M4 16h2M12 16h8M12 8a3 3 0 1 0 6 0 3 3 0 1 0-6 0M6 16a3 3 0 1 0 6 0 3 3 0 1 0-6 0" /></svg>;
 export const ClearIcon = () => <svg {...line} width="20" height="20"><path d="M6 6l12 12M18 6L6 18" /></svg>;
 
 export const PhoneIcon = () => <svg {...line} width="18" height="18"><path d="M8.5 3h7A1.5 1.5 0 0 1 17 4.5v15a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 19.5v-15A1.5 1.5 0 0 1 8.5 3zM11 17.5h2" /></svg>;

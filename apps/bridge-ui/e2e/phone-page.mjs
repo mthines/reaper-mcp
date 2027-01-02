@@ -96,23 +96,31 @@ async function readout() {
 async function loopRow() {
   for (const width of WIDTHS) {
     const page = await open(width, SHORT);
-    const measure = () => page.getByRole('group', { name: 'Loop' }).getByRole('button').evaluateAll((buttons) => buttons.map((b) => {
+    const measure = (group) => page.getByRole('group', { name: group, exact: true }).getByRole('button').evaluateAll((buttons) => buttons.map((b) => {
       const box = b.getBoundingClientRect();
+      const text = [...b.childNodes].find((n) => n.nodeType === Node.TEXT_NODE);
       const words = document.createRange();
-      words.selectNodeContents([...b.childNodes].find((n) => n.nodeType === Node.TEXT_NODE));
+      if (text) words.selectNodeContents(text);
       const w = words.getBoundingClientRect();
-      return { name: b.ariaLabel, x: box.x, y: box.y + scrollY, icon: !!b.querySelector('svg'), whole: w.width > 0 && w.left >= box.left && w.right <= box.right && w.bottom <= box.bottom };
+      return { name: b.ariaLabel, x: box.x, y: box.y + scrollY, thumb: box.width >= 44 && box.height >= 44, icon: !!b.querySelector('svg'), word: text?.data ?? '', whole: !text || (w.width > 0 && w.left >= box.left && w.right <= box.right && w.bottom <= box.bottom) };
     }));
-    const before = await measure();
+    const row = (buttons, names, words, at) => {
+      check(buttons.map((b) => b.name).join() === names && buttons.map((b) => b.word).join() === words, `${at}: controls are ${buttons.map((b) => `${b.name} (${b.word})`)}`);
+      check(new Set(buttons.map((b) => b.y)).size === 1, `${at}: the controls are on several rows`);
+      for (const b of buttons) check(b.icon && b.whole && b.thumb, `${at}: ${b.name} has no icon, is under 44 px, or its word is cut off`);
+    };
+    const MAIN = ['Repeat,Loop section,Loop options', ',,'];
+    const OPTIONS = ['Loop from here,Loop to here,Clear loop', 'From here,To here,Clear'];
+    const before = await measure('Loop');
+    row(before, ...MAIN, `${width}, no loop`);
+    check((await measure('Loop options')).length === 0, `${width}: the options show before they are asked for`);
+    await page.getByRole('button', { name: 'Loop options' }).click();
+    row(await measure('Loop options'), ...OPTIONS, `${width}, options, no loop`);
     await page.getByRole('button', { name: 'Loop section' }).click();
     await page.getByText(/^Looping bar/).waitFor();
-    const after = await measure();
-    for (const [state, row] of [['no loop', before], ['a loop', after]]) {
-      const at = `${width}, ${state}`;
-      check(row.map((b) => b.name).join() === 'Repeat,Loop section,Loop from here,Loop to here,Clear loop', `${at}: controls are ${row.map((b) => b.name)}`);
-      check(new Set(row.map((b) => b.y)).size === 1, `${at}: the loop controls are on several rows`);
-      for (const b of row) check(b.icon && b.whole, `${at}: ${b.name} has no icon, or its word is cut off`);
-    }
+    const after = await measure('Loop');
+    row(after, ...MAIN, `${width}, a loop`);
+    row(await measure('Loop options'), ...OPTIONS, `${width}, options, a loop`);
     check(JSON.stringify(before.map(({ x, y }) => [x, y])) === JSON.stringify(after.map(({ x, y }) => [x, y])), `${width}: setting a loop moves the controls`);
     await noSidewaysScroll(page, width);
     await page.context().close();
@@ -204,9 +212,10 @@ async function keyboard() {
       });
       if (!el) break;
       seen.push(el);
+      if (el.name === 'Loop options') await page.keyboard.press('Enter');
     }
     const names = seen.map((e) => e.name.replace(/\s+/g, ' ').trim());
-    const wanted = [/^Copy the name /, /^Copy position$/, /^Add marker$/, /^Position in the song/, /^Part 1 bar 1\.1/, /^the snare/, /^Chorus with/, /^Zoom in/, /^Play$/, /^Repeat$/, /^Loop section$/, /^Loop from here$/, /^Loop to here$/, /^Clear loop$/, /^Docs$/, /^Ask on Discord$/, /^Report an issue$/, /^GitHub$/];
+    const wanted = [/^Copy the name /, /^Copy position$/, /^Add marker$/, /^Position in the song/, /^Part 1 bar 1\.1/, /^the snare/, /^Chorus with/, /^Zoom in/, /^Play$/, /^Repeat$/, /^Loop section$/, /^Loop options$/, /^Loop from here$/, /^Loop to here$/, /^Clear loop$/, /^Docs$/, /^Ask on Discord$/, /^Report an issue$/, /^GitHub$/];
     const order = wanted.map((w) => names.findIndex((n) => w.test(n)));
     check(order.every((n, i) => n >= 0 && (i === 0 || n > order[i - 1])), `${width}: Tab goes ${names.join(' → ')}`);
     seen.forEach((e, i) => {

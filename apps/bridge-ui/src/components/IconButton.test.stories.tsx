@@ -64,6 +64,12 @@ export const ASystemMenuAfterTheLiftLetsTheNameGo: Story = {
     await fireEvent.pointerUp(button, { pointerType: 'touch' });
     button.dispatchEvent(systemMenu());
     await waitFor(() => expect(canvas.queryByText('Add marker')).toBeNull(), { timeout: 3000 });
+    // A busy page can hear of the lift before its own hold is up
+    await press(button);
+    await fireEvent.pointerUp(button, { pointerType: 'touch' });
+    button.dispatchEvent(systemMenu());
+    await waitFor(() => expect(canvas.getByText('Add marker')).toBeInTheDocument(), { timeout: 300 });
+    await waitFor(() => expect(canvas.queryByText('Add marker')).toBeNull(), { timeout: 3000 });
   },
 };
 

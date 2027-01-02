@@ -174,6 +174,7 @@ describe('main controls', TIMEOUT, () => {
 
   it('clears the loop, once, and only when there is one', async () => {
     await openLive();
+    await userEvent.click(button('Loop options'));
     expect(button('Clear loop')).toBeDisabled();
     await userEvent.click(button(/^Verse/));
     await userEvent.click(button('Loop section'));
@@ -183,6 +184,21 @@ describe('main controls', TIMEOUT, () => {
     await waitFor(() => expect(button('Clear loop')).toBeDisabled());
     expect(server.commands.filter((c) => c.action === 'loop')).toEqual([{ action: 'loop', start: 16, end: 32 }, { action: 'loop' }]);
     expect(page.queryByText(/Looping bar/)).toBeNull();
+  });
+
+  it('sets both ends of a loop from the options, which stay open until they are closed', async () => {
+    await openLive();
+    expect(page.queryByRole('button', { name: 'Loop from here' })).toBeNull();
+    await userEvent.click(button('Loop options'));
+    await userEvent.click(button(/^Verse/));
+    await waitFor(() => expect(server.transport.position).toBe(16));
+    await userEvent.click(button('Loop from here'));
+    await userEvent.click(button(/^Chorus/));
+    await waitFor(() => expect(server.transport.position).toBe(32));
+    await userEvent.click(button('Loop to here'));
+    await waitFor(() => expect(server.transport).toMatchObject({ loopStart: 16, loopEnd: 32 }));
+    await userEvent.click(button('Loop options'));
+    expect(page.queryByRole('button', { name: 'Loop from here' })).toBeNull();
   });
 
   it('copies the section’s name alone, and has nothing to copy outside one', async () => {
