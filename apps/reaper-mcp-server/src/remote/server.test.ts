@@ -20,7 +20,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function start(inCharge?: () => boolean) {
+async function start(standing: { inCharge?: () => boolean; turnedOff?: () => boolean } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'remote-test-'));
   writeFileSync(join(dir, 'page.html'), '<title>Navigator</title>');
   writeFileSync(join(dir, 'mcp_bridge_icon_192.png'), 'icon');
@@ -53,7 +53,7 @@ async function start(inCharge?: () => boolean) {
     return { path: `${base}.m4a`, type: 'audio/mp4' };
   };
   const mix = new Mix(bridge, join(dir, 'mixes'), encode);
-  const server: Server = createRemoteServer({ bridge, phones, mix, pageFile: join(dir, 'page.html'), inCharge });
+  const server: Server = createRemoteServer({ bridge, phones, mix, pageFile: join(dir, 'page.html'), ...standing });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   cleanups.push(() => { server.closeAllConnections(); server.close(); rmSync(dir, { recursive: true, force: true }); });
@@ -116,12 +116,16 @@ describe('the bridge page on the phone', () => {
 
   it('does not take a paired phone for an unpaired one while another server takes over', async () => {
     let inCharge = true;
-    const s = await start(() => inCharge);
+    let turnedOff = false;
+    const s = await start({ inCharge: () => inCharge, turnedOff: () => turnedOff });
     await s.pair();
     inCharge = false;
     expect((await s.get(ASK, PAGE)).status).toBe(503);
     expect((await s.get('/bridge')).url).toBe(`${s.base}/bridge`);
     expect(s.calls).toEqual([]);
+    turnedOff = true;
+    expect((await s.get(ASK, PAGE)).status).toBe(401);
+    turnedOff = false;
     s.forget();
     expect((await s.get(ASK, PAGE)).status).toBe(401);
   });

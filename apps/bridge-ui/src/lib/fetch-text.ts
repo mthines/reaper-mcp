@@ -1,5 +1,8 @@
 import { NAVIGATOR_PATH, PHONE_PAGE_HEADER, onPhone } from './links.js';
 
+/** On a phone: the phone's server cannot be reached */
+export const UNREACHABLE = 'The computer is not answering. Check that it is awake and that this phone is on the same network.';
+
 /** What a no-store GET brought: its body, or null with the reason when the phone's server gives one to show */
 export interface Reply {
   body: string | null;
@@ -17,7 +20,7 @@ export async function fetchReply(url: string): Promise<Reply> {
     const { error } = (await res.json()) as { error?: { message?: string } };
     return { body: null, refusal: error?.message };
   } catch {
-    return { body: null };
+    return { body: null, refusal: onPhone() ? UNREACHABLE : undefined };
   }
 }
 

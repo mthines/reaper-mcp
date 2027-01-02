@@ -73,8 +73,9 @@ const PAIR_REFUSED = {
   locked: [429, 'Too many wrong codes. Get a new one on the computer.'],
 } as const;
 
-/** @param inCharge - False from the moment the remote is turned off or another server took over; no phone gets in after that. */
-export function createRemoteServer({ bridge, phones, mix, pageFile, inCharge = () => true }: { bridge: Bridge; phones: Phones; mix: Mix; pageFile: string; inCharge?: () => boolean }): Server {
+/** @param inCharge - False from the moment the remote is turned off or another server took over; no phone gets in after that.
+ *  @param turnedOff - Tells the first from the second, which the phones stay paired through. */
+export function createRemoteServer({ bridge, phones, mix, pageFile, inCharge = () => true, turnedOff = () => false }: { bridge: Bridge; phones: Phones; mix: Mix; pageFile: string; inCharge?: () => boolean; turnedOff?: () => boolean }): Server {
   const ask = async (type: string, params?: Record<string, unknown>, timeoutMs?: number): Promise<unknown> => {
     const res = await bridge(type, params, timeoutMs);
     if (res.success) return res.data;
@@ -149,10 +150,10 @@ export function createRemoteServer({ bridge, phones, mix, pageFile, inCharge = (
     }
     // These GETs write: another site's arrive without the SameSite=Strict cookie, and those from another port of this computer without the page's header
     if (path.startsWith('/_/') && req.method === 'GET') {
-      if (!paired(req)) throw new Refusal(401, 'not_paired', 'Pair this phone first.');
+      if (!paired(req) || turnedOff()) throw new Refusal(401, 'not_paired', 'Pair this phone first.');
       if (!req.headers[PAGE_HEADER]) throw new Refusal(403, 'cross_site', 'This request did not come from the bridge page.');
       // Not 401: a restart puts a new server in this one's place, and the phone stays paired with it
-      if (!inCharge()) throw new Refusal(503, 'restarting', 'The phone remote is restarting or was turned off on the computer.');
+      if (!inCharge()) throw new Refusal(503, 'restarting', 'The phone remote is restarting.');
       const body = await pageValues(path.slice(3));
       return void res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }).end(body);
     }
