@@ -89,7 +89,8 @@ const size = () => each([...PHONES, 1280], async ({ page, panel, name, width, at
     return;
   }
   check(box.x === 0 && box.y === 0 && box.width === width && box.height === 780, `${at}: covers ${JSON.stringify(box)}`);
-  const outside = await panel.evaluate((el, w) => [...el.querySelectorAll('*')].filter((x) => !x.closest('pre, [role=separator]')).filter((x) => {
+  // What is inside a code block or a Markdown table's box scrolls sideways there; the box itself has to fit
+  const outside = await panel.evaluate((el, w) => [...el.querySelectorAll('*')].filter((x) => !x.closest('[role=separator]') && !x.parentElement.closest('pre, [class*=mdTable]')).filter((x) => {
     const b = x.getBoundingClientRect();
     return b.width > 0 && b.height > 0 && (b.right > w + 1 || b.left < -1);
   }).slice(0, 3).map((x) => `<${x.tagName.toLowerCase()}> ${x.textContent.trim().slice(0, 40)}`), width);
