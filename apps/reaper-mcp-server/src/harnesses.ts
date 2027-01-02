@@ -150,12 +150,13 @@ export function addCommand(id: HarnessId, node: string, mainJs: string, server: 
   const start = [run.bin, ...run.args];
   switch (id) {
     case 'claude':
-      return { bin: 'claude', args: ['mcp', 'add', '--scope', 'user', ...envFlags(server.env, '--env'), server.name, '--', ...start] };
+      // --env takes every word up to the next option, so --scope goes between it and the name
+      return { bin: 'claude', args: ['mcp', 'add', ...envFlags(server.env, '--env'), '--scope', 'user', server.name, '--', ...start] };
     case 'codex':
       return { bin: 'codex', args: ['mcp', 'add', server.name, ...envFlags(server.env, '--env'), '--', ...start] };
     case 'gemini':
-      // `--` keeps a flag of the server's own (npx -y) from being read as Gemini's
-      return { bin: 'gemini', args: ['mcp', 'add', '--scope', 'user', ...envFlags(server.env, '-e'), server.name, ...(server.command ? ['--'] : []), ...start] };
+      // `--` keeps a flag of the server's own (npx -y) from being read as Gemini's. Gemini wants the command before it
+      return { bin: 'gemini', args: ['mcp', 'add', '--scope', 'user', ...envFlags(server.env, '-e'), server.name, run.bin, ...(server.command ? ['--'] : []), ...run.args] };
     case 'cursor':
       return null;
   }
