@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { parseExtStateReply, parseHistoryReply, parseLogReply, parseLongHistoryReply, parseOlderReply, statusRequestUrl, type BridgeStatus } from '../lib/status.js';
 import { DEMO } from './demo-mode.js';
 import { load, save } from '../lib/storage.js';
-import { fetchText } from '../lib/fetch-text.js';
+import { fetchReply } from '../lib/fetch-text.js';
 import { LOG_MAX, mergeLog, restoreLog, type OlderPage, type SavedLog } from '../lib/log.js';
 import type { BridgeHistory, LongHistory } from '../lib/timeline.js';
 import type { CommandEntry } from '../lib/commands.js';
@@ -18,6 +18,8 @@ interface Feed {
   longHistory: LongHistory | null;
   /** Whether REAPER's web server answered at all */
   reachable: boolean;
+  /** Why the phone's server gave no status, in words for the person; null on the computer */
+  refusal: string | null;
   /** Local clock when status.ts last changed (liveness) */
   lastChangeAt: number;
   log: CommandEntry[];
@@ -32,7 +34,7 @@ const CLEARED_AT_KEY = 'mcp-bridge-cleared-at';
 
 /** Poll the bridge's ExtState through REAPER's web interface; pauses while the tab is hidden. */
 export function useBridgeFeed(paused: boolean): Feed & { clearLog: () => void; clearedAt: number; loadOlder: () => void } {
-  const [feed, setFeed] = useState<Feed>({ status: null, history: null, longHistory: null, reachable: true, lastChangeAt: 0, log: [], older: { more: false, loading: false } });
+  const [feed, setFeed] = useState<Feed>({ status: null, history: null, longHistory: null, reachable: true, refusal: null, lastChangeAt: 0, log: [], older: { more: false, loading: false } });
   const pausedRef = useRef(paused);
   useEffect(() => {
     pausedRef.current = paused;
@@ -71,6 +73,7 @@ export function useBridgeFeed(paused: boolean): Feed & { clearLog: () => void; c
       longHistory?: LongHistory | null,
       saved?: SavedLog | null,
       page?: OlderPage | null,
+      refusal: string | null = null,
     ) =>
       setFeed((prev) => {
         const changed = status !== null && status.ts !== prev.status?.ts;
@@ -117,6 +120,7 @@ export function useBridgeFeed(paused: boolean): Feed & { clearLog: () => void; c
           history,
           longHistory: longHistory === undefined ? prev.longHistory : longHistory,
           reachable,
+          refusal,
           lastChangeAt: changed ? Date.now() : prev.lastChangeAt,
           log,
           older: { more: olderRef.current.more, loading: olderRef.current.pending !== null || olderRef.current.wanted },
@@ -144,8 +148,8 @@ export function useBridgeFeed(paused: boolean): Feed & { clearLog: () => void; c
         const askOlder = wantOlder && (!o.pending || now - o.pending.at > 5000);
         if (askOlder) o.pending = { id: now, at: now };
         const extra = [...(wantLong ? ['history_long'] : []), ...(wantLog ? ['log'] : []), ...(wantOlder ? ['log_page'] : [])];
-        const body = await fetchText(statusRequestUrl(now, extra, ask ? now : undefined, askOlder ? `${now}-${o.cursor}` : undefined));
-        if (body === null) apply(null, null, false);
+        const { body, refusal } = await fetchReply(statusRequestUrl(now, extra, ask ? now : undefined, askOlder ? `${now}-${o.cursor}` : undefined));
+        if (body === null) apply(null, null, false, undefined, undefined, undefined, refusal);
         else {
           if (wantLong) lastLongPoll = now;
           apply(

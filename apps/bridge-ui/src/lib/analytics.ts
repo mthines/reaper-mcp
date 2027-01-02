@@ -1,4 +1,5 @@
 import { addSignalAttribute, identify, init, sendEvent, startSessionRecording, startView, type SessionRecorder } from '@dash0/sdk-web';
+import { newId } from './flags.js';
 import { INSTALL_ID_KEY } from './storage-keys.js';
 import type { Liveness } from './status.js';
 import type { Coverage } from '../features/plugins/index.js';
@@ -156,7 +157,7 @@ let enabled = false;
 function installId(): string {
   const existing = read(INSTALL_ID_KEY);
   if (existing) return existing;
-  const id = crypto.randomUUID();
+  const id = newId();
   write(INSTALL_ID_KEY, id);
   return id;
 }
@@ -422,7 +423,7 @@ export function trackSite(event: SiteEvent): void {
 function siteVisitorId(): string {
   const existing = read(SITE_VISITOR_ID_KEY);
   if (existing) return existing;
-  const id = crypto.randomUUID();
+  const id = newId();
   write(SITE_VISITOR_ID_KEY, id);
   return id;
 }

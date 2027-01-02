@@ -4,6 +4,8 @@
  *
  *   GET  /phone            the page (the bridge page's build, which draws the Navigator at this address)
  *   GET  /mcp_bridge.webmanifest, /mcp_bridge_icon_*.png   what a phone needs to put the page on its home screen
+ *   GET  /bridge           the same build as the whole bridge page, for a paired phone; anyone else goes to /phone to pair
+ *   GET  /_/…              that page's reads and writes, as it sends them to REAPER's web interface on the computer
  *   POST /api/pair         { code } → a cookie for this phone
  *   GET  /api/song         the song map          GET /api/state   the transport, and how the mix is doing
  *   POST /api/transport    { action, … }         POST /api/mix    render the mix if it is not current
@@ -27,8 +29,10 @@ const MANIFEST = 'mcp_bridge.webmanifest';
 /** The page is the bridge page's build and links its manifest: here that one opens the Navigator, with the same icons and colours */
 const PHONE_APP = {
   name: 'REAPER Navigator', short_name: 'Navigator', description: 'See, steer and hear the song in REAPER from your phone',
-  id: '/phone', start_url: '/phone', scope: '/phone',
+  id: '/phone', start_url: '/phone', scope: '/', // the bridge page opens inside the app too
 };
+/** PHONE_PAGE_HEADER in apps/bridge-ui/src/lib/links.ts */
+const PAGE_HEADER = 'x-reaper-mcp-page';
 const MAX_BODY = 4096;
 const STATE_TIMEOUT_MS = 3000;
 
@@ -52,14 +56,26 @@ class Refusal extends Error {
   }
 }
 
+type PageOp = { get: string } | { set: string; value: string; persist: boolean };
+
+/** The page's requests to REAPER's web interface (`/_/SET/EXTSTATE/MCPBridge/…;GET/EXTSTATE/MCPBridge/…`): the bridge's own values, and no other web command */
+function pageOps(commands: string): PageOp[] {
+  return commands.split(';').map((command) => {
+    const m = /^(?:GET\/EXTSTATE\/MCPBridge\/([a-z0-9_]+)|SET\/EXTSTATE(PERSIST)?\/MCPBridge\/([a-z0-9_]+)\/([\w.-]*))$/.exec(command);
+    if (!m) throw new Refusal(400, 'bad_request', 'The request is not one this page makes.');
+    return m[1] ? { get: m[1] } : { set: m[3], value: m[4], persist: m[2] !== undefined };
+  });
+}
+
 const PAIR_REFUSED = {
   wrong: [403, 'That code is not right. Check it on the computer.'],
   expired: [403, 'That code was used or has expired. Get a new one on the computer.'],
   locked: [429, 'Too many wrong codes. Get a new one on the computer.'],
 } as const;
 
-/** @param inCharge - False from the moment the remote is turned off or another server took over; no phone gets in after that. */
-export function createRemoteServer({ bridge, phones, mix, pageFile, inCharge = () => true }: { bridge: Bridge; phones: Phones; mix: Mix; pageFile: string; inCharge?: () => boolean }): Server {
+/** @param inCharge - False from the moment the remote is turned off or another server took over; no phone gets in after that.
+ *  @param turnedOff - Tells the first from the second, which the phones stay paired through. */
+export function createRemoteServer({ bridge, phones, mix, pageFile, inCharge = () => true, turnedOff = () => false }: { bridge: Bridge; phones: Phones; mix: Mix; pageFile: string; inCharge?: () => boolean; turnedOff?: () => boolean }): Server {
   const ask = async (type: string, params?: Record<string, unknown>, timeoutMs?: number): Promise<unknown> => {
     const res = await bridge(type, params, timeoutMs);
     if (res.success) return res.data;
@@ -97,6 +113,21 @@ export function createRemoteServer({ bridge, phones, mix, pageFile, inCharge = (
     },
   };
 
+  const pageValues = async (commands: string): Promise<string> => {
+    const ops = pageOps(commands);
+    // Asked now, it would wait in REAPER's queue until the render ends
+    if (mix.status().state === 'rendering') throw new Refusal(503, 'rendering', 'REAPER is rendering the mix. Wait until it is done.');
+    const { values } = await ask('_page_values', { ops }, STATE_TIMEOUT_MS) as { values: { key: string; value: string }[] | Record<string, never> };
+    const escapes: Record<string, string> = { '\\': '\\\\', '\t': '\\t', '\n': '\\n' };
+    // An empty Lua table can arrive as {}
+    return (Array.isArray(values) ? values : []).map(({ key, value }) => `EXTSTATE\tMCPBridge\t${key}\t${value.replace(/[\\\t\n]/g, (c) => escapes[c])}\n`).join('');
+  };
+  const sendPage = async (res: ServerResponse): Promise<void> => {
+    const page = await readFile(pageFile);
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer' }).end(page);
+  };
+  const paired = (req: IncomingMessage) => phones.knows(cookieOf(req, phones.cookie));
+
   return createServer((req, res) => {
     handle(req, res).catch((err: unknown) => {
       if (res.headersSent) {
@@ -112,9 +143,19 @@ export function createRemoteServer({ bridge, phones, mix, pageFile, inCharge = (
   async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const path = (req.url ?? '/').split('?')[0];
     if (path === '/') return void res.writeHead(302, { location: '/phone' }).end();
-    if (path === '/phone' && req.method === 'GET') {
-      const page = await readFile(pageFile);
-      return void res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer' }).end(page);
+    if (path === '/phone' && req.method === 'GET') return sendPage(res);
+    if (path === '/bridge' && req.method === 'GET') {
+      if (!paired(req)) return void res.writeHead(302, { location: '/phone', 'cache-control': 'no-store' }).end();
+      return sendPage(res);
+    }
+    // These GETs write: another site's arrive without the SameSite=Strict cookie, and those from another port of this computer without the page's header
+    if (path.startsWith('/_/') && req.method === 'GET') {
+      if (!paired(req) || turnedOff()) throw new Refusal(401, 'not_paired', 'Pair this phone first.');
+      if (!req.headers[PAGE_HEADER]) throw new Refusal(403, 'cross_site', 'This request did not come from the bridge page.');
+      // Not 401: a restart puts a new server in this one's place, and the phone stays paired with it
+      if (!inCharge()) throw new Refusal(503, 'restarting', 'The phone remote is restarting.');
+      const body = await pageValues(path.slice(3));
+      return void res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }).end(body);
     }
     if (path === `/${MANIFEST}` && req.method === 'GET') {
       const shared = JSON.parse(await readFile(join(dirname(pageFile), MANIFEST), 'utf8')) as object;

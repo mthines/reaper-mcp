@@ -66,7 +66,7 @@ export function App() {
       window.resizeTo(980, 720);
     }
   }, []);
-  const { status, history, longHistory, reachable, lastChangeAt, log, older, loadOlder, clearLog, clearedAt } = useBridgeFeed(paused);
+  const { status, history, longHistory, reachable, refusal, lastChangeAt, log, older, loadOlder, clearLog, clearedAt } = useBridgeFeed(paused);
   // Closes the bridge's own window once REAPER quits (not a tab, the installed app or ?demo)
   const closing = useCloseWithReaper(reachable, !DEMO && new URLSearchParams(location.search).get('app') === 'window');
   // A span picked on the timeline filters the log views; the timeline's range stays as it is
@@ -352,7 +352,7 @@ export function App() {
             </footer>
           </>
         ) : (
-          <Offline reachable={reachable} />
+          <Offline reachable={reachable} refusal={refusal} />
         )}
       </BridgeBoundary>
       </Sidecar.Provider>

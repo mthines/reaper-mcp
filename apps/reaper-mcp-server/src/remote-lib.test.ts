@@ -266,3 +266,23 @@ describe('phone remote switch', () => {
     });
   });
 });
+
+describe('the bridge page on a phone', () => {
+  it('reads and writes the bridge’s own values in order, and keeps over a restart only what is asked', async () => {
+    const s = await start();
+    await s.run('ext["Other/status"] = "not ours"');
+    const order = await s.run(`
+      local r = remote.page_values({ { set = "status", value = "new" }, { get = "status" }, { set = "status", value = "newer", persist = true }, { get = "status" }, { get = "unset" } })
+      local out = {}
+      for _, v in ipairs(r.values) do out[#out + 1] = v.key .. "=" .. v.value end
+      return table.concat(out, ",") .. "|" .. tostring(persisted) .. "|" .. ext["Other/status"]
+    `);
+    expect(order).toBe('status=new,status=newer,unset=|true|not ours');
+    expect(await s.run('remote.page_values({ { set = "cfg_paused", value = "1" } }); return tostring(persisted)')).toBe('false');
+  });
+
+  it.each(['{ { set = "a", value = "1" }, { get = "no/slash" } }', '{ { set = "a", value = "1" }, { set = "b" } }', '{ { set = "a", value = "1" }, 5 }', 'nil'])('changes nothing for %s', async (ops) => {
+    const s = await start();
+    expect(await s.run(`local r, err = remote.page_values(${ops}); return tostring(r) .. tostring(err ~= nil) .. tostring(ext["MCPBridge/a"])`)).toBe('niltruenil');
+  });
+});

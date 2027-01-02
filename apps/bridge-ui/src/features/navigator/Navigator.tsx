@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Icon, IconButton, LogoMark, SiteFooter } from '../../components/index.js';
-import { guideUrl } from '../../lib/links.js';
+import { PHONE_BRIDGE_PATH, guideUrl } from '../../lib/links.js';
 import { useCopy } from '../../lib/useCopy.js';
-import { ClearIcon, ComputerIcon, FlagIcon, LoopEdgeIcon, LoopSectionIcon, MarkIcon, OptionsIcon, PauseIcon, PhoneIcon, PlayIcon, RepeatIcon, StepIcon, ZoomIcon } from './icons.js';
+import { ClearIcon, ComputerIcon, FlagIcon, LoopEdgeIcon, LoopSectionIcon, MarkIcon, OptionsIcon, PauseIcon, PlayIcon, RepeatIcon, StepIcon, ZoomIcon } from './icons.js';
 import { Pairing } from './Pairing.js';
 import { SongMap } from './SongMap.js';
 import { barLabel, cssColor, describePosition, rulerLabel, sectionAt, stepBar, stepMark, stops, type Section, type Song } from './song.js';
@@ -12,7 +12,7 @@ import { useNavigator, type Mode, type NavigatorModel } from './useNavigator.js'
 import styles from './Navigator.module.css';
 
 const MODES: { mode: Mode; label: string; icon: ReactNode }[] = [
-  { mode: 'phone', label: 'On this phone', icon: <PhoneIcon /> },
+  { mode: 'phone', label: 'On this phone', icon: <Icon.Phone /> },
   { mode: 'live', label: 'On the Mac', icon: <ComputerIcon /> },
 ];
 
@@ -61,7 +61,7 @@ function Paired({ nav }: { nav: NavigatorModel }) {
   return (
     <>
       <div className={styles.head}>
-        <SiteLink />
+        <a className={styles.site} href={PHONE_BRIDGE_PATH} aria-label="MCP Bridge"><LogoMark size={32} /></a>
         {nav.projects.length > 1 ? <ProjectPicker nav={nav} /> : <h1 className={styles.title}>{song?.project || 'Navigator'}</h1>}
         <ListenPicker nav={nav} />
       </div>
@@ -78,6 +78,7 @@ function Paired({ nav }: { nav: NavigatorModel }) {
   );
 }
 
+/** Before the phone is paired, when the bridge page is not open to it yet */
 function SiteLink() {
   return <a className={styles.site} href={guideUrl()} target="_blank" rel="noreferrer" aria-label="reaper-mcp website"><LogoMark size={32} /></a>;
 }

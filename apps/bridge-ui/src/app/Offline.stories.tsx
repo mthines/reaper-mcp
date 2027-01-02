@@ -9,12 +9,13 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** REAPER answers but the bridge script isn't running, or REAPER's web interface doesn't answer at all */
+/** REAPER answers but the bridge script isn't running, REAPER's web interface doesn't answer at all, or the phone's server says why it can't */
 export const Default: Story = {
   render: () => (
     <div className="story-stack">
       <Offline reachable />
       <Offline reachable={false} />
+      <Offline reachable={false} refusal="REAPER is rendering the mix. Wait until it is done." />
     </div>
   ),
 };

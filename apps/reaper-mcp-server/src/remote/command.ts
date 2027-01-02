@@ -129,7 +129,7 @@ export async function remoteCommand(argv: string[], pageFile: string): Promise<n
   // Preparing a mix takes several commands: once the remote is off, the ones still to come stay unsent
   const whileInCharge: Bridge = async (...command) => (inCharge() ? bridge(...command) : { success: false, unreachable: true });
   const mix = new Mix(whileInCharge, scratch);
-  const server = createRemoteServer({ bridge: whileInCharge, phones, mix, pageFile, inCharge });
+  const server = createRemoteServer({ bridge: whileInCharge, phones, mix, pageFile, inCharge, turnedOff: () => !existsSync(onFile) });
   const first = Number(process.env['REAPER_REMOTE_PORT']) || DEFAULT_PORT;
   const had = Number(textOf(file('remote.port')));
   const own = had >= first && had < first + PORT_TRIES ? had : undefined;

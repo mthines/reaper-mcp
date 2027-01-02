@@ -43,7 +43,6 @@ export const LoopEdgeIcon = ({ edge }: { edge: 'start' | 'end' }) => (
 export const OptionsIcon = () => <svg {...line} width="20" height="20"><path d="M4 8h8M18 8h2M4 16h2M12 16h8M12 8a3 3 0 1 0 6 0 3 3 0 1 0-6 0M6 16a3 3 0 1 0 6 0 3 3 0 1 0-6 0" /></svg>;
 export const ClearIcon = () => <svg {...line} width="20" height="20"><path d="M6 6l12 12M18 6L6 18" /></svg>;
 
-export const PhoneIcon = () => <svg {...line} width="18" height="18"><path d="M8.5 3h7A1.5 1.5 0 0 1 17 4.5v15a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 19.5v-15A1.5 1.5 0 0 1 8.5 3zM11 17.5h2" /></svg>;
 export const ComputerIcon = () => <svg {...line} width="18" height="18"><path d="M5.5 5h13A1.5 1.5 0 0 1 20 6.5V16H4V6.5A1.5 1.5 0 0 1 5.5 5zM2 19.5h20" /></svg>;
 /** A marker, as REAPER's ruler draws it */
 export const FlagIcon = () => <svg {...icon} width="12" height="12"><path d="M4 2h16l-4.5 6 4.5 6H7v8H4z" /></svg>;

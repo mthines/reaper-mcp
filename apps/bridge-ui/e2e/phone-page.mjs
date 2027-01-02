@@ -70,7 +70,7 @@ async function listen() {
       if (projects > 1) await page.getByRole('combobox', { name: 'Project' }).waitFor();
       const list = page.getByRole('combobox', { name: 'Listen' });
       const look = async () => ({
-        logo: await page.getByRole('link', { name: 'reaper-mcp website' }).boundingBox(),
+        logo: await page.getByRole('link', { name: 'MCP Bridge' }).boundingBox(),
         title: await (projects > 1 ? page.getByRole('combobox', { name: 'Project' }) : page.getByRole('heading', { level: 1 })).boundingBox(),
         button: await list.boundingBox(),
       });
@@ -102,7 +102,7 @@ async function logo() {
       const page = await open(width, { ...SHORT, project: LONG_NAME }, { hasTouch: true, isMobile: width < 768 });
       server.transport.projects = [{ id: 'a', name: LONG_NAME }, { id: 'b', name: 'Slow Song.rpp' }].slice(0, projects);
       if (projects > 1) await page.getByRole('combobox', { name: 'Project' }).waitFor();
-      const link = await page.getByRole('link', { name: 'reaper-mcp website' }).boundingBox();
+      const link = await page.getByRole('link', { name: 'MCP Bridge' }).boundingBox();
       const title = await (projects > 1 ? page.getByRole('combobox', { name: 'Project' }) : page.getByRole('heading', { level: 1 })).boundingBox();
       check(link.width >= 44 && link.height >= 44, `${at}: the logo is ${link.width} x ${link.height} px to tap`);
       check(link.x + link.width <= title.x, `${at}: the logo is not left of the project`);
@@ -276,7 +276,7 @@ async function keyboard() {
       if (el.name === 'Loop options') await page.keyboard.press('Enter');
     }
     const names = seen.map((e) => e.name.replace(/\s+/g, ' ').trim());
-    const wanted = [/^reaper-mcp website$/, /^Listen$/, /^Copy the name /, /^Copy position$/, /^Add marker$/, /^Position in the song/, /^Part 1 bar 1\.1/, /^the snare/, /^Chorus with/, /^Zoom in/, /^Play$/, /^Repeat$/, /^Loop section$/, /^Loop options$/, /^Loop from here$/, /^Loop to here$/, /^Clear loop$/, /^Docs$/, /^Ask on Discord$/, /^Report an issue$/, /^GitHub$/];
+    const wanted = [/^MCP Bridge$/, /^Listen$/, /^Copy the name /, /^Copy position$/, /^Add marker$/, /^Position in the song/, /^Part 1 bar 1\.1/, /^the snare/, /^Chorus with/, /^Zoom in/, /^Play$/, /^Repeat$/, /^Loop section$/, /^Loop options$/, /^Loop from here$/, /^Loop to here$/, /^Clear loop$/, /^Docs$/, /^Ask on Discord$/, /^Report an issue$/, /^GitHub$/];
     const order = wanted.map((w) => names.findIndex((n) => w.test(n)));
     check(order.every((n, i) => n >= 0 && (i === 0 || n > order[i - 1])), `${width}: Tab goes ${names.join(' → ')}`);
     seen.forEach((e, i) => {

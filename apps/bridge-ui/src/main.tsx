@@ -12,6 +12,7 @@ import { CommandProvider } from './features/command/index.js';
 import { Navigator } from './features/navigator/index.js';
 import { startSiteAnalytics } from './lib/analytics.js';
 import { legacyDemoAddress } from './lib/legacy-demo.js';
+import { NAVIGATOR_PATH, onPhone } from './lib/links.js';
 
 // A link shared when the demo was the root keeps working: it moves to /demo before anything renders
 const legacy = __HOSTED__ ? legacyDemoAddress(location) : undefined;
@@ -37,7 +38,7 @@ if (docsPage || changelogPage) startSiteAnalytics(docsPage ? 'docs' : 'changelog
 if (docsPage || changelogPage) document.documentElement.removeAttribute('translate');
 
 // The phone's server (`reaper-mcp remote`) serves this same file at /phone: the Navigator, which never talks to the bridge itself
-const phonePage = location.pathname === '/phone';
+const phonePage = location.pathname === NAVIGATOR_PATH;
 if (phonePage) document.title = 'REAPER Navigator';
 
 root.render(
@@ -47,7 +48,7 @@ root.render(
 );
 
 // Installable app: the service worker is scoped to /mcp_bridge* so REAPER's other web remotes are untouched
-if (!phonePage && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
+if (!phonePage && !onPhone() && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('/mcp_bridge_sw.js', { scope: '/mcp_bridge' }).catch(() => {
     // not installable here (e.g. a non-localhost http origin); the page works the same without it
   });
