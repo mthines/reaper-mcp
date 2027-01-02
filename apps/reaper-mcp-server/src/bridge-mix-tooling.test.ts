@@ -159,13 +159,18 @@ const FAKE_METERS = `
   chains = {
     T0 = { "ReaEQ", "MCP Meters", "JS: MCP LUFS Meter", "JS: MCP MIDI Emitter" },
   }
+  items = { "JS: MCP LUFS Meter", "JS: MCP Crest Factor Meter" } -- what the container holds, at 1000 and up
   reaper = {
     GetTrack = function(_, i) if i == 0 then return "T0" end end,
     Undo_BeginBlock = function() end,
     Undo_EndBlock = function() end,
     TrackFX_GetCount = function(t) return #chains[t] end,
-    TrackFX_GetFXName = function(t, i) return true, chains[t][i + 1] end,
-    TrackFX_Delete = function(t, i) table.remove(chains[t], i + 1) end,
+    TrackFX_GetFXName = function(t, i) if i >= 1000 then return true, items[i - 999] end return true, chains[t][i + 1] end,
+    TrackFX_Delete = function(t, i) if i >= 1000 then table.remove(items, i - 999) else table.remove(chains[t], i + 1) end end,
+    TrackFX_GetNamedConfigParm = function(_, _, key)
+      if key == "container_count" then return true, tostring(#items) end
+      return true, tostring(1000 + tonumber(key:match("container_item%.(%d+)")))
+    end,
   }
 `;
 
@@ -225,14 +230,24 @@ describe('render_track_to_wav offset report', () => {
 });
 
 describe('remove_mcp_meters', () => {
-  it('deletes the MCP Meters container and loose meters, keeps other FX and the MIDI emitter', async () => {
+  it('deletes a container of meters and loose meters, keeps other FX and the MIDI emitter', async () => {
     await run(FAKE_METERS, 'remove_mcp_meters', `
       local r, err = handlers.remove_mcp_meters({ trackIndices = { 0, 5 } })
       assert(r, err)
       assert(#chains.T0 == 2 and chains.T0[1] == "ReaEQ" and chains.T0[2] == "JS: MCP MIDI Emitter",
         "left: " .. table.concat(chains.T0, ", "))
-      assert(r.tracks[1].removed == 2)
+      assert(r.tracks[1].removed == 3)
       assert(r.tracks[2].found == false, "unknown track reported, not an error")
+    `);
+  });
+
+  it('keeps the container when it also holds the MIDI emitter or an FX of the user, and takes only the meters out', async () => {
+    await run(FAKE_METERS + 'items = { "JS: MCP LUFS Meter", "JS: MCP MIDI Emitter", "VST: ReaDelay (Cockos)", "JS: MCP Spectrum Analyzer" }', 'remove_mcp_meters', `
+      local r, err = handlers.remove_mcp_meters({ trackIndices = { 0 } })
+      assert(r, err)
+      assert(table.concat(items, ", ") == "JS: MCP MIDI Emitter, VST: ReaDelay (Cockos)", "in the container: " .. table.concat(items, ", "))
+      assert(table.concat(chains.T0, ", ") == "ReaEQ, MCP Meters, JS: MCP MIDI Emitter", "on the track: " .. table.concat(chains.T0, ", "))
+      assert(r.tracks[1].removed == 3)
     `);
   });
 
@@ -240,7 +255,7 @@ describe('remove_mcp_meters', () => {
     await run(FAKE_METERS, 'remove_mcp_meters', `
       local r, err = handlers.remove_mcp_meters({ trackIndices = "[0, -1]" })
       assert(r, err)
-      assert(r.tracks[1].trackIndex == 0 and r.tracks[1].removed == 2)
+      assert(r.tracks[1].trackIndex == 0 and r.tracks[1].removed == 3)
       assert(r.tracks[2].trackIndex == -1)
     `);
   });

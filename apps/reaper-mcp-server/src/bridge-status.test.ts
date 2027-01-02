@@ -1227,7 +1227,7 @@ describe('bridge settings from the status page', () => {
 
   it('read-only mode lets a measurement remove its meters, and leaves the track\'s own FX', async () => {
     const bridge = await startBridge(`
-      api.tracks[1].fx = { { name = "ReaEQ", guid = "{eq}", params = {} }, { name = "MCP Meters", guid = "{meters}", params = {} } }
+      api.tracks[1].fx = { { name = "ReaEQ", guid = "{eq}", params = {} }, { name = "JS: MCP LUFS Meter", guid = "{meter}", params = {} } }
     `);
     await bridge.set('cfg_readonly', '1');
     const cleanup = await bridge.send('remove_mcp_meters', { trackIndices: '[0]' });

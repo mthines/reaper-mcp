@@ -2338,8 +2338,9 @@ local function find_or_create_mcp_container(track)
   return idx
 end
 
--- remove_mcp_meters: delete the "MCP Meters" container and any loose MCP meter
--- JSFX that the metering reads inserted. Leaves the MIDI emitter alone.
+-- remove_mcp_meters: delete the MCP meter JSFX that the metering reads inserted, loose or in
+-- the "MCP Meters" container, and the container once it is empty. The MIDI emitter shares that
+-- container, and the user can put FX in it too: those stay.
 -- params.trackIndices: list of track indices (-1 = master)
 function handlers.remove_mcp_meters(params)
   local indices = params.trackIndices
@@ -2352,6 +2353,10 @@ function handlers.remove_mcp_meters(params)
   if type(indices) ~= "table" or #indices == 0 then
     return nil, "trackIndices required"
   end
+  local function is_meter(track, fx)
+    local _, name = reaper.TrackFX_GetFXName(track, fx)
+    return name and name:find(MCP_FX_PREFIX, 1, true) and not name:find("MIDI Emitter", 1, true)
+  end
   local removed = {}
   reaper.Undo_BeginBlock()
   for _, idx in ipairs(indices) do
@@ -2360,9 +2365,21 @@ function handlers.remove_mcp_meters(params)
     if track then
       for i = reaper.TrackFX_GetCount(track) - 1, 0, -1 do
         local _, name = reaper.TrackFX_GetFXName(track, i)
-        local is_meter = name and (name == "MCP Meters"
-          or (name:find(MCP_FX_PREFIX, 1, true) and not name:find("MIDI Emitter", 1, true)))
-        if is_meter then
+        if name == "MCP Meters" then
+          local function held()
+            local ok, n = reaper.TrackFX_GetNamedConfigParm(track, i, "container_count")
+            return ok and tonumber(n) or nil
+          end
+          for item = (held() or 0) - 1, 0, -1 do
+            local _, addr = reaper.TrackFX_GetNamedConfigParm(track, i, "container_item." .. item)
+            addr = tonumber(addr)
+            if addr and is_meter(track, addr) then
+              reaper.TrackFX_Delete(track, addr)
+              count = count + 1
+            end
+          end
+          if held() == 0 then reaper.TrackFX_Delete(track, i) end
+        elseif is_meter(track, i) then
           reaper.TrackFX_Delete(track, i)
           count = count + 1
         end
