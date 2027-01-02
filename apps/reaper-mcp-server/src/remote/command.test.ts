@@ -98,6 +98,28 @@ describe('the phone remote’s server', () => {
     expect(await startsOn('run-4')).toBe(28098);
   }, 20_000);
 
+  it('takes over the same port when started by hand while another one runs', async () => {
+    const first = switchOn('run-1');
+    const { port } = await pairedPhone();
+    launch();
+    await expect(first).resolves.toBe(0);
+    await vi.waitFor(async () => expect((await fetch(`http://127.0.0.1:${port}/phone`)).status).toBe(200), WAIT);
+  });
+
+  it('started by hand with every port taken, it leaves no trace of a running remote', async () => {
+    const others = await Promise.all(Array.from({ length: 10 }, async (_, i) => {
+      const other = createServer().listen(28097 + i, '0.0.0.0');
+      await once(other, 'listening');
+      return other;
+    }));
+    try {
+      await expect(remoteCommand([], join(root, 'page.html'))).rejects.toThrow('Other programs use all of its ports');
+      expect(existsSync(join(dir, 'remote.on'))).toBe(false);
+    } finally {
+      for (const other of others) other.close();
+    }
+  });
+
   it('pairs nobody through a request that was still open when it was turned off', async () => {
     switchOn('run-1');
     const { port } = await pairedPhone();

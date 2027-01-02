@@ -133,10 +133,13 @@ export async function remoteCommand(argv: string[], pageFile: string): Promise<n
   const first = Number(process.env['REAPER_REMOTE_PORT']) || DEFAULT_PORT;
   const had = Number(textOf(file('remote.port')));
   const own = had >= first && had < first + PORT_TRIES ? had : undefined;
-  const port = await listen(server, first, own);
+  if (!switched) writeFileSync(onFile, run); // before it listens: one that runs already gives up the port on reading this
+  const port = await listen(server, first, own).catch((err: unknown) => {
+    if (!switched && inCharge()) rmSync(onFile, { force: true });
+    throw err;
+  });
   if (!own) writeFileSync(file('remote.port'), String(port)); // one that is only taken for now stays its own
   const name = localName();
-  if (!switched) writeFileSync(onFile, run);
 
   const publish = () => {
     const code = phones.code;
