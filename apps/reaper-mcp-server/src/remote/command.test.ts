@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { request, type IncomingMessage } from 'node:http';
+import { createServer, request, type IncomingMessage } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -69,8 +69,55 @@ describe('the phone remote’s server', () => {
     expect(await phone.status()).toBe(401);
 
     await expect(first).resolves.toBe(0);
-    await expect(phone.status()).rejects.toThrow();
-    expect(feed().port).not.toBe(phone.port);
+    await vi.waitFor(() => expect(feed().port).toBe(phone.port), WAIT);
+    expect(await phone.status()).toBe(401);
+  });
+
+  it('comes back on the same port, which a phone’s home-screen icon points at', async () => {
+    const inTheWay = async (port: number) => {
+      const other = createServer().listen(port, '0.0.0.0');
+      await once(other, 'listening');
+      return async () => { other.close(); await once(other, 'close'); };
+    };
+    const startsOn = async (run: string) => {
+      const ended = switchOn(run);
+      await vi.waitFor(() => expect(existsSync(join(dir, 'remote.json'))).toBe(true), { timeout: 8000, interval: 20 });
+      const { port } = feed();
+      switchOff();
+      await ended;
+      return port;
+    };
+    const freeFirst = await inTheWay(28097);
+    expect(await startsOn('run-1')).toBe(28098);
+    await freeFirst();
+    expect(await startsOn('run-2')).toBe(28098); // not the lower one that is free by now
+
+    const freeOwn = await inTheWay(28098);
+    expect(await startsOn('run-3')).toBe(28097);
+    await freeOwn();
+    expect(await startsOn('run-4')).toBe(28098);
+  }, 20_000);
+
+  it('takes over the same port when started by hand while another one runs', async () => {
+    const first = switchOn('run-1');
+    const { port } = await pairedPhone();
+    launch();
+    await expect(first).resolves.toBe(0);
+    await vi.waitFor(async () => expect((await fetch(`http://127.0.0.1:${port}/phone`)).status).toBe(200), WAIT);
+  });
+
+  it('started by hand with every port taken, it leaves no trace of a running remote', async () => {
+    const others = await Promise.all(Array.from({ length: 10 }, async (_, i) => {
+      const other = createServer().listen(28097 + i, '0.0.0.0');
+      await once(other, 'listening');
+      return other;
+    }));
+    try {
+      await expect(remoteCommand([], join(root, 'page.html'))).rejects.toThrow('Other programs use all of its ports');
+      expect(existsSync(join(dir, 'remote.on'))).toBe(false);
+    } finally {
+      for (const other of others) other.close();
+    }
   });
 
   it('pairs nobody through a request that was still open when it was turned off', async () => {
@@ -186,6 +233,6 @@ describe('the phone remote’s server', () => {
 
     switchOn('run-1');
     await expect(byHand).resolves.toBe(0);
-    await vi.waitFor(() => expect(feed().port).not.toBe(phone.port), WAIT);
+    await vi.waitFor(async () => expect(await phone.status()).toBe(404), WAIT); // the new one, which knows the phone
   });
 });

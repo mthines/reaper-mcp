@@ -48,7 +48,7 @@
 .round { display: grid; place-items: center; width: clamp(44px, 14vw, 52px); aspect-ratio: 1; padding: 0; border-radius: 50%; }
 .play { display: grid; place-items: center; width: 72px; height: 72px; padding: 0; border-radius: 50%; background: var(--text); border-color: var(--text); color: var(--bg); }
 /* Three equal shares, an icon over its word */
-.loopOptions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 300px; margin: 0 auto; }
+.loopOptions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 300px; margin: 0 auto; scroll-margin-bottom: 16px; }
 .tool { display: grid; place-items: center; align-content: center; gap: 4px; min-height: 56px; padding: 0; font-size: 11px; line-height: 1.2; text-align: center; }
 
 /* One line that scrolls by itself, out to the page's edges; the room above and below is for the focus ring */

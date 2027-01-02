@@ -8,7 +8,7 @@ import styles from './PhoneRemote.module.css';
 
 export type PhoneRemoteAction = Extract<BridgeAction, 'remoteon' | 'remoteoff' | 'remotepair'>;
 
-const NETWORK_NAME = { network: 'This Wi-Fi or hotspot', tailscale: 'Anywhere (Tailscale)' } as const;
+const NETWORK_NAME = { name: 'Any Wi-Fi or hotspot you share (always the same address)', network: 'This Wi-Fi or hotspot', tailscale: 'Anywhere (Tailscale)' } as const;
 
 /** Settings → Phone remote: turns the phone's server on, and shows what a phone needs to pair with it */
 export function PhoneRemote({ remote, onRequest }: { remote: PhoneRemoteStatus; onRequest: (action: PhoneRemoteAction) => void }) {

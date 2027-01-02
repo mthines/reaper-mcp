@@ -19,6 +19,9 @@ const MODES: { mode: Mode; label: string; icon: ReactNode }[] = [
 /** How long the tags stay where a person scrolled or pressed them */
 const HANDS_OFF_MS = 4000;
 
+/** For a row that opens below what was pressed, which can be the bottom of the screen; out here so it runs once, when the row appears */
+const bringIntoView = (row: HTMLElement | null) => row?.scrollIntoView?.({ block: 'nearest' });
+
 /** Connects the page to the phone's server, which serves this page */
 export function NavigatorPage() {
   const [client] = useState(
@@ -214,7 +217,7 @@ function SongControls({ nav, song }: { nav: NavigatorModel; song: Song }) {
       </div>
       {/* Stays open: the two ends are set one after the other, while the song plays */}
       {loopOptions && (
-        <div className={styles.loopOptions} role="group" aria-label="Loop options">
+        <div ref={bringIntoView} className={styles.loopOptions} role="group" aria-label="Loop options">
           <IconButton className={styles.tool} label="Loop from here" disabled={!nav.connected} onClick={() => nav.loopEdge('start')}><LoopEdgeIcon edge="start" />From here</IconButton>
           <IconButton className={styles.tool} label="Loop to here" disabled={!nav.connected} onClick={() => nav.loopEdge('end')}><LoopEdgeIcon edge="end" />To here</IconButton>
           <IconButton className={styles.tool} label="Clear loop" disabled={!nav.connected || !loop} onClick={() => nav.setLoop()}><ClearIcon />Clear</IconButton>
