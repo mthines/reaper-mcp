@@ -173,6 +173,9 @@ async function strip() {
         await moveTo(4);
         await page.waitForTimeout(600);
         check(await onTag(), `${at}: following the song took the tag with the keyboard's focus out of view`);
+        await page.getByRole('button', { name: 'Zoom in' }).focus();
+        await page.waitForTimeout(4500);
+        check((await look()).shows, `${at}: the strip did not catch up with the song once the keyboard left it`);
       }
       await page.context().close();
     }

@@ -230,14 +230,15 @@ function Tags({ song, parts, current, disabled, onPick }: { song: Song; parts: S
   useEffect(() => {
     let timer: number | undefined;
     const follow = () => {
+      // A tag the keyboard is on counts as hands on: it would leave the screen with the focus on it
+      if (list.current?.querySelector(':focus-visible')) touched.current = performance.now();
       const wait = touched.current + HANDS_OFF_MS - performance.now();
       if (wait > 0) {
         timer = window.setTimeout(follow, wait);
         return;
       }
       const tag = list.current?.querySelector<HTMLElement>('[aria-current]')?.parentElement;
-      // Not while the keyboard is on a tag: it would leave the screen with the focus on it
-      if (!list.current || !tag || list.current.querySelector(':focus-visible')) return;
+      if (!list.current || !tag) return;
       // A little in, so the one before it shows; scrollIntoView would move the page too
       list.current.scrollLeft = tag.offsetLeft - list.current.clientWidth * 0.1;
     };
