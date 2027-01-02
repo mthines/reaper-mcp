@@ -21,7 +21,7 @@ export interface Song {
   regions: (SongMark & { end: number })[];
 }
 
-export interface Section { key: string; name: string; start: number; end: number }
+export interface Section { key: string; name: string; start: number; end: number; color?: number; marker: boolean }
 
 /** A position that lands a rounding error before a beat is on that beat */
 const EPSILON = 1e-6;
@@ -68,17 +68,19 @@ export function rulerLabel(song: Song, position: number): string {
 /** The song's parts in order: its regions, or the stretches between markers when it has no regions */
 export function sections(song: Song): Section[] {
   const from = song.regions.length > 0
-    ? song.regions.map((r) => ({ key: `r${r.id}`, name: r.name || `Region ${r.id}`, start: r.start, end: r.end }))
+    ? song.regions.map((r) => ({ key: `r${r.id}`, name: r.name || `Region ${r.id}`, start: r.start, end: r.end, color: r.color, marker: false }))
     : song.markers.map((m) => ({
         key: `m${m.id}`,
         name: m.name || `Marker ${m.id}`,
         start: m.start,
+        color: m.color,
+        marker: true,
         end: Math.min(...song.markers.map((o) => o.start).filter((s) => s > m.start), Math.max(song.length, m.start)),
       }));
   return from.filter((s) => s.end > s.start).sort((a, b) => a.start - b.start);
 }
 
-/** Where a tap in the list goes: the sections, and the markers set inside regions */
+/** Where the tags go: the sections, and the markers set inside regions */
 export function stops(song: Song): Section[] {
   const markers = song.regions.length > 0 ? sections({ ...song, regions: [] }) : [];
   return [...sections(song), ...markers].sort((a, b) => a.start - b.start);

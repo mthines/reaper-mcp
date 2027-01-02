@@ -15,6 +15,7 @@ export { Mark } from './Mark.js';
 export { Markdown } from './Markdown.js';
 export type { GalleryItem, MarkdownDoc } from './Markdown.js';
 export { Notice } from './Notice.js';
+export { SiteFooter } from './SiteFooter.js';
 export { ResizeHandle, useDrawerWidth } from './ResizeHandle.js';
 export { Toggle } from './Toggle.js';
 export { HoverTip } from './HoverTip.js';

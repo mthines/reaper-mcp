@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { fn } from 'storybook/test';
-import { SONG } from './fixtures.js';
+import { LONG_SONG, SONG } from './fixtures.js';
 import { Navigator } from './index.js';
 import type { NavigatorModel } from './useNavigator.js';
 
@@ -32,6 +32,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 export const SeveralProjects: Story = { args: { nav: { ...nav, projects: [{ id: 'a', name: 'Night Drive, the long version with the second chorus and the new bridge v12.rpp' }, { id: 'b', name: 'Slow Song.rpp' }, { id: 'c', name: '' }] } } };
 export const PlayingALoop: Story = { args: { nav: { ...nav, mode: 'live', playing: true, repeat: true, loop: { start: 32, end: 56 } } } };
+export const LongSong: Story = { args: { nav: { ...nav, mode: 'live', song: LONG_SONG, position: 70, repeat: true } } };
 export const NoMixYet: Story = { args: { nav: { ...nav, mix: { state: 'none', error: undefined, playable: false, outdated: false } } } };
 export const Rendering: Story = { args: { nav: { ...nav, connected: false, mix: { state: 'rendering', error: undefined, playable: true, outdated: false } } } };
 export const RenderFailed: Story = { args: { nav: { ...nav, mix: { state: 'failed', error: 'REAPER could not render the mix. Look at REAPER on the computer for a message.', playable: false, outdated: false } } } };

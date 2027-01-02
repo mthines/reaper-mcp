@@ -1,9 +1,9 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent } from 'react';
-import { Icon, Markdown, type MarkdownDoc } from '../../components/index.js';
+import { Icon, Markdown, SiteFooter, type MarkdownDoc } from '../../components/index.js';
 import { Gallery } from './Gallery.js';
 import { CommandPaletteButton, useCommand } from '../command/index.js';
 import { GuideCommands } from './GuideCommands.js';
-import { DISCORD_URL, REPO_URL } from '../../lib/links.js';
+import { REPO_URL } from '../../lib/links.js';
 import { groupGuides, hasLevels, isRecipe, neighbours, pageHeadings, SECTIONS, type Guide, type GuideMeta, type Level } from './docs.js';
 import { useUrlState } from '../../lib/url-state.js';
 import { DEMO_PATH, DOCS_BASE, DOCS_HOME, useBridgeLink, useDocsPath, useGuide, useGuideIndex, type GuideState, type IndexState } from './useDocs.js';
@@ -131,12 +131,7 @@ export function DocsPage({
         </main>
       </div>
       {navOpen && <Drawer index={index} slug={slug} onClose={() => setNavOpen(false)} />}
-      <footer className={styles.siteFoot} data-testid="site-footer">
-        <span>Stuck, or something here is wrong?</span>
-        <a href={DISCORD_URL} target="_blank" rel="noreferrer">Ask on Discord</a>
-        <a href={`${REPO_URL}/issues`} target="_blank" rel="noreferrer">Report an issue</a>
-        <a href={REPO_URL} target="_blank" rel="noreferrer">GitHub</a>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

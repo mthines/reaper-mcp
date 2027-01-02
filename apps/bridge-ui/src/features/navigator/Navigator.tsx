@@ -1,19 +1,23 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Icon } from '../../components/index.js';
+import { Icon, SiteFooter } from '../../components/index.js';
+import { guideUrl } from '../../lib/links.js';
 import { useCopy } from '../../lib/useCopy.js';
-import { MarkIcon, PauseIcon, PlayIcon, RepeatIcon, StepIcon, ZoomIcon } from './icons.js';
+import { ClearIcon, ComputerIcon, FlagIcon, LoopEdgeIcon, LoopSectionIcon, MarkIcon, PauseIcon, PhoneIcon, PlayIcon, RepeatIcon, StepIcon, ZoomIcon } from './icons.js';
 import { Pairing } from './Pairing.js';
 import { SongMap } from './SongMap.js';
-import { barLabel, describePosition, rulerLabel, sectionAt, stepBar, stepMark, stops, type Song } from './song.js';
+import { barLabel, cssColor, describePosition, rulerLabel, sectionAt, stepBar, stepMark, stops, type Section, type Song } from './song.js';
 import { useView } from './view.js';
 import { useNavigator, type Mode, type NavigatorModel } from './useNavigator.js';
 import styles from './Navigator.module.css';
 
-const MODES: { mode: Mode; label: string }[] = [
-  { mode: 'phone', label: 'On this phone' },
-  { mode: 'live', label: 'On the Mac' },
+const MODES: { mode: Mode; label: string; icon: ReactNode }[] = [
+  { mode: 'phone', label: 'On this phone', icon: <PhoneIcon /> },
+  { mode: 'live', label: 'On the Mac', icon: <ComputerIcon /> },
 ];
+
+/** How long the tags stay where a person scrolled or pressed them */
+const HANDS_OFF_MS = 4000;
 
 /** Connects the page to the phone's server, which serves this page */
 export function NavigatorPage() {
@@ -41,15 +45,24 @@ function Connected() {
 }
 
 export function NavigatorView({ nav }: { nav: NavigatorModel }) {
-  const { song, error } = nav;
-  if (error?.code === 'not_paired') return <main className={styles.page}><Pairing onPaired={nav.retry} /></main>;
   return (
-    <main className={styles.page}>
+    <div className={styles.page}>
+      <main className={styles.main}>{nav.error?.code === 'not_paired' ? <Pairing onPaired={nav.retry} /> : <Paired nav={nav} />}</main>
+      <SiteFooter docsHref={guideUrl()} />
+    </div>
+  );
+}
+
+function Paired({ nav }: { nav: NavigatorModel }) {
+  const { song, error } = nav;
+  return (
+    <>
       {nav.projects.length > 1 ? <ProjectPicker nav={nav} /> : <h1 className={styles.title}>{song?.project || 'Navigator'}</h1>}
       <div className={styles.modes} role="radiogroup" aria-label="Listen">
-        {MODES.map(({ mode, label }) => (
+        {MODES.map(({ mode, label, icon }) => (
           <label key={mode} className={styles.mode}>
             <input type="radio" name="listen" checked={nav.mode === mode} onChange={() => nav.chooseMode(mode)} />
+            {icon}
             <span>{label}</span>
           </label>
         ))}
@@ -63,7 +76,7 @@ export function NavigatorView({ nav }: { nav: NavigatorModel }) {
       {nav.notice && <div className={styles.message} data-tone="bad" role="alert"><p>{nav.notice}</p></div>}
       <MixStatus nav={nav} />
       {song ? <SongControls key={nav.project} nav={nav} song={song} /> : !error && nav.mix.state !== 'rendering' && <p className={styles.loading} role="status">Reading the song…</p>}
-    </main>
+    </>
   );
 }
 
@@ -142,18 +155,27 @@ function SongControls({ nav, song }: { nav: NavigatorModel; song: Song }) {
   return (
     <>
       <div className={styles.readout}>
-        <div className={styles.section}>{section?.name ?? 'No section'}</div>
+        <div className={styles.section}>
+          {section ? (
+            <button className={styles.sectionName} aria-label={`Copy the name ${section.name}`} onClick={() => copy(section.name, 'section')}>
+              <span>{section.name}</span>
+              {copied === 'section' ? <Icon.Check /> : <Icon.Copy />}
+            </button>
+          ) : 'No section'}
+          <span className={styles.hint} aria-live="polite">{copied === 'section' && 'Copied'}</span>
+        </div>
         <div className={styles.bar} role="group" aria-label="Position">
           <span>Bar <b className="mono">{barLabel(song, position)}</b></span>
           <span className={styles.time}>{rulerLabel(song, position)}</span>
         </div>
         <button className={styles.button} onClick={() => copy(describePosition(song, position, loop), 'position')}>
-          {copied ? <Icon.Check /> : <Icon.Copy />}
-          <span aria-live="polite">{copied ? 'Copied' : 'Copy position'}</span>
+          {copied === 'position' ? <Icon.Check /> : <Icon.Copy />}
+          <span aria-live="polite">{copied === 'position' ? 'Copied' : 'Copy position'}</span>
         </button>
       </div>
 
       <SongMap song={song} position={position} loop={loop} looping={nav.repeat} disabled={!canSeek} map={map} onSeek={go} />
+      {parts.length > 0 && <Tags song={song} parts={parts} current={section?.key} disabled={!canSeek} onPick={(s) => go(s.start, s.end)} />}
       <div className={styles.zoom} role="group" aria-label="Zoom">
         <button className={styles.button} aria-label="Zoom out" disabled={!map.zoomed} onClick={() => map.zoomBy(0.5)}><ZoomIcon /></button>
         <button className={styles.button} disabled={!map.zoomed} onClick={map.showWhole}>Whole song</button>
@@ -170,11 +192,11 @@ function SongControls({ nav, song }: { nav: NavigatorModel; song: Song }) {
       </div>
 
       <div className={styles.loopRow} role="group" aria-label="Loop">
-        <button className={styles.button} aria-pressed={nav.repeat} disabled={!nav.connected} onClick={nav.toggleRepeat}><RepeatIcon />Repeat</button>
-        <button className={styles.button} aria-pressed={sectionLoops} disabled={!nav.connected || !section} onClick={() => section && nav.setLoop({ start: section.start, end: section.end })}>Loop section</button>
-        <button className={styles.button} disabled={!nav.connected} onClick={() => nav.loopEdge('start')}>Loop from here</button>
-        <button className={styles.button} disabled={!nav.connected} onClick={() => nav.loopEdge('end')}>Loop to here</button>
-        {loop && <button className={styles.button} disabled={!nav.connected} onClick={() => nav.setLoop()}>Clear loop</button>}
+        <button className={styles.tool} title="Repeat" aria-pressed={nav.repeat} disabled={!nav.connected} onClick={nav.toggleRepeat}><RepeatIcon />Repeat</button>
+        <button className={styles.tool} title="Loop section" aria-label="Loop section" aria-pressed={sectionLoops} disabled={!nav.connected || !section} onClick={() => section && nav.setLoop({ start: section.start, end: section.end })}><LoopSectionIcon />Section</button>
+        <button className={styles.tool} title="Loop from here" aria-label="Loop from here" disabled={!nav.connected} onClick={() => nav.loopEdge('start')}><LoopEdgeIcon edge="start" />From here</button>
+        <button className={styles.tool} title="Loop to here" aria-label="Loop to here" disabled={!nav.connected} onClick={() => nav.loopEdge('end')}><LoopEdgeIcon edge="end" />To here</button>
+        <button className={styles.tool} title="Clear loop" aria-label="Clear loop" disabled={!nav.connected || !loop} onClick={() => nav.setLoop()}><ClearIcon />Clear</button>
       </div>
       {loop && (
         <p className={styles.hint}>
@@ -182,23 +204,34 @@ function SongControls({ nav, song }: { nav: NavigatorModel; song: Song }) {
         </p>
       )}
 
-      {parts.length > 0 && (
-        <section aria-labelledby="sections-title">
-          <h2 id="sections-title" className={styles.heading}>Sections and markers</h2>
-          <ul className={styles.sections}>
-            {parts.map((s) => (
-              <li key={s.key}>
-                <button className={styles.part} aria-current={s.key === section?.key || undefined} disabled={!canSeek} onClick={() => go(s.start, s.end)}>
-                  <span className={styles.partName}>{s.name}</span>
-                  <span className={styles.partAt}>bar {barLabel(song, s.start)} · {rulerLabel(song, s.start)}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
       <AddMarker nav={nav} />
     </>
+  );
+}
+
+/** The sections and markers in the song's order, in one line under the map; it goes along with the song */
+function Tags({ song, parts, current, disabled, onPick }: { song: Song; parts: Section[]; current?: string; disabled: boolean; onPick: (part: Section) => void }) {
+  const list = useRef<HTMLUListElement>(null);
+  const touched = useRef(-HANDS_OFF_MS);
+  const handsOn = () => { touched.current = performance.now(); };
+  useEffect(() => {
+    const tag = list.current?.querySelector<HTMLElement>('[aria-current]')?.parentElement;
+    if (!list.current || !tag || performance.now() - touched.current < HANDS_OFF_MS) return;
+    // A little in, so the one before it shows; scrollIntoView would move the page too
+    list.current.scrollLeft = tag.offsetLeft - list.current.clientWidth * 0.1;
+  }, [current]);
+  return (
+    <ul ref={list} className={styles.tags} aria-label="Sections and markers" onPointerDown={handsOn} onWheel={handsOn} onTouchMove={handsOn}>
+      {parts.map((s) => (
+        <li key={s.key}>
+          <button className={styles.tag} aria-current={s.key === current || undefined} disabled={disabled} onClick={() => onPick(s)}>
+            <span className={styles.swatch} data-marker={s.marker || undefined} style={{ color: cssColor(s.color) }} aria-hidden>{s.marker && <FlagIcon />}</span>
+            <span className={styles.tagName}>{s.name}</span>
+            <span className={styles.tagAt}>bar {barLabel(song, s.start)}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 

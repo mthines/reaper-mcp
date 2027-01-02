@@ -1,0 +1,186 @@
+// Opens the phone's page in the built app, in a real browser, against a stand-in for the phone's server, and fails when
+// the loop controls leave their one row, the tags do not follow the song, or the keyboard cannot reach what is drawn.
+//   node apps/bridge-ui/e2e/phone-page.mjs [loop-row | strip | keyboard]    (all three without one)
+// Needs `pnpm nx build bridge-ui` first and a Chromium (`pnpm --filter @mthines/reaper-bridge-ui exec playwright install chromium`).
+import http from 'node:http';
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const html = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../../dist/apps/bridge-ui/mcp_bridge.html'));
+const WIDTHS = [320, 375, 768, 1280];
+
+/** 2 s a bar; `regions` of 16 s, each with two markers inside */
+const song = (regions) => ({
+  project: 'Night Drive', changes: 'a:1', length: regions * 16, rulerOffset: 0, firstBar: 1, moreItems: 0, meters: [[1, 4]],
+  bars: Array.from({ length: regions * 8 }, (_, i) => i * 2),
+  tracks: [{ index: 0, name: 'Drums', items: [{ start: 0, length: regions * 16 }] }],
+  regions: Array.from({ length: regions }, (_, i) => ({ id: i + 1, name: i === 1 ? 'Chorus with the whole band, the extra guitars and the choir' : `Part ${i + 1}`, start: i * 16, end: i * 16 + 16 })),
+  markers: Array.from({ length: regions * 2 }, (_, i) => ({ id: i + 1, name: i % 2 ? '' : 'the snare is far too loud here, bring it down', start: i * 8 + 4 })),
+});
+const LONG = song(20);
+const SHORT = song(2);
+
+let server;
+const reset = (s) => { server = { song: s, transport: { changes: 'a:1', projects: [{ id: 'a', name: 'Night Drive.rpp' }], playing: false, paused: false, recording: false, position: 20, repeat: false } }; };
+const web = http.createServer(async (req, res) => {
+  const json = (body) => res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(body));
+  if (req.url === '/phone') return res.writeHead(200, { 'content-type': 'text/html' }).end(html);
+  if (req.url === '/api/song') return json(server.song);
+  if (req.url === '/api/transport') {
+    let body = '';
+    for await (const part of req) body += part;
+    const c = JSON.parse(body);
+    if (c.action === 'seek') server.transport.position = c.position;
+    if (c.action === 'repeat') server.transport.repeat = c.on;
+    if (c.action === 'loop') Object.assign(server.transport, { loopStart: c.start, loopEnd: c.end });
+  }
+  if (req.url.startsWith('/api/')) return json({ transport: server.transport, mix: { state: 'none' } });
+  res.writeHead(404).end();
+});
+await new Promise((r) => web.listen(0, '127.0.0.1', r));
+const origin = `http://127.0.0.1:${web.address().port}`;
+
+const failures = [];
+const check = (ok, what) => { if (!ok) failures.push(what); };
+const browser = await chromium.launch();
+
+async function open(width, s, options = {}) {
+  reset(s);
+  const ctx = await browser.newContext({ viewport: { width, height: 700 }, ...options });
+  await ctx.route((url) => url.origin !== origin, (route) => route.fulfill({ status: 204 }));
+  await ctx.addInitScript(() => localStorage.setItem('reaper-navigator-mode', 'live'));
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => failures.push(`${width}: page error: ${e.message}`));
+  await page.goto(`${origin}/phone`);
+  await page.getByRole('list', { name: 'Sections and markers' }).waitFor();
+  return page;
+}
+const noSidewaysScroll = async (page, at) => check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${at}: the page scrolls sideways`);
+
+async function loopRow() {
+  for (const width of WIDTHS) {
+    const page = await open(width, SHORT);
+    const measure = () => page.getByRole('group', { name: 'Loop' }).getByRole('button').evaluateAll((buttons) => buttons.map((b) => {
+      const box = b.getBoundingClientRect();
+      const words = document.createRange();
+      words.selectNodeContents([...b.childNodes].find((n) => n.nodeType === Node.TEXT_NODE));
+      const w = words.getBoundingClientRect();
+      return { name: b.title, x: box.x, y: box.y + scrollY, icon: !!b.querySelector('svg'), whole: w.width > 0 && w.left >= box.left && w.right <= box.right && w.bottom <= box.bottom };
+    }));
+    const before = await measure();
+    await page.getByRole('button', { name: 'Loop section' }).click();
+    await page.getByText(/^Looping bar/).waitFor();
+    const after = await measure();
+    for (const [state, row] of [['no loop', before], ['a loop', after]]) {
+      const at = `${width}, ${state}`;
+      check(row.map((b) => b.name).join() === 'Repeat,Loop section,Loop from here,Loop to here,Clear loop', `${at}: controls are ${row.map((b) => b.name)}`);
+      check(new Set(row.map((b) => b.y)).size === 1, `${at}: the loop controls are on several rows`);
+      for (const b of row) check(b.icon && b.whole, `${at}: ${b.name} has no icon, or its word is cut off`);
+    }
+    check(JSON.stringify(before.map(({ x, y }) => [x, y])) === JSON.stringify(after.map(({ x, y }) => [x, y])), `${width}: setting a loop moves the controls`);
+    await noSidewaysScroll(page, width);
+    await page.context().close();
+  }
+}
+
+async function strip() {
+  for (const width of WIDTHS) {
+    for (const reducedMotion of ['no-preference', 'reduce']) {
+      const at = `${width}, motion ${reducedMotion}`;
+      const page = await open(width, LONG, { reducedMotion });
+      const list = page.getByRole('list', { name: 'Sections and markers' });
+      const look = () => list.evaluate((ul) => {
+        const box = ul.getBoundingClientRect();
+        const tag = ul.querySelector('[aria-current]');
+        const t = tag?.getBoundingClientRect();
+        return {
+          tags: ul.children.length, rows: new Set([...ul.children].map((li) => li.getBoundingClientRect().y)).size,
+          scrolls: ul.scrollWidth > ul.clientWidth, left: ul.scrollLeft, behavior: getComputedStyle(ul).scrollBehavior, pageY: scrollY,
+          gap: box.top - document.querySelector('[role=slider]').getBoundingClientRect().bottom,
+          current: tag?.textContent, shows: !!t && t.left >= 0 && t.left < box.right - 40,
+        };
+      });
+      /** The song moves on in REAPER; the page hears of it with its next question */
+      const moveTo = async (part) => {
+        server.transport.position = (part - 1) * 16 + 1;
+        await list.locator('[aria-current]', { hasText: `Part ${part}bar` }).waitFor();
+      };
+      await page.evaluate(() => scrollTo(0, 40));
+      const first = await look();
+      check(first.tags === 60 && first.rows === 1 && first.scrolls, `${at}: ${first.tags} tags on ${first.rows} rows, scrolls: ${first.scrolls}`);
+      check(first.gap >= 0 && first.gap < 24, `${at}: the strip is ${first.gap} px under the map`);
+      check(first.behavior === (reducedMotion === 'reduce' ? 'auto' : 'smooth'), `${at}: scrolls ${first.behavior}`);
+      await noSidewaysScroll(page, at);
+
+      await moveTo(12);
+      await page.waitForTimeout(reducedMotion === 'reduce' ? 50 : 1500);
+      const followed = await look();
+      check(followed.shows && followed.left > first.left, `${at}: the tag of ${followed.current} is out of view`);
+      check(followed.pageY === first.pageY, `${at}: following the song moved the page`);
+
+      await list.hover();
+      await page.mouse.wheel(-300, 0);
+      await page.waitForTimeout(600);
+      const held = await look();
+      check(held.left < followed.left, `${at}: the strip did not scroll by hand`);
+      await moveTo(15);
+      await page.waitForTimeout(600);
+      check((await look()).left === held.left, `${at}: the strip moved away while the person was scrolling it`);
+      await page.context().close();
+    }
+  }
+}
+
+async function keyboard() {
+  for (const width of [320, 1280]) {
+    const page = await open(width, SHORT);
+    // Set in REAPER: a click here would be where Tab goes on from
+    Object.assign(server.transport, { loopStart: 16, loopEnd: 32, repeat: true });
+    await page.getByText(/^Looping bar/).waitFor();
+    const seen = [];
+    for (let i = 0; i < 60; i++) {
+      await page.keyboard.press('Tab');
+      const el = await page.evaluate(() => {
+        const a = document.activeElement;
+        if (!a || a === document.body) return null;
+        const ring = getComputedStyle(a.matches('[type=radio]') ? a.parentElement : a);
+        const box = a.getBoundingClientRect();
+        const own = [...a.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.data).join('');
+        return {
+          name: a.getAttribute('aria-label') ?? a.labels?.[0]?.innerText ?? a.innerText, word: own, tag: a.tagName,
+          ring: ring.outlineStyle !== 'none' && parseFloat(ring.outlineWidth) > 0, top: box.top + scrollY, bottom: box.bottom + scrollY, height: box.height,
+        };
+      });
+      if (!el) break;
+      seen.push(el);
+    }
+    const names = seen.map((e) => e.name.replace(/\s+/g, ' ').trim());
+    const wanted = [/^Copy the name /, /^Copy position/, /^Position in the song/, /^Part 1 bar 1\.1/, /^the snare/, /^Chorus with/, /^Zoom in/, /^Play$/, /^Repeat$/, /^Loop section$/, /^Loop from here$/, /^Loop to here$/, /^Clear loop$/, /^Marker at/, /^Add marker/, /^Docs$/, /^Ask on Discord$/, /^Report an issue$/, /^GitHub$/];
+    const order = wanted.map((w) => names.findIndex((n) => w.test(n)));
+    check(order.every((n, i) => n >= 0 && (i === 0 || n > order[i - 1])), `${width}: Tab goes ${names.join(' → ')}`);
+    seen.forEach((e, i) => {
+      check(e.ring, `${width}: ${names[i]} shows no focus ring`);
+      check(names[i] !== '' && names[i].toLowerCase().includes(e.word.trim().toLowerCase()), `${width}: ${names[i]} does not hold its word ${e.word}`);
+      check(e.tag === 'A' || e.height >= 44, `${width}: ${names[i]} is ${e.height} px high`);
+      check(i === 0 || e.bottom > seen[i - 1].top, `${width}: ${names[i]} is drawn above ${names[i - 1]} but comes after it`);
+    });
+    await page.context().close();
+  }
+}
+
+const parts = { 'loop-row': loopRow, strip, keyboard };
+const only = process.argv[2];
+try {
+  for (const [name, run] of Object.entries(parts)) if (!only || name === only) await run();
+} finally {
+  await browser.close();
+  web.close();
+}
+if (only && !parts[only]) failures.push(`no check named ${only}`);
+if (failures.length) {
+  console.error(failures.join('\n'));
+  process.exit(1);
+}
+console.log(`phone page: ${only ?? Object.keys(parts).join(', ')} ok`);

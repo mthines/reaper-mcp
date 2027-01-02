@@ -170,6 +170,65 @@ describe('main controls', TIMEOUT, () => {
     await waitFor(() => expect(server.transport.repeat).toBe(false));
   });
 
+  it('clears the loop, once, and only when there is one', async () => {
+    await openLive();
+    expect(button('Clear loop')).toBeDisabled();
+    await userEvent.click(button(/^Verse/));
+    await userEvent.click(button('Loop section'));
+    await waitFor(() => expect(button('Clear loop')).toBeEnabled());
+    button('Clear loop').click();
+    button('Clear loop').click();
+    await waitFor(() => expect(button('Clear loop')).toBeDisabled());
+    expect(server.commands.filter((c) => c.action === 'loop')).toEqual([{ action: 'loop', start: 16, end: 32 }, { action: 'loop' }]);
+    expect(page.queryByText(/Looping bar/)).toBeNull();
+  });
+
+  it('copies the section’s name alone, and has nothing to copy outside one', async () => {
+    const write = vi.fn(async (_text: string) => undefined);
+    vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { clipboard: { writeText: write } }));
+    await openLive();
+    await userEvent.click(button(/^Chorus/));
+    await waitFor(() => expect(server.transport.position).toBe(32));
+    button('Copy the name Chorus').click();
+    await waitFor(() => expect(page.getByText('Copied')).toBeInTheDocument());
+    expect(write.mock.calls).toEqual([['Chorus']]);
+    expect(button('Copy position')).toBeInTheDocument();
+    expect(server.commands).toEqual([{ action: 'seek', position: 32 }]);
+    // The last region ends at 56, the song at 80
+    server.transport = { ...server.transport, position: 60 };
+    await waitFor(() => expect(page.getByText('No section')).toBeInTheDocument());
+    expect(page.queryByRole('button', { name: /^Copy the name/ })).toBeNull();
+  });
+
+  it('lists the sections and markers as one strip of tags, in the song’s order and REAPER’s colours', async () => {
+    server.song = { ...SONG, regions: SONG.regions.map((r) => (r.name === 'Verse' ? { ...r, color: 0xf3a6c0 } : r)) };
+    await openLive();
+    const tags = within(page.getByRole('list', { name: 'Sections and markers' })).getAllByRole('button');
+    expect(tags.map((t) => t.textContent)).toEqual(['Introbar 5.1', 'Versebar 13.1', 'Chorusbar 21.1', 'fix snarebar 25.1']);
+    expect(tags.map((t) => t.querySelector('svg') !== null)).toEqual([false, false, false, true]);
+    expect(tags[1].querySelector('[style]')).toHaveStyle({ color: 'rgb(243, 166, 192)' });
+    await userEvent.click(tags[3]);
+    await waitFor(() => expect(server.commands).toEqual([{ action: 'seek', position: 40 }]));
+    expect(tags.map((t) => t.getAttribute('aria-current'))).toEqual([null, null, 'true', null]);
+  });
+
+  it('ends with the footer, also before the phone is paired', async () => {
+    const links = () => within(page.getByRole('contentinfo')).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href'), a.getAttribute('target')]);
+    const all = [
+      ['Docs', expect.stringMatching(/\/docs$/), '_blank'],
+      ['Ask on Discord', expect.stringContaining('discord.gg'), '_blank'],
+      ['Report an issue', 'https://github.com/mthines/reaper-mcp/issues', '_blank'],
+      ['GitHub', 'https://github.com/mthines/reaper-mcp', '_blank'],
+    ];
+    await openLive();
+    expect(links()).toEqual(all);
+    close();
+    server.code = 'ABCD2345';
+    open();
+    await appear('Pair');
+    expect(links()).toEqual(all);
+  });
+
   it('works from the keyboard alone', async () => {
     await openLive();
     const map = page.getByRole('slider', { name: 'Position in the song' });
@@ -209,6 +268,16 @@ describe('main controls', TIMEOUT, () => {
 });
 
 describe('listening modes', TIMEOUT, () => {
+  it('each has its own icon in front of its name', async () => {
+    await openLive();
+    const icons = ['On this phone', 'On the Mac'].map((name) => {
+      const label = page.getByRole('radio', { name }).closest('label');
+      expect(label?.querySelector('svg + span')).toHaveTextContent(name);
+      return label?.querySelector('svg')?.innerHTML;
+    });
+    expect(icons[0]).not.toBe(icons[1]);
+  });
+
   it('on this phone plays the mix from the chosen spot and never starts REAPER', async () => {
     server.mix = READY;
     open();
