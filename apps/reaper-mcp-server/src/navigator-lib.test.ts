@@ -31,17 +31,16 @@ const FAKE = `
     return 2 + math.floor((t - 4) / 3), (t - 4) % 3
   end
   api = {
-    CountTracks = function() return #tracks end,
-    -- A tab names its first track object in [3]; objects are "<guid>/<which load of the file made it>"
+    CountTracks = function(p)
+      if p == 0 then return #tracks end
+      for _, t in ipairs(tabs) do if t[1] == p then return #(t[3] or {}) end end
+    end,
+    -- A tab's track objects are in [3], "<guid>/<which load of the file made it>"
     GetTrack = function(p, i)
       if p == 0 then return tracks[i + 1] end
-      for _, t in ipairs(tabs) do if t[1] == p then return t[3] end end
+      for _, t in ipairs(tabs) do if t[1] == p then return (t[3] or {})[i + 1] end end
     end,
     GetTrackGUID = function(t) return t:match("^[^/]+") end,
-    ValidatePtr2 = function(p, track)
-      for _, t in ipairs(tabs) do if t[1] == p then return t[3] == track or t.kept == track end end
-      return false
-    end,
     genGuid = function() guids = (guids or 0) + 1; return "{guid " .. guids .. "}" end,
     GetTrackName = function(t) return true, t.name end,
     GetTrackColor = function(t) return t.color end,
@@ -208,19 +207,22 @@ describe('transport', () => {
   it('lists open projects under an id that stays with the song, not with its tab or file name', async () => {
     const lua = await start();
     const id = async () => (await lua.doString('return lib.stamp(api)')) as string;
-    await lua.doString('tabs[1] = { "tab 1", "", "drums/1" }');
+    await lua.doString('tabs[1] = { "tab 1", "", { "drums/1", "bass/1" } }');
     const song = await id();
+    await lua.doString('tabs[1][3] = { "bass/1" }');
+    expect(await id(), 'its first track deleted before it was ever saved').toBe(song);
     await lua.doString('tabs[1][2] = "/music/song.rpp"');
     expect(await id(), 'first save').toBe(song);
     await lua.doString('tabs[1][2] = "/music/song_1.rpp"');
     expect(await id(), 'saved as a new version').toBe(song);
-    await lua.doString('tabs[1].kept = "drums/1"; tabs[1][3] = "intro/1"; tabs[1][2] = "/music/song_2.rpp"');
+    await lua.doString('tabs[1][3] = { "intro/1", "bass/1" }; tabs[1][2] = "/music/song_2.rpp"');
     expect(await id(), 'saved again after a track was added on top').toBe(song);
-    // REAPER keeps the tab when another file is opened in it, and an older version has the same track GUIDs
-    await lua.doString('tabs[1] = { "tab 1", "/music/song_1.rpp", "intro/2" }');
+    // REAPER keeps the tab when another file is opened in it. An older version has the same track GUIDs, and one of its
+    // tracks can land where the old one was
+    await lua.doString('tabs[1] = { "tab 1", "/music/song_1.rpp", { "intro/2", "bass/1" } }');
     const older = await id();
     expect(older, 'an older version opened').not.toBe(song);
-    await lua.doString('tabs[1] = { "tab 1", "/other/song_1.rpp", "intro/3" }');
+    await lua.doString('tabs[1] = { "tab 1", "/other/song_1.rpp", { "intro/3", "bass/3" } }');
     expect(await id(), 'the same file name from another folder').not.toBe(older);
   });
 

@@ -12,15 +12,23 @@ M.MAX_BARS = 5000
 
 local BARS = 1 -- format_timestr_pos mode: measures.beats
 
--- What was last seen in each tab, by the tab's pointer: { id, path, track, guid }
+-- What was last seen in each tab, by the tab's pointer: { id, path, tracks = { [guid] = track } }
 local seen = {}
 
 -- Whether a tab still holds the project it did. REAPER keeps the tab's pointer when another file is opened there, and
--- the path changes when the same song is saved as a new version. Its tracks tell: saving keeps them, opening makes new ones.
-local function same_project(api, project, was, path)
+-- the path changes when the same song is saved as a new version. Its tracks tell: saving, deleting some and undo leave the
+-- others where they are, opening a file makes new ones. All must agree, because a few of many can land where an old one was.
+local function same_project(was, path, tracks)
   if path ~= "" and path == was.path then return true end
-  if not was.track then return path == was.path end
-  return api.ValidatePtr2(project, was.track, "MediaTrack*") and api.GetTrackGUID(was.track) == was.guid
+  if not next(was.tracks) then return path == was.path end
+  local kept = false
+  for guid, track in pairs(tracks) do
+    if was.tracks[guid] then
+      if was.tracks[guid] ~= track then return false end
+      kept = true
+    end
+  end
+  return kept
 end
 
 -- Names an open project for as long as it stays open: an id of its own, and the file name ("" before its first save)
@@ -28,11 +36,12 @@ local function project_id(api, project, path)
   path = path or ""
   local key = tostring(project)
   local was = seen[key]
-  local track = api.GetTrack(project, 0)
-  seen[key] = {
-    id = was and same_project(api, project, was, path) and was.id or api.genGuid(""),
-    path = path, track = track, guid = track and api.GetTrackGUID(track),
-  }
+  local tracks = {}
+  for i = 0, api.CountTracks(project) - 1 do
+    local track = api.GetTrack(project, i)
+    tracks[api.GetTrackGUID(track)] = track
+  end
+  seen[key] = { id = was and same_project(was, path, tracks) and was.id or api.genGuid(""), path = path, tracks = tracks }
   return seen[key].id, path:match("([^/\\]+)$") or ""
 end
 
