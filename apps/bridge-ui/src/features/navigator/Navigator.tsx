@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Icon, IconButton, SiteFooter } from '../../components/index.js';
 import { guideUrl } from '../../lib/links.js';
 import { useCopy } from '../../lib/useCopy.js';
-import { ClearIcon, ComputerIcon, FlagIcon, LoopEdgeIcon, LoopSectionIcon, MarkIcon, PauseIcon, PhoneIcon, PlayIcon, RepeatIcon, StepIcon, ZoomIcon } from './icons.js';
+import { ClearIcon, ComputerIcon, FlagIcon, LoopEdgeIcon, LoopSectionIcon, MarkIcon, OptionsIcon, PauseIcon, PhoneIcon, PlayIcon, RepeatIcon, StepIcon, ZoomIcon } from './icons.js';
 import { Pairing } from './Pairing.js';
 import { SongMap } from './SongMap.js';
 import { barLabel, cssColor, describePosition, rulerLabel, sectionAt, stepBar, stepMark, stops, type Section, type Song } from './song.js';
@@ -138,6 +138,7 @@ function SongControls({ nav, song }: { nav: NavigatorModel; song: Song }) {
   const { position, loop, playing } = nav;
   const map = useView(song.length, position);
   const [markerAt, setMarkerAt] = useState<number | null>(null);
+  const [loopOptions, setLoopOptions] = useState(false);
   const addMarker = useRef<HTMLButtonElement>(null);
   if (song.length === 0) return <p className={styles.loading} role="status">This project is empty. Add something in REAPER and it shows up here.</p>;
 
@@ -191,7 +192,7 @@ function SongControls({ nav, song }: { nav: NavigatorModel; song: Song }) {
 
       <SongMap song={song} position={position} loop={loop} looping={nav.repeat} disabled={!canSeek} map={map} onSeek={go} />
       {parts.length > 0 && <Tags song={song} parts={parts} current={section?.key} disabled={!canSeek} onPick={(s) => go(s.start, s.end)} />}
-      <div className={styles.zoom} role="group" aria-label="Zoom">
+      <div className={styles.iconRow} role="group" aria-label="Zoom">
         <IconButton label="Zoom out" disabled={!map.zoomed} onClick={() => map.zoomBy(0.5)}><ZoomIcon /></IconButton>
         <IconButton label="Whole song" disabled={!map.zoomed} onClick={map.showWhole}><Icon.Whole /></IconButton>
         <IconButton label="Zoom in" disabled={map.closest} onClick={() => map.zoomBy(2)}><ZoomIcon closer /></IconButton>
@@ -206,13 +207,19 @@ function SongControls({ nav, song }: { nav: NavigatorModel; song: Song }) {
         <IconButton className={styles.round} label="Next marker" disabled={!canSeek || nextMark === undefined} onClick={() => nextMark !== undefined && goToMark(nextMark)}><MarkIcon /></IconButton>
       </div>
 
-      <div className={styles.loopRow} role="group" aria-label="Loop">
-        <IconButton className={styles.tool} label="Repeat" aria-pressed={nav.repeat} disabled={!nav.connected} onClick={nav.toggleRepeat}><RepeatIcon />Repeat</IconButton>
-        <IconButton className={styles.tool} label="Loop section" aria-pressed={sectionLoops} disabled={!nav.connected || !section} onClick={() => section && nav.setLoop({ start: section.start, end: section.end })}><LoopSectionIcon />Section</IconButton>
-        <IconButton className={styles.tool} label="Loop from here" disabled={!nav.connected} onClick={() => nav.loopEdge('start')}><LoopEdgeIcon edge="start" />From here</IconButton>
-        <IconButton className={styles.tool} label="Loop to here" disabled={!nav.connected} onClick={() => nav.loopEdge('end')}><LoopEdgeIcon edge="end" />To here</IconButton>
-        <IconButton className={styles.tool} label="Clear loop" disabled={!nav.connected || !loop} onClick={() => nav.setLoop()}><ClearIcon />Clear</IconButton>
+      <div className={styles.iconRow} role="group" aria-label="Loop">
+        <IconButton label="Repeat" aria-pressed={nav.repeat} disabled={!nav.connected} onClick={nav.toggleRepeat}><RepeatIcon /></IconButton>
+        <IconButton label="Loop section" aria-pressed={sectionLoops} disabled={!nav.connected || !section} onClick={() => section && nav.setLoop({ start: section.start, end: section.end })}><LoopSectionIcon /></IconButton>
+        <IconButton label="Loop options" aria-expanded={loopOptions} onClick={() => setLoopOptions(!loopOptions)}><OptionsIcon /></IconButton>
       </div>
+      {/* Stays open: the two ends are set one after the other, while the song plays */}
+      {loopOptions && (
+        <div className={styles.loopOptions} role="group" aria-label="Loop options">
+          <IconButton className={styles.tool} label="Loop from here" disabled={!nav.connected} onClick={() => nav.loopEdge('start')}><LoopEdgeIcon edge="start" />From here</IconButton>
+          <IconButton className={styles.tool} label="Loop to here" disabled={!nav.connected} onClick={() => nav.loopEdge('end')}><LoopEdgeIcon edge="end" />To here</IconButton>
+          <IconButton className={styles.tool} label="Clear loop" disabled={!nav.connected || !loop} onClick={() => nav.setLoop()}><ClearIcon />Clear</IconButton>
+        </div>
+      )}
       {loop && (
         <p className={styles.hint}>
           {nav.repeat ? 'Looping' : 'Loop set, Repeat is off:'} bar {barLabel(song, loop.start)} to {barLabel(song, loop.end)} ({rulerLabel(song, loop.start)} to {rulerLabel(song, loop.end)})
