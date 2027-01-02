@@ -20,7 +20,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function start(standing: { inCharge?: () => boolean; turnedOff?: () => boolean } = {}) {
+async function start(standing: { inCharge?: () => boolean; turnedOff?: () => boolean; instances?: () => Map<string, { bridge: Bridge; mix: Mix }> } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'remote-test-'));
   writeFileSync(join(dir, 'page.html'), '<title>Navigator</title>');
   writeFileSync(join(dir, 'mcp_bridge_icon_192.png'), 'icon');
@@ -74,6 +74,46 @@ async function start(standing: { inCharge?: () => boolean; turnedOff?: () => boo
   };
   return { dir, base, calls, reaper, phones, mix, clock, get, post, pair, readyMix, forget: () => { cookie = ''; } };
 }
+
+describe('computer-wide pairing', () => {
+  it('discovers running instances after pairing and isolates their songs, controls and audio', async () => {
+    const instances = new Map<string, { bridge: Bridge; mix: Mix }>();
+    const s = await start({ instances: () => instances });
+    const target = '?instance=studio';
+    expect((await s.get('/api/state' + target)).status).toBe(401);
+    await s.pair();
+    const original = await s.readyMix();
+    let position = 3;
+    const bridge: Bridge = async (type, params) => {
+      if (type === '_navigator_feed') return { success: true, data: { project: 'Demo', changes: 'a:1' } };
+      if (type === '_navigator_render') return { success: true, data: { changes: 'a:1', length: 7, wavPath: join(s.dir, 'render.wav') } };
+      if (params?.['action'] === 'seek') position = Number(params['position']);
+      return { success: true, data: { changesBefore: 'a:1', changes: 'a:1', position, projects: [{ id: 'a', name: 'Demo' }] } };
+    };
+    const mix = new Mix(bridge, join(s.dir, 'studio'), async (path) => ({ path, type: 'audio/wav' }));
+    instances.set('studio', { bridge, mix });
+    s.reaper.answer = { success: true, data: { changes: 'a:1', projects: [{ id: 'a', name: 'Main' }] } };
+    const state = async (query = '') => (await s.get('/api/state' + query)).json() as Promise<{
+      transport: { projects: { name: string; instance: string }[] }; mix: { id: string; length: number };
+    }>;
+    expect((await state()).transport.projects).toEqual([{ id: 'a', name: 'Main', instance: 'default' }, { id: 'a', name: 'Demo', instance: 'studio' }]);
+    expect(await (await s.get('/api/song' + target)).json()).toMatchObject({ project: 'Demo' });
+    const result = await s.post('/api/transport' + target, { action: 'seek', position: 6 });
+    expect(await result.json()).toMatchObject({ transport: { position: 6 }, mix: { state: 'none' } });
+    expect((await s.get('/api/mix/' + original.id + target)).status).toBe(404);
+    await s.post('/api/mix' + target, {});
+    await mix.settled();
+    const demo = (await state(target)).mix;
+    expect(demo.length).toBe(7);
+    expect((await s.get('/api/mix/' + demo.id + target, { range: 'bytes=0-1' })).status).toBe(206);
+    expect((await state()).mix.id).toBe(original.id);
+    instances.clear();
+    const before = s.calls.length;
+    expect((await s.post('/api/transport' + target, { action: 'play' })).status).toBe(409);
+    expect(s.calls).toHaveLength(before);
+    expect((await state()).transport.projects).toHaveLength(1);
+  });
+});
 
 const PAGE = { 'x-reaper-mcp-page': '1' };
 
@@ -302,7 +342,7 @@ describe('one render', () => {
     s.reaper.holdRender = true;
     await Promise.all([s.post('/api/mix', {}), s.post('/api/mix', {})]);
     await vi.waitFor(() => expect(s.reaper.finishRender).not.toBeNull());
-    expect(await (await s.get('/api/state')).json()).toEqual({ transport: null, mix: { state: 'rendering' } });
+    expect(await (await s.get('/api/state')).json()).toEqual({ instance: 'default', transport: null, mix: { state: 'rendering' } });
     s.reaper.finishRender!();
     await s.mix.settled();
     expect(s.reaper.renders).toBe(1);

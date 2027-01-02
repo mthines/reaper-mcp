@@ -8,14 +8,16 @@
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import type { Server } from 'node:http';
 import { networkInterfaces, tmpdir, type NetworkInterfaceInfo } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { ensureBridgeDir, sendCommand, withdrawCommands } from '../bridge.js';
+import { defaultResourcePath, ensureBridgeDir, getReaperResourcePath, sendCommand, withdrawCommands } from '../bridge.js';
+import { bridgeAlive, listInstances } from '../instance.js';
 import { Mix } from './mix.js';
 import { Phones } from './phones.js';
-import { createRemoteServer, type Bridge } from './server.js';
+import { createRemoteServer, type Bridge, type Target } from './server.js';
 
 /** mcp_remote_lib.lua shows what follows this in Settings, so those messages are written for a person */
 const CANNOT_START = 'Phone remote could not start. ';
@@ -62,12 +64,6 @@ export function addresses(port: number, name?: string, interfaces: NodeJS.Dict<N
   if (name && out.some((a) => a.kind === 'network')) out.push({ url: `http://${name}:${port}/phone`, kind: 'name' });
   return out.sort((a, b) => a.kind.localeCompare(b.kind)); // name, network, tailscale
 }
-
-const bridge: Bridge = async (type, params, timeoutMs) => {
-  // Internal commands are not CommandTypes: they are no tools
-  const res = await sendCommand(type as Parameters<typeof sendCommand>[0], params, timeoutMs);
-  return { ...res, unreachable: !res.success && /^(Timeout|Bridge not running):/.test(res.error ?? '') };
-};
 
 /** Listens on `own`, the port it had before, or else on `first` or the next free one: a second REAPER's remote takes the one after. */
 async function listen(server: Server, first: number, own?: number): Promise<number> {
@@ -127,12 +123,45 @@ export async function remoteCommand(argv: string[], pageFile: string): Promise<n
   const phonesFile = file('remote_phones.json');
   const phones = new Phones(phonesFile);
   const inCharge = () => textOf(onFile) === run;
-  // Preparing a mix takes several commands: once the remote is off, the ones still to come stay unsent
-  const whileInCharge: Bridge = async (...command) => (inCharge() ? bridge(...command) : { success: false, unreachable: true });
-  const mix = new Mix(whileInCharge, scratch);
+  const home = resolve(getReaperResourcePath());
+  const host = listInstances().find((i) => resolve(i.resourcePath) === home)?.name ?? 'default';
+  function target(peer?: string) {
+    const peerDir = peer && join(peer, 'Scripts', 'mcp_bridge_data');
+    const bridge: Bridge = async (type, params, timeoutMs) => {
+      // Rendering takes several commands. Check ownership again before each one.
+      if (!inCharge() || (peer && !bridgeAlive(peer))) return { success: false, unreachable: true };
+      const reply = await sendCommand(type as Parameters<typeof sendCommand>[0], params, timeoutMs, peerDir);
+      return { ...reply, unreachable: !reply.success && /^(Timeout|Bridge not running):/.test(reply.error ?? '') };
+    };
+    const mixDir = join(scratch, randomUUID());
+    return { bridge, mix: new Mix(bridge, mixDir), mixDir };
+  }
+  const peers = new Map<string, ReturnType<typeof target>>();
+  function instances() {
+    const running = new Map<string, Target>();
+    const active = new Set<string>();
+    const all = [{ name: 'default', resourcePath: defaultResourcePath() }, ...listInstances()];
+    for (const { name, resourcePath } of all) {
+      const path = resolve(resourcePath);
+      if (path === home || name === host) continue;
+      const previous = peers.get(path);
+      if (!bridgeAlive(path) && previous?.mix.status().state !== 'rendering') continue;
+      const peer = previous ?? target(path);
+      active.add(path);
+      peers.set(path, peer);
+      running.set(name, peer);
+    }
+    // A peer can also disappear from the registry entirely. Let an ongoing render finish first.
+    for (const [path, peer] of peers) {
+      if (active.has(path) || peer.mix.status().state === 'rendering') continue;
+      peers.delete(path);
+      void rm(peer.mixDir, { recursive: true, force: true }).catch((err) => console.error('[reaper-mcp remote] Could not remove the old mix:', err));
+    }
+    return running;
+  }
   // Turning it off removes both files; on again, only the first is back, and the phones this server remembers are forgotten
   const turnedOff = () => !existsSync(onFile) || !existsSync(phonesFile);
-  const server = createRemoteServer({ bridge: whileInCharge, phones, mix, pageFile, inCharge, turnedOff });
+  const server = createRemoteServer({ ...target(), host, instances, phones, pageFile, inCharge, turnedOff });
   const first = Number(process.env['REAPER_REMOTE_PORT']) || DEFAULT_PORT;
   const had = Number(textOf(file('remote.port')));
   const own = had >= first && had < first + PORT_TRIES ? had : undefined;

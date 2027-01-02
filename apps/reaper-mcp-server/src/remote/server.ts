@@ -73,10 +73,15 @@ const PAIR_REFUSED = {
   locked: [429, 'Too many wrong codes. Get a new one on the computer.'],
 } as const;
 
+export interface Target { bridge: Bridge; mix: Mix }
+interface State { changes: string; projects?: { id: string; name: string }[] }
+
 /** @param inCharge - False from the moment the remote is turned off or another server took over; no phone gets in after that.
  *  @param turnedOff - Tells the first from the second, which the phones stay paired through. */
-export function createRemoteServer({ bridge, phones, mix, pageFile, inCharge = () => true, turnedOff = () => false }: { bridge: Bridge; phones: Phones; mix: Mix; pageFile: string; inCharge?: () => boolean; turnedOff?: () => boolean }): Server {
-  const ask = async (type: string, params?: Record<string, unknown>, timeoutMs?: number): Promise<unknown> => {
+export function createRemoteServer({ bridge, phones, mix, pageFile, inCharge = () => true, turnedOff = () => false, instances, host = 'default' }: Target & {
+  phones: Phones; pageFile: string; inCharge?: () => boolean; turnedOff?: () => boolean; instances?: () => Map<string, Target>; host?: string;
+}): Server {
+  const ask = async (bridge: Bridge, type: string, params?: Record<string, unknown>, timeoutMs?: number): Promise<unknown> => {
     const res = await bridge(type, params, timeoutMs);
     if (res.success) return res.data;
     if (res.unreachable) throw new Refusal(503, 'reaper_unreachable', 'REAPER is not answering. Check that it is open on the computer.');
@@ -88,25 +93,24 @@ export function createRemoteServer({ bridge, phones, mix, pageFile, inCharge = (
     throw new Refusal(409, 'refused', res.error);
   };
 
-  const api: Record<string, (body: string) => Promise<unknown>> = {
-    'GET /api/song': () => ask('_navigator_feed'),
-    'GET /api/state': async () => {
+  const api: Record<string, (target: Target, body: string) => Promise<{ transport?: State | null; mix: unknown }>> = {
+    'GET /api/state': async ({ bridge, mix }) => {
       const status = mix.status();
       // A render keeps REAPER from answering: say so instead of reporting it gone
       if (status.state === 'rendering') return { transport: null, mix: status };
-      const transport = await ask('_navigator_state', {}, STATE_TIMEOUT_MS) as { changes: string };
+      const transport = await ask(bridge, '_navigator_state', {}, STATE_TIMEOUT_MS) as State;
       mix.opened(transport.changes);
       return { transport, mix: mix.status() };
     },
-    'POST /api/transport': async (body) => {
+    'POST /api/transport': async ({ bridge, mix }, body) => {
       const command = parseJson(body, TransportBody);
-      const state = await ask('_navigator_transport', command, STATE_TIMEOUT_MS) as { changesBefore: string; changes: string };
+      const state = await ask(bridge, '_navigator_transport', command, STATE_TIMEOUT_MS) as State & { changesBefore: string };
       // Another project is another song, so the mix does not follow there
       mix.opened(state.changes);
       if (command.action !== 'project') mix.follow(state.changesBefore, state.changes);
       return { transport: state, mix: mix.status() };
     },
-    'POST /api/mix': async (body) => {
+    'POST /api/mix': async ({ mix }, body) => {
       parseJson(body, z.strictObject({}));
       await mix.prepare();
       return { mix: mix.status() };
@@ -117,7 +121,7 @@ export function createRemoteServer({ bridge, phones, mix, pageFile, inCharge = (
     const ops = pageOps(commands);
     // Asked now, it would wait in REAPER's queue until the render ends
     if (mix.status().state === 'rendering') throw new Refusal(503, 'rendering', 'REAPER is rendering the mix. Wait until it is done.');
-    const { values } = await ask('_page_values', { ops }, STATE_TIMEOUT_MS) as { values: { key: string; value: string }[] | Record<string, never> };
+    const { values } = await ask(bridge, '_page_values', { ops }, STATE_TIMEOUT_MS) as { values: { key: string; value: string }[] | Record<string, never> };
     const escapes: Record<string, string> = { '\\': '\\\\', '\t': '\\t', '\n': '\\n' };
     // An empty Lua table can arrive as {}
     return (Array.isArray(values) ? values : []).map(({ key, value }) => `EXTSTATE\tMCPBridge\t${key}\t${value.replace(/[\\\t\n]/g, (c) => escapes[c])}\n`).join('');
@@ -143,7 +147,7 @@ export function createRemoteServer({ bridge, phones, mix, pageFile, inCharge = (
   });
 
   async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
-    const path = (req.url ?? '/').split('?')[0];
+    const [path, ...search] = (req.url ?? '/').split('?');
     if (path === '/') return void res.writeHead(302, { location: '/phone' }).end();
     if (path === '/phone' && req.method === 'GET') return sendPage(res);
     if (path === '/bridge' && req.method === 'GET') {
@@ -182,15 +186,30 @@ export function createRemoteServer({ bridge, phones, mix, pageFile, inCharge = (
     }
     if (!paired(req)) throw new Refusal(401, 'not_paired', 'Pair this phone first.');
 
+    const targets = new Map<string, Target>([[host, { bridge, mix }], ...(instances?.() ?? [])]);
+    const query = new URLSearchParams(search.join('?'));
+    const instance = query.get('instance') ?? host;
+    const target = targets.get(instance);
+    if (!target || query.getAll('instance').length > 1) throw new Refusal(409, 'instance_gone', 'That REAPER instance is no longer available.');
+    if (path === '/api/song' && req.method === 'GET') return sendJson(res, 200, await ask(target.bridge, '_navigator_feed'));
     const mixId = /^\/api\/mix\/([\w-]+)$/.exec(path)?.[1];
     if (mixId && (req.method === 'GET' || req.method === 'HEAD')) {
-      const file = mix.file(mixId);
+      const file = target.mix.file(mixId);
       if (!file) throw new Refusal(404, 'not_found', 'This mix was replaced by a newer one.');
       return sendFile(req, res, file);
     }
     const route = api[`${req.method} ${path}`];
     if (!route) throw new Refusal(404, 'not_found', 'There is nothing here.');
-    sendJson(res, 200, await route(body));
+    const result = await route(target, body);
+    if (!result.transport?.projects) return sendJson(res, 200, { ...result, instance });
+    const transport = result.transport;
+    // A slow or rendering neighbour must not block the selected REAPER for the full command timeout.
+    const groups = await Promise.all([...targets].map(async ([name, other]) => {
+      if (other.mix.status().state === 'rendering') return [];
+      const state = other === target ? transport : await ask(other.bridge, '_navigator_state', {}, 400).catch(() => null) as State | null;
+      return state?.projects?.map((p) => ({ ...p, instance: name })) ?? [];
+    }));
+    sendJson(res, 200, { ...result, instance, transport: { ...transport, projects: groups.flat() } });
   }
 }
 

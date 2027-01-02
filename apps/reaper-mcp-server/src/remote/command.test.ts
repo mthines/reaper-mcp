@@ -16,6 +16,7 @@ beforeEach(() => {
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(root, 'page.html'), '<title>Navigator</title>');
   vi.stubEnv('REAPER_RESOURCE_PATH', root);
+  vi.stubEnv('REAPER_MCP_INSTANCES_DIR', join(root, 'instances'));
   vi.stubEnv('REAPER_REMOTE_PORT', '28097');
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
 });

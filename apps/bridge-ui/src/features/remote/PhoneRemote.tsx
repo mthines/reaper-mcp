@@ -17,7 +17,7 @@ export function PhoneRemote({ remote, onRequest }: { remote: PhoneRemoteStatus; 
       <h3>Phone remote</h3>
       <Toggle
         label="Control REAPER from your phone"
-        hint="See the song, move around in it and listen, on your phone’s browser. Devices on your network can reach it while this is on, and only paired ones can use it. Turning it off forgets every paired phone. Persists."
+        hint="Paired phones can listen to and control the main REAPER and every managed instance on this computer, even ones you start later with their own remote off. Turning this off forgets phones paired here."
         on={remote.on}
         onChange={(on) => {
           track({ name: 'setting_changed', setting: 'phone_remote', enabled: on, source: 'settings' });

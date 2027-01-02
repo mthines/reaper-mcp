@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { attempt, call, playedOn, projectOf, remember, RemoteError, type Command, type KnownState, type RemoteState } from './remote.js';
+import { attempt, call, playedOn, projectKey, projectOf, remember, RemoteError, target, type Command, type KnownState, type Project, type RemoteState } from './remote.js';
 import { sectionAt, type Song } from './song.js';
 
 /** Where the sound comes out: the rendered mix on this phone, or REAPER on the computer */
@@ -40,13 +40,21 @@ export function useNavigator() {
   const [now, setNow] = useState(() => Date.now());
   // Commands on their way to REAPER: a second tap of the same one is dropped, and of several seeks only the last is sent
   const busy = useRef(new Set<string>());
-  const nextSeek = useRef<number | null>(null);
+  const nextSeek = useRef(new Map<string, number>());
   // Where the audio should be once the phone knows its length; until then iOS ignores a seek
   const wanted = useRef(0);
 
   const state = useQuery({
     queryKey: STATE,
-    queryFn: async () => remember(client.getQueryData<KnownState>(STATE), await call<RemoteState>('/api/state')),
+    queryFn: async () => {
+      const before = client.getQueryData<KnownState>(STATE);
+      const next = await call<RemoteState>('/api/state' + target(before?.instance)).catch((error: unknown) => {
+        if (!(error instanceof RemoteError && error.code === 'instance_gone')) throw error;
+        // Refresh the picker from the host. Never replay a command there.
+        return call<RemoteState>('/api/state');
+      });
+      return remember(before, next);
+    },
     refetchInterval: ({ state: { data, error } }) => {
       if (unpaired(error)) return false;
       return data?.transport?.playing && mode === 'live' ? 500 : 1500;
@@ -55,15 +63,16 @@ export function useNavigator() {
   const known = state.data;
   const transport = known?.transport ?? null;
   const last = known?.lastTransport ?? null;
-  const project = last ? projectOf(last.changes) : undefined;
+  const instance = known?.instance;
+  const project = last ? projectKey(projectOf(last.changes), instance) : undefined;
   const song = useQuery({
-    queryKey: ['song', transport?.changes],
-    queryFn: () => call<Song>('/api/song'),
+    queryKey: ['song', instance, transport?.changes],
+    queryFn: () => call<Song>('/api/song' + target(instance)),
     enabled: transport !== null,
     // A refused song would stay refused: the state recovers without it, and nothing else asks again
     refetchInterval: ({ state: { error } }) => (error && !unpaired(error) ? 1500 : false),
     // The song as it was, until its new version is here; never another project's
-    placeholderData: (before) => (before && projectOf(before.changes) === project ? before : undefined),
+    placeholderData: (before, query) => (before && query?.queryKey[1] === instance && projectKey(projectOf(before.changes), instance) === project ? before : undefined),
   });
 
   const error = (state.error ?? song.error) as RemoteError | null;
@@ -92,21 +101,27 @@ export function useNavigator() {
   }, [playing]);
 
   /** Sends a command; false when it was refused or dropped */
-  async function send(command: Command): Promise<boolean> {
+  async function send(command: Command, destination = instance): Promise<boolean> {
     const { action } = command;
-    if (busy.current.has(action)) {
-      if (command.action === 'seek') nextSeek.current = command.position;
+    if (busy.current.has('project') || (action === 'project' && busy.current.size)) return false;
+    // A poll can fall back to the host while a peer's seek is still in flight.
+    const path = '/api/transport' + target(destination);
+    const key = action === 'seek' ? path : action;
+    if (busy.current.has(key)) {
+      if (command.action === 'seek') nextSeek.current.set(path, command.position);
       return false;
     }
-    busy.current.add(action);
+    busy.current.add(key);
     setNotice(null);
-    let answer = await attempt<RemoteState>('/api/transport', command);
-    while (action === 'seek' && nextSeek.current !== null) {
-      const position = nextSeek.current;
-      nextSeek.current = null;
-      answer = await attempt<RemoteState>('/api/transport', { action, position });
+    let answer = await attempt<RemoteState>(path, command);
+    while (action === 'seek') {
+      const position = nextSeek.current.get(path);
+      if (position === undefined) break;
+      nextSeek.current.delete(path);
+      answer = await attempt<RemoteState>(path, { action, position });
     }
-    busy.current.delete(action);
+    busy.current.delete(key);
+    if (client.getQueryData<KnownState>(STATE)?.instance !== instance) return false;
     const { value, error } = answer;
     // A poll that left before this answer would put the old state back
     await client.cancelQueries({ queryKey: STATE });
@@ -195,11 +210,11 @@ export function useNavigator() {
   }
 
   async function prepareMix() {
-    if (busy.current.has('mix')) return;
+    if (busy.current.has('mix') || busy.current.has('project')) return;
     busy.current.add('mix');
     setPreparing(true);
     setNotice(null);
-    const { error } = await attempt('/api/mix', {});
+    const { error } = await attempt('/api/mix' + target(instance), {});
     if (error) setNotice(error.message);
     await client.cancelQueries({ queryKey: STATE });
     await client.refetchQueries({ queryKey: STATE });
@@ -210,7 +225,7 @@ export function useNavigator() {
   const mix = known?.mix;
   const player = {
     ref: audio,
-    src: known?.audio ? `/api/mix/${known.audio.id}` : undefined,
+    src: known?.audio ? `/api/mix/${known.audio.id}${target(instance)}` : undefined,
     onPlay: () => setPhone((p) => ({ ...p, playing: true })),
     onPause: () => {
       // Stopped because another project took over, which has set the playhead already
@@ -241,7 +256,7 @@ export function useNavigator() {
     song: song.data ?? null,
     projects: last?.projects ?? [],
     project,
-    openProject: (id: string) => void send({ action: 'project', id }),
+    openProject: (p: Project) => void send({ action: 'project', id: p.id }, p.instance),
     error: error ? { code: error.code, message: error.message } : null,
     notice,
     playing,

@@ -36,6 +36,7 @@ describe('Phone remote in Settings', () => {
   it('is off at first, shows nothing to pair with, and asks the bridge to turn it on', async () => {
     const request = await openSettings({ on: false });
     expect(toggle()).not.toBeChecked();
+    expect(page.getByText(/every managed instance on this computer/)).toBeInTheDocument();
     expect(page.queryByRole('img', { name: /QR code/ })).toBeNull();
     await userEvent.click(page.getByText('Control REAPER from your phone'));
     expect(request.mock.calls).toEqual([['remoteon']]);
