@@ -49,15 +49,15 @@ Switching stops the one you were listening to and keeps your place.
 
 Tap or drag on the song map, press one of the tags under the song map (your sections, and your markers with a flag), or step by bars and markers with the buttons beside Play. In the loop row, **Section** repeats the section you're in, **From here** and **To here** set the ends by ear, and **Clear** removes the loop. The loop is also REAPER's time selection, so your assistant can see it.
 
-In a long song, pinch the song map to zoom in, or use the magnifier buttons under it. Zoomed in, drag to look around and tap to go somewhere. Picking a section or stepping to a marker keeps the zoom and moves the map there, and **Whole song** zooms back out.
+In a long song, pinch the song map to zoom in, or use the magnifier buttons under it. Zoomed in, drag to look around and tap to go somewhere. Picking a section or stepping to a marker keeps the zoom and moves the map there, and the arrows between the magnifiers show the whole song again.
 
 ## Tell the assistant where you are
 
-The page shows the section, the bar and beat, and the time on REAPER's ruler. **Copy position** copies all three, and the loop if there is one. Press the section's name to copy only that. Paste it into your chat:
+The page shows the section, the bar and beat, and the time on REAPER's ruler. **Copy position** copies all three, and the loop if there is one. Press the section's name to copy only that. Hold any icon button to see its name. Paste it into your chat:
 
 > say: Chorus, bar 33.1 (1:04.0), looping bar 33.1 to 41.1 (1:04.0 to 1:20.0). The snare is too loud here, bring it down a little.
 
-You can also drop a marker at the playhead with a name like "snare too loud", and ask your assistant to work through the markers.
+You can also press the flag beside it, **Add marker**, the moment you hear something. It keeps that spot while you type a name like "snare too loud". Then ask your assistant to work through the markers.
 
 ## Away from your Wi-Fi
 

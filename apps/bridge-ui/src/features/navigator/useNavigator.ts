@@ -258,7 +258,7 @@ export function useNavigator() {
     toggleRepeat: () => void send({ action: 'repeat', on: !repeat }),
     setLoop: (range?: { start: number; end: number }) => void setLoop(range),
     loopEdge,
-    addMarker: (name: string) => send({ action: 'marker', position, ...(name.trim() ? { name: name.trim() } : {}) }),
+    addMarker: (at: number, name: string) => send({ action: 'marker', position: at, ...(name.trim() ? { name: name.trim() } : {}) }),
     prepareMix: () => void prepareMix(),
   };
   return { player, nav };

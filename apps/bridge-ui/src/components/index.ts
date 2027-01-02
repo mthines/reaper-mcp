@@ -19,4 +19,5 @@ export { SiteFooter } from './SiteFooter.js';
 export { ResizeHandle, useDrawerWidth } from './ResizeHandle.js';
 export { Toggle } from './Toggle.js';
 export { HoverTip } from './HoverTip.js';
+export { IconButton } from './IconButton.js';
 export { JOB_TOAST_THEME, JobFailure, jobToast, lastStep, Swap } from './JobToast.js';

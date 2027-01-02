@@ -1,0 +1,11 @@
+/* A grid, so the button fills the cell its row gives it */
+.host { position: relative; display: inline-grid; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+/* A disabled button takes no pointer events; its host does, so its name still shows */
+.host button:disabled { pointer-events: none; }
+.button {
+  display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 1px solid var(--line-2); border-radius: 10px; background: var(--panel-2); color: var(--text);
+}
+.button svg { width: 20px; height: 20px; }
+.button[aria-expanded='true'], .button[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); }
+.tip { font-size: 13px; }

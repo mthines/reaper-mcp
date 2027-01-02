@@ -42,11 +42,11 @@
 .sectionName svg { flex: none; width: 14px; height: 14px; color: var(--muted); }
 .bar { grid-column: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; font-size: 18px; }
 .time { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--muted); }
-.readout .button { grid-column: 2; grid-row: 1 / span 2; }
+.here { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 8px; }
 
 .zoom { display: flex; justify-content: center; gap: 8px; }
-.transport { display: flex; justify-content: center; align-items: center; gap: clamp(8px, 3vw, 20px); }
-.round { display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border-radius: 50%; }
+.transport { display: flex; justify-content: center; align-items: center; gap: clamp(8px, 2.5vw, 20px); }
+.round { display: grid; place-items: center; width: clamp(44px, 14vw, 52px); aspect-ratio: 1; padding: 0; border-radius: 50%; }
 .play { display: grid; place-items: center; width: 72px; height: 72px; padding: 0; border-radius: 50%; background: var(--text); border-color: var(--text); color: var(--bg); }
 /* Always one row: five equal shares, an icon over its word */
 .loopRow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; width: 100%; max-width: 460px; margin: 0 auto; }
@@ -68,7 +68,7 @@
 .tagName { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tagAt { grid-column: 2; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
-.addMarker { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.addMarker { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
 .addMarker label { grid-column: 1 / -1; }
 
 .pairing { display: grid; gap: 12px; max-width: 420px; width: 100%; margin: 8vh auto 0; }

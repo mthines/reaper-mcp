@@ -1,6 +1,6 @@
 // Opens the phone's page in the built app, in a real browser, against a stand-in for the phone's server, and fails when
-// the loop controls leave their one row, the tags do not follow the song, or the keyboard cannot reach what is drawn.
-//   node apps/bridge-ui/e2e/phone-page.mjs [loop-row | strip | keyboard]    (all three without one)
+// the position and its buttons or the loop controls leave their one row, a long press does not name a button, the tags do not follow the song, or the keyboard cannot reach what is drawn.
+//   node apps/bridge-ui/e2e/phone-page.mjs [readout | loop-row | strip | keyboard]    (all of them without one)
 // Needs `pnpm nx build bridge-ui` first and a Chromium (`pnpm --filter @mthines/reaper-bridge-ui exec playwright install chromium`).
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
@@ -59,6 +59,40 @@ async function open(width, s, options = {}) {
 }
 const noSidewaysScroll = async (page, at) => check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${at}: the page scrolls sideways`);
 
+async function readout() {
+  for (const width of WIDTHS) {
+    const page = await open(width, LONG, { hasTouch: true, isMobile: width < 768 });
+    server.transport.position = 310; // bar 156.1, 5:10.0
+    await page.getByText('5:10.0').waitFor();
+    const box = (name) => page.getByRole('button', { name, exact: true }).boundingBox();
+    const [copy, add] = [await box('Copy position'), await box('Add marker')];
+    check(copy.y === add.y && copy.x + copy.width <= add.x, `${width}: Copy position and Add marker are not side by side`);
+    for (const b of [copy, add]) check(b.width >= 44 && b.height >= 44, `${width}: a button is ${b.width} x ${b.height} px`);
+    const words = await page.getByRole('group', { name: 'Position' }).locator('> span').evaluateAll((spans) => spans.map((el) => el.getBoundingClientRect().bottom));
+    check(Math.abs(words[0] - words[1]) < 8, `${width}: the bar and the time are on two rows`);
+    const play = await page.getByRole('group', { name: 'Playback' }).getByRole('button').evaluateAll((buttons) => buttons.map((b) => { const r = b.getBoundingClientRect(); return { left: r.left, right: r.right, round: Math.abs(r.width - r.height) < 1 }; }));
+    check(play.every((b) => b.round && b.left >= 16 && b.right <= width - 16), `${width}: the playback buttons are squeezed or leave the page's margins`);
+
+    const touch = await page.context().newCDPSession(page);
+    const press = async (ms) => {
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: add.x + 22, y: add.y + 22 }] });
+      await page.waitForTimeout(ms);
+      const tip = await page.locator('[role=tooltip]').evaluateAll((tips, screen) => tips.map((t) => { const r = t.getBoundingClientRect(); return { text: t.textContent, inside: r.left >= 4 && r.right <= screen - 4 && r.top >= 0 }; }), width);
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await page.waitForTimeout(100);
+      return tip;
+    };
+    const field = page.getByLabel(/^Marker at/);
+    const tip = await press(900);
+    check(tip.length === 1 && tip[0].text === 'Add marker' && tip[0].inside, `${width}: a long press shows ${JSON.stringify(tip)}`);
+    check(await field.count() === 0, `${width}: a long press also pressed the button`);
+    await noSidewaysScroll(page, width);
+    await press(50);
+    check(await field.count() === 1, `${width}: a tap after a long press does nothing`);
+    await page.context().close();
+  }
+}
+
 async function loopRow() {
   for (const width of WIDTHS) {
     const page = await open(width, SHORT);
@@ -67,7 +101,7 @@ async function loopRow() {
       const words = document.createRange();
       words.selectNodeContents([...b.childNodes].find((n) => n.nodeType === Node.TEXT_NODE));
       const w = words.getBoundingClientRect();
-      return { name: b.title, x: box.x, y: box.y + scrollY, icon: !!b.querySelector('svg'), whole: w.width > 0 && w.left >= box.left && w.right <= box.right && w.bottom <= box.bottom };
+      return { name: b.ariaLabel, x: box.x, y: box.y + scrollY, icon: !!b.querySelector('svg'), whole: w.width > 0 && w.left >= box.left && w.right <= box.right && w.bottom <= box.bottom };
     }));
     const before = await measure();
     await page.getByRole('button', { name: 'Loop section' }).click();
@@ -157,7 +191,7 @@ async function keyboard() {
       seen.push(el);
     }
     const names = seen.map((e) => e.name.replace(/\s+/g, ' ').trim());
-    const wanted = [/^Copy the name /, /^Copy position/, /^Position in the song/, /^Part 1 bar 1\.1/, /^the snare/, /^Chorus with/, /^Zoom in/, /^Play$/, /^Repeat$/, /^Loop section$/, /^Loop from here$/, /^Loop to here$/, /^Clear loop$/, /^Marker at/, /^Add marker/, /^Docs$/, /^Ask on Discord$/, /^Report an issue$/, /^GitHub$/];
+    const wanted = [/^Copy the name /, /^Copy position$/, /^Add marker$/, /^Position in the song/, /^Part 1 bar 1\.1/, /^the snare/, /^Chorus with/, /^Zoom in/, /^Play$/, /^Repeat$/, /^Loop section$/, /^Loop from here$/, /^Loop to here$/, /^Clear loop$/, /^Docs$/, /^Ask on Discord$/, /^Report an issue$/, /^GitHub$/];
     const order = wanted.map((w) => names.findIndex((n) => w.test(n)));
     check(order.every((n, i) => n >= 0 && (i === 0 || n > order[i - 1])), `${width}: Tab goes ${names.join(' → ')}`);
     seen.forEach((e, i) => {
@@ -170,7 +204,7 @@ async function keyboard() {
   }
 }
 
-const parts = { 'loop-row': loopRow, strip, keyboard };
+const parts = { readout, 'loop-row': loopRow, strip, keyboard };
 const only = process.argv[2];
 try {
   for (const [name, run] of Object.entries(parts)) if (!only || name === only) await run();

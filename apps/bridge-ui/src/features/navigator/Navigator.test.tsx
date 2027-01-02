@@ -184,7 +184,7 @@ describe('main controls', TIMEOUT, () => {
   });
 
   it('copies the section’s name alone, and has nothing to copy outside one', async () => {
-    const write = vi.fn(async (_text: string) => undefined);
+    const write = vi.fn(async () => undefined);
     vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { clipboard: { writeText: write } }));
     await openLive();
     await userEvent.click(button(/^Chorus/));
@@ -257,13 +257,33 @@ describe('main controls', TIMEOUT, () => {
     await waitFor(() => expect(server.commands).toEqual([{ action: 'seek', position: 40 }]));
   });
 
-  it('adds a named marker at the playhead', async () => {
+  it('adds a marker where it was pressed, also while the song plays on', async () => {
     await openLive();
     await userEvent.click(button(/^Verse/));
-    await userEvent.type(page.getByLabelText('Marker at the playhead'), 'too loud');
+    await waitFor(() => expect(readout()).toContain('13.1'));
     await userEvent.click(button('Add marker'));
+    const field = () => page.getByLabelText('Marker at bar 13.1 (1:16.0)');
+    expect(field()).toHaveFocus();
+    server.transport = { ...server.transport, position: 24 };
+    await waitFor(() => expect(readout()).toContain('17.1'));
+    await userEvent.type(field(), 'too loud');
+    server.down = { status: 409, code: 'refused', message: 'REAPER is recording.' };
+    await userEvent.click(button('Save'));
+    await waitFor(() => expect(page.getAllByText('REAPER is recording.')[0]).toBeInTheDocument());
+    expect(field()).toHaveValue('too loud');
+    server.down = null;
+    await waitFor(() => expect(button('Save')).toBeEnabled());
+    await userEvent.type(field(), '{Enter}');
     await waitFor(() => expect(server.commands.at(-1)).toEqual({ action: 'marker', position: 16, name: 'too loud' }));
-    await waitFor(() => expect(page.getByLabelText('Marker at the playhead')).toHaveValue(''));
+    await waitFor(() => expect(page.queryByLabelText(/^Marker at/)).toBeNull());
+    expect(button('Add marker')).toHaveFocus();
+    const sent = server.commands.length;
+    await userEvent.click(button('Add marker'));
+    await userEvent.type(page.getByLabelText(/^Marker at/), 'never mind{Escape}');
+    await userEvent.click(button('Add marker'));
+    await userEvent.click(button('Cancel'));
+    expect(page.queryByLabelText(/^Marker at/)).toBeNull();
+    expect(server.commands).toHaveLength(sent);
   });
 });
 

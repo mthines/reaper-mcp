@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Icon, SiteFooter } from '../../components/index.js';
+import { Icon, IconButton, SiteFooter } from '../../components/index.js';
 import { guideUrl } from '../../lib/links.js';
 import { useCopy } from '../../lib/useCopy.js';
 import { ClearIcon, ComputerIcon, FlagIcon, LoopEdgeIcon, LoopSectionIcon, MarkIcon, PauseIcon, PhoneIcon, PlayIcon, RepeatIcon, StepIcon, ZoomIcon } from './icons.js';
@@ -137,6 +137,8 @@ function SongControls({ nav, song }: { nav: NavigatorModel; song: Song }) {
   const [copied, copy] = useCopy();
   const { position, loop, playing } = nav;
   const map = useView(song.length, position);
+  const [markerAt, setMarkerAt] = useState<number | null>(null);
+  const addMarker = useRef<HTMLButtonElement>(null);
   if (song.length === 0) return <p className={styles.loading} role="status">This project is empty. Add something in REAPER and it shows up here.</p>;
 
   const section = sectionAt(song, position);
@@ -168,43 +170,54 @@ function SongControls({ nav, song }: { nav: NavigatorModel; song: Song }) {
           <span>Bar <b className="mono">{barLabel(song, position)}</b></span>
           <span className={styles.time}>{rulerLabel(song, position)}</span>
         </div>
-        <button className={styles.button} onClick={() => copy(describePosition(song, position, loop), 'position')}>
-          {copied === 'position' ? <Icon.Check /> : <Icon.Copy />}
-          <span aria-live="polite">{copied === 'position' ? 'Copied' : 'Copy position'}</span>
-        </button>
+        <div className={styles.here}>
+          <IconButton label="Copy position" done={copied === 'position' && 'Copied'} onClick={() => copy(describePosition(song, position, loop), 'position')}>
+            {copied === 'position' ? <Icon.Check /> : <Icon.Copy />}
+          </IconButton>
+          <IconButton ref={addMarker} label="Add marker" aria-expanded={markerAt !== null} disabled={!nav.connected} onClick={() => setMarkerAt(markerAt === null ? position : null)}><FlagIcon /></IconButton>
+        </div>
       </div>
+      {markerAt !== null && (
+        <MarkerForm
+          nav={nav}
+          at={markerAt}
+          where={`bar ${barLabel(song, markerAt)} (${rulerLabel(song, markerAt)})`}
+          onDone={() => {
+            setMarkerAt(null);
+            addMarker.current?.focus();
+          }}
+        />
+      )}
 
       <SongMap song={song} position={position} loop={loop} looping={nav.repeat} disabled={!canSeek} map={map} onSeek={go} />
       {parts.length > 0 && <Tags song={song} parts={parts} current={section?.key} disabled={!canSeek} onPick={(s) => go(s.start, s.end)} />}
       <div className={styles.zoom} role="group" aria-label="Zoom">
-        <button className={styles.button} aria-label="Zoom out" disabled={!map.zoomed} onClick={() => map.zoomBy(0.5)}><ZoomIcon /></button>
-        <button className={styles.button} disabled={!map.zoomed} onClick={map.showWhole}>Whole song</button>
-        <button className={styles.button} aria-label="Zoom in" disabled={map.closest} onClick={() => map.zoomBy(2)}><ZoomIcon closer /></button>
+        <IconButton label="Zoom out" disabled={!map.zoomed} onClick={() => map.zoomBy(0.5)}><ZoomIcon /></IconButton>
+        <IconButton label="Whole song" disabled={!map.zoomed} onClick={map.showWhole}><Icon.Whole /></IconButton>
+        <IconButton label="Zoom in" disabled={map.closest} onClick={() => map.zoomBy(2)}><ZoomIcon closer /></IconButton>
       </div>
       {song.moreItems > 0 && <p className={styles.hint}>{song.moreItems} more items are not drawn.</p>}
 
       <div className={styles.transport} role="group" aria-label="Playback">
-        <button className={styles.round} aria-label="Previous marker" disabled={!canSeek} onClick={() => goToMark(stepMark(song, position, -1, playing) ?? 0)}><MarkIcon back /></button>
-        <button className={styles.round} aria-label="Previous bar" disabled={!canSeek} onClick={() => go(stepBar(song, position, -1, playing))}><StepIcon back /></button>
-        <button className={styles.play} aria-label={playing ? 'Pause' : 'Play'} disabled={!canPlay} onClick={nav.togglePlay}>{playing ? <PauseIcon /> : <PlayIcon />}</button>
-        <button className={styles.round} aria-label="Next bar" disabled={!canSeek} onClick={() => go(stepBar(song, position, 1))}><StepIcon /></button>
-        <button className={styles.round} aria-label="Next marker" disabled={!canSeek || nextMark === undefined} onClick={() => nextMark !== undefined && goToMark(nextMark)}><MarkIcon /></button>
+        <IconButton className={styles.round} label="Previous marker" disabled={!canSeek} onClick={() => goToMark(stepMark(song, position, -1, playing) ?? 0)}><MarkIcon back /></IconButton>
+        <IconButton className={styles.round} label="Previous bar" disabled={!canSeek} onClick={() => go(stepBar(song, position, -1, playing))}><StepIcon back /></IconButton>
+        <IconButton className={styles.play} label={playing ? 'Pause' : 'Play'} disabled={!canPlay} onClick={nav.togglePlay}>{playing ? <PauseIcon /> : <PlayIcon />}</IconButton>
+        <IconButton className={styles.round} label="Next bar" disabled={!canSeek} onClick={() => go(stepBar(song, position, 1))}><StepIcon /></IconButton>
+        <IconButton className={styles.round} label="Next marker" disabled={!canSeek || nextMark === undefined} onClick={() => nextMark !== undefined && goToMark(nextMark)}><MarkIcon /></IconButton>
       </div>
 
       <div className={styles.loopRow} role="group" aria-label="Loop">
-        <button className={styles.tool} title="Repeat" aria-pressed={nav.repeat} disabled={!nav.connected} onClick={nav.toggleRepeat}><RepeatIcon />Repeat</button>
-        <button className={styles.tool} title="Loop section" aria-label="Loop section" aria-pressed={sectionLoops} disabled={!nav.connected || !section} onClick={() => section && nav.setLoop({ start: section.start, end: section.end })}><LoopSectionIcon />Section</button>
-        <button className={styles.tool} title="Loop from here" aria-label="Loop from here" disabled={!nav.connected} onClick={() => nav.loopEdge('start')}><LoopEdgeIcon edge="start" />From here</button>
-        <button className={styles.tool} title="Loop to here" aria-label="Loop to here" disabled={!nav.connected} onClick={() => nav.loopEdge('end')}><LoopEdgeIcon edge="end" />To here</button>
-        <button className={styles.tool} title="Clear loop" aria-label="Clear loop" disabled={!nav.connected || !loop} onClick={() => nav.setLoop()}><ClearIcon />Clear</button>
+        <IconButton className={styles.tool} label="Repeat" aria-pressed={nav.repeat} disabled={!nav.connected} onClick={nav.toggleRepeat}><RepeatIcon />Repeat</IconButton>
+        <IconButton className={styles.tool} label="Loop section" aria-pressed={sectionLoops} disabled={!nav.connected || !section} onClick={() => section && nav.setLoop({ start: section.start, end: section.end })}><LoopSectionIcon />Section</IconButton>
+        <IconButton className={styles.tool} label="Loop from here" disabled={!nav.connected} onClick={() => nav.loopEdge('start')}><LoopEdgeIcon edge="start" />From here</IconButton>
+        <IconButton className={styles.tool} label="Loop to here" disabled={!nav.connected} onClick={() => nav.loopEdge('end')}><LoopEdgeIcon edge="end" />To here</IconButton>
+        <IconButton className={styles.tool} label="Clear loop" disabled={!nav.connected || !loop} onClick={() => nav.setLoop()}><ClearIcon />Clear</IconButton>
       </div>
       {loop && (
         <p className={styles.hint}>
           {nav.repeat ? 'Looping' : 'Loop set, Repeat is off:'} bar {barLabel(song, loop.start)} to {barLabel(song, loop.end)} ({rulerLabel(song, loop.start)} to {rulerLabel(song, loop.end)})
         </p>
       )}
-
-      <AddMarker nav={nav} />
     </>
   );
 }
@@ -235,19 +248,24 @@ function Tags({ song, parts, current, disabled, onPick }: { song: Song; parts: S
   );
 }
 
-function AddMarker({ nav }: { nav: NavigatorModel }) {
+/** Names the spot that was taken when Add marker was pressed; the song can play on meanwhile */
+function MarkerForm({ nav, at, where, onDone }: { nav: NavigatorModel; at: number; where: string; onDone: () => void }) {
   const [name, setName] = useState('');
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => field.current?.focus(), []);
   return (
     <form
       className={styles.addMarker}
       onSubmit={(ev) => {
         ev.preventDefault();
-        void nav.addMarker(name).then((added) => added && setName(''));
+        void nav.addMarker(at, name).then((added) => added && onDone());
       }}
+      onKeyDown={(ev) => ev.key === 'Escape' && onDone()}
     >
-      <label className={styles.heading} htmlFor="marker-name">Marker at the playhead</label>
-      <input id="marker-name" value={name} onChange={(ev) => setName(ev.target.value)} placeholder="Name (optional)" maxLength={200} autoComplete="off" />
-      <button className={styles.button} type="submit" disabled={!nav.connected}>Add marker</button>
+      <label className={styles.heading} htmlFor="marker-name">Marker at {where}</label>
+      <input ref={field} id="marker-name" value={name} onChange={(ev) => setName(ev.target.value)} placeholder="Name (optional)" maxLength={200} autoComplete="off" enterKeyHint="done" />
+      <button className={styles.button} type="button" onClick={onDone}>Cancel</button>
+      <button className={styles.primary} type="submit" disabled={!nav.connected}>Save</button>
     </form>
   );
 }

@@ -126,7 +126,7 @@ reaper-mcp/
   apps/bridge-ui/             # Bridge status page (React → one self-contained mcp_bridge.html)
     src/main.tsx              # Entry: renders app/App.tsx, registers the service worker; mcp_bridge.html is translate="no" (a translator breaks React's DOM swaps), lifted here for the docs and changelog pages
     src/app/                  # The page shell: App, Header, Notices, Offline, BridgeBoundary (keeps a render error in the bridge view or offline screen from blanking the page; reports it as page_error) + the hooks that poll the bridge
-    src/components/           # Shared UI with no bridge knowledge: Combobox (+ .Grouped), Toggle, Notice, Mark, ResizeHandle, Markdown, Icon.*
+    src/components/           # Shared UI with no bridge knowledge: Combobox (+ .Grouped), IconButton (names itself on a long press), Toggle, Notice, Mark, ResizeHandle, Markdown, Icon.*
     src/features/<feature>/   # One folder per area: log, stats, timeline, settings, developer, measurements, edit-views, plugins, influences, snapshots, remote (Settings' Phone remote switch), navigator (the phone's page)
                               # Each folder's index.ts exports a composite, namespaced component (Log.Rows, Log.Details,
                               # Measurement.Loudness, EditView.Section, Snapshots.SaveForm, Plugins.Details, Settings.LoreKit,
