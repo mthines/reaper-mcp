@@ -268,8 +268,9 @@ describe('connecting an agent to an instance', () => {
   it('passes the environment through each harness\'s own add command', () => {
     const server = serverSpecFor(info);
     const claude = addCommand('claude', '/n/node', '/m/main.js', server)!;
-    expect(claude.args).toEqual(expect.arrayContaining(['--env', 'REAPER_RESOURCE_PATH=/i/background/REAPER', 'reaper-background', '--', '/n/node']));
-    expect(claude.args.indexOf('--env')).toBeLessThan(claude.args.indexOf('reaper-background'));
+    expect(claude.args).toEqual(expect.arrayContaining(['--env', 'REAPER_RESOURCE_PATH=/i/background/REAPER']));
+    // right after an --env, Claude Code would read the name as one more variable
+    expect(claude.args.slice(-7)).toEqual(['--scope', 'user', 'reaper-background', '--', '/n/node', '/m/main.js', 'serve']);
     expect(addCommand('codex', '/n/node', '/m/main.js', server)!.args).toContain('REAPER_WEB_PORT=8100');
     expect(addCommand('gemini', '/n/node', '/m/main.js', server)!.args).toContain('-e');
     // the default entry is exactly what it was

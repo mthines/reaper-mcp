@@ -3,6 +3,7 @@
  * involved, because it leaks a socket whenever a client hangs up and cannot answer the byte ranges iOS asks audio in.
  *
  *   GET  /phone            the page (the bridge page's build, which draws the Navigator at this address)
+ *   GET  /mcp_bridge.webmanifest, /mcp_bridge_icon_*.png   what a phone needs to put the page on its home screen
  *   POST /api/pair         { code } → a cookie for this phone
  *   GET  /api/song         the song map          GET /api/state   the transport, and how the mix is doing
  *   POST /api/transport    { action, … }         POST /api/mix    render the mix if it is not current
@@ -20,8 +21,14 @@ import type { Phones } from './phones.js';
 /** A bridge command; `unreachable` tells "REAPER is not answering" from "REAPER said no". */
 export type Bridge = (type: string, params?: Record<string, unknown>, timeoutMs?: number) => Promise<{ success: boolean; data?: unknown; error?: string; unreachable?: boolean }>;
 
-/** The icon the page links; it is built next to the page */
-const ICON = 'mcp_bridge_icon_192.png';
+/** What the page links; built next to it */
+const ICONS = ['mcp_bridge_icon_192.png', 'mcp_bridge_icon_512.png'];
+const MANIFEST = 'mcp_bridge.webmanifest';
+/** The page is the bridge page's build and links its manifest: here that one opens the Navigator, with the same icons and colours */
+const PHONE_APP = {
+  name: 'REAPER Navigator', short_name: 'Navigator', description: 'See, steer and hear the song in REAPER from your phone',
+  id: '/phone', start_url: '/phone', scope: '/phone',
+};
 const MAX_BODY = 4096;
 const STATE_TIMEOUT_MS = 3000;
 
@@ -109,8 +116,13 @@ export function createRemoteServer({ bridge, phones, mix, pageFile, inCharge = (
       const page = await readFile(pageFile);
       return void res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer' }).end(page);
     }
-    if (path === `/${ICON}` && req.method === 'GET') {
-      const icon = await readFile(join(dirname(pageFile), ICON));
+    if (path === `/${MANIFEST}` && req.method === 'GET') {
+      const shared = JSON.parse(await readFile(join(dirname(pageFile), MANIFEST), 'utf8')) as object;
+      return void res.writeHead(200, { 'content-type': 'application/manifest+json', 'cache-control': 'no-cache' }).end(JSON.stringify({ ...shared, ...PHONE_APP }));
+    }
+    const iconName = ICONS.find((name) => path === `/${name}`);
+    if (iconName && req.method === 'GET') {
+      const icon = await readFile(join(dirname(pageFile), iconName));
       return void res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'max-age=86400' }).end(icon);
     }
     if (!path.startsWith('/api/')) throw new Refusal(404, 'not_found', 'There is nothing here.');

@@ -9,7 +9,7 @@ const meta = {
     remote: {
       on: true,
       running: true,
-      urls: [{ url: 'http://192.168.1.20:8097/phone', kind: 'network' }, { url: 'http://100.101.102.103:8097/phone', kind: 'tailscale' }],
+      urls: [{ url: 'http://Studio-Mac.local:8097/phone', kind: 'name' }, { url: 'http://192.168.1.20:8097/phone', kind: 'network' }, { url: 'http://100.101.102.103:8097/phone', kind: 'tailscale' }],
       code: 'ABCD2345',
       phones: 1,
     },
