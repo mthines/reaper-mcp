@@ -865,3 +865,378 @@ describe('stretch markers kept by an agent snapshot', () => {
     expect(await bridge.markers()).toBe(realigned);
   });
 });
+
+describe('snapshots of the whole mix', () => {
+  // A master and a Kick track, each with one FX of 1600 parameters. As in REAPER, a track's chunk holds
+  // its volume, pan and FX, but the master's chunk does not hold its mute.
+  const BIG = `
+    local master = api.GetMasterTrack(0)
+    local tr = api.GetTrack(0, 0)
+    for _, t in ipairs({ master, tr }) do
+      local params = {}
+      for p = 0, 1599 do params[p] = p / 10000 end
+      t.fx = { { name = "Big", enabled = true, params = params } }
+      t.vals.D_VOL, t.vals.D_PAN, t.vals.B_MUTE = 1, 0, 0
+    end
+    api.TrackFX_GetNumParams = function(t, fx) return 1600 end
+    api.TrackFX_GetParam = function(t, fx, p) return t.fx[fx + 1].params[p], 0, 1 end
+    api.TrackFX_GetEnabled = function(t, fx) return t.fx[fx + 1].enabled end
+    api.TrackFX_GetOffline = function() return false end
+    api.TrackFX_SetOffline = function() end
+    api.TrackFX_GetPreset = function() return true, "" end
+    local chunks = {}
+    api.GetTrackStateChunk = function(t)
+      local c = { vals = {}, enabled = t.fx[1].enabled, params = {} }
+      for k, v in pairs(t.vals) do c.vals[k] = v end
+      for k, v in pairs(t.fx[1].params) do c.params[k] = v end
+      chunks[#chunks + 1] = c
+      return true, "<TRACK " .. #chunks
+    end
+    api.SetTrackStateChunk = function(t, text)
+      local c = chunks[tonumber(text:match("%d+"))]
+      for k, v in pairs(c.vals) do
+        if not (k == "B_MUTE" and t == master) then t.vals[k] = v end
+      end
+      t.fx[1].enabled = c.enabled
+      for k, v in pairs(c.params) do t.fx[1].params[k] = v end
+      return true
+    end
+  `;
+  type Bridge = Awaited<ReturnType<typeof startBridge>>;
+  const LIB = `dofile("${SCRIPTS}mcp_snapshot_lib.lua")`;
+  const big = () => startBridge({}, BIG);
+  const call = async (b: Bridge, type: string, params: Record<string, unknown> = {}) => {
+    const reply = await b.response(await b.send(type, params));
+    expect(reply, type).toMatchObject({ success: true });
+    return reply?.data as Record<string, unknown>;
+  };
+  const state = (b: Bridge) => b.lua(`
+    local out = {}
+    for _, t in ipairs({ reaper.GetMasterTrack(0), reaper.GetTrack(0, 0) }) do
+      out[#out + 1] = table.concat({ t.vals.D_VOL, t.vals.B_MUTE, tostring(t.fx[1].enabled), t.fx[1].params[3], t.fx[1].params[1200] }, " ")
+    end
+    return table.concat(out, " | ")
+  `) as Promise<string>;
+  const change = (b: Bridge) => b.lua(`
+    for _, t in ipairs({ reaper.GetMasterTrack(0), reaper.GetTrack(0, 0) }) do
+      t.vals.D_VOL, t.vals.B_MUTE, t.fx[1].enabled = 0.5, 1, false
+      t.fx[1].params[3], t.fx[1].params[1200] = 0.9, 0.8
+    end
+  `);
+  const bridgeSave = (fullChunk: boolean) => async (b: Bridge) => void (await call(b, 'snapshot_save', { name: 's', fullChunk }));
+  const actionSave = async (b: Bridge) => void (await b.lua(`assert(${LIB}.save_snapshot("s", ""))`));
+  const bridgeRestore = async (b: Bridge) => void (await call(b, 'snapshot_restore', { name: 's' }));
+  const actionRestore = async (b: Bridge) => void (await b.lua(`
+    local lib = ${LIB}
+    assert(lib.restore_snapshot(lib.load_snapshots()[1]))
+  `));
+  /** The values only, as a key-bound action would keep them */
+  const libValueSave = async (b: Bridge) => void (await b.lua(`
+    local lib = ${LIB}
+    local s = lib.capture_mixer_state({ fullChunk = false })
+    lib.write_file(lib.save_path("s"), '{"name":"s","timestamp":1,"mixerState":' .. lib.json_encode(s) .. '}')
+  `));
+
+  it.each([
+    ['the tool, values', bridgeSave(false), bridgeRestore],
+    ['the tool, chunks', bridgeSave(true), bridgeRestore],
+    ['the tool, values; restored by an action', bridgeSave(false), actionRestore],
+    ['the tool, chunks; restored by an action', bridgeSave(true), actionRestore],
+    ['an action, chunks', actionSave, actionRestore],
+    ['an action, chunks; restored by the tool', actionSave, bridgeRestore],
+    ['the library, values', libValueSave, actionRestore],
+  ])('brings back the master and parameters above 500 (%s)', async (_how, save, restore) => {
+    const bridge = await big();
+    const before = await state(bridge);
+    await save(bridge);
+    await change(bridge);
+    await restore(bridge);
+    expect(await state(bridge)).toBe(before);
+  });
+
+  it('takes -1 as the master, and leaves the master alone when the track list has no -1', async () => {
+    const bridge = await big();
+    const onlyMaster = await call(bridge, 'snapshot_save', { name: 'm', trackIndices: [-1], stretchMarkers: true });
+    expect(onlyMaster).toMatchObject({ tracksCaptured: 0, masterCaptured: true, scoped: true, fullChunk: true });
+    const onlyKick = await call(bridge, 'snapshot_save', { name: 'k', trackIndices: [0], fullChunk: false });
+    expect(onlyKick).toMatchObject({ tracksCaptured: 1, masterCaptured: false });
+    await change(bridge);
+    const changed = (await state(bridge)).split(' | ');
+
+    expect(await call(bridge, 'snapshot_restore', { name: 'k' })).toMatchObject({ tracksRestored: 1, masterRestored: false });
+    expect((await state(bridge)).split(' | ')[0]).toBe(changed[0]);
+    expect(await call(bridge, 'snapshot_restore', { name: 'm' })).toMatchObject({ tracksRestored: 0, masterRestored: true });
+    expect((await state(bridge)).split(' | ')[0]).toBe('1 0 true 0.0003 0.12');
+  });
+
+  it('shows no track count on the status page for a snapshot of the master alone', async () => {
+    const bridge = await big();
+    await call(bridge, 'snapshot_save', { name: 'm', trackIndices: [-1] });
+    await bridge.ping(2);
+    expect((await bridge.published())?.snapshots[0]?.trackCount).toBeUndefined();
+    await bridge.request('restore', 'm');
+    const result = (await bridge.published())?.result;
+    expect(result).toMatchObject({ ok: true });
+    expect(result?.tracksRestored).toBeUndefined();
+  });
+
+  it('keeps every parameter unless the caller sets a limit, and says what a limit left out', async () => {
+    const bridge = await big();
+    const all = await call(bridge, 'snapshot_save', { name: 'all' });
+    expect(all).not.toHaveProperty('paramsLeftOut');
+    const kept = JSON.parse((await bridge.file('all.json')) ?? '{}');
+    expect(kept.trackCount).toBe(1);
+    expect(kept.mixerState.tracks[0].fx[0].params).toHaveLength(1600);
+    expect(kept.mixerState.master.fx[0].params).toHaveLength(1600);
+
+    const cut = await call(bridge, 'snapshot_save', { name: 'cut', maxParamsPerFx: 1000 });
+    expect(cut['paramsLeftOut']).toEqual([
+      { trackIndex: -1, trackName: 'MASTER', fxIndex: 0, fxName: 'Big', saved: 1000, leftOut: 600 },
+      { trackIndex: 0, trackName: 'Kick', fxIndex: 0, fxName: 'Big', saved: 1000, leftOut: 600 },
+    ]);
+    expect(await call(bridge, 'snapshot_save', { name: 'none', includeFxParams: false, maxParamsPerFx: 1 })).not.toHaveProperty('paramsLeftOut');
+  });
+
+  it.each([['the tool', bridgeRestore], ['an action', actionRestore]])('writes only the parameters that differ (%s)', async (_who, restore) => {
+    const bridge = await big();
+    await bridgeSave(false)(bridge);
+    await bridge.lua(`
+      reaper.GetTrack(0, 0).fx[1].params[7] = 0.9
+      local m = reaper.GetMasterTrack(0).fx[1].params
+      m[2], m[1599] = 0.9, 0.8
+    `);
+    await bridge.lua('writes_before = #reaper.log');
+    await restore(bridge);
+    expect(await bridge.lua(`
+      local n = 0
+      for i = writes_before + 1, #reaper.log do if reaper.log[i] == "fx_param" then n = n + 1 end end
+      return n
+    `)).toBe(3);
+  });
+
+  // A mode switch can reset other parameters when it is written
+  it('writes a parameter that an earlier write moved', async () => {
+    const bridge = await big();
+    await bridgeSave(false)(bridge);
+    await bridge.lua(`
+      reaper.GetTrack(0, 0).fx[1].params[900] = 0.9
+      local set = reaper.TrackFX_SetParam
+      reaper.TrackFX_SetParam = function(t, fx, p, v)
+        if p == 900 then t.fx[fx + 1].params[5] = 0.7 end
+        return set(t, fx, p, v)
+      end
+    `);
+    await bridgeRestore(bridge);
+    expect(await bridge.lua('return reaper.GetTrack(0, 0).fx[1].params[5]')).toBe(0.0005);
+  });
+
+  it.each([['the tool', bridgeRestore], ['an action', actionRestore]])('leaves the master alone for a file from an earlier version (%s)', async (_who, restore) => {
+    const bridge = await startBridge({ 's.json': PARAMS_B.replace('mix-B', 's') }, BIG);
+    await change(bridge);
+    const master = (await state(bridge)).split(' | ')[0];
+    await restore(bridge);
+    expect((await state(bridge)).split(' | ')[0]).toBe(master);
+    expect(await bridge.kickVolume()).toBe(0.5);
+  });
+
+  it('keeps the master when a snapshot is renamed', async () => {
+    const bridge = await big();
+    await call(bridge, 'snapshot_save', { name: 's' });
+    await call(bridge, 'snapshot_edit', { name: 's', newName: 't' });
+    await change(bridge);
+    expect(await call(bridge, 'snapshot_restore', { name: 't' })).toMatchObject({ masterRestored: true });
+  });
+});
+
+// Surge Master refuses a whole set of values when one of them is a readout, and REAPER does not tell
+// scripts which parameters are readouts. Seen live; so its state is kept and put back instead.
+describe('snapshots of Surge Master', () => {
+  const SURGE = `
+    local m = api.GetMasterTrack(0)
+    m.fx = { { name = "CLAP: Surge Master (Surge Master)", enabled = true, params = { [0] = 1, [1] = 0.5, [2] = 0, [3] = 1, [4] = 0 } } }
+    api.TrackFX_GetNumParams = function() return 5 end -- a readout, a setting, then REAPER's bypass, wet and delta
+    api.TrackFX_GetParam = function(t, fx, p) return t.fx[fx + 1].params[p], 0, 1 end
+    api.TrackFX_SetParam = function(t, fx, p, v)
+      if p < 2 then refused = (refused or 0) + 1 else t.fx[fx + 1].params[p] = v end
+      return true
+    end
+    api.TrackFX_GetEnabled = function(t, fx) return t.fx[fx + 1].enabled end
+    api.TrackFX_GetOffline = function() return false end
+    api.TrackFX_SetOffline = function() end
+    api.TrackFX_GetPreset = function() return true, "" end
+    api.TrackFX_GetNamedConfigParm = function(t, fx, key)
+      if key == "fx_ident" then return true, "com.surgemaster.master" end
+      if key == "clap_chunk" then return true, "state:" .. t.fx[fx + 1].params[1] end
+      return false, ""
+    end
+    api.TrackFX_SetNamedConfigParm = function(t, fx, key, text)
+      if key ~= "clap_chunk" then return false end
+      loads = (loads or 0) + 1
+      t.fx[fx + 1].params[1] = tonumber(text:match("state:(.*)"))
+      return true
+    end
+  `;
+  const change = 'local p = reaper.GetMasterTrack(0).fx[1].params; p[0], p[1], p[3] = 2, 0.9, 0.3';
+  const values = 'local p = reaper.GetMasterTrack(0).fx[1].params; return p[1] .. " " .. p[3]';
+  const save = (b: Awaited<ReturnType<typeof startBridge>>, who: string) => who === 'the tool'
+    ? b.send('snapshot_save', { name: 's' })
+    : b.lua(`
+        local lib = dofile("${SCRIPTS}mcp_snapshot_lib.lua")
+        local s = lib.capture_mixer_state({ fullChunk = false })
+        lib.write_file(lib.save_path("s"), '{"name":"s","timestamp":1,"mixerState":' .. lib.json_encode(s) .. '}')
+      `);
+
+  it.each([
+    ['the tool', 'the tool'], ['the tool', 'an action'], ['the library', 'the tool'],
+  ])('puts its settings back without writing its parameters (saved by %s, restored by %s)', async (saver, restorer) => {
+    const bridge = await startBridge({}, SURGE);
+    await save(bridge, saver);
+    await bridge.lua(change);
+    if (restorer === 'the tool') await bridge.send('snapshot_restore', { name: 's' });
+    else await bridge.lua(`local lib = dofile("${SCRIPTS}mcp_snapshot_lib.lua"); assert(lib.restore_snapshot(lib.load_snapshots()[1]))`);
+    expect(await bridge.lua(values)).toBe('0.5 1');
+    expect(await bridge.lua('return refused')).toBeNull();
+
+    // Nothing differs any more: its state is not loaded again
+    const loads = await bridge.lua('return loads');
+    await bridge.send('snapshot_restore', { name: 's' });
+    expect(await bridge.lua('return loads')).toBe(loads);
+  });
+});
+
+describe('snapshot restore on plug-ins that changed, wait or cannot be read', () => {
+  // Master plug-ins with 3 parameters of their own and then REAPER's bypass, wet and delta; an offline one shows
+  // only those three. A CLAP plug-in that is not running keeps a written value waiting until flush().
+  const RACK = `
+    local m = api.GetMasterTrack(0)
+    function plugin(name)
+      local p = {}
+      for i = 0, 5 do p[i] = i / 10 end
+      return { name = name, enabled = true, offline = false, params = p }
+    end
+    m.fx = { plugin("A"), plugin("B") }
+    m.vals.I_FXEN = 1
+    audio, run_stopped, fx_type, queue = 1, "1", "CLAP", {}
+    local function at(f, p) return f.offline and p + #f.params - 2 or p end
+    api.TrackFX_GetNumParams = function(t, i) local f = t.fx[i + 1]; return f.offline and 3 or #f.params + 1 end
+    api.TrackFX_GetParam = function(t, i, p) local f = t.fx[i + 1]; return f.params[at(f, p)], 0, 1 end
+    api.TrackFX_SetParam = function(t, i, p, v)
+      local f = t.fx[i + 1]
+      local function set() f.params[at(f, p)] = v end
+      reaper.log[#reaper.log + 1] = "fx_param"
+      -- Values reach the plug-in in the order they were written
+      if fx_type == "CLAP" and (#queue > 0 or not (audio == 1 and run_stopped == "1" and f.enabled and t.vals.I_FXEN == 1)) then
+        queue[#queue + 1] = set
+      else set() end
+      return true
+    end
+    function flush() for _, set in ipairs(queue) do set() end; queue = {} end
+    api.TrackFX_GetEnabled = function(t, i) return t.fx[i + 1].enabled end
+    api.TrackFX_GetOffline = function(t, i) return t.fx[i + 1].offline end
+    api.TrackFX_SetOffline = function(t, i, on) t.fx[i + 1].offline = on end
+    api.TrackFX_GetPreset = function() return true, "" end
+    api.TrackFX_GetNamedConfigParm = function(t, i, key) if key == "fx_type" then return true, fx_type end return false, "" end
+    api.Audio_IsRunning = function() return audio end
+    api.get_config_var_string = function() return true, run_stopped end
+  `;
+  type Bridge = Awaited<ReturnType<typeof startBridge>>;
+  const LIB = `dofile("${SCRIPTS}mcp_snapshot_lib.lua")`;
+  const rack = () => startBridge({}, RACK);
+  const save = async (b: Bridge) => (await b.response(await b.send('snapshot_save', { name: 's', fullChunk: false })))?.data ?? {};
+  /** Restores by the tool or by a key-bound action; the warnings either gives */
+  const restore = async (b: Bridge, who: string): Promise<string> => {
+    if (who === 'the tool') {
+      const reply = await b.response(await b.send('snapshot_restore', { name: 's' }));
+      expect(reply).toMatchObject({ success: true });
+      return ((reply?.data?.['warnings'] as string[] | undefined) ?? []).join(' | ');
+    }
+    return (await b.lua(`
+      local lib = ${LIB}
+      local ok, err, _, warnings = lib.restore_snapshot(lib.load_snapshots()[1])
+      assert(ok, err)
+      return table.concat(warnings or {}, " | ")
+    `)) as string;
+  };
+  const values = (b: Bridge, fx = 1) => b.lua(`
+    local p = reaper.GetMasterTrack(0).fx[${fx}].params
+    return table.concat({ p[0], p[1], p[2], p[3], p[4], p[5] }, " ")
+  `);
+  const SAVED = '0.0 0.1 0.2 0.3 0.4 0.5';
+  const WHO = ['the tool', 'an action'];
+  const set = (b: Bridge, p: number, v: number) => b.lua(`reaper.TrackFX_SetParam(reaper.GetMasterTrack(0), 0, ${p}, ${v})`);
+
+  it.each([
+    ['the audio device is closed', 'audio = 0'],
+    ['REAPER runs no effects while stopped', 'run_stopped = "0"'],
+    ['the plug-in is bypassed', 'reaper.GetMasterTrack(0).fx[1].enabled = false'],
+    ['the FX chain is off', 'reaper.GetMasterTrack(0).vals.I_FXEN = 0'],
+  ])('beats a value that still waits when %s', async (_why, stop) => {
+    for (const who of WHO) {
+      const bridge = await rack();
+      await save(bridge);
+      await bridge.lua(stop);
+      await set(bridge, 1, 0.9);
+      await restore(bridge, who);
+      await bridge.lua('flush()');
+      expect(await values(bridge), who).toBe(SAVED);
+      engine?.global.close();
+      engine = undefined;
+    }
+  });
+
+  it('writes only what differs on a CLAP plug-in that is running', async () => {
+    const bridge = await rack();
+    await save(bridge);
+    await set(bridge, 1, 0.9);
+    await bridge.lua('writes_before = #reaper.log');
+    await restore(bridge, 'the tool');
+    expect(await bridge.lua(`
+      local n = 0
+      for i = writes_before + 1, #reaper.log do if reaper.log[i] == "fx_param" then n = n + 1 end end
+      return n
+    `)).toBe(1);
+  });
+
+  it.each(WHO)("puts REAPER's bypass, wet and delta back on a plug-in that has more parameters now (%s)", async (who) => {
+    const bridge = await rack();
+    await save(bridge);
+    // A new version of A: one more parameter of its own, ahead of REAPER's three
+    await bridge.lua('reaper.GetMasterTrack(0).fx[1].params = { [0] = 0.9, 0.1, 0.2, 0.7, 0.9, 0.9, 0.9 }');
+    const warnings = await restore(bridge, who);
+    expect(await bridge.lua('local p = reaper.GetMasterTrack(0).fx[1].params; return table.concat({ p[0], p[1], p[2], p[3], p[4], p[5], p[6] }, " ")'))
+      .toBe('0.0 0.1 0.2 0.7 0.3 0.4 0.5');
+    expect(warnings).toMatch(/Master FX 0: 7 parameters now, 6 when saved/);
+  });
+
+  it.each(WHO)('keeps the places of values that could not be read (%s)', async (who) => {
+    const bridge = await rack();
+    await bridge.lua('reaper.GetMasterTrack(0).fx[1].params[1] = 0/0');
+    await save(bridge);
+    await bridge.lua('local p = reaper.GetMasterTrack(0).fx[1].params; p[1], p[2], p[4] = 0.9, 0.9, 0/0');
+    const warnings = await restore(bridge, who);
+    expect(await values(bridge)).toBe('0.0 0.9 0.2 0.3 0.4 0.5');
+    expect(warnings).toMatch(/Master FX 0: 1 parameter/);
+  });
+
+  it('says which plug-ins were offline, so that only their switches are kept', async () => {
+    const bridge = await rack();
+    await bridge.lua('reaper.GetMasterTrack(0).fx[2].offline = true');
+    expect((await save(bridge))['offlineFx']).toEqual([{ trackIndex: -1, trackName: 'MASTER', fxIndex: 1, fxName: 'B' }]);
+    await bridge.lua('local f = reaper.GetMasterTrack(0).fx[2]; f.offline = false; f.params[0] = 0.9; f.params[4] = 0.9');
+    for (const who of WHO) {
+      expect(await restore(bridge, who)).toMatch(/Master FX 1: was offline when saved/);
+      expect(await values(bridge, 2)).toBe('0.9 0.1 0.2 0.3 0.4 0.5');
+    }
+  });
+
+  it.each(WHO)('leaves a plug-in alone that is not the one saved at that place, and names a missing one (%s)', async (who) => {
+    const bridge = await rack();
+    await bridge.lua('reaper.GetMasterTrack(0).fx[1].enabled = false');
+    await save(bridge);
+    await bridge.lua('local t = reaper.GetMasterTrack(0); t.fx = { t.fx[2] }');
+    const warnings = await restore(bridge, who);
+    expect(await bridge.lua('return reaper.GetMasterTrack(0).fx[1].enabled')).toBe(true);
+    expect(warnings).toMatch(/Master FX 0: name mismatch \('B' vs 'A'\), left as it is/);
+    expect(warnings).toMatch(/Master FX 1: 'B' is not there/);
+  });
+});

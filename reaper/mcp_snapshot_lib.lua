@@ -639,6 +639,140 @@ function M.load_snapshots()
 end
 
 -- =============================================================================
+-- FX parameters, shared with the bridge
+-- =============================================================================
+
+-- The values of the first `limit` parameters (all of them without a limit), how many were left out, and the
+-- numbers of those that could not be read. A list in JSON cannot hold "no value", and a gap would move all
+-- later values down, so such a place holds 0 and restore passes over it.
+function M.capture_params(track, fx_idx, limit)
+  local count = reaper.TrackFX_GetNumParams(track, fx_idx)
+  local kept = math.min(count, limit or count)
+  local values, unreadable = {}, nil
+  for p = 0, kept - 1 do
+    local value = reaper.TrackFX_GetParam(track, fx_idx, p)
+    if value ~= value or math.abs(value) == math.huge then
+      value, unreadable = 0, unreadable or {}
+      unreadable[#unreadable + 1] = p
+    end
+    values[p + 1] = value
+  end
+  return values, count - kept, unreadable
+end
+
+-- Surge Master refuses a whole set of values when one of them is a readout, and REAPER does not tell
+-- scripts which parameters are readouts: its state is kept as well. nil for every other plugin.
+function M.capture_plugin_state(track, fx_idx)
+  local found, ident = reaper.TrackFX_GetNamedConfigParm(track, fx_idx, "fx_ident")
+  if not found or ident ~= "com.surgemaster.master" then return nil end
+  local ok, text = reaper.TrackFX_GetNamedConfigParm(track, fx_idx, "clap_chunk")
+  return ok and text ~= "" and text or nil
+end
+
+-- REAPER's own Bypass, Wet and Delta are the last three parameters of every plugin, and all that an offline
+-- one shows
+local OWN = 3
+
+-- Can a written value still be on its way? A CLAP plugin gets it with its next audio block, and until then
+-- reads as before. Plugins of the other kinds read back at once.
+local function may_wait(track, fx_idx)
+  local _, kind = reaper.TrackFX_GetNamedConfigParm(track, fx_idx, "fx_type")
+  if not (kind or ""):match("^CLAP") then return false end
+  local _, stopped = reaper.get_config_var_string("runallonstop") -- "Run FX when stopped"
+  return reaper.Audio_IsRunning() ~= 1 or (stopped == "0" and reaper.GetPlayState() & 1 == 0)
+    or not reaper.TrackFX_GetEnabled(track, fx_idx) or reaper.TrackFX_GetOffline(track, fx_idx)
+    or reaper.GetMediaTrackInfo_Value(track, "I_FXEN") == 0
+end
+
+-- Puts one FX's saved settings back: by its state where one was kept, else by its values. `waits`: a value
+-- written before may still be on its way, so what reads right proves nothing and everything is written.
+-- Returns false when REAPER refused the state.
+function M.restore_fx(track, fx_idx, fx, waits)
+  local count = reaper.TrackFX_GetNumParams(track, fx_idx)
+  local saved = fx.paramCount or count -- files from earlier versions: by place
+  local skip, wanted = {}, {}
+  for _, p in ipairs(fx.unreadable or {}) do skip[p] = true end
+  for i, value in ipairs(fx.params) do
+    local p = i - 1
+    if not skip[p] then
+      if saved ~= count then
+        -- A plugin version with other parameters: REAPER's own are at the end of both
+        if p >= saved - OWN then p = p + count - saved elseif p >= count - OWN then p = nil end
+      end
+      if p then wanted[p] = tonumber(value) end
+    end
+  end
+  local ok = true
+  if type(fx.state) == "string" then
+    local _, now = reaper.TrackFX_GetNamedConfigParm(track, fx_idx, "clap_chunk")
+    ok = (not waits and now == fx.state) or reaper.TrackFX_SetNamedConfigParm(track, fx_idx, "clap_chunk", fx.state)
+    -- The state holds the plugin's own values. A value on its way would come after the state, so then the
+    -- values are written too, unless their places are no longer the saved ones.
+    if not waits or saved ~= count then
+      for p = 0, count - OWN - 1 do wanted[p] = nil end
+    end
+  end
+  M.write_params(track, fx_idx, wanted, count, waits)
+  return ok
+end
+
+-- Writes the wanted values (by parameter number) that differ from the present ones (the JSON keeps 14
+-- digits), or `all` of them: some plugins react to a write even without a change. The second pass is for
+-- what an earlier write moved.
+function M.write_params(track, fx_idx, wanted, count, all)
+  local written = {}
+  for _ = 1, 2 do
+    for p = 0, count - 1 do
+      local value = wanted[p]
+      if value and not written[p] then
+        local now = reaper.TrackFX_GetParam(track, fx_idx, p)
+        -- "not <=": a present value that is no number differs from every saved one
+        if all or not now or not (math.abs(now - value) <= 1e-12 * math.max(1, math.abs(value))) then
+          reaper.TrackFX_SetParam(track, fx_idx, p, value)
+          written[p] = true
+        end
+      end
+    end
+  end
+end
+
+-- One saved plugin back to its place in the chain; `label` names the track in the warnings
+function M.restore_slot(track, fx_idx, fx, label, warnings)
+  local function warn(text) warnings[#warnings + 1] = label .. " FX " .. fx_idx .. ": " .. text end
+  local function truthy(v) return v == true or v == "true" or v == 1 end
+  if fx_idx >= reaper.TrackFX_GetCount(track) then
+    warn("'" .. tostring(fx.name) .. "' is not there, not restored")
+    return
+  end
+  local _, name = reaper.TrackFX_GetFXName(track, fx_idx)
+  local same = name == fx.name
+  local mismatch = "name mismatch ('" .. tostring(name) .. "' vs '" .. tostring(fx.name) .. "'), "
+  -- Files from earlier versions (no paramCount) set the switches by place, as they always did
+  if not same and fx.paramCount then
+    warn(mismatch .. "left as it is")
+    return
+  end
+  local waits = same and may_wait(track, fx_idx) -- asked before the switches below are changed
+  if fx.enabled ~= nil then reaper.TrackFX_SetEnabled(track, fx_idx, truthy(fx.enabled)) end
+  if fx.offline ~= nil then reaper.TrackFX_SetOffline(track, fx_idx, truthy(fx.offline)) end
+  if not same then
+    warn(mismatch .. "skipped params; its on/off switches were still set")
+    return
+  end
+  if type(fx.params) ~= "table" or #fx.params == 0 then return end
+  local count = reaper.TrackFX_GetNumParams(track, fx_idx)
+  if truthy(fx.offline) and #fx.params <= OWN then
+    warn("was offline when saved, so only its switches were kept")
+  elseif fx.paramCount and fx.paramCount ~= count and not fx.state then
+    warn(count .. " parameters now, " .. fx.paramCount .. " when saved; its values went back by place")
+  end
+  if fx.unreadable then
+    warn(#fx.unreadable .. " parameter(s) could not be read when saved and were left as they are")
+  end
+  if not M.restore_fx(track, fx_idx, fx, waits) then warn("REAPER refused the saved plugin state") end
+end
+
+-- =============================================================================
 -- Capture mixer state
 -- =============================================================================
 
@@ -655,9 +789,7 @@ function M.capture_mixer_state(opts)
   opts = opts or {}
   local full_chunk = opts.fullChunk ~= false  -- default true
   local state = { version = 2, fullChunk = full_chunk and true or false, tracks = {} }
-  local count = reaper.CountTracks(0)
-  for i = 0, count - 1 do
-    local track = reaper.GetTrack(0, i)
+  local function capture(track, i)
     local _, name = reaper.GetTrackName(track)
     local vol  = reaper.GetMediaTrackInfo_Value(track, "D_VOL")
     local pan  = reaper.GetMediaTrackInfo_Value(track, "D_PAN")
@@ -688,15 +820,12 @@ function M.capture_mixer_state(opts)
         local offline = reaper.TrackFX_GetOffline(track, j)
         local _, preset = reaper.TrackFX_GetPreset(track, j)
         local _, fx_name = reaper.TrackFX_GetFXName(track, j)
-        local params_data = {}
-        local param_count = reaper.TrackFX_GetNumParams(track, j)
-        local limit = math.min(param_count, 500)
-        for p = 0, limit - 1 do
-          params_data[p + 1] = reaper.TrackFX_GetParam(track, j, p)
-        end
+        local params_data, _, unreadable = M.capture_params(track, j)
+        local plugin_state = M.capture_plugin_state(track, j)
         fx_states[j + 1] = {
           name = fx_name, enabled = enabled, offline = offline,
-          preset = preset or "", params = params_data,
+          preset = preset or "", params = params_data, state = plugin_state,
+          paramCount = reaper.TrackFX_GetNumParams(track, j), unreadable = unreadable,
         }
       end
 
@@ -727,7 +856,13 @@ function M.capture_mixer_state(opts)
       track_entry.fxEnabled = fx_enabled
     end
 
-    state.tracks[i + 1] = track_entry
+    return track_entry
+  end
+
+  -- The master has a key of its own: earlier versions read `tracks` and leave it alone
+  state.master = capture(reaper.GetMasterTrack(0), -1)
+  for i = 0, reaper.CountTracks(0) - 1 do
+    state.tracks[i + 1] = capture(reaper.GetTrack(0, i), i)
   end
   return state
 end
@@ -804,16 +939,28 @@ function M.restore_snapshot(snap, opts)
   reaper.Undo_BeginBlock()
   local restored = 0
 
-  for _, ts in ipairs(tracks) do
+  -- Files from earlier versions have no master
+  local master = type(state.master) == "table" and state.master or nil
+  local entries = { master }
+  for _, ts in ipairs(tracks) do entries[#entries + 1] = ts end
+
+  for _, ts in ipairs(entries) do
     if type(ts) == "table" and ts.index ~= nil then
-      local track = reaper.GetTrack(0, tonumber(ts.index))
+      local is_master = ts == master
+      local label = is_master and "Master" or "Track " .. tostring(ts.index)
+      local track
+      if is_master then
+        track = reaper.GetMasterTrack(0)
+      else
+        track = reaper.GetTrack(0, tonumber(ts.index))
+      end
       if track then
         -- Track identity check: warn (don't block) if the track at this index
         -- isn't the one that was saved — tracks may have been added/reordered.
-        if ts.name and ts.name ~= "" then
+        if not is_master and ts.name and ts.name ~= "" then
           local _, cur = reaper.GetTrackName(track)
           if cur and cur ~= ts.name then
-            warnings[#warnings + 1] = "Track " .. tostring(ts.index)
+            warnings[#warnings + 1] = label
               .. ": is now '" .. cur .. "' (saved as '" .. ts.name .. "')"
           end
         end
@@ -825,9 +972,11 @@ function M.restore_snapshot(snap, opts)
           -- The chunk is this track's own state only, so sibling/child tracks
           -- (e.g. guitars under a folder) are untouched.
           if reaper.SetTrackStateChunk(track, M.base64_decode(ts.chunkB64), false) then
+            -- The master's chunk does not hold its mute
+            if is_master then reaper.SetMediaTrackInfo_Value(track, "B_MUTE", truthy(ts.mute) and 1 or 0) end
             restored = restored + 1
           else
-            warnings[#warnings + 1] = "Track " .. tostring(ts.index) .. ": SetTrackStateChunk failed"
+            warnings[#warnings + 1] = label .. ": SetTrackStateChunk failed"
           end
         else
         -- Basic mixer state (all versions)
@@ -838,33 +987,14 @@ function M.restore_snapshot(snap, opts)
 
         -- Track metadata (v2, opt-in)
         if restore_meta and version >= 2 then
-          if ts.name then reaper.GetSetMediaTrackInfo_String(track, "P_NAME", ts.name, true) end
+          if ts.name and not is_master then reaper.GetSetMediaTrackInfo_String(track, "P_NAME", ts.name, true) end
           local col = tonumber(ts.color)
           if col and col ~= 0 then reaper.SetMediaTrackInfo_Value(track, "I_CUSTOMCOLOR", col) end
         end
 
         -- FX state (v2: enabled/offline + params; v1: bypass only)
         if version >= 2 and type(ts.fx) == "table" then
-          for j, fx in ipairs(ts.fx) do
-            local fx_idx = j - 1
-            if fx_idx < reaper.TrackFX_GetCount(track) then
-              if fx.enabled ~= nil then reaper.TrackFX_SetEnabled(track, fx_idx, truthy(fx.enabled)) end
-              if fx.offline ~= nil then reaper.TrackFX_SetOffline(track, fx_idx, truthy(fx.offline)) end
-              -- Restore params only if the plugin name matches (avoid applying
-              -- wrong values to a different plugin at the same chain index).
-              if type(fx.params) == "table" and #fx.params > 0 then
-                local _, cur_name = reaper.TrackFX_GetFXName(track, fx_idx)
-                if cur_name == fx.name then
-                  for p, val in ipairs(fx.params) do
-                    reaper.TrackFX_SetParam(track, fx_idx, p - 1, tonumber(val) or 0)
-                  end
-                else
-                  warnings[#warnings + 1] = "Track " .. tostring(ts.index) .. " FX " .. fx_idx
-                    .. ": plugin changed, params skipped"
-                end
-              end
-            end
-          end
+          for j, fx in ipairs(ts.fx) do M.restore_slot(track, j - 1, fx, label, warnings) end
         elseif type(ts.fxEnabled) == "table" then
           for j, en in ipairs(ts.fxEnabled) do
             local fx_idx = j - 1

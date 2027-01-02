@@ -5,6 +5,7 @@ vi.mock('../bridge.js', () => ({
 }));
 
 import { sendCommand } from '../bridge.js';
+import { z } from 'zod/v4';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { registerSnapshotTools } from './snapshots.js';
 
@@ -262,5 +263,25 @@ describe('snapshot tools', () => {
       await tools['snapshot_delete'].handler({ name: 'v2-mix' });
       expect(mockedSendCommand).toHaveBeenCalledWith('snapshot_delete', { name: 'v2-mix' });
     });
+  });
+});
+
+describe('snapshot_save parameters', () => {
+  function schema() {
+    let shape: z.ZodRawShape = {};
+    registerSnapshotTools({
+      tool: (name: string, _d: string, s: z.ZodRawShape) => { if (name === 'snapshot_save') shape = s; },
+    } as unknown as McpServer);
+    return z.object(shape);
+  }
+
+  it('takes -1 for the master in trackIndices', () => {
+    expect(schema().parse({ name: 'a', trackIndices: [-1, 0] }).trackIndices).toEqual([-1, 0]);
+    expect(schema().safeParse({ name: 'a', trackIndices: [-2] }).success).toBe(false);
+  });
+
+  it('sets no limit on the parameters unless the caller does', () => {
+    expect(schema().parse({ name: 'a' }).maxParamsPerFx).toBeUndefined();
+    expect(schema().parse({ name: 'a', maxParamsPerFx: 5000 }).maxParamsPerFx).toBe(5000);
   });
 });
