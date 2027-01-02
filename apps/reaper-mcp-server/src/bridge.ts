@@ -322,6 +322,8 @@ const UNTRACED_COMMANDS: ReadonlySet<string> = new Set([
   '_bridge_diagnostics', '_session', '_log_result',
   // The phone asks for these several times a second
   '_navigator_state', '_navigator_transport',
+  // open_phone_remote asks until the server runs
+  '_phone_remote',
 ]);
 
 export async function sendCommand(

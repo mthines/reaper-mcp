@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Icon } from '../../components/index.js';
 import { useCopy } from '../../lib/useCopy.js';
-import { MarkIcon, PauseIcon, PlayIcon, RepeatIcon, StepIcon } from './icons.js';
+import { MarkIcon, PauseIcon, PlayIcon, RepeatIcon, StepIcon, ZoomIcon } from './icons.js';
 import { Pairing } from './Pairing.js';
 import { SongMap } from './SongMap.js';
 import { barLabel, describePosition, rulerLabel, sectionAt, stepBar, stepMark, stops, type Song } from './song.js';
+import { useView } from './view.js';
 import { useNavigator, type Mode, type NavigatorModel } from './useNavigator.js';
 import styles from './Navigator.module.css';
 
@@ -44,7 +45,7 @@ export function NavigatorView({ nav }: { nav: NavigatorModel }) {
   if (error?.code === 'not_paired') return <main className={styles.page}><Pairing onPaired={nav.retry} /></main>;
   return (
     <main className={styles.page}>
-      <h1 className={styles.title}>{song?.project || 'Navigator'}</h1>
+      {nav.projects.length > 1 ? <ProjectPicker nav={nav} /> : <h1 className={styles.title}>{song?.project || 'Navigator'}</h1>}
       <div className={styles.modes} role="radiogroup" aria-label="Listen">
         {MODES.map(({ mode, label }) => (
           <label key={mode} className={styles.mode}>
@@ -61,8 +62,24 @@ export function NavigatorView({ nav }: { nav: NavigatorModel }) {
       )}
       {nav.notice && <div className={styles.message} data-tone="bad" role="alert"><p>{nav.notice}</p></div>}
       <MixStatus nav={nav} />
-      {song ? <SongControls nav={nav} song={song} /> : !error && nav.mix.state !== 'rendering' && <p className={styles.loading} role="status">Reading the song…</p>}
+      {song ? <SongControls key={nav.project} nav={nav} song={song} /> : !error && nav.mix.state !== 'rendering' && <p className={styles.loading} role="status">Reading the song…</p>}
     </main>
+  );
+}
+
+/** The page's title while several projects are open: the active one, and the others to go to */
+function ProjectPicker({ nav }: { nav: NavigatorModel }) {
+  const { projects } = nav;
+  return (
+    <h1 className={styles.project}>
+      <select aria-label="Project" value={nav.project} disabled={!nav.connected} onChange={(ev) => nav.openProject(ev.target.value)}>
+        {projects.map(({ id, name }, i) => {
+          const alike = projects.filter((p) => p.name === name).length > 1;
+          return <option key={id} value={id}>{name || 'Unsaved project'}{alike && ` (tab ${i + 1})`}</option>;
+        })}
+      </select>
+      <Icon.Chevron />
+    </h1>
   );
 }
 
@@ -106,6 +123,7 @@ function MixStatus({ nav }: { nav: NavigatorModel }) {
 function SongControls({ nav, song }: { nav: NavigatorModel; song: Song }) {
   const [copied, copy] = useCopy();
   const { position, loop, playing } = nav;
+  const map = useView(song.length, position);
   if (song.length === 0) return <p className={styles.loading} role="status">This project is empty. Add something in REAPER and it shows up here.</p>;
 
   const section = sectionAt(song, position);
@@ -113,6 +131,12 @@ function SongControls({ nav, song }: { nav: NavigatorModel; song: Song }) {
   const canSeek = nav.mode === 'phone' || nav.connected;
   const canPlay = nav.mode === 'phone' ? nav.mix.playable : nav.connected;
   const nextMark = stepMark(song, position, 1, playing);
+  // The map shows where it goes, and as much of that part as fits
+  const go = (to: number, end?: number) => {
+    map.reveal(to, end);
+    nav.seek(to);
+  };
+  const goToMark = (to: number) => go(to, sectionAt(song, to)?.end);
   const sectionLoops = section !== undefined && loop?.start === section.start && loop.end === section.end;
 
   return (
@@ -129,15 +153,20 @@ function SongControls({ nav, song }: { nav: NavigatorModel; song: Song }) {
         </button>
       </div>
 
-      <SongMap song={song} position={position} loop={loop} looping={nav.repeat} disabled={!canSeek} onSeek={nav.seek} />
+      <SongMap song={song} position={position} loop={loop} looping={nav.repeat} disabled={!canSeek} map={map} onSeek={go} />
+      <div className={styles.zoom} role="group" aria-label="Zoom">
+        <button className={styles.button} aria-label="Zoom out" disabled={!map.zoomed} onClick={() => map.zoomBy(0.5)}><ZoomIcon /></button>
+        <button className={styles.button} disabled={!map.zoomed} onClick={map.showWhole}>Whole song</button>
+        <button className={styles.button} aria-label="Zoom in" disabled={map.closest} onClick={() => map.zoomBy(2)}><ZoomIcon closer /></button>
+      </div>
       {song.moreItems > 0 && <p className={styles.hint}>{song.moreItems} more items are not drawn.</p>}
 
       <div className={styles.transport} role="group" aria-label="Playback">
-        <button className={styles.round} aria-label="Previous marker" disabled={!canSeek} onClick={() => nav.seek(stepMark(song, position, -1, playing) ?? 0)}><MarkIcon back /></button>
-        <button className={styles.round} aria-label="Previous bar" disabled={!canSeek} onClick={() => nav.seek(stepBar(song, position, -1, playing))}><StepIcon back /></button>
+        <button className={styles.round} aria-label="Previous marker" disabled={!canSeek} onClick={() => goToMark(stepMark(song, position, -1, playing) ?? 0)}><MarkIcon back /></button>
+        <button className={styles.round} aria-label="Previous bar" disabled={!canSeek} onClick={() => go(stepBar(song, position, -1, playing))}><StepIcon back /></button>
         <button className={styles.play} aria-label={playing ? 'Pause' : 'Play'} disabled={!canPlay} onClick={nav.togglePlay}>{playing ? <PauseIcon /> : <PlayIcon />}</button>
-        <button className={styles.round} aria-label="Next bar" disabled={!canSeek} onClick={() => nav.seek(stepBar(song, position, 1))}><StepIcon /></button>
-        <button className={styles.round} aria-label="Next marker" disabled={!canSeek || nextMark === undefined} onClick={() => nextMark !== undefined && nav.seek(nextMark)}><MarkIcon /></button>
+        <button className={styles.round} aria-label="Next bar" disabled={!canSeek} onClick={() => go(stepBar(song, position, 1))}><StepIcon /></button>
+        <button className={styles.round} aria-label="Next marker" disabled={!canSeek || nextMark === undefined} onClick={() => nextMark !== undefined && goToMark(nextMark)}><MarkIcon /></button>
       </div>
 
       <div className={styles.loopRow} role="group" aria-label="Loop">
@@ -159,7 +188,7 @@ function SongControls({ nav, song }: { nav: NavigatorModel; song: Song }) {
           <ul className={styles.sections}>
             {parts.map((s) => (
               <li key={s.key}>
-                <button className={styles.part} aria-current={s.key === section?.key || undefined} disabled={!canSeek} onClick={() => nav.seek(s.start)}>
+                <button className={styles.part} aria-current={s.key === section?.key || undefined} disabled={!canSeek} onClick={() => go(s.start, s.end)}>
                   <span className={styles.partName}>{s.name}</span>
                   <span className={styles.partAt}>bar {barLabel(song, s.start)} · {rulerLabel(song, s.start)}</span>
                 </button>

@@ -28,13 +28,16 @@ turned on.
 | Guarantee | How it works | Where |
 |---|---|---|
 | **Only paired phones** | A phone pairs with a code that works once, for 10 minutes, and is refused after 5 wrong tries. Every other call answers 401 without the cookie it got, and nothing reaches REAPER. The computer keeps only hashes of those cookies. | `apps/reaper-mcp-server/src/remote/phones.ts`, `server.ts` |
-| **A short list of actions** | Read the song map and the transport, play, pause, move, repeat, loop, add a marker, render the mix to a temp file. There is no route to any other command. | `api` in `apps/reaper-mcp-server/src/remote/server.ts` |
+| **A short list of actions** | Read the song map, the transport and the names of the open projects, switch to one of them, play, pause, move, repeat, loop, add a marker, render the mix to a temp file. There is no route to any other command. | `api` in `apps/reaper-mcp-server/src/remote/server.ts` |
 | **Off means off** | Turning the switch off stops the server and forgets every paired phone. | `reaper/mcp_remote_lib.lua` |
 | **Gone when REAPER is** | The server stops within seconds of REAPER quitting. It starts again with REAPER while the switch is on, and the phones stay paired. One you started yourself (`reaper-mcp remote`) runs until you stop it. | `apps/reaper-mcp-server/src/remote/command.ts` |
 
 What it does not cover:
 
 - **Read-only mode and Pause do not stop a paired phone.** They hold back agents; the phone is you.
+- **With the flag on, an agent can turn the remote on too.** `open_phone_remote` starts the server and returns its link and
+  pairing code, so the code is in your chat, and with your model's provider, for the 10 minutes it works. With the flag
+  off the tool refuses; read-only mode and Pause refuse it as well. Only you can turn the remote off.
 - **The page is plain HTTP.** Someone who can record the traffic on your network could copy a phone's cookie. Use it on
   networks you trust, or through Tailscale, which encrypts it.
 - **REAPER's own web interface has no password.** `reaper-mcp setup` enables it on port 8099 for the bridge page, and

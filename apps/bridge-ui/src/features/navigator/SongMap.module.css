@@ -4,7 +4,7 @@
   height: clamp(200px, 36vh, 420px);
   background: var(--panel); border: 1px solid var(--line-2); border-radius: 10px;
   user-select: none; -webkit-user-select: none;
-  /* A sideways drag moves in the song, an upward one still scrolls the page */
+  /* A sideways drag moves in the song and a pinch zooms the map, not the page; an upward drag still scrolls the page */
   touch-action: pan-y;
 }
 .map[aria-disabled='true'] { cursor: default; }
@@ -31,6 +31,8 @@
   border: solid var(--muted); border-width: 0 1px;
 }
 .loop[data-on] { background: color-mix(in srgb, var(--accent) 18%, transparent); border-color: var(--accent); }
+/* Which part of the song shows, like a scroll bar */
+.part { position: absolute; bottom: 2px; height: 3px; min-width: 12px; border-radius: 2px; background: var(--muted); pointer-events: none; }
 .playhead { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--live); pointer-events: none; }
 .dragged {
   position: absolute; left: 8px; right: 8px; bottom: 8px; padding: 6px 8px; border-radius: 6px;

@@ -12,9 +12,60 @@ M.MAX_BARS = 5000
 
 local BARS = 1 -- format_timestr_pos mode: measures.beats
 
---- Which song this is, as it is now. REAPER counts changes per project, so two open projects can have the same count.
+-- What was last seen in each tab, by the tab's pointer: { id, path, tracks = { [guid] = track } }
+local seen = {}
+
+-- Whether a tab still holds the project it did. REAPER keeps the tab's pointer when another file is opened there, and
+-- the path changes when the same song is saved as a new version. Its tracks tell: saving, deleting some and undo leave the
+-- others where they are, opening a file makes new ones. All must agree, because a few of many can land where an old one was.
+local function same_project(was, path, tracks)
+  if path ~= "" and path == was.path then return true end
+  if not next(was.tracks) then return path == was.path end
+  local kept = false
+  for guid, track in pairs(tracks) do
+    if was.tracks[guid] then
+      if was.tracks[guid] ~= track then return false end
+      kept = true
+    end
+  end
+  return kept
+end
+
+-- Names an open project for as long as it stays open: an id of its own, and the file name ("" before its first save)
+local function project_id(api, project, path)
+  path = path or ""
+  local key = tostring(project)
+  local was = seen[key]
+  local tracks = {}
+  for i = 0, api.CountTracks(project) - 1 do
+    local track = api.GetTrack(project, i)
+    tracks[api.GetTrackGUID(track)] = track
+  end
+  seen[key] = { id = was and same_project(was, path, tracks) and was.id or api.genGuid(""), path = path, tracks = tracks }
+  return seen[key].id, path:match("([^/\\]+)$") or ""
+end
+
+--- Which song this is, as it is now: "<project id>:<change count>". REAPER counts changes per project, so two open
+--- projects can have the same count.
 function M.stamp(api)
-  return tostring((api.EnumProjects(-1))) .. ":" .. tostring((api.GetProjectStateChangeCount(0)))
+  local id = project_id(api, api.EnumProjects(-1))
+  return id .. ":" .. tostring((api.GetProjectStateChangeCount(0)))
+end
+
+-- Every project tab, left to right: { project, id, name }. Forgets closed tabs: REAPER can give a new one the same pointer
+local function open_projects(api)
+  local list, still_open = {}, {}
+  while true do
+    local project, path = api.EnumProjects(#list)
+    if not project then break end
+    local id, name = project_id(api, project, path)
+    list[#list + 1] = { project = project, id = id, name = name }
+    still_open[tostring(project)] = true
+  end
+  for key in pairs(seen) do
+    if not still_open[key] then seen[key] = nil end
+  end
+  return list
 end
 
 --- "97.1.00": the bar, beat and hundredths REAPER's ruler shows at a position
@@ -71,6 +122,12 @@ local function bar_grid(api, length)
   return bars, meters
 end
 
+-- The end of the last item, marker or region
+local function song_length(api, last_mark) return math.max(api.GetProjectLength(0), last_mark) end
+
+--- How long the open project is, as the song map says
+function M.length(api) return song_length(api, (select(3, marks(api)))) end
+
 --- The song map. Tracks hidden in the arrange view are left out, and so are tracks without items (they are an
 --- empty row on a phone). changes: the stamp state() reports, so the phone knows when to read this again.
 function M.feed(api, stamp, project)
@@ -106,7 +163,7 @@ function M.feed(api, stamp, project)
   end
 
   local markers, regions, last = marks(api)
-  local length = math.max(api.GetProjectLength(0), last)
+  local length = song_length(api, last)
   local bars, meters = bar_grid(api, length)
   return {
     project = project,
@@ -123,13 +180,16 @@ function M.feed(api, stamp, project)
   }
 end
 
---- Where REAPER is now
+--- Where REAPER is now, and which projects it has open. The active one's id is how `changes` begins.
 function M.state(api, stamp)
+  local projects = {}
+  for i, p in ipairs(open_projects(api)) do projects[i] = { id = p.id, name = p.name } end
   local play = api.GetPlayState()
   local playing = play & 1 ~= 0
   local start, stop = api.GetSet_LoopTimeRange(false, false, 0, 0, false)
   return {
     changes = stamp,
+    projects = projects,
     playing = playing,
     paused = play & 2 ~= 0,
     recording = play & 4 ~= 0,
@@ -186,7 +246,21 @@ function actions.marker(api, p)
   if id < 0 then return "REAPER did not add the marker" end
 end
 
---- One transport request: { action = play|pause|seek|repeat|loop|marker, position?, on?, start?, end?, name? }.
+-- Makes an open project the active one, for agents too. REAPER may play on in the background (a preference): stop it
+function actions.project(api, p)
+  for _, open in ipairs(open_projects(api)) do
+    if open.id == p.id then
+      if open.project ~= (api.EnumProjects(-1)) then
+        if api.GetPlayState() ~= 0 then api.OnStopButton() end
+        api.SelectProjectInstance(open.project)
+      end
+      return
+    end
+  end
+  return "That project is no longer open in REAPER."
+end
+
+--- One transport request: { action = play|pause|seek|repeat|loop|marker|project, position?, on?, start?, end?, name?, id? }.
 --- Answers the new state; changesBefore lets the caller see that only this request changed the song.
 --- stamp is a function here: it is read before and after.
 function M.transport(api, p, stamp)

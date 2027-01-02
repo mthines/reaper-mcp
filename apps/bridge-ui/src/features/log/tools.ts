@@ -295,6 +295,7 @@ export const TOOLS: Record<LoggedCommand, ToolInfo> = {
   record: { title: 'Start recording', did: () => 'started recording on the armed tracks' },
   get_transport_state: { title: 'Read the transport', did: () => 'checked whether REAPER is playing and where the cursor is' },
   set_cursor_position: { title: 'Move the edit cursor', did: (e) => (num(paramsOf(e).position) === undefined ? null : `moved the edit cursor to ${time(num(paramsOf(e).position) as number)}`) },
+  open_phone_remote: { title: 'Open the phone remote', did: () => 'opened the phone remote and got its link and pairing code' },
   // MIDI
   create_midi_item: { title: 'Create a MIDI item', did: (e) => `created an empty MIDI item on ${on(e)}${between(paramsOf(e).startPosition, paramsOf(e).endPosition)}` },
   list_midi_items: { title: 'List MIDI items', did: (e) => `listed the MIDI items on ${on(e)}` },

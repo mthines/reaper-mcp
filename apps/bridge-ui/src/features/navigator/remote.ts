@@ -1,8 +1,12 @@
 /** The calls this page makes to the phone's server (apps/reaper-mcp-server/src/remote/server.ts). */
 
+/** An open project of REAPER's; name is its file name, empty before its first save */
+export interface Project { id: string; name: string }
+
 export interface Transport {
-  /** Names the open project and its change count; another value is another song, or the song changed */
+  /** "<active project's id>:<change count>"; another value is another song, or the song changed */
   changes: string;
+  projects: Project[];
   playing: boolean;
   paused: boolean;
   recording: boolean;
@@ -27,7 +31,8 @@ export type Command =
   | { action: 'seek'; position: number }
   | { action: 'repeat'; on: boolean }
   | { action: 'loop'; start?: number; end?: number }
-  | { action: 'marker'; position: number; name?: string };
+  | { action: 'marker'; position: number; name?: string }
+  | { action: 'project'; id: string };
 
 /** An answer other than the one asked for; the message is written for the person holding the phone */
 export class RemoteError extends Error {
@@ -60,13 +65,16 @@ export async function attempt<T>(path: string, body: unknown): Promise<{ value: 
   }
 }
 
+/** The project a `changes` value speaks of */
+export const projectOf = (changes: string) => changes.slice(0, changes.lastIndexOf(':'));
+
 export function remember(before: KnownState | undefined, next: RemoteState): KnownState {
   const keepsAudio = next.mix.state === 'rendering' || next.mix.state === 'failed';
-  return {
-    ...next,
-    lastTransport: next.transport ?? before?.lastTransport ?? null,
-    audio: next.mix.state === 'ready' ? next.mix : keepsAudio ? before?.audio ?? null : null,
-  };
+  const lastTransport = next.transport ?? before?.lastTransport ?? null;
+  const audio = next.mix.state === 'ready' ? next.mix : keepsAudio ? before?.audio ?? null : null;
+  // An older mix of this song is worth hearing; another project's is not this song
+  const otherSong = audio && lastTransport && projectOf(audio.changes) !== projectOf(lastTransport.changes);
+  return { ...next, lastTransport, audio: otherSong ? null : audio };
 }
 
 /** Where REAPER is `elapsed` seconds after it reported its transport */

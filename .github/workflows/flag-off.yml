@@ -4,7 +4,8 @@ name: Flag off
 # view, menu entry, shortcut or palette command, and asks neither the site nor LoreKit for influences.
 #
 # Containment for `phone-remote`: at this commit's default, Settings on the bridge page shows no Phone remote switch
-# and the page never asks the bridge to start the phone's server. `reaper-mcp remote`, typed in a terminal, is not behind the flag.
+# and the page never asks the bridge to start the phone's server, and an agent's open_phone_remote asks REAPER for
+# nothing. `reaper-mcp remote`, typed in a terminal, is not behind the flag.
 #
 # The merge gate reads the check run by its exact name and wants exactly one successful run of it at the PR head,
 # so it is a workflow of its own: ci.yml runs again on ready_for_review and would report the name twice.
@@ -18,6 +19,7 @@ on:
   pull_request:
     paths:
       - 'apps/bridge-ui/**'
+      - 'apps/reaper-mcp-server/src/tools/phone-remote*'
       - 'libs/feature-flags/**'
       - '.github/workflows/flag-off.yml'
 
@@ -84,3 +86,8 @@ jobs:
           # The test would skip itself if the registry said "on" while the manifest still said "off": fail instead
           FLAG_OFF_CHECK: '1'
         run: pnpm --dir apps/bridge-ui exec vitest run src/app/phone-remote-flag-off.test.tsx --passWithNoTests=false
+
+      - name: The agent's tool with the flag at its default
+        env:
+          FLAG_OFF_CHECK: '1'
+        run: pnpm --dir apps/reaper-mcp-server exec vitest run src/tools/phone-remote-flag-off.test.ts --passWithNoTests=false

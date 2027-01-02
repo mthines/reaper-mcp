@@ -30,12 +30,12 @@ const REGISTRY_INPUT = [
   {
     key: 'phone-remote',
     description:
-      'Preview of the phone remote: the switch in the bridge page\'s Settings that lets a paired phone see the song, move around in it and listen. Once it is on, the switch stays visible so it can be turned off.',
+      'Preview of the phone remote: the switch in the bridge page\'s Settings, and the assistant\'s open_phone_remote, that let a paired phone pick an open project, see the song, move around in it and listen. Once it is on, the switch stays visible so it can be turned off.',
     type: 'boolean',
     variants: { off: false, on: true },
     defaultVariant: 'off',
     owner: 'reaper-mcp',
-    tags: ['bridge-ui'],
+    tags: ['bridge-ui', 'mcp-server'],
   },
 ] satisfies unknown[];
 

@@ -164,7 +164,7 @@ describe('the phone remote’s server', () => {
       for (const { id, type } of waiting()) {
         asked.push(type);
         rmSync(join(dir, `command_${id}.json`));
-        writeFileSync(join(dir, `response_${id}.json`), JSON.stringify({ id, success: true, data: { changes: 1, length: 12 } }));
+        writeFileSync(join(dir, `response_${id}.json`), JSON.stringify({ id, success: true, data: { changes: 'a:1', length: 12 } }));
       }
     };
     answerAll(); // before the server notices and takes the command back

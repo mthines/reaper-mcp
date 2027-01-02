@@ -26,9 +26,11 @@ local KEY = "cfg_remote"
 local STALE_S = 15      -- the server writes remote.json every 2 s; a render does not block it
 local RETRY_S = 60      -- a server that died is started again at most this often
 local POLL_S = 1
+local CODE_LEFT_S = 90    -- a code an agent hands out still works this long; its tool wants 60 s and counts in milliseconds
 local last_poll, started_at, feed = -math.huge, -math.huge, nil
 local last_clock, woke_at = nil, -math.huge
 local values = 0
+local replaced = nil    -- the code open() asked to replace: nobody is told it while the new one is on its way
 local problem = nil     -- why the last start failed, for the person in Settings
 local NO_REASON = "The phone remote did not start. Run reaper-mcp setup in a terminal, then try again. If it still fails, restart REAPER."
 
@@ -37,7 +39,7 @@ local NO_REASON = "The phone remote did not start. Run reaper-mcp setup in a ter
 function M.init(c)
   ctx = c
   last_poll, started_at, feed, values = -math.huge, -math.huge, nil, 0
-  problem = nil
+  problem, replaced = nil, nil
   last_clock, woke_at = nil, -math.huge
 end
 
@@ -47,6 +49,14 @@ local function read_feed()
   local text = ctx.read_file(ctx.dir .. "remote.json")
   local ok, value = pcall(ctx.decode, text or "")
   feed = ok and type(value) == "table" and type(value.at) == "number" and ctx.clock() - value.at / 1000 < STALE_S and value or nil
+end
+
+-- After a sleep remote.json looks old though its server is alive: give that one time to write again
+local function look(now)
+  local clock = ctx.clock()
+  if last_clock and clock - last_clock > STALE_S then woke_at = now end
+  last_clock = clock
+  if M.enabled() then read_feed() end
 end
 
 local function new_value()
@@ -88,16 +98,28 @@ function M.request(action, now)
   return true
 end
 
+--- For an agent: on, running, and with a code someone has time to type. Answers status(), to be asked again until it is so.
+function M.open(now)
+  look(now)
+  if M.enabled() and not feed and now - woke_at < STALE_S then
+    M.request("remotepair", now) -- for when it is back: its code has run out
+  elseif M.enabled() and not feed and not problem and now - started_at < STALE_S then
+    return M.status() -- one is starting
+  elseif not M.enabled() or not feed then
+    M.request("remoteon", now)
+  elseif not feed.code or (feed.codeExpires or 0) / 1000 - ctx.clock() < CODE_LEFT_S then
+    replaced = feed.code
+    M.request("remotepair", now)
+  end
+  return M.status()
+end
+
 --- From the defer loop. Returns true when what status() reports may have changed.
 function M.poll(now)
   if now - last_poll < POLL_S then return false end
   last_poll = now
-  -- After a sleep remote.json looks old though its server is alive: give that one time to write again
-  local clock = ctx.clock()
-  if last_clock and clock - last_clock > STALE_S then woke_at = now end
-  last_clock = clock
+  look(now)
   if not M.enabled() then return false end
-  read_feed()
   if feed then
     problem = nil
   elseif now - woke_at > STALE_S then
@@ -109,7 +131,7 @@ end
 --- For the status feed: nil while it is off
 function M.status()
   if not M.enabled() then return { on = false } end
-  return { on = true, running = feed ~= nil, error = problem, urls = feed and feed.urls, code = feed and feed.code, codeExpires = feed and feed.codeExpires, phones = feed and feed.phones }
+  return { on = true, running = feed ~= nil, error = problem, urls = feed and feed.urls, code = feed and feed.code ~= replaced and feed.code or nil, codeExpires = feed and feed.codeExpires, phones = feed and feed.phones }
 end
 
 return M
