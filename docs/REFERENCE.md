@@ -137,7 +137,7 @@ npm run doctor        # from the clone; or `reaper-mcp doctor` if it's on your P
 Checks that the bridge is connected, knowledge is installed, and Claude Code has
 the server (user-scope registration or a `.mcp.json` in the current folder).
 
-### Other harnesses (Codex CLI, Gemini CLI, Cursor)
+### Other harnesses (Codex CLI, Gemini CLI, Antigravity CLI, Cursor)
 
 <img src="assets/harnesses-demo.gif" alt="A real run of reaper-mcp init: it finds Claude Code, Codex CLI, Gemini CLI and Cursor, connects each, installs the skills, and a second run says Already connected." width="100%">
 
@@ -149,6 +149,7 @@ how to install them). Pick by hand with `reaper-mcp init --harness codex,gemini`
 | Claude Code | `claude mcp add --scope user` (a clone also writes `.mcp.json`) | `~/.claude/skills`, knowledge in `~/.claude/knowledge` |
 | Codex CLI | `codex mcp add` (`~/.codex/config.toml`) | `~/.agents/skills` |
 | Gemini CLI | `gemini mcp add --scope user` (`~/.gemini/settings.json`) | `~/.agents/skills` (needs a Gemini CLI version that loads skills) |
+| Antigravity CLI | `agy mcp add` (`~/.gemini/config/mcp_config.json`) | `~/.agents/skills` |
 | Cursor | `~/.cursor/mcp.json` | `~/.agents/skills` |
 
 `scripts/sync-symlinks.sh` links the skills and agents into `~/.agents` too (`--no-agents` skips it). The skills still read
@@ -157,6 +158,10 @@ Claude Code only; check the other harnesses' own approval settings. Checked live
 skills and calls the tools through the bridge, and Claude Code and Gemini CLI list the server as connected. A Gemini-driven
 tool call was not run, since its free personal login is no longer offered. Gemini CLI also turns MCP servers off in a folder
 you have not trusted: it asks once per folder, so a first run in a new folder will not see REAPER until you say yes.
+
+Antigravity CLI is community-tested: `init`'s step is tested against a stand-in, not the real `agy`. It drops any MCP tool
+with a dot in its name, so `init --lorekit local` adds no LoreKit server there. Per-app notes:
+[guides](guides/set-up-your-ai-app.md).
 
 ## How the mix skills work
 

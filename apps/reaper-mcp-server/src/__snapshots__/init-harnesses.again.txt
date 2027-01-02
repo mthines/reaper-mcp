@@ -3,10 +3,12 @@ REAPER MCP — Connect your AI harness
   · not found  Claude Code: https://claude.com/claude-code
   ✓ found      Codex CLI
   ✓ found      Gemini CLI
+  ✓ found      Antigravity CLI
   ✓ found      Cursor
 
 ✓ Already connected: Codex CLI (works from any folder)
 ✓ Already connected: Gemini CLI (works from any folder)
+✓ Already connected: Antigravity CLI (works from any folder)
 ✓ Already connected: Cursor (works from any folder)
 
 ✓ Installed the mix skills and agents in ~/.agents: 0 new, 0 updated, <n> already current.

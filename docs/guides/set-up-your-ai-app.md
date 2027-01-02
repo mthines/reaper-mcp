@@ -10,20 +10,21 @@ reaper-mcp is only the connector. The thinking happens in an AI app you chat wit
 
 ## Pick your app
 
-reaper-mcp works with these four. Each card links the app's own install page and its page about MCP, the standard reaper-mcp uses to plug in. Those pages always have the current install steps, so follow them rather than a copy here.
+reaper-mcp works with these five. Each card links the app's own install page and its page about MCP, the standard reaper-mcp uses to plug in. Those pages always have the current install steps, so follow them rather than a copy here.
 
 ::: gallery Apps that work with reaper-mcp
 
-- **Claude Code**: the recommended one. reaper-mcp is built and tested around it, and `/mixer`, `/critique` and `/learn-plugin` are written for it. [Setup](https://code.claude.com/docs/en/setup) · [MCP docs](https://code.claude.com/docs/en/mcp)
-- **Codex CLI**: OpenAI's terminal app. It connects, but gets less testing. [Setup](https://developers.openai.com/codex/cli) · [MCP docs](https://developers.openai.com/codex/mcp)
-- **Gemini CLI**: Google's terminal app. It connects, but gets less testing. [Setup](https://github.com/google-gemini/gemini-cli) · [MCP docs](https://geminicli.com/docs/tools/mcp-server/)
-- **Cursor**: a code editor with a chat built in. It connects, but gets less testing. [Setup](https://cursor.com/download) · [MCP docs](https://cursor.com/docs/context/mcp)
+- **Claude Code**: the recommended one. reaper-mcp is built and tested around it, and `/mixer`, `/critique` and `/learn-plugin` are written for it. [Setup](https://code.claude.com/docs/en/setup) · [MCP docs](https://code.claude.com/docs/en/mcp) · [Our guide](claude-code.md)
+- **Codex CLI**: OpenAI's terminal app. It connects, but gets less testing. [Setup](https://developers.openai.com/codex/cli) · [MCP docs](https://developers.openai.com/codex/mcp) · [Our guide](codex-cli.md)
+- **Gemini CLI**: Google's older terminal app, no longer open to free personal accounts. It connects, but gets less testing. [Setup](https://github.com/google-gemini/gemini-cli) · [MCP docs](https://geminicli.com/docs/tools/mcp-server/) · [Our guide](gemini-cli.md)
+- **Antigravity CLI**: Google's newer terminal app. Community-tested, and memory doesn't work there yet. [Setup](https://antigravity.google/docs/getting-started) · [MCP docs](https://antigravity.google/docs/cli/mcp) · [Our guide](antigravity-cli.md)
+- **Cursor**: a code editor with a chat built in. It connects, but gets less testing. [Setup](https://cursor.com/download) · [MCP docs](https://cursor.com/docs/context/mcp) · [Our guide](cursor.md)
 
 :::
 
 You don't have to add reaper-mcp by hand in any of them: `reaper-mcp init` finds the ones you have installed and connects itself. For Claude Code you need a Claude plan that includes it (Pro or above), or an Anthropic API account that bills you by usage.
 
-The rest of this page uses Claude Code.
+The rest of this page uses Claude Code. In another app, its guide says what differs.
 
 ## Open a terminal
 

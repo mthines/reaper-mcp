@@ -8,6 +8,7 @@ import { headingId } from '../../lib/heading-id.js';
 /** The nav groups, in the order they are listed. The key is what a guide's `section:` says. */
 export const SECTIONS = [
   { key: 'start', title: 'Getting started', blurb: 'What it is, what it can do, and your first conversation, in order.' },
+  { key: 'apps', title: 'Your AI app', blurb: 'What differs in Claude Code, Codex CLI, Gemini CLI, Antigravity CLI and Cursor.' },
   { key: 'safe', title: 'Safety and privacy', blurb: 'Undo, privacy and what it can’t do. Read these before you trust it with a session.' },
   { key: 'mix', title: 'Mix it', blurb: 'Measure, balance and finish, with numbers next to every change.', recipe: true },
   { key: 'create', title: 'Create and edit', blurb: 'Sketch songs, edit audio and MIDI, automate, light a show, build plugins.', recipe: true },
@@ -186,7 +187,7 @@ export function embedUrl(youtube: string, { start, end }: { start?: number; end?
 }
 
 const BLURB =
-  'reaper-mcp lets an AI assistant (Claude Code, Codex CLI, Gemini CLI or Cursor) work inside a live REAPER session: it measures, mixes, edits, sketches songs and builds plugins while you stay in charge. It does the legwork; the taste stays yours. These guides are written for musicians who are new to AI.';
+  'reaper-mcp lets an AI assistant (Claude Code, Codex CLI, Gemini CLI, Antigravity CLI or Cursor) work inside a live REAPER session: it measures, mixes, edits, sketches songs and builds plugins while you stay in charge. It does the legwork; the taste stays yours. These guides are written for musicians who are new to AI.';
 
 /** `llms.txt`: what this is, then every guide with its one-line summary and a link to the raw Markdown. */
 export function renderLlmsTxt(guides: GuideMeta[], origin = ''): string {

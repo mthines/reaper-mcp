@@ -32,11 +32,11 @@ const name = path.basename(process.argv[1]);
 const [group, action, ...rest] = process.argv.slice(2);
 if (group !== 'mcp') process.exit(0);
 const home = process.env.HOME;
-const file = { claude: path.join(home, '.claude.json'), gemini: path.join(home, '.gemini', 'settings.json'), codex: path.join(process.env.CODEX_HOME || path.join(home, '.codex'), 'config.toml') }[name];
+const file = { claude: path.join(home, '.claude.json'), gemini: path.join(home, '.gemini', 'settings.json'), agy: path.join(home, '.gemini', 'config', 'mcp_config.json'), codex: path.join(process.env.CODEX_HOME || path.join(home, '.codex'), 'config.toml') }[name];
 fs.mkdirSync(path.dirname(file), { recursive: true });
 if (action === 'remove') { fs.rmSync(file, { force: true }); process.exit(0); }
 if (action !== 'add') process.exit(0);
-// claude: --scope user reaper -- <node> <main> serve · codex: reaper -- <node> <main> serve · gemini: --scope user reaper <node> <main> serve
+// claude: --scope user reaper -- <node> <main> serve · codex: reaper -- <node> <main> serve · gemini: --scope user reaper <node> <main> serve · agy: reaper -- <node> <main> serve
 const words = rest.filter((w, i) => w !== '--' && !(w === '--scope' || rest[i - 1] === '--scope'));
 const [, command, ...args] = words;
 if (name === 'codex') fs.writeFileSync(file, '[mcp_servers.reaper]\\ncommand = ' + JSON.stringify(command) + '\\nargs = ' + JSON.stringify(args) + '\\n');
@@ -52,7 +52,7 @@ export interface Machine {
   start(...args: string[]): ChildProcessWithoutNullStreams;
 }
 
-export type FakeHarness = 'claude' | 'codex' | 'gemini';
+export type FakeHarness = 'claude' | 'codex' | 'gemini' | 'agy';
 
 /**
  * A fresh machine under `sandbox/<name>`: an empty HOME, the `installed` harness commands on PATH, Cursor's config

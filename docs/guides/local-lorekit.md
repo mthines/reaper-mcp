@@ -34,7 +34,7 @@ In a terminal:
 reaper-mcp init --lorekit local
 ```
 
-It does what a plain `init` does, then adds a `lorekit` server next to `reaper` in each app it finds: Claude Code, Codex CLI, Gemini CLI and Cursor. For each one it prints either `Local LoreKit memory added`, or `already has a "lorekit" server: left as it is`. Running it again is safe. To use only some apps, add `--harness claude,codex`.
+It does what a plain `init` does, then adds a `lorekit` server next to `reaper` in each app it finds: Claude Code, Codex CLI, Gemini CLI and Cursor. [Antigravity CLI](antigravity-cli.md) is skipped, because it can't use LoreKit yet. For each one it prints either `Local LoreKit memory added`, or `already has a "lorekit" server: left as it is`. Running it again is safe. To use only some apps, add `--harness claude,codex`.
 
 ## 2. Restart your AI app
 

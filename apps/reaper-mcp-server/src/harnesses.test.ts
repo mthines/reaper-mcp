@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync, rmSync, readFileSync, existsSync, chmodSync }
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
-import { connectHarness, detectHarnesses, isStale, manualCommand, onPath, parseHarnessFlag, quoteForCmd, registeredServer, skillsHomes, type HarnessEnv, type Runner } from './harnesses.js';
+import { addCommand, connectHarness, detectHarnesses, isStale, manualCommand, onPath, parseHarnessFlag, quoteForCmd, registeredServer, skillsHomes, type HarnessEnv, type Runner } from './harnesses.js';
 import { installClaudeAssets } from './claude-assets.js';
 
 describe('harnesses', () => {
@@ -153,7 +153,15 @@ describe('harnesses', () => {
     it('tells how to connect each harness by hand', () => {
       expect(manualCommand('claude', NODE, '/m/main.js', env)).toBe(`claude mcp add --scope user reaper -- ${NODE} /m/main.js serve`);
       expect(manualCommand('gemini', NODE, '/m/main.js', env)).toBe(`gemini mcp add --scope user reaper ${NODE} /m/main.js serve`);
+      expect(manualCommand('antigravity', NODE, '/m/main.js', env)).toBe(`agy mcp add reaper -- ${NODE} /m/main.js serve`);
       expect(manualCommand('cursor', NODE, '/m/main.js', env)).toContain(join(tmp, '.cursor', 'mcp.json'));
+    });
+  });
+
+  describe('an extra server with its own environment', () => {
+    it("gives Antigravity CLI the environment before the name and the command after `--`", () => {
+      const server = { name: 'reaper-background', env: { REAPER_WEB_PORT: '8100' } };
+      expect(addCommand('antigravity', NODE, '/m/main.js', server)).toEqual({ bin: 'agy', args: ['mcp', 'add', '-e', 'REAPER_WEB_PORT=8100', 'reaper-background', '--', NODE, '/m/main.js', 'serve'] });
     });
   });
 
@@ -168,11 +176,11 @@ describe('harnesses', () => {
     });
 
     it('--all means every supported harness', () => {
-      expect(parseHarnessFlag(['init', '--all'])).toEqual(['claude', 'codex', 'gemini', 'cursor']);
+      expect(parseHarnessFlag(['init', '--all'])).toEqual(['claude', 'codex', 'gemini', 'antigravity', 'cursor']);
     });
 
     it('refuses a harness it does not know and names the valid ones', () => {
-      expect(() => parseHarnessFlag(['init', '--harness', 'codex,vim'])).toThrow(/Unknown harness: vim.*claude, codex, gemini, cursor/);
+      expect(() => parseHarnessFlag(['init', '--harness', 'codex,vim'])).toThrow(/Unknown harness: vim.*claude, codex, gemini, antigravity, cursor/);
       expect(() => parseHarnessFlag(['init', '--harness'])).toThrow(/none given/);
     });
   });

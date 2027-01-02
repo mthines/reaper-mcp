@@ -11,7 +11,7 @@ Four things, and you probably have one of them already.
 | | What it is | Why you need it |
 |---|---|---|
 | **REAPER** | Your DAW, version 6 or newer (7 recommended). | It's the thing being controlled. [reaper.fm](https://www.reaper.fm/) |
-| **An AI app** | The chat you type to. Claude Code is the one reaper-mcp is built and tested around. Codex CLI, Gemini CLI and Cursor connect too. New to it? [Set it up](set-up-your-ai-app.md). | This is where the "assistant" part lives. reaper-mcp brings no AI of its own. |
+| **An AI app** | The chat you type to. Claude Code is the one reaper-mcp is built and tested around. Codex CLI, Gemini CLI, Antigravity CLI and Cursor connect too. New to it? [Set it up](set-up-your-ai-app.md). | This is where the "assistant" part lives. reaper-mcp brings no AI of its own. |
 | **Node.js 20+** | A small program that runs quietly in the background. | It runs reaper-mcp, the part between the AI app and REAPER. [nodejs.org](https://nodejs.org/) |
 | **LoreKit** *(recommended)* | A free memory for the assistant. You can add it after the rest works. | It's how the assistant remembers what it learned about your plugins and the way you like to work. [Connect it](connect-lorekit.md), or [keep it on your computer](local-lorekit.md) with no account (`reaper-mcp init --lorekit local`) |
 
