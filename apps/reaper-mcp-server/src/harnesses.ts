@@ -22,7 +22,7 @@ export interface Harness {
   installHint: string;
   /** Where its skills live: Claude Code reads ~/.claude, the others the shared ~/.agents */
   skillsHome: 'claude' | 'agents';
-  /** It drops every MCP tool with a dot in its name, which is all of LoreKit's (`memory.read`) */
+  /** It drops every MCP tool with a dot in its name, so LoreKit (`memory.read`) has to offer underscore names there */
   noDottedTools?: true;
 }
 
@@ -186,7 +186,7 @@ function removeCommand(id: HarnessId, name: string): { bin: string; args: string
 /** The line to type to connect a harness yourself */
 export function manualCommand(id: HarnessId, node: string, mainJs: string, env: HarnessEnv = realEnv(), server: ServerSpec = DEFAULT_SERVER): string {
   const add = addCommand(id, node, mainJs, server);
-  if (add) return [add.bin, ...add.args].join(' ');
+  if (add) return [add.bin, ...add.args].map((a) => (platform() === 'win32' ? quoteForCmd(a) : a)).join(' ');
   const envPart = Object.keys(server.env).length ? `, "env": ${JSON.stringify(server.env)}` : '';
   const run = serverCommand(node, mainJs, server);
   return `add "${server.name}": { "command": "${run.bin}", "args": ${JSON.stringify(run.args)}${envPart} } under "mcpServers" in ${configPath(id, env)}`;
@@ -204,9 +204,9 @@ export interface ConnectResult {
 
 export type Runner = (bin: string, args: string[]) => void;
 
-/** One argument as cmd.exe reads it: wrapped in quotes when it holds a space or a quote (`C:\Program Files\nodejs\node.exe`) */
+/** One argument as cmd.exe reads it: wrapped in quotes when it holds a space, a quote or a `^` (which cmd drops) (`C:\Program Files\nodejs\node.exe`) */
 export function quoteForCmd(arg: string): string {
-  return /[\s"]/.test(arg) ? `"${arg.replace(/"/g, '\\"')}"` : arg;
+  return /[\s"^]/.test(arg) ? `"${arg.replace(/"/g, '\\"')}"` : arg;
 }
 
 const realRunner: Runner = (bin, args) => {

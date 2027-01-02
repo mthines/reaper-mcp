@@ -34,7 +34,7 @@ In a terminal:
 reaper-mcp init --lorekit local
 ```
 
-It does what a plain `init` does, then adds a `lorekit` server next to `reaper` in each app it finds: Claude Code, Codex CLI, Gemini CLI and Cursor. [Antigravity CLI](antigravity-cli.md) is skipped, because it can't use LoreKit yet. For each one it prints either `Local LoreKit memory added`, or `already has a "lorekit" server: left as it is`. Running it again is safe. To use only some apps, add `--harness claude,codex`.
+It does what a plain `init` does, then adds a `lorekit` server next to `reaper` in each app it finds: Claude Code, Codex CLI, Gemini CLI, Antigravity CLI and Cursor. [Antigravity CLI](antigravity-cli.md) gets underscore tool names, which it needs. For each one it prints either `Local LoreKit memory added`, or `already has a "lorekit" server: left as it is`. Running it again is safe. To use only some apps, add `--harness claude,codex`.
 
 ## 2. Restart your AI app
 
@@ -83,6 +83,7 @@ It never overwrites a note that's already there.
 - **Claude Code:** `claude mcp remove lorekit --scope user`
 - **Codex CLI:** `codex mcp remove lorekit`
 - **Gemini CLI:** `gemini mcp remove --scope user lorekit`
+- **Antigravity CLI:** `agy mcp remove lorekit`
 - **Cursor:** delete the `lorekit` entry in `~/.cursor/mcp.json`
 
 Then run `reaper-mcp init --lorekit local` for the local memory, or follow [Connect LoreKit](connect-lorekit.md#3-add-it-to-claude-code) for an account. Notes don't move between the two. Each keeps what it saved, and the assistant only sees the one that's connected.
@@ -92,6 +93,6 @@ Then run `reaper-mcp init --lorekit local` for the local memory, or follow [Conn
 - **`lorekit` isn't in `/mcp`.** Restart the app. Still missing? Run `reaper-mcp init --lorekit local` again and read the line for your app.
 - **It says `already has a "lorekit" server`.** The app has a memory already, hosted or local. To use the local one, [switch](#switch-between-local-and-an-account).
 - **It says `Could not add local LoreKit memory`.** It prints the command to add it yourself. Run that in a terminal.
-- **It's listed but fails to start.** Run `node --version` to check Node.js is installed. The first start also needs internet to fetch the LoreKit command. To skip that, run `npm install -g @lorekit/cli`, [remove](#switch-between-local-and-an-account) the `lorekit` entry, and run `reaper-mcp init --lorekit local` again so it registers the installed command.
+- **It's listed but fails to start.** Run `node --version` to check Node.js is installed. The first start also needs internet to fetch the LoreKit command. To skip that, run `npm install -g @lorekit/cli`, [remove](#switch-between-local-and-an-account) the `lorekit` entry, and run `reaper-mcp init --lorekit local` again so it registers the installed command. Antigravity CLI always runs it through npx.
 - **The status window's Plugins tab is empty.** It reads an account, so it doesn't list local notes. Use the commands above.
 - **The assistant says it can't save.** Ask it to check `/mcp`. Without LoreKit, hosted or local, `/learn-plugin` has nowhere to put the record.

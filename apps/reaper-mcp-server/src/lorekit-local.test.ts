@@ -87,11 +87,27 @@ describe('local LoreKit memory', () => {
     expect(seen).toEqual([]);
   });
 
-  it('adds nothing to antigravity, which would drop every tool, but still keeps what is there', () => {
+  it('gives antigravity underscore names from a release that has them, not the installed lorekit', () => {
+    expect(localServerSpec(env, 'antigravity')).toEqual({
+      name: 'lorekit',
+      env: { LOREKIT_MODE: 'local', LOREKIT_STORE: join(tmp, '.lorekit'), LOREKIT_TOOL_NAMES: 'underscore' },
+      command: { bin: 'npx', args: ['-y', '@lorekit/cli@^1.87.0', 'mcp'] },
+    });
     const seen: { bin: string; args: string[] }[] = [];
-    expect(connectLocalLoreKit('antigravity', NODE, '/m/main.js', env, cliThatWrites(seen)).status).toBe('unsupported');
+    expect(connectLocalLoreKit('antigravity', NODE, '/m/main.js', env, cliThatWrites(seen)).status).toBe('connected');
+    expect(seen[0].args).toContain('LOREKIT_TOOL_NAMES=underscore');
+  });
+
+  it('gives every other app what it had: the installed lorekit and dotted names', () => {
+    for (const id of ['claude', 'codex', 'gemini', 'cursor'] as const) {
+      expect(localServerSpec(env, id)).toEqual({ name: 'lorekit', env: { LOREKIT_MODE: 'local', LOREKIT_STORE: join(tmp, '.lorekit') }, command: { bin: 'lorekit', args: ['mcp'] } });
+    }
+  });
+
+  it("leaves antigravity's own lorekit entry alone", () => {
     mkdirSync(join(tmp, '.gemini', 'config'), { recursive: true });
     writeFileSync(join(tmp, '.gemini', 'config', 'mcp_config.json'), JSON.stringify({ mcpServers: { lorekit: { command: 'node', args: ['proxy.mjs'] } } }));
+    const seen: { bin: string; args: string[] }[] = [];
     expect(connectLocalLoreKit('antigravity', NODE, '/m/main.js', env, cliThatWrites(seen)).status).toBe('kept');
     expect(seen).toEqual([]);
   });

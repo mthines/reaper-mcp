@@ -160,7 +160,7 @@ tool call was not run, since its free personal login is no longer offered. Gemin
 you have not trusted: it asks once per folder, so a first run in a new folder will not see REAPER until you say yes.
 
 Antigravity CLI is community-tested: `init`'s step is tested against a stand-in, not the real `agy`. It drops any MCP tool
-with a dot in its name, so `init --lorekit local` adds no LoreKit server there. Per-app notes:
+with a dot in its name, so `init --lorekit local` registers LoreKit there with `LOREKIT_TOOL_NAMES=underscore`. Per-app notes:
 [guides](guides/set-up-your-ai-app.md).
 
 ## How the mix skills work
