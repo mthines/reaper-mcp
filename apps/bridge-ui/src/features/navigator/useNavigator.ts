@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { attempt, call, playedOn, remember, RemoteError, type Command, type KnownState, type RemoteState } from './remote.js';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { attempt, call, playedOn, projectOf, remember, RemoteError, type Command, type KnownState, type RemoteState } from './remote.js';
 import { sectionAt, type Song } from './song.js';
 
 /** Where the sound comes out: the rendered mix on this phone, or REAPER on the computer */
@@ -51,16 +51,18 @@ export function useNavigator() {
   });
   const known = state.data;
   const transport = known?.transport ?? null;
+  const last = known?.lastTransport ?? null;
+  const project = last ? projectOf(last.changes) : undefined;
   const song = useQuery({
     queryKey: ['song', transport?.changes],
     queryFn: () => call<Song>('/api/song'),
     enabled: transport !== null,
-    placeholderData: keepPreviousData,
+    // The song as it was, until its new version is here; never another project's
+    placeholderData: (before) => (before && projectOf(before.changes) === project ? before : undefined),
   });
 
   const error = (state.error ?? song.error) as RemoteError | null;
   const connected = transport !== null && !error;
-  const last = known?.lastTransport ?? null;
   const repeat = last?.repeat ?? false;
   const loop = last?.loopStart !== undefined && last.loopEnd !== undefined ? { start: last.loopStart, end: last.loopEnd } : undefined;
   const playing = mode === 'phone' ? phone.playing : connected && transport.playing;
@@ -117,6 +119,17 @@ export function useNavigator() {
     if (el && el.readyState >= 1) el.currentTime = to;
     setPhone((p) => ({ ...p, position: to }));
   }
+
+  // Another project, chosen here or on the computer: its mix is not this one's, and it has its own playhead
+  const changeSong = useEffectEvent(() => {
+    audio.current?.pause();
+    seekPhone(last?.position ?? 0);
+  });
+  const shown = useRef(project);
+  useEffect(() => {
+    if (shown.current !== undefined && project !== shown.current) changeSong();
+    shown.current = project;
+  }, [project]);
 
   function seek(to: number) {
     const at = Math.min(Math.max(0, to), song.data?.length ?? 0);
@@ -195,6 +208,8 @@ export function useNavigator() {
     src: known?.audio ? `/api/mix/${known.audio.id}` : undefined,
     onPlay: () => setPhone((p) => ({ ...p, playing: true })),
     onPause: () => {
+      // Stopped because another project took over, which has set the playhead already
+      if (!known?.audio) return setPhone((p) => ({ ...p, playing: false }));
       wanted.current = audio.current?.currentTime ?? 0;
       setPhone({ playing: false, position: wanted.current });
     },
@@ -219,6 +234,9 @@ export function useNavigator() {
   const nav = {
     mode,
     song: song.data ?? null,
+    projects: last?.projects ?? [],
+    project,
+    openProject: (id: string) => void send({ action: 'project', id }),
     error: error ? { code: error.code, message: error.message } : null,
     notice,
     playing,

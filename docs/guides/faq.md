@@ -46,7 +46,7 @@ Any plugin REAPER can load. It knows some already, and [learns](teach-it-a-plugi
 
 ### Which AI apps?
 
-Claude Code is the one it's built and tested around. Codex CLI, Gemini CLI and Cursor connect with `reaper-mcp init`.
+Claude Code is the one it's built and tested around. Codex CLI, Gemini CLI, Antigravity CLI and Cursor connect with `reaper-mcp init`. Each has [its own guide](set-up-your-ai-app.md).
 
 ### Do I need LoreKit?
 

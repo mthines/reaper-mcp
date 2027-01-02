@@ -87,6 +87,15 @@ describe('local LoreKit memory', () => {
     expect(seen).toEqual([]);
   });
 
+  it('adds nothing to antigravity, which would drop every tool, but still keeps what is there', () => {
+    const seen: { bin: string; args: string[] }[] = [];
+    expect(connectLocalLoreKit('antigravity', NODE, '/m/main.js', env, cliThatWrites(seen)).status).toBe('unsupported');
+    mkdirSync(join(tmp, '.gemini', 'config'), { recursive: true });
+    writeFileSync(join(tmp, '.gemini', 'config', 'mcp_config.json'), JSON.stringify({ mcpServers: { lorekit: { command: 'node', args: ['proxy.mjs'] } } }));
+    expect(connectLocalLoreKit('antigravity', NODE, '/m/main.js', env, cliThatWrites(seen)).status).toBe('kept');
+    expect(seen).toEqual([]);
+  });
+
   it("does not mistake another server whose name starts with lorekit for it", () => {
     writeFileSync(join(tmp, '.claude.json'), JSON.stringify({ mcpServers: { 'lorekit-docs': { command: 'x' } } }));
     mkdirSync(join(tmp, '.codex'));

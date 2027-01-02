@@ -1436,11 +1436,14 @@ handlers._navigator_transport = function(params)
   return ext.navigator.transport(reaper, params, function() return ext.navigator.stamp(reaper) end)
 end
 
--- The whole mix, through the analysis tools' render cache. changes: the song it rendered, read before anyone can
--- switch to another project tab.
+-- The whole mix, through the analysis tools' render cache. Its length and changes (the song it rendered) are read
+-- here, before anyone can switch to another project tab.
 handlers._navigator_render = function(params)
-  local out, err = ext.render.run("render_track", { trackIndex = -1, startTime = 0, endTime = params.length, commandId = params.commandId, feeders = false })
-  if out then out.changes = ext.navigator.stamp(reaper) end
+  if not ext.navigator then return nil, "mcp_navigator_lib.lua is missing: run reaper-mcp setup" end
+  local length = ext.navigator.length(reaper)
+  if length <= 0 then return { length = 0, changes = ext.navigator.stamp(reaper) } end
+  local out, err = ext.render.run("render_track", { trackIndex = -1, startTime = 0, endTime = length, commandId = params.commandId, feeders = false })
+  if out then out.length, out.changes = length, ext.navigator.stamp(reaper) end
   return out, err
 end
 
@@ -5197,6 +5200,7 @@ local READONLY_ALLOW = {
 ext.housekeeping = {
   _session = true, _log_result = true, _bridge_diagnostics = true,
   _navigator_feed = true, _navigator_state = true, _navigator_transport = true, _navigator_render = true,
+  _phone_remote = true,
 }
 ext.internal_reads = {
   _get_take_pitch = true, _pitch_lane_read = true,
@@ -6156,6 +6160,14 @@ if ext.remote then
     decode = plan_lib_ok and plan_lib.json_decode or json_decode, clock = os.time, launch = sidecar_job.start_remote,
   })
 end
+
+-- The phone remote for an agent: turns it on and answers how it is doing; _phone_remote is asked until it runs
+function handlers.open_phone_remote()
+  if not (ext.remote and sidecar_job.can) then return nil, "The phone remote cannot run here. It needs macOS or Linux, and an installed reaper-mcp: run reaper-mcp setup in a terminal." end
+  return ext.remote.open(reaper.time_precise())
+end
+
+handlers._phone_remote = function() return ext.remote and ext.remote.status() or { on = false } end
 
 -- =============================================================================
 -- Heartbeat

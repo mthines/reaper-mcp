@@ -14,6 +14,7 @@ import { registerTrackTools } from './tools/tracks.js';
 import { registerFxTools } from './tools/fx.js';
 import { registerMeterTools } from './tools/meters.js';
 import { registerTransportTools } from './tools/transport.js';
+import { registerPhoneRemoteTools } from './tools/phone-remote.js';
 import { registerDiscoveryTools } from './tools/discovery.js';
 import { registerPresetTools } from './tools/presets.js';
 import { registerSnapshotTools } from './tools/snapshots.js';
@@ -292,6 +293,7 @@ export function createServer(profile: Profile = resolveProfile()): McpServer {
   registerFxTools(server);
   registerMeterTools(server);
   registerTransportTools(server);
+  registerPhoneRemoteTools(server);
   registerDiscoveryTools(server);
   registerPresetTools(server);
   registerSnapshotTools(server);

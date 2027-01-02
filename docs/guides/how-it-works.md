@@ -46,7 +46,7 @@ Want the full picture, with every piece named? Switch to **Specifics** above.
 ![You type to your AI app, which talks to its AI model in the cloud and starts reaper-mcp on your computer; reaper-mcp passes each step to the connector script inside REAPER, which changes your project. Your audio and project files stay on your computer.](media/how-it-connects.svg)
 
 - **The AI model** is the brain. It lives at the AI company (Anthropic, OpenAI, Google) and is the only part that isn't on your computer.
-- **The AI app** is the phone you call the brain on: Claude Code, Codex CLI, Gemini CLI or Cursor. It runs on your computer.
+- **The AI app** is the phone you call the brain on: Claude Code, Codex CLI, Gemini CLI, Antigravity CLI or Cursor. It runs on your computer.
 - **reaper-mcp** is the hands. It runs on your computer, started by the AI app.
 - **The connector** is the grip inside REAPER. It starts with REAPER and does the actual changes.
 - **MCP** is the standard plug that lets the AI app use the hands. See the [glossary](glossary.md).

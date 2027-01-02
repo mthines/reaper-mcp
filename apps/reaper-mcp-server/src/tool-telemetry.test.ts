@@ -140,6 +140,7 @@ describe('sanitizeClientInfo', () => {
   it.each([
     [{ name: 'claude-code', version: '2.1.3' }, { name: 'claude-code', version: '2.1.3' }],
     [{ name: 'Cursor-VSCode', version: '1.0.0-beta.2' }, { name: 'cursor-vscode', version: '1.0.0-beta.2' }],
+    [{ name: 'antigravity-client' }, { name: 'antigravity-client' }],
     // a name outside the known clients is `other`, whatever its shape: a host name, a user name, free text, a path
     [{ name: 'Mads-MacBook-Pro.local', version: '1' }, { name: 'other', version: '1' }],
     [{ name: 'mads.thines', version: '1' }, { name: 'other', version: '1' }],

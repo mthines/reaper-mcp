@@ -5,13 +5,18 @@
   font-size: 15px;
 }
 .title { margin: 0; font-size: 15px; font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The title as a native picker, with our own arrow. 16px: iOS zooms the page into smaller text */
+.project { position: relative; margin: 0; }
+.project select { appearance: none; width: 100%; min-height: 44px; padding: 0 40px 0 12px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--panel); color: var(--text); font: inherit; font-size: 16px; font-weight: 600; text-overflow: ellipsis; }
+.project select:disabled { opacity: 0.45; }
+.project svg { position: absolute; right: 14px; top: 50%; translate: 0 -50%; rotate: 90deg; color: var(--muted); pointer-events: none; }
 .heading { display: block; margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
 .hint, .loading { margin: 0; color: var(--muted); font-size: 13px; }
 .loading { padding: 48px 0; text-align: center; font-size: 15px; }
 
 /* Every control: a thumb's size, the same focus ring */
 .button, .primary, .round, .play, .part, .page input:not([type='radio']) { min-height: 44px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--panel-2); color: var(--text); font: inherit; }
-.page button:focus-visible, .page input:focus-visible, .mode:focus-within:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.page button:focus-visible, .page input:focus-visible, .page select:focus-visible, .mode:focus-within:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .page button:disabled { opacity: 0.45; cursor: default; }
 .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 14px; font-size: 14px; }
 .button[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); }
@@ -36,6 +41,8 @@
 .time { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--muted); }
 .readout .button { grid-column: 2; grid-row: 1 / span 2; }
 
+/* Under the map it belongs to */
+.zoom { display: flex; justify-content: center; gap: 8px; margin-top: -6px; }
 .transport { display: flex; justify-content: center; align-items: center; gap: clamp(8px, 3vw, 20px); }
 .round { display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border-radius: 50%; }
 .play { display: grid; place-items: center; width: 72px; height: 72px; padding: 0; border-radius: 50%; background: var(--text); border-color: var(--text); color: var(--bg); }

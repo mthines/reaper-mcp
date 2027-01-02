@@ -23,3 +23,10 @@ export const RepeatIcon = () => (
     <path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
+
+/** A magnifier with a minus, or a plus when it goes closer */
+export const ZoomIcon = ({ closer = false }: { closer?: boolean }) => (
+  <svg {...icon} width="20" height="20">
+    <path d={`M15.5 15.5L21 21M7.5 10.5h6${closer ? 'M10.5 7.5v6' : ''}M17.5 10.5a7 7 0 1 1-14 0 7 7 0 0 1 14 0z`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);

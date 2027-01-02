@@ -70,6 +70,26 @@
       "destination": "/mcp_bridge_docs_how-it-works.html?page=docs"
     },
     {
+      "source": "/docs/antigravity-cli",
+      "destination": "/mcp_bridge_docs_antigravity-cli.html?page=docs"
+    },
+    {
+      "source": "/docs/claude-code",
+      "destination": "/mcp_bridge_docs_claude-code.html?page=docs"
+    },
+    {
+      "source": "/docs/codex-cli",
+      "destination": "/mcp_bridge_docs_codex-cli.html?page=docs"
+    },
+    {
+      "source": "/docs/cursor",
+      "destination": "/mcp_bridge_docs_cursor.html?page=docs"
+    },
+    {
+      "source": "/docs/gemini-cli",
+      "destination": "/mcp_bridge_docs_gemini-cli.html?page=docs"
+    },
+    {
       "source": "/docs/install",
       "destination": "/mcp_bridge_docs_install.html?page=docs"
     },

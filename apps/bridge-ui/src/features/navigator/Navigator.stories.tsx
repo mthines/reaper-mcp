@@ -7,6 +7,8 @@ import type { NavigatorModel } from './useNavigator.js';
 const nav: NavigatorModel = {
   mode: 'phone',
   song: SONG,
+  projects: [{ id: 'a', name: 'Night Drive' }],
+  project: 'a',
   error: null,
   notice: null,
   playing: false,
@@ -15,7 +17,7 @@ const nav: NavigatorModel = {
   loop: undefined,
   connected: true,
   mix: { state: 'ready', error: undefined, playable: true, outdated: false },
-  retry: fn(), seek: fn(), togglePlay: fn(), chooseMode: fn(), toggleRepeat: fn(), setLoop: fn(), loopEdge: fn(), addMarker: fn(async () => true), prepareMix: fn(),
+  retry: fn(), seek: fn(), togglePlay: fn(), chooseMode: fn(), toggleRepeat: fn(), openProject: fn(), setLoop: fn(), loopEdge: fn(), addMarker: fn(async () => true), prepareMix: fn(),
 };
 
 const meta = {
@@ -28,6 +30,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+export const SeveralProjects: Story = { args: { nav: { ...nav, projects: [{ id: 'a', name: 'Night Drive, the long version with the second chorus and the new bridge v12.rpp' }, { id: 'b', name: 'Slow Song.rpp' }, { id: 'c', name: '' }] } } };
 export const PlayingALoop: Story = { args: { nav: { ...nav, mode: 'live', playing: true, repeat: true, loop: { start: 32, end: 56 } } } };
 export const NoMixYet: Story = { args: { nav: { ...nav, mix: { state: 'none', error: undefined, playable: false, outdated: false } } } };
 export const Rendering: Story = { args: { nav: { ...nav, connected: false, mix: { state: 'rendering', error: undefined, playable: true, outdated: false } } } };

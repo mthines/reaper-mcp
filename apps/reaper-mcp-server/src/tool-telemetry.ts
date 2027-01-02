@@ -48,7 +48,7 @@ export function telemetryTool(toolName: string): { name: string; category: strin
 
 /** MCP clients known by the name they report in `clientInfo`, compared case-insensitively. Anything else is `other`. */
 const KNOWN_CLIENTS = new Set([
-  'amp', 'claude-ai', 'claude-code', 'claude-desktop', 'cline', 'codex', 'codex-mcp-client', 'continue', 'cursor',
+  'amp', 'antigravity-client', 'claude-ai', 'claude-code', 'claude-desktop', 'cline', 'codex', 'codex-mcp-client', 'continue', 'cursor',
   'cursor-vscode', 'gemini-cli', 'gemini-cli-mcp-client', 'goose', 'mcp-inspector', 'opencode', 'visual-studio-code',
   'vscode', 'windsurf', 'zed',
 ]);

@@ -27,7 +27,7 @@ reaper-mcp init
 
 - `npm install` downloads reaper-mcp.
 - `setup` puts the connector files into REAPER and opens a small status window next time REAPER starts.
-- `init` finds the AI apps on your computer (Claude Code, Codex CLI, Gemini CLI, Cursor) and connects each one.
+- `init` finds the AI apps on your computer (Claude Code, Codex CLI, Gemini CLI, Antigravity CLI, Cursor) and connects each one.
 
 `setup` ends by offering to run `init` and a health check. Pressing Enter twice does both.
 
@@ -39,7 +39,7 @@ Start REAPER, or restart it if it was open. A small status window appears and sh
 
 ## Check it's connected
 
-If Claude Code was already open, quit it first. Then open a terminal in any folder (your song folder is fine), type `claude`, then `/mcp`. You should see `reaper` listed as connected. In another app, look for `reaper` in its list of connected tools.
+If Claude Code was already open, quit it first. Then open a terminal in any folder (your song folder is fine), type `claude`, then `/mcp`. You should see `reaper` listed as connected. In another app, [its guide](set-up-your-ai-app.md) says where to look.
 
 Then check it can reach REAPER:
 

@@ -38,7 +38,7 @@ async function start(saved = '') {
       decode = function(text)
         local at, code = text:match("^(%d+) (%w+)$")
         if not at then error("bad json") end
-        return { at = tonumber(at), code = code, urls = { "http://192.168.1.5:8097" }, phones = 1 }
+        return { at = tonumber(at), code = code ~= "USED" and code or nil, codeExpires = code_expires, urls = { "http://192.168.1.5:8097" }, phones = 1 }
       end,
       clock = function() return wall end,
       launch = function(r) launched, run = launched + 1, r; return true end,
@@ -166,5 +166,55 @@ describe('phone remote switch', () => {
   it('leaves other page requests to the bridge', async () => {
     const s = await start();
     expect(await s.request('update')).toBe(false);
+  });
+
+  describe('agent opens it', () => {
+    const open = (s: Awaited<ReturnType<typeof start>>) => s.run('return remote.open(now)') as Promise<Record<string, unknown>>;
+    /** The server's feed, as the fake decoder reads it: written now, with a code that lasts `left` seconds */
+    const feed = (code: string, left = 600) => `files["/b/remote.json"] = (wall * 1000) .. " ${code}"; code_expires = (wall + ${left}) * 1000`;
+
+    it('turns it on, remembered, and starts one server', async () => {
+      const s = await start();
+      expect(await open(s)).toMatchObject({ on: true, running: false });
+      expect(await s.launched()).toBe(1);
+      expect(await s.run('return persisted')).toBe(true);
+      await s.run(`${feed('ABCD2345')}; tick(2)`);
+      expect(await open(s)).toMatchObject({ running: true, code: 'ABCD2345' });
+      expect(await s.launched()).toBe(1);
+      expect(await s.has('remote.pair')).toBe(false);
+    });
+
+    it.each([
+      ['was used', 'USED', 600],
+      ['runs out within a minute', 'ABCD2345', 59],
+      ['has just over a minute, which is under one by the time the tool looks', 'ABCD2345', 63],
+    ])('asks for a new code when the last one %s', async (_what, code, left) => {
+      const s = await start('1');
+      await s.run(`${feed(code, left)}; tick(2)`);
+      expect((await open(s))['code']).toBeUndefined(); // the old one stops working any moment
+      expect(await s.has('remote.pair')).toBe(true);
+      expect(await s.launched()).toBe(0);
+      await s.run(`${feed('NEWC2345')}; tick(2)`);
+      expect(await s.status()).toMatchObject({ code: 'NEWC2345' });
+    });
+
+    it('waits for a server that is starting, and starts another once that one gave up', async () => {
+      const s = await start();
+      await open(s);
+      await s.run('tick(1)');
+      await open(s);
+      expect(await s.launched()).toBe(1);
+      await s.run('files["/b/remote.log"] = "Phone remote could not start. Other programs use all of its ports.\\n"; tick(1)');
+      expect(await open(s)).toMatchObject({ running: false });
+      expect(await s.launched()).toBe(2);
+    });
+
+    it('leaves a server alone that slept with the computer, and has a new code made for when it is back', async () => {
+      const s = await start('1');
+      await s.run(`${feed('ABCD2345')}; tick(1); now = now + 1; wall = wall + 3600`);
+      await open(s);
+      expect(await s.launched()).toBe(0);
+      expect(await s.has('remote.pair')).toBe(true);
+    });
   });
 });

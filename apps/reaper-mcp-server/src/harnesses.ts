@@ -6,12 +6,12 @@ import { homedir, platform } from 'node:os';
 /**
  * The agent harnesses (the app you talk to that runs the MCP server) `reaper-mcp init` can connect.
  *
- * Every harness is told about the server the way it expects: Claude Code, Codex CLI and Gemini CLI through their
- * own `mcp add` command (so their config format stays theirs), Cursor through its mcp.json. All of them run the
+ * Every harness is told about the server the way it expects: Claude Code, Codex CLI, Gemini CLI and Antigravity CLI
+ * through their own `mcp add` command (so their config format stays theirs), Cursor through its mcp.json. All of them run the
  * same `node <main.js> serve` by absolute path, so nothing has to be on PATH.
  */
 
-export type HarnessId = 'claude' | 'codex' | 'gemini' | 'cursor';
+export type HarnessId = 'claude' | 'codex' | 'gemini' | 'antigravity' | 'cursor';
 
 export interface Harness {
   id: HarnessId;
@@ -22,12 +22,15 @@ export interface Harness {
   installHint: string;
   /** Where its skills live: Claude Code reads ~/.claude, the others the shared ~/.agents */
   skillsHome: 'claude' | 'agents';
+  /** It drops every MCP tool with a dot in its name, which is all of LoreKit's (`memory.read`) */
+  noDottedTools?: true;
 }
 
 export const HARNESSES: Harness[] = [
   { id: 'claude', name: 'Claude Code', binary: 'claude', installHint: 'https://claude.com/claude-code', skillsHome: 'claude' },
   { id: 'codex', name: 'Codex CLI', binary: 'codex', installHint: 'npm install -g @openai/codex  (or: brew install codex)', skillsHome: 'agents' },
   { id: 'gemini', name: 'Gemini CLI', binary: 'gemini', installHint: 'npm install -g @google/gemini-cli', skillsHome: 'agents' },
+  { id: 'antigravity', name: 'Antigravity CLI', binary: 'agy', installHint: 'https://antigravity.google/docs/getting-started', skillsHome: 'agents', noDottedTools: true },
   { id: 'cursor', name: 'Cursor', binary: null, installHint: 'https://cursor.com', skillsHome: 'agents' },
 ];
 
@@ -67,6 +70,7 @@ const configPath = (id: HarnessId, env: HarnessEnv): string =>
     claude: join(env.home, '.claude.json'),
     codex: join(env.codexHome ?? join(env.home, '.codex'), 'config.toml'),
     gemini: join(env.home, '.gemini', 'settings.json'),
+    antigravity: join(env.home, '.gemini', 'config', 'mcp_config.json'),
     cursor: join(env.home, '.cursor', 'mcp.json'),
   })[id];
 
@@ -157,6 +161,8 @@ export function addCommand(id: HarnessId, node: string, mainJs: string, server: 
     case 'gemini':
       // `--` keeps a flag of the server's own (npx -y) from being read as Gemini's. Gemini wants the command before it
       return { bin: 'gemini', args: ['mcp', 'add', '--scope', 'user', ...envFlags(server.env, '-e'), server.name, run.bin, ...(server.command ? ['--'] : []), ...run.args] };
+    case 'antigravity':
+      return { bin: 'agy', args: ['mcp', 'add', ...envFlags(server.env, '-e'), server.name, '--', ...start] };
     case 'cursor':
       return null;
   }
@@ -170,6 +176,8 @@ function removeCommand(id: HarnessId, name: string): { bin: string; args: string
       return { bin: 'codex', args: ['mcp', 'remove', name] };
     case 'gemini':
       return { bin: 'gemini', args: ['mcp', 'remove', '--scope', 'user', name] };
+    case 'antigravity':
+      return { bin: 'agy', args: ['mcp', 'remove', name] };
     case 'cursor':
       return null;
   }

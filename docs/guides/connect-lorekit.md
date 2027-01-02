@@ -48,7 +48,7 @@ Leave Claude Code with `/exit` first. Then, in the terminal, paste this with you
 claude mcp add --env LOREKIT_MODE=remote --env LOREKIT_CACHE=on --env LOREKIT_MCP_URL=https://pqokxlhvnosogizsjztg.supabase.co/functions/v1/mcp --env LOREKIT_TOKEN=lk_rw_YOUR_KEY --scope user lorekit -- npx -y @lorekit/cli mcp
 ```
 
-It runs LoreKit's command on your computer, which keeps a saved copy of your notes; the first start downloads it. The key now sits in Claude Code's MCP config file instead of a header, so treat that file like the key.
+It runs LoreKit's command on your computer, which keeps a saved copy of your notes; the first start downloads it. The key sits in Claude Code's MCP config file, so treat that file like the key.
 
 `--scope user` makes it work whichever folder you start Claude Code in. Then start Claude Code again with `claude`.
 
@@ -84,6 +84,8 @@ Use the app's **global** settings with the same variables. Codex CLI takes them 
 ```
 
 Restart the app.
+
+Antigravity CLI [can't use LoreKit yet](antigravity-cli.md).
 
 :::
 
