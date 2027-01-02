@@ -10,14 +10,15 @@ description: >
   or beatboxing into music, or split a recording into stems. Also writes parts in a saved
   player's or a style's influence when the request names it ("drums influenced by X", "in the metalcore
   style"). Triggers on "edit
-  the drums", "align the backing vocals", "change the chorus", "make a variation", "A/B these takes",
+  the drums", "align the backing vocals", "change the chorus", "make a variation", "give me a few options for the
+  transition", "A/B these takes",
   "comp this", "tighten the timing", "compose from this recording", "turn my
   humming into a song", "split stems", "/editing".
 argument-hint: '[what to edit, voice recording, stems, or versions to compare]'
 license: MIT
 metadata:
   author: mthines
-  version: '1.0.0'
+  version: '1.1.0'
   workflow_type: applied
   tags:
     - editing
@@ -98,6 +99,23 @@ decide what to do. Explain mode is never on otherwise.
    and carry on (or bootstrap it when the user asked for the plugin by name). LoreKit
    not connected: say so once and use the built-in read only.
 
+8. **One project file, one named change at a time.** Keep working in the user's project, or the one copy they
+   asked for. Don't save a new project file per change or version: REAPER's undo history already holds the
+   earlier states. Put a change in one `run_plan` with a `label` that names it when its ops cover it;
+   otherwise tell them how far back to undo.
+9. **Never edit while they play or record.** Check `get_transport_state` before a batch of writes. While the
+   transport runs and you didn't start it, write nothing: say you are waiting, and prepare meanwhile.
+10. **Check the structure after moving it.** After adding, deleting or moving tracks, compare each track's
+    `parentIndex` in `list_tracks` with before, so none slipped into or out of a folder. After cutting or
+    inserting time, check that the audio after the edit is unchanged and still lines up with the other parts.
+
+## Trying out ideas
+
+When the user is choosing between musical ideas (a transition, a fill, a groove, a sound), load
+`~/.claude/knowledge/reference/compare-options.md` (in a clone: `knowledge/reference/`) and follow it: a few
+options, each under its own region after the song, then remove them after the pick. Use it when they ask for
+suggestions, and after their first "not quite" on a matter of taste.
+
 ## Parts written with an influence
 
 Only when the request names an influence: a player, a band or a style ("influenced by X", "like X would play
@@ -135,8 +153,10 @@ effect on any other request: don't read it.
 
 **Preview:** when `list_tool_categories` returns `previewFeatures` with `influence-styles`, also follow
 `reference/influence-styles.md` (next to `influences.md`): the user's own style built
-on others, and a default style saved in their preferences. With the preview on, that saved default counts as
-naming the style: this section then applies to a part whose request names no influence.
+on others, a default style saved in their preferences, and keeping their picks from compared options as a
+style. With the preview on, that saved default, or a style named in the project's notes (a `Style:` line in
+`get_project_settings`), counts as naming the style: this section then applies to a part whose request names no
+influence.
 
 ## Writing and rewriting MIDI
 
@@ -288,10 +308,10 @@ stem seems silent; preserve the source and make A/B switching explicit.
 
 ## A/B-testing MIDI or arrangement variants (fixed lanes)
 
-Use this to compare alternatives that change notes or arrangement: a drum
-groove, a bass line, a different chorus. A snapshot cannot switch them (rule 2),
-and a muted duplicate is easy to leave muted (so never use one; one section
-replaced is a take, see "Keeping the original").
+Use this to compare whole-song versions that change notes or arrangement: a drum
+groove, a bass line, a different chorus (for short ideas at one spot, use "Trying out
+ideas"). A snapshot cannot switch them (rule 2), and a muted duplicate is easy to
+leave muted (so never use one; one section replaced is a take, see "Keeping the original").
 
 **One lane per complete version.** Each lane holds the whole song, so one switch
 plays a whole version and nothing is left silent. A lane with only a changed

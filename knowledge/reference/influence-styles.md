@@ -59,6 +59,32 @@ standing request, so it counts as naming the style even when a request names no 
 only its name and which influences to start from, if any. The choices and example patterns go in the style's
 own records, never in a source it is built on.
 
+## Keeping picks
+
+While the user chooses between options (`compare-options.md`), their picks describe their style. After the
+first pick, offer once to keep them: "Want me to keep your choices as your own style, and write that way next
+time?" Don't offer when the project already names a style (save to it), after they declined, or without
+`memory.*` tools.
+
+On yes, ask for a style name (not the song's title) and, when you have been writing with an influence, whether
+the style builds on it (then write the `Built on` table). From then on, save each pick and say in one line what
+you saved:
+
+- The trait, in their words, as a row with evidence **user** in `user::influences::<style>/<instrument>`. A
+  transition or arrangement habit goes under `## Signature moves` in `<style>/composition`; a kit, tone or
+  preset goes under `## Sound`.
+- For drums, bass and guitar, also a short new example of the trait in the pattern record (`origin::original`),
+  checked with its grid converter.
+- Options they didn't pick are not saved, except as something to avoid when they say so.
+
+**Nothing about the song goes into a record**: no title, chords, riff, lyrics or structure. When a pick only
+makes sense against their own riff (a kick locked to their guitar), save the words and no pattern.
+
+**Name the style in the project:** add the line `Style: <style-slug>` to the project notes
+(`get_project_settings`, then `set_project_settings` with the old notes plus that line, because `notes`
+replaces them). In a project whose notes name a style, that counts as the request naming it: read its records
+before writing. A style the request names wins.
+
 ## The user's own playing
 
 Patterns from the user's own playing or songs, which they say are theirs to share, are tagged

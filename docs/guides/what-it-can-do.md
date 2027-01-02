@@ -13,6 +13,7 @@ There are close to 190 tools behind the assistant, but you never pick one. You s
 - **Mix and measure.** Gain staging, EQ and compression with your own plugins, balance judged in perceived loudness, masking between tracks, stereo width, a whole-song loudness curve. It measures before and after, so "better" comes with a number, and it can [critique your mix](second-opinion.md) without touching it.
 - **Finish.** Master to a loudness target, render stems or a master, or several versions in one go (full, instrumental, TV), each checked for loudness and true peak.
 - **Write and sketch music.** [Hum a melody](sketch-a-song.md) and get a band arrangement. Write, quantize and humanize MIDI, find the key and chords of a song, import a `.mid` file.
+- **Try ideas.** Not sure about a transition, a fill or a sound? Ask for a few options. Each one lands under its own region after the end of the song, so you can jump between them and pick. The rest of the song stays as it was.
 - **Edit audio and MIDI.** Split, move, trim and stretch items. [Line up vocal doubles](vocal-doubles.md), comp takes, quantize audio hits to the grid, copy a verse to the second chorus, open or close time across the whole project, split a mix into stems.
 - **Automate.** Volume, pan and plugin envelopes, reusable [section levels](section-levels.md), and a [light show](light-show.md) drawn from the hits in a song.
 - **Build plugins.** [Describe an effect](make-a-plugin.md) and get a real REAPER plugin with its own knobs. [Teach it the plugins you own](teach-it-a-plugin.md), and it remembers.
