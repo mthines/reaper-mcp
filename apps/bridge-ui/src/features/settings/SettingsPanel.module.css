@@ -1,4 +1,4 @@
-.settingGroup { display: grid; gap: 4px; }
+.settingGroup { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .settingGroup h3 {
   margin: 0 0 4px; font-size: 11px; font-weight: 600; color: var(--faint);
   text-transform: uppercase; letter-spacing: 0.06em;

@@ -171,7 +171,7 @@ export function Details({
           </dl>
         </details>
 
-        <p className={drawerStyles.drawerHint}>
+        <p className={cx(drawerStyles.drawerHint, drawerStyles.keysHint)}>
           <kbd>↑</kbd> <kbd>↓</kbd> to move between commands · select a param to filter by it · <kbd>Esc</kbd> to close
         </p>
       </Drawer.Body>

@@ -15,7 +15,7 @@ function boundsOf(el: HTMLElement): { left: number; right: number } {
   return { left: 0, right: document.documentElement.clientWidth };
 }
 
-/** The box a tip is drawn in, above its host (any positioned element); it slides sideways to stay inside the drawer */
+/** The box a tip is drawn in, above its host (any positioned element), or below one at the top of the screen; it slides sideways to stay inside the drawer */
 export function Tip({ className, children, ...rest }: HTMLAttributes<HTMLSpanElement>) {
   const ref = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
@@ -23,6 +23,7 @@ export function Tip({ className, children, ...rest }: HTMLAttributes<HTMLSpanEle
     if (!el) return;
     el.style.setProperty('--shift', '0px');
     const r = el.getBoundingClientRect();
+    el.toggleAttribute('data-below', r.top < 0);
     const box = boundsOf(el);
     let shift = Math.min(0, box.right - 4 - r.right);
     if (r.left + shift < box.left + 4) shift = box.left + 4 - r.left;
