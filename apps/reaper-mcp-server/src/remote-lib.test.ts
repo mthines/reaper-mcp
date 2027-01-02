@@ -191,9 +191,11 @@ describe('phone remote switch', () => {
     ])('asks for a new code when the last one %s', async (_what, code, left) => {
       const s = await start('1');
       await s.run(`${feed(code, left)}; tick(2)`);
-      await open(s);
+      expect((await open(s))['code']).toBeUndefined(); // the old one stops working any moment
       expect(await s.has('remote.pair')).toBe(true);
       expect(await s.launched()).toBe(0);
+      await s.run(`${feed('NEWC2345')}; tick(2)`);
+      expect(await s.status()).toMatchObject({ code: 'NEWC2345' });
     });
 
     it('waits for a server that is starting, and starts another once that one gave up', async () => {

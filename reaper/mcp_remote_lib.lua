@@ -30,6 +30,7 @@ local CODE_LEFT_S = 90    -- a code an agent hands out still works this long; it
 local last_poll, started_at, feed = -math.huge, -math.huge, nil
 local last_clock, woke_at = nil, -math.huge
 local values = 0
+local replaced = nil    -- the code open() asked to replace: nobody is told it while the new one is on its way
 local problem = nil     -- why the last start failed, for the person in Settings
 local NO_REASON = "The phone remote did not start. Run reaper-mcp setup in a terminal, then try again. If it still fails, restart REAPER."
 
@@ -38,7 +39,7 @@ local NO_REASON = "The phone remote did not start. Run reaper-mcp setup in a ter
 function M.init(c)
   ctx = c
   last_poll, started_at, feed, values = -math.huge, -math.huge, nil, 0
-  problem = nil
+  problem, replaced = nil, nil
   last_clock, woke_at = nil, -math.huge
 end
 
@@ -107,6 +108,7 @@ function M.open(now)
   elseif not M.enabled() or not feed then
     M.request("remoteon", now)
   elseif not feed.code or (feed.codeExpires or 0) / 1000 - ctx.clock() < CODE_LEFT_S then
+    replaced = feed.code
     M.request("remotepair", now)
   end
   return M.status()
@@ -129,7 +131,7 @@ end
 --- For the status feed: nil while it is off
 function M.status()
   if not M.enabled() then return { on = false } end
-  return { on = true, running = feed ~= nil, error = problem, urls = feed and feed.urls, code = feed and feed.code, codeExpires = feed and feed.codeExpires, phones = feed and feed.phones }
+  return { on = true, running = feed ~= nil, error = problem, urls = feed and feed.urls, code = feed and feed.code ~= replaced and feed.code or nil, codeExpires = feed and feed.codeExpires, phones = feed and feed.phones }
 end
 
 return M
