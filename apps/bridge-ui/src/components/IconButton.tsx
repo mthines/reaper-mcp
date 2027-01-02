@@ -62,7 +62,8 @@ export function IconButton({ label, done, className = styles.button, type = 'but
       onContextMenu={(ev) => {
         if ((ev.nativeEvent as globalThis.PointerEvent).pointerType !== 'touch') return;
         ev.preventDefault();
-        name();
+        // Windows sends it once the finger is up, when the name is already on its way out
+        if (!held.current) name();
       }}
       onClickCapture={(ev) => {
         // A keyboard or a screen reader clicks without a pointer (detail 0), so an earlier hold is not its own
