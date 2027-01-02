@@ -41,11 +41,11 @@ If it asks for a code, type a new one from Settings. If it opens nothing, check 
 
 ## Pick a project
 
-With more than one project open in REAPER, the name at the top is a menu. Pick another and REAPER stops playing and switches to its tab. Only open projects are listed.
+Tap the project name to switch tabs. Running a [second REAPER](second-reaper.md)? The menu groups tabs by instance. Each phone chooses independently. Switching tabs stops playback only in that instance.
 
-Your assistant works in that tab too. Let it finish before you switch, or the rest of its edits land in the other song.
+Let your assistant finish first or its remaining edits land in the other song.
 
-Each project needs its own mix, so **On this phone** asks you to prepare one after a switch.
+Each project needs its own mix.
 
 ## Two ways to listen
 
@@ -79,10 +79,10 @@ Listening **On this phone** uses about 1.5 MB of data per minute of music.
 
 ## What a paired phone can do
 
-It can list and switch your open projects, see the tracks, markers and regions, hear the mix, move the playhead, play, pause, loop, and add markers. It can't edit tracks, change plugins, open files or close REAPER. Read-only mode and Pause are for the assistant, so they don't stop your phone.
+Pairing covers the main REAPER and all managed instances, even ones you start later with their own remote off. To forget a phone, turn off each switch you paired it through.
 
 On your own network the page is not encrypted, so use it on networks you trust. Over Tailscale it is encrypted. More in [undo and safety](undo-and-safety.md).
 
-Turning the switch off stops it and forgets every paired phone.
+Your phone can't edit tracks, change plugins, open files or close REAPER. Read-only mode and Pause only affect the assistant.
 
 > your-call: Trust your ears on speakers you know. A phone is fine for "is the fill too early", and hopeless for "is the sub too loud".

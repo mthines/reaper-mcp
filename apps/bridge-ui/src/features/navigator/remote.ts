@@ -1,7 +1,10 @@
 /** The calls this page makes to the phone's server (apps/reaper-mcp-server/src/remote/server.ts). */
 
 /** An open project of REAPER's; name is its file name, empty before its first save */
-export interface Project { id: string; name: string }
+export interface Project { id: string; name: string; instance?: string }
+
+export const projectKey = (id: string, instance?: string) => instance ? `${instance}:${id}` : id;
+export const target = (instance?: string) => instance ? `?instance=${encodeURIComponent(instance)}` : '';
 
 export interface Transport {
   /** "<active project's id>:<change count>"; another value is another song, or the song changed */
@@ -20,7 +23,7 @@ export interface ReadyMix { state: 'ready'; id: string; changes: string; length:
 export type Mix = { state: 'none' | 'rendering' } | { state: 'failed'; error: string } | ReadyMix;
 
 /** transport is null while REAPER renders: it answers nothing then */
-export interface RemoteState { transport: Transport | null; mix: Mix }
+export interface RemoteState { transport: Transport | null; mix: Mix; instance?: string }
 
 /** The state plus what a render hides: the last transport REAPER gave, and the mix that can still be played */
 export interface KnownState extends RemoteState { lastTransport: Transport | null; audio: ReadyMix | null }
@@ -69,6 +72,7 @@ export async function attempt<T>(path: string, body: unknown): Promise<{ value: 
 export const projectOf = (changes: string) => changes.slice(0, changes.lastIndexOf(':'));
 
 export function remember(before: KnownState | undefined, next: RemoteState): KnownState {
+  if (before?.instance !== next.instance) before = undefined;
   const keepsAudio = next.mix.state === 'rendering' || next.mix.state === 'failed';
   const lastTransport = next.transport ?? before?.lastTransport ?? null;
   const audio = next.mix.state === 'ready' ? next.mix : keepsAudio ? before?.audio ?? null : null;

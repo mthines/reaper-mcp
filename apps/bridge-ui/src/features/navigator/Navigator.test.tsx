@@ -35,8 +35,11 @@ function fakeServer() {
   };
   const refuse = (r: Refused) => new Response(JSON.stringify({ error: { code: r.code, message: r.message } }), { status: r.status });
   const ok = (body: unknown) => new Response(JSON.stringify(body));
-  const state = () => ok({ transport: s.mix.state === 'rendering' ? null : s.transport, mix: s.mix });
+  const state = (instance?: string) => ok({ instance, transport: s.mix.state === 'rendering' ? null : s.transport, mix: s.mix });
   vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {
+    const url = new URL(path, location.href);
+    const instance = url.searchParams.get('instance') ?? undefined;
+    path = url.pathname;
     await new Promise((r) => setTimeout(r, 5));
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;
     if (path === '/api/pair') {
@@ -51,7 +54,7 @@ function fakeServer() {
       await s.songHeld;
       return ok(s.song);
     }
-    if (path === '/api/state') return state();
+    if (path === '/api/state') return state(instance);
     if (path === '/api/mix') {
       s.renders += 1;
       s.mix = { state: 'rendering' };
@@ -69,7 +72,7 @@ function fakeServer() {
     if (c.action === 'seek') s.transport = { ...s.transport, position: c.position };
     if (c.action === 'repeat') s.transport = { ...s.transport, repeat: c.on };
     if (c.action === 'loop') s.transport = { ...s.transport, loopStart: c.start, loopEnd: c.end };
-    return state();
+    return state(instance);
   }));
   return s;
 }
@@ -521,10 +524,24 @@ describe('view follows', TIMEOUT, () => {
 });
 
 describe('project picker', TIMEOUT, () => {
+  it('groups projects by instance and sends the selected tab to its own REAPER', async () => {
+    openSecond();
+    server.transport.projects[1].instance = 'studio';
+    await openLive();
+    const select = await picker();
+    expect([...select.querySelectorAll('optgroup')].map((g) => g.label)).toEqual(['Main REAPER', 'studio']);
+    await userEvent.selectOptions(select, 'Slow Song.rpp');
+    await waitFor(() => expect(button(/^Ballad/)).toBeInTheDocument());
+    expect(select).toHaveDisplayValue('Slow Song.rpp');
+    expect(fetch).toHaveBeenCalledWith('/api/song?instance=studio', expect.anything());
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/transport?instance=studio', expect.objectContaining({ body: JSON.stringify({ action: 'project', id: 'b' }) })));
+  });
+
   it('goes to the chosen project with one request and shows its song and position', async () => {
     openSecond();
     await openLive();
     expect(await picker()).toHaveDisplayValue('Night Drive.rpp');
+    expect((await picker()).querySelector('optgroup')).toBeNull();
     await userEvent.selectOptions(await picker(), 'Slow Song.rpp');
     await waitFor(() => expect(button(/^Ballad/)).toBeInTheDocument());
     expect(await picker()).toHaveDisplayValue('Slow Song.rpp');

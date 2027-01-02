@@ -10,12 +10,13 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import type { Server } from 'node:http';
 import { networkInterfaces, tmpdir, type NetworkInterfaceInfo } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { ensureBridgeDir, sendCommand, withdrawCommands } from '../bridge.js';
+import { defaultResourcePath, ensureBridgeDir, getReaperResourcePath, sendCommand, withdrawCommands } from '../bridge.js';
+import { bridgeAlive, listInstances } from '../instance.js';
 import { Mix } from './mix.js';
 import { Phones } from './phones.js';
-import { createRemoteServer, type Bridge } from './server.js';
+import { createRemoteServer, type Bridge, type Target } from './server.js';
 
 /** mcp_remote_lib.lua shows what follows this in Settings, so those messages are written for a person */
 const CANNOT_START = 'Phone remote could not start. ';
@@ -62,12 +63,6 @@ export function addresses(port: number, name?: string, interfaces: NodeJS.Dict<N
   if (name && out.some((a) => a.kind === 'network')) out.push({ url: `http://${name}:${port}/phone`, kind: 'name' });
   return out.sort((a, b) => a.kind.localeCompare(b.kind)); // name, network, tailscale
 }
-
-const bridge: Bridge = async (type, params, timeoutMs) => {
-  // Internal commands are not CommandTypes: they are no tools
-  const res = await sendCommand(type as Parameters<typeof sendCommand>[0], params, timeoutMs);
-  return { ...res, unreachable: !res.success && /^(Timeout|Bridge not running):/.test(res.error ?? '') };
-};
 
 /** Listens on `own`, the port it had before, or else on `first` or the next free one: a second REAPER's remote takes the one after. */
 async function listen(server: Server, first: number, own?: number): Promise<number> {
@@ -126,10 +121,37 @@ export async function remoteCommand(argv: string[], pageFile: string): Promise<n
   const scratch = join(tmpdir(), `reaper-mcp-remote-${randomUUID()}`); // made with the first mix, so a failed start leaves nothing
   const phones = new Phones(file('remote_phones.json'));
   const inCharge = () => textOf(onFile) === run;
-  // Preparing a mix takes several commands: once the remote is off, the ones still to come stay unsent
-  const whileInCharge: Bridge = async (...command) => (inCharge() ? bridge(...command) : { success: false, unreachable: true });
-  const mix = new Mix(whileInCharge, scratch);
-  const server = createRemoteServer({ bridge: whileInCharge, phones, mix, pageFile, inCharge });
+  const home = resolve(getReaperResourcePath());
+  const host = listInstances().find((i) => resolve(i.resourcePath) === home)?.name ?? 'default';
+  function target(peer?: string): Target {
+    const peerDir = peer && join(peer, 'Scripts', 'mcp_bridge_data');
+    const bridge: Bridge = async (type, params, timeoutMs) => {
+      // Rendering takes several commands. Check ownership again before each one.
+      if (!inCharge() || (peer && !bridgeAlive(peer))) return { success: false, unreachable: true };
+      const res = await sendCommand(type as Parameters<typeof sendCommand>[0], params, timeoutMs, peerDir);
+      return { ...res, unreachable: !res.success && /^(Timeout|Bridge not running):/.test(res.error ?? '') };
+    };
+    return { bridge, mix: new Mix(bridge, join(scratch, randomUUID())) };
+  }
+  const peers = new Map<string, Target>();
+  function instances() {
+    const running = new Map<string, Target>();
+    const all = [{ name: 'default', resourcePath: defaultResourcePath() }, ...listInstances()];
+    for (const { name, resourcePath } of all) {
+      const path = resolve(resourcePath);
+      if (path === home || name === host) continue;
+      const previous = peers.get(path);
+      if (!bridgeAlive(path) && previous?.mix.status().state !== 'rendering') {
+        peers.delete(path);
+        continue;
+      }
+      const peer = previous ?? target(path);
+      peers.set(path, peer);
+      running.set(name, peer);
+    }
+    return running;
+  }
+  const server = createRemoteServer({ ...target(), host, instances, phones, pageFile, inCharge });
   const first = Number(process.env['REAPER_REMOTE_PORT']) || DEFAULT_PORT;
   const had = Number(textOf(file('remote.port')));
   const own = had >= first && had < first + PORT_TRIES ? had : undefined;

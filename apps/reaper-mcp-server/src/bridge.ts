@@ -52,9 +52,10 @@ export let lastTimings: BridgePhaseTimings | null = null;
  * - Linux: ~/.config/REAPER
  */
 export function getReaperResourcePath(): string {
-  const env = process.env['REAPER_RESOURCE_PATH'];
-  if (env) return env;
+  return process.env['REAPER_RESOURCE_PATH'] || defaultResourcePath();
+}
 
+export function defaultResourcePath(): string {
   const home = homedir();
   switch (platform()) {
     case 'darwin':
@@ -329,7 +330,8 @@ const UNTRACED_COMMANDS: ReadonlySet<string> = new Set([
 export async function sendCommand(
   type: CommandType,
   params: Record<string, unknown> = {},
-  timeoutMs: number = DEFAULT_TIMEOUT_MS
+  timeoutMs: number = DEFAULT_TIMEOUT_MS,
+  instanceDir?: string,
 ): Promise<BridgeResponse> {
   const untraced = UNTRACED_COMMANDS.has(type);
   const tracer = untraced ? NOOP_TRACER : getTracer();
@@ -369,7 +371,8 @@ export async function sendCommand(
 
         // REAPER is closed or the bridge never started: say so now, with the step that fixes
         // it, rather than after the full timeout with a guess.
-        const down = await bridgeDown();
+        // Navigator checks each peer's own heartbeat. The process-wide grace period belongs to the host only.
+        const down = instanceDir ? undefined : await bridgeDown();
         if (down) {
           span.setAttribute('reaper.bridge.state', down.state);
           const message = bridgeDownMessage(down);
@@ -385,11 +388,13 @@ export async function sendCommand(
           finish('bridge_not_running');
           return { id: randomUUID(), success: false, error: message, timestamp: Date.now() };
         }
-        inFlight++;
-        counted = true;
+        if (!instanceDir) {
+          inFlight++;
+          counted = true;
+        }
 
         const tDir = now();
-        const dir = await ensureBridgeDir();
+        const dir = instanceDir ?? await ensureBridgeDir();
         if (profiling) t['ensureDir'] = now() - tDir;
 
         const id = randomUUID();
@@ -435,7 +440,7 @@ export async function sendCommand(
             const tRead = now();
             const data = await readFile(responsePath, 'utf-8');
             const response: BridgeResponse = JSON.parse(data);
-            lastAnswerAt = Date.now();
+            if (!instanceDir) lastAnswerAt = Date.now();
             if (profiling) t['readParse'] = now() - tRead;
             if (profiling) t['pollWait'] = now() - tPoll - (t['readParse'] ?? 0);
 
