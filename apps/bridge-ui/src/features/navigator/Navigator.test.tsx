@@ -15,6 +15,7 @@ function fakeServer() {
   const s = {
     song: SONG,
     songHeld: undefined as Promise<void> | undefined,
+    markerHeld: undefined as Promise<void> | undefined,
     /** What the other open projects hold: picking one puts it in `song` and `transport` */
     others: {} as Record<string, { song: typeof SONG; position: number }>,
     transport: { changes: 'a:7', projects: [{ id: 'a', name: 'Night Drive.rpp' }], playing: false, paused: false, recording: false, position: 0, repeat: false } as Transport,
@@ -58,6 +59,7 @@ function fakeServer() {
     }
     const c = body as Command;
     s.commands.push(c);
+    if (c.action === 'marker') await s.markerHeld;
     if (c.action === 'project') {
       if (s.refuseProject) return refuse({ status: 409, code: 'refused', message: s.refuseProject });
       s.activate(c.id);
@@ -207,6 +209,7 @@ describe('main controls', TIMEOUT, () => {
     expect(tags.map((t) => t.textContent)).toEqual(['Introbar 5.1', 'Versebar 13.1', 'Chorusbar 21.1', 'fix snarebar 25.1']);
     expect(tags.map((t) => t.querySelector('svg') !== null)).toEqual([false, false, false, true]);
     expect(tags[1].querySelector('[style]')).toHaveStyle({ color: 'rgb(243, 166, 192)' });
+    expect(tags[3]).toHaveAccessibleName('fix snare bar 25.1, marker');
     await userEvent.click(tags[3]);
     await waitFor(() => expect(server.commands).toEqual([{ action: 'seek', position: 40 }]));
     expect(tags.map((t) => t.getAttribute('aria-current'))).toEqual([null, null, 'true', null]);
@@ -284,6 +287,20 @@ describe('main controls', TIMEOUT, () => {
     await userEvent.click(button('Cancel'));
     expect(page.queryByLabelText(/^Marker at/)).toBeNull();
     expect(server.commands).toHaveLength(sent);
+  });
+
+  it('keeps the next marker’s form open when a cancelled one is answered late', async () => {
+    await openLive();
+    let answer = () => undefined as void;
+    server.markerHeld = new Promise((r) => { answer = r; });
+    await userEvent.click(button('Add marker'));
+    await userEvent.click(button('Save'));
+    await userEvent.click(button('Cancel'));
+    await userEvent.click(button('Add marker'));
+    await userEvent.type(page.getByLabelText(/^Marker at/), 'second');
+    answer();
+    await new Promise((r) => setTimeout(r, 50)); // the late answer would have closed it
+    expect(page.getByLabelText(/^Marker at/)).toHaveValue('second');
   });
 });
 

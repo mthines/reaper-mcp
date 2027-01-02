@@ -162,6 +162,18 @@ async function strip() {
       await moveTo(15);
       await page.waitForTimeout(600);
       check((await look()).left === held.left, `${at}: the strip moved away while the person was scrolling it`);
+      if (reducedMotion === 'reduce') {
+        await page.waitForTimeout(4500);
+        check((await look()).shows, `${at}: the strip did not catch up with the song once the person let go`);
+
+        await list.getByRole('button').nth(20).focus();
+        await page.keyboard.press('Shift+Tab');
+        const onTag = () => page.evaluate(() => { const r = document.activeElement.getBoundingClientRect(); return !!document.activeElement.closest('ul') && r.right > 0 && r.left < innerWidth; });
+        check(await onTag(), `${at}: the keyboard is not on a tag in view`);
+        await moveTo(4);
+        await page.waitForTimeout(600);
+        check(await onTag(), `${at}: following the song took the tag with the keyboard's focus out of view`);
+      }
       await page.context().close();
     }
   }

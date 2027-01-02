@@ -228,16 +228,27 @@ function Tags({ song, parts, current, disabled, onPick }: { song: Song; parts: S
   const touched = useRef(-HANDS_OFF_MS);
   const handsOn = () => { touched.current = performance.now(); };
   useEffect(() => {
-    const tag = list.current?.querySelector<HTMLElement>('[aria-current]')?.parentElement;
-    if (!list.current || !tag || performance.now() - touched.current < HANDS_OFF_MS) return;
-    // A little in, so the one before it shows; scrollIntoView would move the page too
-    list.current.scrollLeft = tag.offsetLeft - list.current.clientWidth * 0.1;
+    let timer: number | undefined;
+    const follow = () => {
+      const wait = touched.current + HANDS_OFF_MS - performance.now();
+      if (wait > 0) {
+        timer = window.setTimeout(follow, wait);
+        return;
+      }
+      const tag = list.current?.querySelector<HTMLElement>('[aria-current]')?.parentElement;
+      // Not while the keyboard is on a tag: it would leave the screen with the focus on it
+      if (!list.current || !tag || list.current.querySelector(':focus-visible')) return;
+      // A little in, so the one before it shows; scrollIntoView would move the page too
+      list.current.scrollLeft = tag.offsetLeft - list.current.clientWidth * 0.1;
+    };
+    follow();
+    return () => window.clearTimeout(timer);
   }, [current]);
   return (
     <ul ref={list} className={styles.tags} aria-label="Sections and markers" onPointerDown={handsOn} onWheel={handsOn} onTouchMove={handsOn}>
       {parts.map((s) => (
         <li key={s.key}>
-          <button className={styles.tag} aria-current={s.key === current || undefined} disabled={disabled} onClick={() => onPick(s)}>
+          <button className={styles.tag} aria-label={s.marker ? `${s.name} bar ${barLabel(song, s.start)}, marker` : undefined} aria-current={s.key === current || undefined} disabled={disabled} onClick={() => onPick(s)}>
             <span className={styles.swatch} data-marker={s.marker || undefined} style={{ color: cssColor(s.color) }} aria-hidden>{s.marker && <FlagIcon />}</span>
             <span className={styles.tagName}>{s.name}</span>
             <span className={styles.tagAt}>bar {barLabel(song, s.start)}</span>
@@ -258,7 +269,8 @@ function MarkerForm({ nav, at, where, onDone }: { nav: NavigatorModel; at: numbe
       className={styles.addMarker}
       onSubmit={(ev) => {
         ev.preventDefault();
-        void nav.addMarker(at, name).then((added) => added && onDone());
+        // A slow answer can come after Cancel, when the next marker's form may be open: that one stays
+        void nav.addMarker(at, name).then((added) => added && field.current && onDone());
       }}
       onKeyDown={(ev) => ev.key === 'Escape' && onDone()}
     >
