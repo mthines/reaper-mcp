@@ -254,6 +254,8 @@ async function stop(args: string[], deps: InstanceDeps): Promise<number> {
   return 0;
 }
 
+const ANTIGRAVITY_MAX_INSTANCE_NAME = 20;
+
 function connect(args: string[], deps: InstanceDeps): number {
   const info = need(args.find((a) => !a.startsWith('-')));
   const env = realEnv();
@@ -271,7 +273,7 @@ function connect(args: string[], deps: InstanceDeps): number {
     } else {
       deps.log(`${ui.mark('ok')} ${h?.name ?? id}: ${r.status === 'already' ? 'already has' : 'now has'} the "${server.name}" server`);
       // Antigravity rejects tool names over 64 characters, and the server's name is part of each
-      if (id === 'antigravity' && info.name.length > 20) deps.log(`${ui.mark('info')} Antigravity CLI drops some tools when the instance name is over 20 characters`);
+      if (id === 'antigravity' && info.name.length > ANTIGRAVITY_MAX_INSTANCE_NAME) deps.log(`${ui.mark('info')} Antigravity CLI drops some tools when the instance name is over ${ANTIGRAVITY_MAX_INSTANCE_NAME} characters`);
     }
   }
   if (!failed) deps.log(ui.dim(`  Restart the agent, then tell it which REAPER to use: "${server.name}" is the background one, "reaper" is yours.`));
