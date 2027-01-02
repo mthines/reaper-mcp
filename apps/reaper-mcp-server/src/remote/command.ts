@@ -8,6 +8,7 @@
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import type { Server } from 'node:http';
 import { networkInterfaces, tmpdir, type NetworkInterfaceInfo } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -123,7 +124,7 @@ export async function remoteCommand(argv: string[], pageFile: string): Promise<n
   const inCharge = () => textOf(onFile) === run;
   const home = resolve(getReaperResourcePath());
   const host = listInstances().find((i) => resolve(i.resourcePath) === home)?.name ?? 'default';
-  function target(peer?: string): Target {
+  function target(peer?: string) {
     const peerDir = peer && join(peer, 'Scripts', 'mcp_bridge_data');
     const bridge: Bridge = async (type, params, timeoutMs) => {
       // Rendering takes several commands. Check ownership again before each one.
@@ -131,23 +132,29 @@ export async function remoteCommand(argv: string[], pageFile: string): Promise<n
       const res = await sendCommand(type as Parameters<typeof sendCommand>[0], params, timeoutMs, peerDir);
       return { ...res, unreachable: !res.success && /^(Timeout|Bridge not running):/.test(res.error ?? '') };
     };
-    return { bridge, mix: new Mix(bridge, join(scratch, randomUUID())) };
+    const mixDir = join(scratch, randomUUID());
+    return { bridge, mix: new Mix(bridge, mixDir), mixDir };
   }
-  const peers = new Map<string, Target>();
+  const peers = new Map<string, ReturnType<typeof target>>();
   function instances() {
     const running = new Map<string, Target>();
+    const active = new Set<string>();
     const all = [{ name: 'default', resourcePath: defaultResourcePath() }, ...listInstances()];
     for (const { name, resourcePath } of all) {
       const path = resolve(resourcePath);
       if (path === home || name === host) continue;
       const previous = peers.get(path);
-      if (!bridgeAlive(path) && previous?.mix.status().state !== 'rendering') {
-        peers.delete(path);
-        continue;
-      }
+      if (!bridgeAlive(path) && previous?.mix.status().state !== 'rendering') continue;
       const peer = previous ?? target(path);
+      active.add(path);
       peers.set(path, peer);
       running.set(name, peer);
+    }
+    // A peer can also disappear from the registry entirely. Let an ongoing render finish first.
+    for (const [path, peer] of peers) {
+      if (active.has(path) || peer.mix.status().state === 'rendering') continue;
+      peers.delete(path);
+      void rm(peer.mixDir, { recursive: true, force: true }).catch((err) => console.error('[reaper-mcp remote] Could not remove the old mix:', err));
     }
     return running;
   }
