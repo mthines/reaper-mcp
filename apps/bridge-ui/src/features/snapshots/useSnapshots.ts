@@ -104,9 +104,8 @@ export function useSnapshots(enabled: boolean, token: string | undefined, demo: 
         setTimeout(() => setFeed((f) => (f ? demoAnswer(f, id, op, target, description.trim(), newName.trim()) : f)), 300);
         return;
       }
-      fetch(snapshotRequestUrl(op, id, token ?? '', target, description, newName), { cache: 'no-store' }).catch(() => {
-        // the request times out on the page if it never arrived
-      });
+      // The request times out on the page if it never arrived
+      void fetchText(snapshotRequestUrl(op, id, token ?? '', target, description, newName));
     },
     [token, demo, feed],
   );

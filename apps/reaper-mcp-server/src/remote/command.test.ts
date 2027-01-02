@@ -56,7 +56,8 @@ async function pairedPhone() {
   const cookie = (res.headers.get('set-cookie') ?? '').split(';')[0];
   // A mix that does not exist answers 404 to a paired phone, and asks REAPER nothing
   const post = (path: string, body: unknown) => fetch(base + path, { method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  return { port, pair, post, status: async () => (await fetch(`${base}/api/mix/none`, { headers: { cookie } })).status };
+  const page = async () => (await fetch(`${base}/_/GET/EXTSTATE/MCPBridge/status`, { headers: { cookie, 'x-reaper-mcp-page': '1' } })).status;
+  return { port, pair, post, page, status: async () => (await fetch(`${base}/api/mix/none`, { headers: { cookie } })).status };
 }
 
 describe('the phone remote’s server', () => {
@@ -72,6 +73,19 @@ describe('the phone remote’s server', () => {
     await expect(first).resolves.toBe(0);
     await vi.waitFor(() => expect(feed().port).toBe(phone.port), WAIT);
     expect(await phone.status()).toBe(401);
+  });
+
+  it('tells the bridge page to pair again once it is off, and to wait while another server takes over', async () => {
+    const first = switchOn('run-1');
+    const phone = await pairedPhone();
+    writeFileSync(join(dir, 'remote.on'), 'run-2');
+    expect(await phone.page()).toBe(503);
+    await first;
+    switchOff();
+    switchOn('run-3');
+    const again = await pairedPhone();
+    switchOff();
+    expect(await again.page()).toBe(401);
   });
 
   it('comes back on the same port, which a phone’s home-screen icon points at', async () => {

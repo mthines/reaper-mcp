@@ -158,7 +158,7 @@ export async function remoteCommand(argv: string[], pageFile: string): Promise<n
     }
     return running;
   }
-  const server = createRemoteServer({ ...target(), host, instances, phones, pageFile, inCharge });
+  const server = createRemoteServer({ ...target(), host, instances, phones, pageFile, inCharge, turnedOff: () => !existsSync(onFile) });
   const first = Number(process.env['REAPER_REMOTE_PORT']) || DEFAULT_PORT;
   const had = Number(textOf(file('remote.port')));
   const own = had >= first && had < first + PORT_TRIES ? had : undefined;

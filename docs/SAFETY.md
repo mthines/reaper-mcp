@@ -28,13 +28,14 @@ turned on.
 | Guarantee | How it works | Where |
 |---|---|---|
 | **Only paired phones** | A phone pairs with a code that works once, for 10 minutes, and is refused after 5 wrong tries. Every other call answers 401 without the cookie it got, and nothing reaches REAPER. The computer keeps only hashes of those cookies. | `apps/reaper-mcp-server/src/remote/phones.ts`, `server.ts` |
-| **A short list of actions** | Read the song map, the transport and the names of the open projects, switch to one of them, play, pause, move, repeat, loop, add a marker, render the mix to a temp file. There is no route to any other command. | `api` in `apps/reaper-mcp-server/src/remote/server.ts` |
-| **Computer-wide access** | Each paired phone can control the main REAPER and all running managed instances, including ones started later with their own remote off. Turning off a switch stops that server and forgets its phones. To revoke all access, turn off every remote and stop any started from the terminal. | `apps/reaper-mcp-server/src/remote/command.ts`, `reaper/mcp_remote_lib.lua` |
+| **The bridge page, and no more** | The Navigator reads the song map, the transport and the names of the open projects, and can switch project, play, pause, move, loop, add a marker and render the mix to a temp file. `/bridge` is the whole bridge page, so a paired phone can also do what that page does on the computer: change Settings, save and restore snapshots, update and restart. Everything else REAPER's web interface can do is refused. | `api` and `pageOps` in `apps/reaper-mcp-server/src/remote/server.ts` |
+| **Computer-wide Navigator** | Navigator controls the main REAPER and all running managed instances, including ones started later with their own remote off. The bridge page stays on the instance you paired through. Turning off a switch stops that server and forgets its phones. To revoke all access, turn off every remote and stop any started from the terminal. | `apps/reaper-mcp-server/src/remote/command.ts`, `reaper/mcp_remote_lib.lua` |
 | **Gone when REAPER is** | The server stops within seconds of REAPER quitting. It starts again with REAPER while the switch is on, and the phones stay paired. One you started yourself (`reaper-mcp remote`) runs until you stop it, or until the bridge starts while the switch is on: the switch's own server then takes its place. | `apps/reaper-mcp-server/src/remote/command.ts` |
 
 What it does not cover:
 
-- **Read-only mode and Pause do not stop a paired phone.** They hold back agents; the phone is you.
+- **Read-only mode and Pause do not stop a paired phone.** They hold back agents; the phone is you, and can turn both off.
+- **A paired phone can pair another.** Its bridge page shows Settings, with the pairing code in it.
 - **With the flag on, an agent can turn the remote on too.** `open_phone_remote` starts the server and returns its link and
   pairing code, so the code is in your chat, and with your model's provider, for the 10 minutes it works. With the flag
   off the tool refuses; read-only mode and Pause refuse it as well. Only you can turn the remote off.

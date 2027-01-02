@@ -1,6 +1,6 @@
 // Opens the phone's page in the built app, in a real browser, against a stand-in for the phone's server, and fails when
-// the logo and the project's name, the position and its buttons or the loop controls leave their one row, a long press does not name a button, the tags do not follow the song, or the keyboard cannot reach what is drawn.
-//   node apps/bridge-ui/e2e/phone-page.mjs [logo | readout | loop-row | strip | keyboard]    (all of them without one)
+// the logo, the project's name and the listening button, the position and its buttons or the loop controls leave their one row, a long press does not name a button, the tags do not follow the song, or the keyboard cannot reach what is drawn.
+//   node apps/bridge-ui/e2e/phone-page.mjs [logo | listen | readout | loop-row | strip | keyboard]    (all of them without one)
 // Needs `pnpm nx build bridge-ui` first and a Chromium (`pnpm --filter @mthines/reaper-bridge-ui exec playwright install chromium`).
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
@@ -59,15 +59,50 @@ async function open(width, s, options = {}) {
 }
 const noSidewaysScroll = async (page, at) => check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${at}: the page scrolls sideways`);
 
+const LONG_NAME = 'Night Drive, the long version with the second chorus and the new bridge v12.rpp';
+
+async function listen() {
+  for (const width of WIDTHS) {
+    for (const [projects, name] of [[1, 'Ö'], [1, LONG_NAME], [2, LONG_NAME]]) {
+      const at = `${width}, ${projects} open, ${name.length} letters`;
+      const page = await open(width, { ...SHORT, project: name }, { hasTouch: true, isMobile: width < 768 });
+      server.transport.projects = [{ id: 'a', name }, { id: 'b', name: 'Slow Song.rpp' }].slice(0, projects);
+      if (projects > 1) await page.getByRole('combobox', { name: 'Project' }).waitFor();
+      const list = page.getByRole('combobox', { name: 'Listen' });
+      const look = async () => ({
+        logo: await page.getByRole('link', { name: 'MCP Bridge' }).boundingBox(),
+        title: await (projects > 1 ? page.getByRole('combobox', { name: 'Project' }) : page.getByRole('heading', { level: 1 })).boundingBox(),
+        button: await list.boundingBox(),
+      });
+      const { logo: link, title, button } = await look();
+      const middle = (b) => b.y + b.height / 2;
+      check(button.width >= 44 && button.height >= 44, `${at}: the listening button is ${button.width} x ${button.height} px to tap`);
+      check(link.x + link.width <= title.x && title.x + title.width <= button.x, `${at}: not in the order logo, project, listening button`);
+      check([link, title].every((b) => Math.abs(middle(b) - middle(button)) < 2), `${at}: the logo, the project and the listening button are not in one row`);
+      const right = await page.getByRole('main').evaluate((m) => m.getBoundingClientRect().right);
+      check(Math.abs(button.x + button.width - right) < 2, `${at}: the listening button does not end at the page's right margin`);
+      const section = await page.getByRole('button', { name: /^Copy the name/ }).boundingBox();
+      const gap = section.y - button.y - button.height;
+      check(gap >= 0 && gap < 20, `${at}: the song's section is ${gap} px under the row`);
+      await noSidewaysScroll(page, at);
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/listen-${width}-${projects}-${name.length}-mac.png` });
+      await list.selectOption({ label: 'On this phone' });
+      await page.getByRole('button', { name: 'Prepare mix' }).waitFor();
+      check(JSON.stringify((await look()).button) === JSON.stringify(button), `${at}: choosing the phone moves the button`);
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/listen-${width}-${projects}-${name.length}-phone.png` });
+      await page.context().close();
+    }
+  }
+}
+
 async function logo() {
-  const LONG_NAME = 'Night Drive, the long version with the second chorus and the new bridge v12.rpp';
   for (const width of WIDTHS) {
     for (const projects of [1, 2]) {
       const at = `${width}, ${projects} open`;
       const page = await open(width, { ...SHORT, project: LONG_NAME }, { hasTouch: true, isMobile: width < 768 });
       server.transport.projects = [{ id: 'a', name: LONG_NAME }, { id: 'b', name: 'Slow Song.rpp' }].slice(0, projects);
       if (projects > 1) await page.getByRole('combobox', { name: 'Project' }).waitFor();
-      const link = await page.getByRole('link', { name: 'reaper-mcp website' }).boundingBox();
+      const link = await page.getByRole('link', { name: 'MCP Bridge' }).boundingBox();
       const title = await (projects > 1 ? page.getByRole('combobox', { name: 'Project' }) : page.getByRole('heading', { level: 1 })).boundingBox();
       check(link.width >= 44 && link.height >= 44, `${at}: the logo is ${link.width} x ${link.height} px to tap`);
       check(link.x + link.width <= title.x, `${at}: the logo is not left of the project`);
@@ -227,7 +262,8 @@ async function keyboard() {
       const el = await page.evaluate(() => {
         const a = document.activeElement;
         if (!a || a === document.body) return null;
-        const ring = getComputedStyle(a.matches('[type=radio]') ? a.parentElement : a);
+        // The listening button's list is invisible over its icon, so the ring is around both
+        const ring = getComputedStyle(getComputedStyle(a).opacity === '0' ? a.parentElement : a);
         const box = a.getBoundingClientRect();
         const own = [...a.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.data).join('');
         return {
@@ -240,7 +276,7 @@ async function keyboard() {
       if (el.name === 'Loop options') await page.keyboard.press('Enter');
     }
     const names = seen.map((e) => e.name.replace(/\s+/g, ' ').trim());
-    const wanted = [/^reaper-mcp website$/, /^Copy the name /, /^Copy position$/, /^Add marker$/, /^Position in the song/, /^Part 1 bar 1\.1/, /^the snare/, /^Chorus with/, /^Zoom in/, /^Play$/, /^Repeat$/, /^Loop section$/, /^Loop options$/, /^Loop from here$/, /^Loop to here$/, /^Clear loop$/, /^Docs$/, /^Ask on Discord$/, /^Report an issue$/, /^GitHub$/];
+    const wanted = [/^MCP Bridge$/, /^Listen$/, /^Copy the name /, /^Copy position$/, /^Add marker$/, /^Position in the song/, /^Part 1 bar 1\.1/, /^the snare/, /^Chorus with/, /^Zoom in/, /^Play$/, /^Repeat$/, /^Loop section$/, /^Loop options$/, /^Loop from here$/, /^Loop to here$/, /^Clear loop$/, /^Docs$/, /^Ask on Discord$/, /^Report an issue$/, /^GitHub$/];
     const order = wanted.map((w) => names.findIndex((n) => w.test(n)));
     check(order.every((n, i) => n >= 0 && (i === 0 || n > order[i - 1])), `${width}: Tab goes ${names.join(' → ')}`);
     seen.forEach((e, i) => {
@@ -253,7 +289,7 @@ async function keyboard() {
   }
 }
 
-const parts = { logo, readout, 'loop-row': loopRow, strip, keyboard };
+const parts = { logo, listen, readout, 'loop-row': loopRow, strip, keyboard };
 const only = process.argv[2];
 try {
   for (const [name, run] of Object.entries(parts)) if (!only || name === only) await run();

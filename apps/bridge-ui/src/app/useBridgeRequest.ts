@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { track, type TrackEvent } from '../lib/analytics.js';
+import { fetchText } from '../lib/fetch-text.js';
 import { controlUrl, type BridgeAction } from '../lib/update.js';
 import type { BridgeStatus } from '../lib/status.js';
 import { DEMO } from './demo-mode.js';
@@ -69,9 +70,7 @@ export function useBridgeRequest(status: BridgeStatus | null, developerMode: boo
     // The bridge has one request slot; don't let another click replace the first choice before a poll sees it.
     if (startsJob) pending.current = { action, retryAt: Date.now() + REQUEST_RETRY_MS, previousJob: jobStartedAt };
     if (action === 'restart') reloadAfter.current = action;
-    fetch(controlUrl(action, token), { cache: 'no-store' }).catch(() => {
-      /* the bridge's status shows whether it took */
-    });
+    void fetchText(controlUrl(action, token)); // the bridge's status shows whether it took
     if (action === 'update' && source) track({ name: 'update_clicked', source });
     return undefined;
   };

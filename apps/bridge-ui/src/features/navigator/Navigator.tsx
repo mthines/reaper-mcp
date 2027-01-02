@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Icon, IconButton, LogoMark, SiteFooter } from '../../components/index.js';
-import { guideUrl } from '../../lib/links.js';
+import { PHONE_BRIDGE_PATH, guideUrl } from '../../lib/links.js';
 import { useCopy } from '../../lib/useCopy.js';
-import { ClearIcon, ComputerIcon, FlagIcon, LoopEdgeIcon, LoopSectionIcon, MarkIcon, OptionsIcon, PauseIcon, PhoneIcon, PlayIcon, RepeatIcon, StepIcon, ZoomIcon } from './icons.js';
+import { ClearIcon, ComputerIcon, FlagIcon, LoopEdgeIcon, LoopSectionIcon, MarkIcon, OptionsIcon, PauseIcon, PlayIcon, RepeatIcon, StepIcon, ZoomIcon } from './icons.js';
 import { Pairing } from './Pairing.js';
 import { projectKey } from './remote.js';
 import { SongMap } from './SongMap.js';
@@ -13,7 +13,7 @@ import { useNavigator, type Mode, type NavigatorModel } from './useNavigator.js'
 import styles from './Navigator.module.css';
 
 const MODES: { mode: Mode; label: string; icon: ReactNode }[] = [
-  { mode: 'phone', label: 'On this phone', icon: <PhoneIcon /> },
+  { mode: 'phone', label: 'On this phone', icon: <Icon.Phone /> },
   { mode: 'live', label: 'On the Mac', icon: <ComputerIcon /> },
 ];
 
@@ -62,17 +62,9 @@ function Paired({ nav }: { nav: NavigatorModel }) {
   return (
     <>
       <div className={styles.head}>
-        <SiteLink />
+        <a className={styles.site} href={PHONE_BRIDGE_PATH} aria-label="MCP Bridge"><LogoMark size={32} /></a>
         {nav.projects.length > 1 ? <ProjectPicker nav={nav} /> : <h1 className={styles.title}>{song?.project || 'Navigator'}</h1>}
-      </div>
-      <div className={styles.modes} role="radiogroup" aria-label="Listen">
-        {MODES.map(({ mode, label, icon }) => (
-          <label key={mode} className={styles.mode}>
-            <input type="radio" name="listen" checked={nav.mode === mode} onChange={() => nav.chooseMode(mode)} />
-            {icon}
-            <span>{label}</span>
-          </label>
-        ))}
+        <ListenPicker nav={nav} />
       </div>
       {error && (
         <div className={styles.message} data-tone="bad" role="alert">
@@ -87,6 +79,7 @@ function Paired({ nav }: { nav: NavigatorModel }) {
   );
 }
 
+/** Before the phone is paired, when the bridge page is not open to it yet */
 function SiteLink() {
   return <a className={styles.site} href={guideUrl()} target="_blank" rel="noreferrer" aria-label="reaper-mcp website"><LogoMark size={32} /></a>;
 }
@@ -115,6 +108,18 @@ function ProjectPicker({ nav }: { nav: NavigatorModel }) {
       </select>
       <Icon.Chevron />
     </h1>
+  );
+}
+
+/** Where the song plays, as an icon button: a native list, like the project's, lies invisible over the icon of the current choice */
+function ListenPicker({ nav }: { nav: NavigatorModel }) {
+  return (
+    <div className={styles.listen}>
+      {MODES.find(({ mode }) => mode === nav.mode)?.icon}
+      <select aria-label="Listen" title="Listen" value={nav.mode} onChange={(ev) => nav.chooseMode(ev.target.value as Mode)}>
+        {MODES.map(({ mode, label }) => <option key={mode} value={mode}>{label}</option>)}
+      </select>
+    </div>
   );
 }
 

@@ -52,11 +52,11 @@ Each project needs its own mix.
 - **On this phone.** REAPER renders the song once and your phone plays the result. Tap **Prepare mix** and wait: REAPER can't do anything else meanwhile. When the project changes, the page offers **Update mix**.
 - **On the Mac.** Your phone is a remote, and the sound comes out of the computer. (On Linux it's still called that. We know.)
 
-Switching stops the one you were listening to and keeps your place.
+The button right of the project's name switches between them. That stops the other and keeps your place.
 
 ## Get to the right part
 
-Tap or drag on the song map, press one of the tags under the song map (your sections, and your markers with a flag), or step by bars and markers with the buttons beside Play. Under Play, **Loop section** repeats the section you're in. **Loop options** holds **From here** and **To here**, which set the ends by ear, and **Clear**. Hold any icon to see its name. The loop is also REAPER's time selection, so your assistant can see it.
+Tap or drag on the song map, press one of the tags under the song map (your sections, and your markers with a flag), or step by bars and markers with the buttons beside Play. Under Play, **Loop section** repeats the section you're in. **Loop options** holds **From here** and **To here**, which set the ends by ear, and **Clear**. Hold any of these icons to see its name. The loop is also REAPER's time selection, so your assistant can see it.
 
 In a long song, pinch the song map to zoom in, or use the magnifiers under it. Then drag to look around and tap to go somewhere. Picking a section or marker moves the map there, and the arrows between the magnifiers show the whole song again.
 
@@ -79,7 +79,9 @@ Listening **On this phone** uses about 1.5 MB of data per minute of music.
 
 ## What a paired phone can do
 
-Pairing covers the main REAPER and all managed instances, even ones you start later with their own remote off. To forget a phone, turn off each switch you paired it through.
+Pair only phones you trust. Navigator controls the main REAPER and all managed instances, even ones you start later with their own remote off. Turn off each switch you paired through to forget the phone.
+
+Tap the logo for Settings, snapshots and updates on the instance you paired through. Tap the phone icon to return.
 
 On your own network the page is not encrypted, so use it on networks you trust. Over Tailscale it is encrypted. More in [undo and safety](undo-and-safety.md).
 

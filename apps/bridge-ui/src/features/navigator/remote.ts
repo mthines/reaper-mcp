@@ -1,3 +1,5 @@
+import { UNREACHABLE } from '../../lib/fetch-text.js';
+
 /** The calls this page makes to the phone's server (apps/reaper-mcp-server/src/remote/server.ts). */
 
 /** An open project of REAPER's; name is its file name, empty before its first save */
@@ -43,8 +45,6 @@ export class RemoteError extends Error {
     super(message);
   }
 }
-
-const UNREACHABLE = 'The computer is not answering. Check that it is awake and that this phone is on the same network.';
 
 /** GET without a body, POST with one */
 export async function call<T>(path: string, body?: unknown): Promise<T> {

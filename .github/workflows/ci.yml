@@ -205,6 +205,9 @@ jobs:
       - name: The phone's page keeps its layout (real browser, 320 to 1280 px)
         run: node apps/bridge-ui/e2e/phone-page.mjs
 
+      - name: The phone gets to the bridge page and back (real browser, 320 to 1280 px)
+        run: node apps/bridge-ui/e2e/phone-bridge.mjs
+
       - name: Side panels work on a phone (real browser, 320 to 1280 px)
         run: node apps/bridge-ui/e2e/side-panels.mjs
 

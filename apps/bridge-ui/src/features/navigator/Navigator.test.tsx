@@ -103,6 +103,7 @@ const TIMEOUT = { timeout: 30_000 };
 const waitFor = <T,>(check: () => T) => waitForIn(check, { timeout: 10_000 });
 const page = within(document.body);
 const button = (name: string | RegExp) => page.getByRole('button', { name });
+const listen = () => page.getByRole('combobox', { name: 'Listen' });
 const readout = () => page.getByRole('group', { name: 'Position' }).textContent;
 const appear = (name: string) => page.findByRole('button', { name }, { timeout: 10_000 });
 
@@ -234,20 +235,18 @@ describe('main controls', TIMEOUT, () => {
     expect(tags.map((t) => t.getAttribute('aria-current'))).toEqual([null, null, 'true', null]);
   });
 
-  it('opens the website from the logo in a new tab, with one project or several, and before the phone is paired', async () => {
-    const logo = () => page.getByRole('link', { name: 'reaper-mcp website' });
-    const opens = () => [logo().getAttribute('href'), logo().getAttribute('target')];
-    const website = [expect.stringMatching(/\/docs$/), '_blank'];
+  it('opens the bridge page from the logo in the same tab, and the website in a new one before the phone is paired', async () => {
+    const opens = (name: string) => ['href', 'target'].map((a) => page.getByRole('link', { name }).getAttribute(a));
     await openLive();
-    expect(opens()).toEqual(website);
+    expect(opens('MCP Bridge')).toEqual(['/bridge', null]);
     openSecond();
     await picker();
-    expect(opens()).toEqual(website);
+    expect(opens('MCP Bridge')).toEqual(['/bridge', null]);
     close();
     server.code = 'ABCD2345';
     open();
     await appear('Pair');
-    expect(opens()).toEqual(website);
+    expect(opens('reaper-mcp website')).toEqual([expect.stringMatching(/\/docs$/), '_blank']);
   });
 
   it('ends with the footer, also before the phone is paired', async () => {
@@ -340,14 +339,16 @@ describe('main controls', TIMEOUT, () => {
 });
 
 describe('listening modes', TIMEOUT, () => {
-  it('each has its own icon in front of its name', async () => {
+  it('shows the chosen one as an icon, and lists both', async () => {
     await openLive();
-    const icons = ['On this phone', 'On the Mac'].map((name) => {
-      const label = page.getByRole('radio', { name }).closest('label');
-      expect(label?.querySelector('svg + span')).toHaveTextContent(name);
-      return label?.querySelector('svg')?.innerHTML;
-    });
-    expect(icons[0]).not.toBe(icons[1]);
+    const icon = () => listen().parentElement?.querySelector('svg')?.innerHTML;
+    expect(within(listen()).getAllByRole('option').map((o) => o.textContent)).toEqual(['On this phone', 'On the Mac']);
+    expect(listen()).toHaveDisplayValue('On the Mac');
+    const mac = icon();
+    await userEvent.selectOptions(listen(), 'On this phone');
+    expect(listen()).toHaveDisplayValue('On this phone');
+    expect(icon()).toBeTruthy();
+    expect(icon()).not.toBe(mac);
   });
 
   it('on this phone plays the mix from the chosen spot and never starts REAPER', async () => {
@@ -392,12 +393,12 @@ describe('listening modes', TIMEOUT, () => {
     await userEvent.click(await appear('Play'));
     sound.at = 20;
     await waitFor(() => expect(readout()).toContain('1:20.0'));
-    await userEvent.click(page.getByRole('radio', { name: 'On the Mac' }));
+    await userEvent.selectOptions(listen(), 'On the Mac');
     expect(sound.paused).toBe(true);
     await waitFor(() => expect(server.transport).toMatchObject({ playing: false, position: 20 }));
     await userEvent.click(await appear('Play'));
     await appear('Pause');
-    await userEvent.click(page.getByRole('radio', { name: 'On this phone' }));
+    await userEvent.selectOptions(listen(), 'On this phone');
     await waitFor(() => expect(server.transport.playing).toBe(false));
     expect(sound.paused).toBe(true);
     expect(sound.at).toBeGreaterThanOrEqual(20);
@@ -550,19 +551,21 @@ describe('project picker', TIMEOUT, () => {
     expect(server.commands).toEqual([{ action: 'project', id: 'b' }]);
   });
 
-  it('is a labelled control the keyboard reaches right after the logo', async () => {
+  it('is a labelled control the keyboard reaches between the logo and the listening button', async () => {
     openSecond();
     await openLive();
     const select = await picker();
     await userEvent.tab();
-    expect(page.getByRole('link', { name: 'reaper-mcp website' })).toHaveFocus();
+    expect(page.getByRole('link', { name: 'MCP Bridge' })).toHaveFocus();
     await userEvent.tab();
     expect(select).toHaveFocus();
+    await userEvent.tab();
+    expect(listen()).toHaveFocus();
   });
 
   it('follows a project opened on the computer, and is not there for one project', async () => {
     await openLive();
-    expect(page.queryByRole('combobox')).toBeNull();
+    expect(page.queryByRole('combobox', { name: 'Project' })).toBeNull();
     expect(page.getByRole('heading', { level: 1 })).toHaveTextContent('Night Drive');
     openSecond();
     server.activate('b');
@@ -707,7 +710,7 @@ describe('slips', TIMEOUT, () => {
     button('Play').click();
     await appear('Pause');
     expect(server.commands).toEqual([{ action: 'play' }]);
-    await userEvent.click(page.getByRole('radio', { name: 'On this phone' }));
+    await userEvent.selectOptions(listen(), 'On this phone');
     const prepare = await appear('Prepare mix');
     await waitFor(() => expect(prepare).toBeEnabled());
     prepare.click();
@@ -720,12 +723,12 @@ describe('slips', TIMEOUT, () => {
   it('keeps the chosen mode over a reload, with nothing stuck', async () => {
     open();
     await appear('Play');
-    await userEvent.click(page.getByRole('radio', { name: 'On the Mac' }));
+    await userEvent.selectOptions(listen(), 'On the Mac');
     button('Play').click(); // reloaded while this is on its way
     close();
     open();
     await appear('Pause');
-    expect(page.getByRole('radio', { name: 'On the Mac' })).toBeChecked();
+    expect(listen()).toHaveDisplayValue('On the Mac');
     expect(button('Pause')).toBeEnabled();
   });
 

@@ -4,7 +4,7 @@ import { RANGES, type RangeKey } from '../features/timeline/index.js';
 import type { UsageStatsState } from '../lib/analytics.js';
 import type { BridgeSettings, SettingKey } from '../lib/status.js';
 import { GuideCommands, useRemoteGuideIndex } from '../features/docs/index.js';
-import { DISCORD_URL, DOCS_SITE, GUIDES_URL, REPO_URL, guideUrl, hereUrl } from '../lib/links.js';
+import { DISCORD_URL, DOCS_SITE, GUIDES_URL, NAVIGATOR_PATH, REPO_URL, guideUrl, hereUrl, onPhone } from '../lib/links.js';
 
 const open = (url: string) => () => void window.open(url, '_blank', 'noreferrer');
 
@@ -80,6 +80,7 @@ export function AppCommands({
     description: 'time window of the chart and the log',
     children: RANGES.map((r) => ({ id: `range-${r.key}`, label: r.label, hint: r.key === rangeKey ? 'current' : undefined, onSelect: () => onRange(r.key) })),
   });
+  useCommand({ id: 'go-navigator', label: 'Go to the Navigator', group: 'Go to', icon: <Icon.Phone />, description: 'phone player song map', onSelect: () => window.location.assign(NAVIGATOR_PATH) }, onPhone());
   useCommand({ id: 'settings-open', label: 'Open settings', group: 'Bridge', icon: <Icon.Gear />, onSelect: () => onOpenSettings?.() }, Boolean(onOpenSettings));
   useCommand({ id: 'bridge-rebuild', label: 'Rebuild & reload', group: 'Bridge', description: 'developer mode working tree changed', onSelect: () => onRebuild?.() }, Boolean(onRebuild));
   useCommand({ id: 'bridge-update', label: `Update reaper-mcp to v${updateVersion ?? ''}`, group: 'Bridge', description: 'upgrade new release', onSelect: () => onUpdate?.() }, Boolean(onUpdate && updateVersion));

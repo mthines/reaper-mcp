@@ -20,7 +20,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function start(instances = new Map<string, { bridge: Bridge; mix: Mix }>()) {
+async function start(standing: { inCharge?: () => boolean; turnedOff?: () => boolean; instances?: () => Map<string, { bridge: Bridge; mix: Mix }> } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'remote-test-'));
   writeFileSync(join(dir, 'page.html'), '<title>Navigator</title>');
   writeFileSync(join(dir, 'mcp_bridge_icon_192.png'), 'icon');
@@ -31,6 +31,10 @@ async function start(instances = new Map<string, { bridge: Bridge; mix: Mix }>()
     calls.push({ type, params });
     if (reaper.answer) return reaper.answer;
     if (type === '_navigator_state') return { success: true, data: { changes: reaper.changes, playing: false, position: 0 } };
+    if (type === '_page_values') {
+      const ops = params?.['ops'] as { get?: string }[];
+      return { success: true, data: { values: ops.filter((op) => op.get).map((op) => ({ key: op.get, value: op.get === 'status' ? '{"a":"x\\ty"}\tend\n' : '' })) } };
+    }
     if (type === '_navigator_feed') return { success: true, data: { length: reaper.length, tracks: [] } };
     if (type === '_navigator_transport') {
       const changesBefore = reaper.changes;
@@ -49,7 +53,7 @@ async function start(instances = new Map<string, { bridge: Bridge; mix: Mix }>()
     return { path: `${base}.m4a`, type: 'audio/mp4' };
   };
   const mix = new Mix(bridge, join(dir, 'mixes'), encode);
-  const server: Server = createRemoteServer({ bridge, phones, mix, instances: () => instances, pageFile: join(dir, 'page.html') });
+  const server: Server = createRemoteServer({ bridge, phones, mix, pageFile: join(dir, 'page.html'), ...standing });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   cleanups.push(() => { server.closeAllConnections(); server.close(); rmSync(dir, { recursive: true, force: true }); });
@@ -74,7 +78,7 @@ async function start(instances = new Map<string, { bridge: Bridge; mix: Mix }>()
 describe('computer-wide pairing', () => {
   it('discovers running instances after pairing and isolates their songs, controls and audio', async () => {
     const instances = new Map<string, { bridge: Bridge; mix: Mix }>();
-    const s = await start(instances);
+    const s = await start({ instances: () => instances });
     const target = '?instance=studio';
     expect((await s.get('/api/state' + target)).status).toBe(401);
     await s.pair();
@@ -108,6 +112,87 @@ describe('computer-wide pairing', () => {
     expect((await s.post('/api/transport' + target, { action: 'play' })).status).toBe(409);
     expect(s.calls).toHaveLength(before);
     expect((await state()).transport.projects).toHaveLength(1);
+  });
+});
+
+const PAGE = { 'x-reaper-mcp-page': '1' };
+
+describe('the bridge page on the phone', () => {
+  const ASK = '/_/SET/EXTSTATE/MCPBridge/ui_seen/17;SET/EXTSTATEPERSIST/MCPBridge/cfg_readonly/1;GET/EXTSTATE/MCPBridge/status;GET/EXTSTATE/MCPBridge/history';
+
+  it('opens for a paired phone, and sends any other to pair', async () => {
+    const s = await start();
+    const res = await s.get('/bridge', {});
+    expect(res.url).toBe(`${s.base}/phone`);
+    await s.pair();
+    const open = await s.get('/bridge');
+    expect(open.url).toBe(`${s.base}/bridge`);
+    expect(await open.text()).toContain('<title>');
+  });
+
+  it('carries its reads and writes, and answers as REAPER’s web interface does', async () => {
+    const s = await start();
+    await s.pair();
+    const res = await s.get(ASK, PAGE);
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe('EXTSTATE\tMCPBridge\tstatus\t{"a":"x\\\\ty"}\\tend\\n\nEXTSTATE\tMCPBridge\thistory\t\n');
+    expect(s.calls).toEqual([{ type: '_page_values', params: { ops: [
+      { set: 'ui_seen', value: '17', persist: false }, { set: 'cfg_readonly', value: '1', persist: true }, { get: 'status' }, { get: 'history' },
+    ] } }]);
+  });
+
+  it('asks REAPER for nothing without the cookie', async () => {
+    const s = await start();
+    expect((await s.get(ASK, PAGE)).status).toBe(401);
+    expect(s.calls).toEqual([]);
+  });
+
+  it('refuses a request with the cookie that the bridge page did not make', async () => {
+    const s = await start();
+    await s.pair();
+    expect((await s.get(ASK)).status).toBe(403);
+    expect(s.calls).toEqual([]);
+  });
+
+  it('does not take a paired phone for an unpaired one while another server takes over', async () => {
+    let inCharge = true;
+    let turnedOff = false;
+    const s = await start({ inCharge: () => inCharge, turnedOff: () => turnedOff });
+    await s.pair();
+    inCharge = false;
+    expect((await s.get(ASK, PAGE)).status).toBe(503);
+    expect((await s.get('/bridge')).url).toBe(`${s.base}/bridge`);
+    expect(s.calls).toEqual([]);
+    turnedOff = true;
+    expect((await s.get(ASK, PAGE)).status).toBe(401);
+    turnedOff = false;
+    s.forget();
+    expect((await s.get(ASK, PAGE)).status).toBe(401);
+  });
+
+  it.each(['40044', 'TRANSPORT', 'SET/EXTSTATE/Other/key/1', 'GET/EXTSTATE/Other/key', 'SET/TRACK/1/VOL/0', 'GET/EXTSTATE/MCPBridge/status;1007', 'SET/EXTSTATE/MCPBridge/a/%3B40044', ''])('refuses %j, which the page never asks for', async (command) => {
+    const s = await start();
+    await s.pair();
+    expect((await s.get(`/_/${command}`, PAGE)).status).toBe(400);
+    expect(s.calls).toEqual([]);
+  });
+
+  it('says so instead of waiting while REAPER renders or does not answer', async () => {
+    const s = await start();
+    await s.pair();
+    s.reaper.answer = { success: false, unreachable: true, error: 'timed out in /Users/x' };
+    const gone = await s.get(ASK, PAGE);
+    expect(gone.status).toBe(503);
+    expect(await gone.text()).not.toContain('/Users');
+    s.reaper.answer = null;
+    s.reaper.holdRender = true;
+    await s.post('/api/mix', {});
+    await vi.waitFor(() => expect(s.reaper.finishRender).not.toBeNull());
+    s.calls.length = 0;
+    expect((await s.get(ASK, PAGE)).status).toBe(503);
+    expect(s.calls).toEqual([]);
+    s.reaper.finishRender?.();
+    await s.mix.settled();
   });
 });
 
@@ -197,7 +282,7 @@ it('gives a phone all it needs to add the page as a home-screen app', async () =
   const res = await s.get('/mcp_bridge.webmanifest');
   expect(res.headers.get('content-type')).toBe('application/manifest+json');
   const app = await res.json() as { icons: { src: string; sizes: string }[] };
-  expect(app).toMatchObject({ name: 'REAPER Navigator', display: 'standalone', start_url: '/phone', scope: '/phone', id: '/phone' });
+  expect(app).toMatchObject({ name: 'REAPER Navigator', display: 'standalone', start_url: '/phone', scope: '/', id: '/phone' });
   expect(app.icons.map((i) => i.sizes)).toEqual(expect.arrayContaining(['192x192', '512x512']));
   for (const { src, sizes } of app.icons) {
     const png = Buffer.from(await (await s.get(src)).arrayBuffer());

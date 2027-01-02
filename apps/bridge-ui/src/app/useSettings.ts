@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { fetchText } from '../lib/fetch-text.js';
 import { settingUrl, type BridgeSettings, type BridgeStatus, type SettingKey } from '../lib/status.js';
 import { DEMO } from './demo-mode.js';
 
@@ -30,15 +31,16 @@ export function useSettings(status: BridgeStatus | null): [BridgeSettings | null
   const set = (key: SettingKey, on: boolean) => {
     setPending((p) => ({ ...p, [SETTING_FIELD[key]]: on }));
     if (DEMO) DEMO.set(key, on);
-    // A failed write shows up as the toggle snapping back once the bridge's echo disagrees
+    // Not delivered (on a phone also: refused while REAPER is busy): the toggle goes back to what the bridge has
     else
-      fetch(settingUrl(key, on), { cache: 'no-store' }).catch(() =>
+      void fetchText(settingUrl(key, on)).then((body) => {
+        if (body !== null) return;
         setPending((p) => {
           const rest = { ...p };
           delete rest[SETTING_FIELD[key]];
           return rest;
-        }),
-      );
+        });
+      });
   };
   return [echoed ? { ...echoed, ...pending } : null, set];
 }

@@ -65,6 +65,15 @@ describe('useSettings', () => {
     expect(shown?.openOnStart).toBe(true);
   });
 
+  it('snaps a toggle back when the phone’s server refuses the write', async () => {
+    window.history.replaceState(null, '', '/bridge');
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('{"error":{"message":"REAPER is not answering."}}', { status: 503 }))));
+    render(feed({}));
+    await act(async () => set('cfg_paused', true));
+    await vi.waitFor(() => expect(shown?.paused).toBe(false));
+    window.history.replaceState(null, '', '/');
+  });
+
   it('shows nothing before the first status', () => {
     render(null);
     expect(shown).toBeNull();
