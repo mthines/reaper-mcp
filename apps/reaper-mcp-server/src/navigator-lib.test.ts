@@ -12,7 +12,7 @@ const LIB = readFileSync(join(__dirname, '../../../reaper/mcp_navigator_lib.lua'
 
 const FAKE = `
   play, cursor, playpos, rep, changes = 0, 0, 0, 0, 7
-  project = "song A"
+  tabs, active = { { "tab 1", "/music/song A.rpp" } }, 1
   time_sel, loop_pts, added, pressed = {0, 0}, {0, 0}, {}, {}
   local red, blue = 0x1000000 | 0x0000FF, 0x1000000 | 0xFF0000 -- REAPER's native order here is BGR
   tracks = {
@@ -72,7 +72,8 @@ const FAKE = `
     end,
     Undo_BeginBlock = function() end,
     Undo_EndBlock = function(name) undo = name end,
-    EnumProjects = function() return project, project .. ".rpp" end,
+    EnumProjects = function(i) local t = tabs[i == -1 and active or i + 1]; if t then return t[1], t[2] end end,
+    SelectProjectInstance = function(tab) for i, t in ipairs(tabs) do if t[1] == tab then active = i end end end,
     GetProjectStateChangeCount = function() return changes end,
     AddProjectMarker2 = function(_, rgn, pos, _, name) added[#added + 1] = { pos, name }; changes = changes + 1; return 9 end,
   }
@@ -175,14 +176,62 @@ describe('transport', () => {
     const lua = await start();
     const first = await lua.doString('return lib.stamp(api)');
     expect(await lua.doString('return lib.stamp(api)')).toBe(first);
-    expect(await lua.doString('project = "song B"; return lib.stamp(api)')).not.toBe(first);
-    expect(await lua.doString('project = "song A"; changes = changes + 1; return lib.stamp(api)')).not.toBe(first);
+    expect(await lua.doString('tabs[2] = { "tab 2", "/music/song A.rpp" }; active = 2; return lib.stamp(api)')).not.toBe(first);
+    expect(await lua.doString('active = 1; changes = changes + 1; return lib.stamp(api)')).not.toBe(first);
   });
 
   it('adds a marker as one undo step and reports the counter it moved', async () => {
     const lua = await start();
     expect(await lua.doString('return request({ action = "marker", position = 7, name = "Too loud" })')).toMatchObject({ changesBefore: 7, changes: 8 });
     expect(await lua.doString('return { added[1][1], added[1][2], undo }')).toEqual([7, 'Too loud', 'Phone: Add marker']);
+  });
+
+  it('lists open projects by file name, and the change stamp names the active one', async () => {
+    const lua = await start();
+    await lua.doString('tabs = { { "tab 1", "/music/song A.rpp" }, { "tab 2", "" }, { "tab 3", "C:\\\\music\\\\song C.rpp" } }; active = 3');
+    const state = (await lua.doString('return lib.state(api, lib.stamp(api))')) as { changes: string; projects: { id: string; name: string }[] };
+    expect(state.projects.map((p) => p.name)).toEqual(['song A.rpp', '', 'song C.rpp']);
+    expect(new Set(state.projects.map((p) => p.id)).size).toBe(3);
+    expect(state.changes).toBe(`${state.projects[2].id}:7`);
+    // REAPER keeps the tab when another file is opened in it
+    await lua.doString('tabs[3][2] = "/music/song D.rpp"');
+    expect(await lua.doString('return lib.stamp(api)')).not.toBe(state.changes);
+  });
+
+  describe('picks a project', () => {
+    const TWO = 'tabs[2] = { "tab 2", "/music/song B.rpp" }; play = 1';
+    const ids = async (lua: LuaEngine) => ((await lua.doString('return lib.state(api, "")')) as { projects: { id: string }[] }).projects.map((p) => p.id);
+
+    it('makes it the active one and stops the one that played', async () => {
+      const lua = await start();
+      await lua.doString(TWO);
+      const [, second] = await ids(lua);
+      expect(await lua.doString(`return lib.transport(api, { action = "project", id = "${second}" }, function() return lib.stamp(api) end)`))
+        .toMatchObject({ playing: false, changes: `${second}:7` });
+      expect(await lua.doString('return active')).toBe(2);
+    });
+
+    it('leaves the active one playing when it is picked again', async () => {
+      const lua = await start();
+      await lua.doString(TWO);
+      const [first] = await ids(lua);
+      expect(await lua.doString(`return request({ action = "project", id = "${first}" })`)).toMatchObject({ playing: true });
+      expect(await lua.doString('return active')).toBe(1);
+    });
+
+    it.each([
+      ['was closed', 'tabs[2] = nil'],
+      ['made way for another file in its tab', 'tabs[2][2] = "/music/song C.rpp"'],
+      ['is asked for during a recording', 'play = 5'],
+    ])('refuses one that %s and stays where it is', async (_what, change) => {
+      const lua = await start();
+      await lua.doString(TWO);
+      const [, second] = await ids(lua);
+      await lua.doString(change);
+      const before = await lua.doString('return play');
+      expect(await lua.doString(`local out, err = request({ action = "project", id = "${second}" }); return err`)).toMatch(/no longer open|recording/);
+      expect(await lua.doString('return { active, play }')).toEqual([1, before]);
+    });
   });
 
   it.each([

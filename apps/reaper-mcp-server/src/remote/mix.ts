@@ -63,6 +63,11 @@ export class Mix {
     if (this.#file?.changes === before) this.#file.changes = after;
   }
 
+  /** Another project is open: a failed render of the last one is not its problem. */
+  forgetFailure(): void {
+    this.#error = null;
+  }
+
   /** Starts a render unless one runs or the song is the one already rendered. Returns at once: poll status(). */
   async prepare(): Promise<void> {
     if (this.#running) return;
@@ -84,9 +89,8 @@ export class Mix {
   async #render(): Promise<void> {
     const before = await this.#ask<{ changes: string }>('_navigator_state');
     if (this.#file && this.#file.changes === before.changes) return;
-    const { length } = await this.#ask<{ length: number }>('_navigator_feed');
+    const { wavPath, changes, length } = await this.#ask<{ wavPath: string; changes: string; length: number }>('_navigator_render', {}, RENDER_TIMEOUT_MS);
     if (!(length > 0)) throw new MixError('The project is empty, so there is nothing to play.');
-    const { wavPath, changes } = await this.#ask<{ wavPath: string; changes: string }>('_navigator_render', { length }, RENDER_TIMEOUT_MS);
     await mkdir(this.dir, { recursive: true, mode: 0o700 });
     const id = `${Date.now().toString(36)}-${++this.#made}`;
     const out = await this.encode(wavPath, join(this.dir, id));

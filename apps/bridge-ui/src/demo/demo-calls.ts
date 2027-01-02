@@ -37,6 +37,7 @@ export const DEMO_CALLS: Record<LoggedCommand, Record<string, unknown> | 'exampl
   record: {},
   get_transport_state: {},
   set_cursor_position: 'example',
+  open_phone_remote: {},
   // MIDI
   create_midi_item: { trackIndex: 7, startPosition: 32, endPosition: 40 },
   list_midi_items: 'example',

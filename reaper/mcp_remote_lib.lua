@@ -26,6 +26,7 @@ local KEY = "cfg_remote"
 local STALE_S = 15      -- the server writes remote.json every 2 s; a render does not block it
 local RETRY_S = 60      -- a server that died is started again at most this often
 local POLL_S = 1
+local CODE_LEFT_S = 60    -- a code an agent hands out still works this long
 local last_poll, started_at, feed = -math.huge, -math.huge, nil
 local last_clock, woke_at = nil, -math.huge
 local values = 0
@@ -86,6 +87,17 @@ function M.request(action, now)
   end
   last_poll = -math.huge
   return true
+end
+
+--- For an agent: on, running, and with a code someone has time to type. Answers status(), to be asked again until it is so.
+function M.open(now)
+  if M.enabled() then read_feed() end
+  if not M.enabled() or not feed then
+    M.request("remoteon", now)
+  elseif not feed.code or (feed.codeExpires or 0) / 1000 - ctx.clock() < CODE_LEFT_S then
+    M.request("remotepair", now)
+  end
+  return M.status()
 end
 
 --- From the defer loop. Returns true when what status() reports may have changed.

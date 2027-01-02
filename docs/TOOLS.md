@@ -37,6 +37,7 @@ Every tool that takes a `trackIndex` (except media item, MIDI, item/take, track-
 | `record` | Start recording |
 | `get_transport_state` | Play/record/pause, cursor positions, tempo, time sig |
 | `set_cursor_position` | Move edit cursor to position (seconds) |
+| `open_phone_remote` | Open the phone remote (preview, flag `phone-remote`) and return its link and pairing code |
 
 ### Selection & Navigation
 

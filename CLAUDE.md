@@ -68,6 +68,7 @@ reaper-mcp/
         fx.ts                 # add_fx, remove_fx, get/set_fx_parameter, set_fx_enabled, set_fx_offline
         meters.ts             # read_track_meters, read_track_spectrum
         transport.ts          # play, stop, record, get_transport_state, set_cursor_position
+        phone-remote.ts       # open_phone_remote
         discovery.ts          # list_available_fx, search_fx
         presets.ts            # get_fx_preset_list, set_fx_preset
         snapshots.ts          # snapshot_save, snapshot_restore, snapshot_list, snapshot_delete, snapshot_edit
@@ -230,7 +231,7 @@ reaper-mcp/
 | `@reaper-mcp/collection-api` | `libs/collection-api` | none (bundled) | Search, filters, sorting, cursor paging and caching for any list endpoint, from one definition per list |
 | `@reaper-mcp/plugin-records` | `libs/plugin-records` | none (bundled) | The plugin record: parsing a LoreKit row, and how the list is searched; site-api and the page import it |
 
-## MCP Tools (196 total)
+## MCP Tools (197 total)
 
 Every tool that takes a `trackIndex` (except media item, MIDI, item/take, track-template, `measure_track_alignment` and `verify_edit` tools) accepts `-1` for the **master track**; track references (`track`, `from`, `to`) also accept an exact name, a `"{GUID}"`, or `"master"`.
 
@@ -278,6 +279,7 @@ Every tool that takes a `trackIndex` (except media item, MIDI, item/take, track-
 | `record` | `tools/transport.ts` | Start recording; refused when no track is armed (REAPER would open a blocking dialog) |
 | `get_transport_state` | `tools/transport.ts` | Play/record/pause status, cursor positions, tempo, time sig |
 | `set_cursor_position` | `tools/transport.ts` | Move edit cursor to position in seconds |
+| `open_phone_remote` | `tools/phone-remote.ts` | Turn the phone remote on (flag `phone-remote`), wait until it runs, return a link per network with a fresh pairing code |
 
 ### MIDI Editing Tools (14)
 
@@ -600,11 +602,11 @@ its source or a control label. Generated plugins themselves contain no telemetry
 
 | Tool | File | Description |
 |------|------|-------------|
-| `list_tool_categories` | `tools/categories.ts` | List all tool categories with descriptions and tool names (compact — avoids loading all 196 schemas) |
+| `list_tool_categories` | `tools/categories.ts` | List all tool categories with descriptions and tool names (compact — avoids loading all 197 schemas) |
 | `enable_tool_category` | `tools/categories.ts` | Get full tool list for a category; signals intent to use that category |
 | `disable_tool_category` | `tools/categories.ts` | Semantic context-budget hint that a category is no longer needed |
 
-Categories: `project`, `tracks`, `fx`, `transport`, `midi`, `media`, `arrange`, `selection`, `markers`, `tempo`, `envelopes`, `analysis`, `discovery`, `snapshots`, `routing`, `plan`, `actions`, `takes`, `fx_files`, `knowledge`, `recording`, `plugin_authoring`
+Categories: `project`, `tracks`, `fx`, `transport`, `phone`, `midi`, `media`, `arrange`, `selection`, `markers`, `tempo`, `envelopes`, `analysis`, `discovery`, `snapshots`, `routing`, `plan`, `actions`, `takes`, `fx_files`, `knowledge`, `recording`, `plugin_authoring`
 
 **Tool profiles** (`profile.ts`): `REAPER_MCP_PROFILE` (`full` default, `minimal`, `mixing`, `music`, `analysis`, or a comma list of profiles, categories and extension names) skips registering the core tools outside the chosen categories (every profile stays under 128 tools; `profile.test.ts` checks), and `list_tool_categories` shows only those. Tools in no core category (extensions, the category tools) are never blocked; `loadExtensions` skips an extension the profile does not name. A new category goes in a profile's list only when it belongs there.
 
@@ -1170,7 +1172,8 @@ open http://localhost:8099/mcp_bridge.html; curl http://127.0.0.1:8099/_/GET/EXT
 - Phone remote (preview, flag `phone-remote`; `src/features/remote/` is the switch, `src/features/navigator/` the page a phone opens): `main.tsx`
   draws `Navigator.Page` instead of the bridge page at `/phone`, which only the phone's own server serves (`reaper-mcp remote`,
   `apps/reaper-mcp-server/src/remote/`: pairing, song map, transport, and a rendered mix with the byte ranges iOS needs). That page never
-  calls `/_/`, and a phone never talks to REAPER's web server. The bridge starts and stops the server (`reaper/mcp_remote_lib.lua`, control
+  calls `/_/`, and a phone never talks to REAPER's web server. `changes` is `<project id>:<change count>`: compare the id before showing one
+  project's mix or song for another. The bridge starts and stops the server (`reaper/mcp_remote_lib.lua`, control
   requests `remoteon`/`remoteoff`/`remotepair`, `control.phoneRemote` in the status feed) and answers it through `reaper/mcp_navigator_lib.lua`.
   The switch stays visible while the remote is on, whatever the flag says. What a phone may do: `docs/SAFETY.md`; guide: `docs/guides/phone-remote.md`.
 - Influences view (preview, flag `influence-styles`; `src/features/influences/`): the viewer's `user::influences::` records

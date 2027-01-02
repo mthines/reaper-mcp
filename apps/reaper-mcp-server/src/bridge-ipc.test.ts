@@ -84,6 +84,29 @@ async function startBridge(spec = '{}', playState = 0): Promise<Bridge> {
   };
 }
 
+/** A 4 s project the phone's server can read and render; a render writes the file its settings name */
+const SONG_A = `
+  project = "song A"
+  reaper.EnumProjects = function(i) if i < 1 then return project, project end end
+  reaper.GetProjectStateChangeCount = function() return 7 end
+  reaper.GetSet_LoopTimeRange = function() return 0, 0 end
+  reaper.GetSetRepeat = function() return 0 end
+  reaper.GetProjectLength = function() return 4 end
+  reaper.GetProjectTimeOffset = function() return 0 end
+  reaper.format_timestr_pos = function() return "1.1.00" end
+  reaper.EnumProjectMarkers3 = function() return 0 end
+  reaper.TimeMap_GetMeasureInfo = function(_, i) return i * 2.0, 0, 0, 4 end
+  local set = {}
+  reaper.GetTempPath = function() return "/reaper/" end
+  reaper.GetSetProjectInfo = function(_, k, v, w) if w then set[k] = v end return set[k] or 0 end
+  reaper.GetSetProjectInfo_String = function(_, k, v, w) if w then set[k] = v end return true, set[k] or "" end
+  reaper.Main_OnCommand = function(id)
+    if id ~= 42230 then return end
+    local f = assert(io.open(set.RENDER_FILE .. set.RENDER_PATTERN .. ".wav", "w")); f:write("RIFF"); f:close()
+    rendered_to = set.RENDER_ENDPOS
+  end
+`;
+
 describe('mcp_bridge.lua over file IPC', () => {
   it('answers each command with a response carrying the same id', async () => {
     const bridge = await startBridge();
@@ -93,28 +116,8 @@ describe('mcp_bridge.lua over file IPC', () => {
 
   it('tells the phone’s server which open project it speaks of, also when both have the same change count', async () => {
     const bridge = await startBridge();
-    await bridge.lua(`
-      project = "song A"
-      reaper.EnumProjects = function() return project, project end
-      reaper.GetProjectStateChangeCount = function() return 7 end
-      reaper.GetSet_LoopTimeRange = function() return 0, 0 end
-      reaper.GetSetRepeat = function() return 0 end
-      reaper.GetProjectLength = function() return 4 end
-      reaper.GetProjectTimeOffset = function() return 0 end
-      reaper.format_timestr_pos = function() return "1.1.00" end
-      reaper.EnumProjectMarkers3 = function() return 0 end
-      reaper.TimeMap_GetMeasureInfo = function(_, i) return i * 2.0, 0, 0, 4 end
-      -- A render writes the file its settings name
-      local set = {}
-      reaper.GetTempPath = function() return "/reaper/" end
-      reaper.GetSetProjectInfo = function(_, k, v, w) if w then set[k] = v end return set[k] or 0 end
-      reaper.GetSetProjectInfo_String = function(_, k, v, w) if w then set[k] = v end return true, set[k] or "" end
-      reaper.Main_OnCommand = function(id)
-        if id ~= 42230 then return end
-        local f = assert(io.open(set.RENDER_FILE .. set.RENDER_PATTERN .. ".wav", "w")); f:write("RIFF"); f:close()
-      end
-    `);
-    const asked = [['_navigator_state'], ['_navigator_feed'], ['_navigator_transport', { action: 'repeat', on: true }], ['_navigator_render', { length: 4 }]] as const;
+    await bridge.lua(SONG_A);
+    const asked = [['_navigator_state'], ['_navigator_feed'], ['_navigator_transport', { action: 'repeat', on: true }], ['_navigator_render']] as const;
     const changes = async () => {
       const all: unknown[] = [];
       for (const [type, params] of asked) {
@@ -128,6 +131,23 @@ describe('mcp_bridge.lua over file IPC', () => {
     const first = await changes();
     await bridge.lua('project = "song B"');
     expect(await changes()).not.toBe(first);
+  });
+
+  it('renders the phone’s mix to the length of the project that is open by then', async () => {
+    const bridge = await startBridge();
+    await bridge.lua(SONG_A);
+    expect((await bridge.send('_navigator_feed')).data).toMatchObject({ length: 4 });
+    await bridge.lua('project, reaper.GetProjectLength = "song B", function() return 9 end');
+    expect((await bridge.send('_navigator_render')).data).toMatchObject({ length: 9 });
+    expect(await bridge.lua('return rendered_to')).toBe(9);
+  });
+
+  it('renders nothing for the length of the project being zero', async () => {
+    const bridge = await startBridge();
+    await bridge.lua(SONG_A);
+    await bridge.lua('reaper.GetProjectLength = function() return 0 end');
+    expect((await bridge.send('_navigator_render')).data).toEqual({ length: 0 });
+    expect(await bridge.lua('return rendered_to')).toBeNull();
   });
 
   // Seen live (REAPER 7.86): I_CUSTOMCOLOR reads 16576 on a track whose color was never set; only the 0x1000000 bit says it is in use

@@ -36,6 +36,7 @@ export type CommandType =
   | 'record'
   | 'get_transport_state'
   | 'set_cursor_position'
+  | 'open_phone_remote'
   | 'list_available_fx'
   | 'search_fx'
   | 'get_fx_preset_list'

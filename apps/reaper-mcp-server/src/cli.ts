@@ -334,6 +334,7 @@ export const MCP_TOOL_NAMES = [
   'record',
   'get_transport_state',
   'set_cursor_position',
+  'open_phone_remote',
   // meters
   'read_track_meters',
   'read_track_spectrum',

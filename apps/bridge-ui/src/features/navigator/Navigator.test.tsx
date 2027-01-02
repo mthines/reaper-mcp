@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 // The page against a stand-in for the phone's server: what a tap asks REAPER for, and what the phone plays itself.
+import { flushSync } from 'react-dom';
 import { createRoot, type Root } from 'react-dom/client';
 import { expect, userEvent, waitFor as waitForIn, within } from 'storybook/test';
 import { afterEach, beforeEach, describe, it, vi } from 'vitest';
@@ -14,8 +15,17 @@ function fakeServer() {
   const s = {
     song: SONG,
     songHeld: undefined as Promise<void> | undefined,
-    transport: { changes: 'a:7', playing: false, paused: false, recording: false, position: 0, repeat: false } as Transport,
+    /** What the other open projects hold: picking one puts it in `song` and `transport` */
+    others: {} as Record<string, { song: typeof SONG; position: number }>,
+    transport: { changes: 'a:7', projects: [{ id: 'a', name: 'Night Drive.rpp' }], playing: false, paused: false, recording: false, position: 0, repeat: false } as Transport,
     mix: { state: 'none' } as Mix,
+    refuseProject: null as string | null,
+    activate(id: string) {
+      const { song, position } = s.others[id];
+      s.others[s.transport.changes.split(':')[0]] = { song: s.song, position: s.transport.position };
+      s.song = song;
+      s.transport = { ...s.transport, changes: song.changes, playing: false, position };
+    },
     code: null as string | null,
     down: null as Refused | null,
     commands: [] as Command[],
@@ -48,6 +58,10 @@ function fakeServer() {
     }
     const c = body as Command;
     s.commands.push(c);
+    if (c.action === 'project') {
+      if (s.refuseProject) return refuse({ status: 409, code: 'refused', message: s.refuseProject });
+      s.activate(c.id);
+    }
     if (c.action === 'play') s.transport = { ...s.transport, playing: true };
     if (c.action === 'pause') s.transport = { ...s.transport, playing: false };
     if (c.action === 'seek') s.transport = { ...s.transport, position: c.position };
@@ -246,6 +260,211 @@ describe('listening modes', TIMEOUT, () => {
     await waitFor(() => expect(server.transport.playing).toBe(false));
     expect(sound.paused).toBe(true);
     expect(sound.at).toBeGreaterThanOrEqual(20);
+  });
+});
+
+/** A second open project, shorter and parked at second 6 */
+function openSecond(name = 'Slow Song.rpp') {
+  server.others = { b: { song: { ...SONG, project: name, changes: 'b:7', length: 20, regions: [{ id: 1, name: 'Ballad', start: 0, end: 20 }], markers: [] }, position: 6 } };
+  server.transport.projects = [...server.transport.projects, { id: 'b', name }];
+}
+const picker = () => page.findByRole('combobox', { name: 'Project' }, { timeout: 10_000 });
+
+/** Fingers on a map 400 px wide that starts at x = 100: each step is [pointer, event, x] */
+function touch(...steps: [number, 'down' | 'move' | 'up', number][]) {
+  const map = page.getByRole('slider');
+  Object.assign(map, { setPointerCapture: () => undefined, getBoundingClientRect: () => ({ left: 100, width: 400 }) });
+  for (const [pointerId, kind, clientX] of steps) {
+    flushSync(() => void map.dispatchEvent(Object.assign(new MouseEvent(`pointer${kind}`, { bubbles: true, clientX }), { pointerId })));
+  }
+}
+const tap = (x: number) => touch([1, 'down', x], [1, 'up', x]);
+/** Seconds the map shows, read off what it draws */
+const inView = () => {
+  const [start, , span] = (document.querySelector('[role=slider] svg')?.getAttribute('viewBox') ?? '').split(' ').map(Number);
+  return [start, start + span];
+};
+
+describe('zooms the song map', TIMEOUT, () => {
+  it('with a pinch around the fingers, which moves nothing in REAPER', async () => {
+    await openLive();
+    // 80 s over 400 px. Fingers at 20 s and 40 s move to 10 s and 50 s: twice as close, 30 s still between them
+    touch([1, 'down', 200], [2, 'down', 300], [1, 'move', 150], [2, 'move', 350], [1, 'up', 150], [2, 'up', 350]);
+    await waitFor(() => expect(inView()).toEqual([15, 55]));
+    await new Promise((r) => setTimeout(r, 50)); // a seek would have arrived
+    expect(server.commands).toEqual([]);
+  });
+
+  it('then drags the view, and a tap goes to the time under it', async () => {
+    await openLive();
+    touch([1, 'down', 200], [2, 'down', 300], [1, 'move', 150], [2, 'move', 350], [1, 'up', 150], [2, 'up', 350]);
+    touch([1, 'down', 300], [1, 'move', 200], [1, 'up', 200]);
+    await waitFor(() => expect(inView()).toEqual([25, 65]));
+    touch([1, 'down', 300], [1, 'move', -900], [1, 'up', -900]);
+    await waitFor(() => expect(inView()).toEqual([40, 80])); // not past the end
+    expect(server.commands).toEqual([]);
+    tap(200);
+    await waitFor(() => expect(server.commands).toEqual([{ action: 'seek', position: 50 }]));
+  });
+
+  it('with the buttons and the keyboard, around the playhead, and back to the whole song', async () => {
+    server.transport.position = 40;
+    await openLive();
+    expect(button('Zoom out')).toBeDisabled();
+    await userEvent.click(button('Zoom in'));
+    await waitFor(() => expect(inView()).toEqual([20, 60]));
+    page.getByRole('slider').focus();
+    await userEvent.keyboard('+');
+    await waitFor(() => expect(inView()).toEqual([30, 50]));
+    await userEvent.keyboard('-');
+    await waitFor(() => expect(inView()).toEqual([20, 60]));
+    await userEvent.click(button('Whole song'));
+    await waitFor(() => expect(inView()).toEqual([0, 80]));
+    expect(button('Whole song')).toBeDisabled();
+    for (let i = 0; i < 5; i++) await userEvent.click(button('Zoom in'));
+    await waitFor(() => expect(inView()).toEqual([38, 42]));
+    expect(button('Zoom in')).toBeDisabled();
+  });
+
+  it('while REAPER does not answer, too', async () => {
+    await openLive();
+    server.down = { status: 503, code: 'reaper_unreachable', message: 'REAPER is not answering.' };
+    await waitFor(() => expect(button('Play')).toBeDisabled());
+    await userEvent.click(button('Zoom in'));
+    await waitFor(() => expect(inView()).toEqual([0, 40]));
+    tap(300);
+    expect(readout()).toContain('1:00.0');
+  });
+});
+
+describe('view follows', TIMEOUT, () => {
+  it('to a section, a marker and a bar, at the same zoom', async () => {
+    await openLive();
+    await userEvent.click(button('Zoom in'));
+    await userEvent.click(button('Zoom in'));
+    await waitFor(() => expect(inView()).toEqual([0, 20]));
+    await userEvent.click(button(/^Verse/)); // 16 to 32 s: it starts in view, but its end does not fit there
+    await waitFor(() => expect(inView()).toEqual([14, 34]));
+    await userEvent.click(button(/^Chorus/)); // 32 to 56 s: longer than the view, which starts just before it
+    await waitFor(() => expect(inView()).toEqual([30, 50]));
+    await userEvent.click(button('Previous marker'));
+    await waitFor(() => expect(inView()).toEqual([14, 34]));
+    await userEvent.click(button('Previous bar'));
+    await waitFor(() => expect(inView()).toEqual([14, 34])); // second 14 shows already
+    await waitFor(() => expect(button('Previous bar')).toBeEnabled());
+    await userEvent.click(button('Previous bar'));
+    await waitFor(() => expect(inView()).toEqual([10, 30]));
+  });
+
+  it('the playhead over the edge, but not once the person looked elsewhere', async () => {
+    server.mix = READY;
+    open();
+    await userEvent.click(await appear('Play'));
+    await userEvent.click(button('Zoom in'));
+    await userEvent.click(button('Zoom in'));
+    await waitFor(() => expect(inView()).toEqual([0, 20]));
+    sound.at = 20.5;
+    await waitFor(() => expect(inView()).toEqual([18.5, 38.5]));
+    touch([1, 'down', 400], [1, 'move', 100], [1, 'up', 100]);
+    await waitFor(() => expect(inView()).toEqual([33.5, 53.5]));
+    sound.at = 25;
+    await waitFor(() => expect(readout()).toContain('1:25.0'));
+    await waitFor(() => expect(inView()).toEqual([33.5, 53.5]));
+  });
+
+  it('a project change to the whole new song', async () => {
+    openSecond();
+    await openLive();
+    await userEvent.click(button('Zoom in'));
+    await userEvent.selectOptions(await picker(), 'Slow Song.rpp');
+    await appear('Zoom in');
+    await waitFor(() => expect(inView()).toEqual([0, 20]));
+  });
+});
+
+describe('project picker', TIMEOUT, () => {
+  it('goes to the chosen project with one request and shows its song and position', async () => {
+    openSecond();
+    await openLive();
+    expect(await picker()).toHaveDisplayValue('Night Drive.rpp');
+    await userEvent.selectOptions(await picker(), 'Slow Song.rpp');
+    await waitFor(() => expect(button(/^Ballad/)).toBeInTheDocument());
+    expect(await picker()).toHaveDisplayValue('Slow Song.rpp');
+    expect(page.queryByRole('button', { name: /^Chorus/ })).toBeNull();
+    expect(readout()).toContain('1:06.0');
+    expect(server.commands).toEqual([{ action: 'project', id: 'b' }]);
+  });
+
+  it('is a labelled control the keyboard reaches first', async () => {
+    openSecond();
+    await openLive();
+    await userEvent.tab();
+    expect(await picker()).toHaveFocus();
+  });
+
+  it('follows a project opened on the computer, and is not there for one project', async () => {
+    await openLive();
+    expect(page.queryByRole('combobox')).toBeNull();
+    expect(page.getByRole('heading', { level: 1 })).toHaveTextContent('Night Drive');
+    openSecond();
+    server.activate('b');
+    await waitFor(() => expect(page.getByRole('combobox', { name: 'Project' })).toHaveDisplayValue('Slow Song.rpp'));
+  });
+});
+
+describe('mix of another project', TIMEOUT, () => {
+  it.each([
+    ['here', async () => userEvent.selectOptions(await picker(), 'Slow Song.rpp')],
+    ['on the computer', async () => server.activate('b')],
+  ])('stops when the project is changed %s, and plays again on the way back', async (_where, change) => {
+    openSecond();
+    server.mix = READY;
+    open();
+    await userEvent.click(await appear('Play'));
+    sound.at = 20;
+    await waitFor(() => expect(readout()).toContain('1:20.0'));
+    await change();
+    await appear('Prepare mix');
+    expect(sound.paused).toBe(true);
+    expect(button('Play')).toBeDisabled();
+    expect(readout()).toContain('1:06.0');
+    expect(document.querySelector('audio')).not.toHaveAttribute('src');
+    await userEvent.selectOptions(await picker(), 'Night Drive.rpp');
+    await waitFor(() => expect(button('Play')).toBeEnabled());
+    expect(document.querySelector('audio')).toHaveAttribute('src', '/api/mix/a1');
+  });
+});
+
+describe('picker states', TIMEOUT, () => {
+  it('says why it stayed, and the next try works', async () => {
+    openSecond();
+    server.refuseProject = 'That project is no longer open in REAPER.';
+    await openLive();
+    await userEvent.selectOptions(await picker(), 'Slow Song.rpp');
+    expect(await page.findByRole('alert')).toHaveTextContent('That project is no longer open in REAPER.');
+    expect(await picker()).toHaveDisplayValue('Night Drive.rpp');
+    server.refuseProject = null;
+    await userEvent.selectOptions(await picker(), 'Slow Song.rpp');
+    await waitFor(() => expect(page.queryByRole('alert')).toBeNull());
+    await waitFor(async () => expect(page.getByRole('combobox', { name: 'Project' })).toHaveDisplayValue('Slow Song.rpp'));
+  });
+
+  it('waits while REAPER renders or does not answer', async () => {
+    openSecond();
+    await openLive();
+    server.mix = { state: 'rendering' };
+    await waitFor(() => expect(page.getByRole('combobox', { name: 'Project' })).toBeDisabled());
+    server.mix = { state: 'none' };
+    await waitFor(() => expect(page.getByRole('combobox', { name: 'Project' })).toBeEnabled());
+    server.down = { status: 503, code: 'reaper_unreachable', message: 'REAPER is not answering.' };
+    await waitFor(() => expect(page.getByRole('combobox', { name: 'Project' })).toBeDisabled());
+  });
+
+  it('tells unsaved and same-named projects apart', async () => {
+    server.transport.projects = [{ id: 'a', name: 'Song.rpp' }, { id: 'b', name: '' }, { id: 'c', name: 'Song.rpp' }, { id: 'd', name: '' }, { id: 'e', name: 'Other.rpp' }];
+    await openLive();
+    expect([...(await picker()).querySelectorAll('option')].map((o) => o.textContent))
+      .toEqual(['Song.rpp (tab 1)', 'Unsaved project (tab 2)', 'Song.rpp (tab 3)', 'Unsaved project (tab 4)', 'Other.rpp']);
   });
 });
 

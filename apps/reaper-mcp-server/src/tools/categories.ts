@@ -50,6 +50,11 @@ export const TOOL_CATEGORIES: Record<string, ToolCategory> = {
     description: 'Transport control: play, stop, record, get transport state, set cursor position',
     tools: ['play', 'stop', 'record', 'get_transport_state', 'set_cursor_position'],
   },
+  phone: {
+    name: 'phone',
+    description: 'Phone remote: open a page to see, hear and steer REAPER from a phone',
+    tools: ['open_phone_remote'],
+  },
   midi: {
     name: 'midi',
     description: 'MIDI item editing: create items, insert/edit/delete notes and CC events, batch operations, quantize, transform (transpose/velocity/humanize/length), MIDI file import, analysis, plus live MIDI output (send_midi_cc/pc/note). Use analyze_midi first for large items; paginate with get_midi_notes offset/limit.',
