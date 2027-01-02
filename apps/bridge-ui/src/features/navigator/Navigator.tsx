@@ -103,7 +103,7 @@ function ListenPicker({ nav }: { nav: NavigatorModel }) {
   return (
     <div className={styles.listen}>
       {MODES.find(({ mode }) => mode === nav.mode)?.icon}
-      <select aria-label="Listen" value={nav.mode} onChange={(ev) => nav.chooseMode(ev.target.value as Mode)}>
+      <select aria-label="Listen" title="Listen" value={nav.mode} onChange={(ev) => nav.chooseMode(ev.target.value as Mode)}>
         {MODES.map(({ mode, label }) => <option key={mode} value={mode}>{label}</option>)}
       </select>
     </div>

@@ -56,7 +56,7 @@ The button right of the project's name switches between them. That stops the oth
 
 ## Get to the right part
 
-Tap or drag on the song map, press one of the tags under the song map (your sections, and your markers with a flag), or step by bars and markers with the buttons beside Play. Under Play, **Loop section** repeats the section you're in. **Loop options** holds **From here** and **To here**, which set the ends by ear, and **Clear**. Hold any icon to see its name. The loop is also REAPER's time selection, so your assistant can see it.
+Tap or drag on the song map, press one of the tags under the song map (your sections, and your markers with a flag), or step by bars and markers with the buttons beside Play. Under Play, **Loop section** repeats the section you're in. **Loop options** holds **From here** and **To here**, which set the ends by ear, and **Clear**. Hold any of these icons to see its name. The loop is also REAPER's time selection, so your assistant can see it.
 
 In a long song, pinch the song map to zoom in, or use the magnifiers under it. Then drag to look around and tap to go somewhere. Picking a section or marker moves the map there, and the arrows between the magnifiers show the whole song again.
 
