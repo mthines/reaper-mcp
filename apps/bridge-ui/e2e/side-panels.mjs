@@ -14,22 +14,23 @@ await new Promise((r) => web.listen(0, '127.0.0.1', r));
 const origin = `http://127.0.0.1:${web.address().port}`;
 
 const PHONES = [320, 360, 412];
+const SIDEWAYS = 915;
 const failures = [];
 const check = (ok, what) => { if (!ok) failures.push(what); };
 const browser = await chromium.launch();
 
 const firstRow = async (page) => page.locator('button[class*=owMain]').first().click();
-/** How each panel is opened, and the name of its close button */
+/** How each panel is opened, its width on a computer, and the name of its close button */
 const PANELS = {
-  Settings: { query: 'settings=true', close: 'Close settings' },
-  'What’s new': { query: 'changelog=true', close: 'Close what’s new' },
-  'New plugins': { query: 'newplugins=true', close: 'Close' },
-  Details: { query: 'view=calls', open: firstRow, close: 'Close details', label: /^Details for/ },
-  Plugin: { query: 'view=plugins', open: firstRow, close: 'Close', label: /^Plugin / },
-  Influence: { query: 'view=influences', open: firstRow, close: 'Close', label: /^Influence / },
+  Settings: { query: 'settings=true', px: 380, close: 'Close settings' },
+  'What’s new': { query: 'changelog=true', px: 560, close: 'Close what’s new' },
+  'New plugins': { query: 'newplugins=true', px: 400, close: 'Close' },
+  Details: { query: 'view=calls', px: 400, open: firstRow, close: 'Close details', label: /^Details for/ },
+  Plugin: { query: 'view=plugins', px: 400, open: firstRow, close: 'Close', label: /^Plugin / },
+  Influence: { query: 'view=influences', px: 400, open: firstRow, close: 'Close', label: /^Influence / },
   // Developer mode only, and the demo turns that on from the command palette
   Developer: {
-    query: 'developer=true', close: 'Close developer tools',
+    query: 'developer=true', px: 640, close: 'Close developer tools',
     open: async (page) => {
       await page.keyboard.press('ControlOrMeta+k');
       await page.keyboard.type('Turn on developer mode');
@@ -39,8 +40,8 @@ const PANELS = {
 };
 
 async function open(name, width) {
-  const phone = width <= 720;
-  const ctx = await browser.newContext({ viewport: { width, height: phone ? 780 : 900 }, hasTouch: phone, isMobile: phone });
+  const phone = width <= SIDEWAYS;
+  const ctx = await browser.newContext({ viewport: { width, height: width === SIDEWAYS ? 412 : phone ? 780 : 900 }, hasTouch: phone, isMobile: phone });
   await ctx.route((url) => url.origin !== origin, (route) => route.fulfill({ status: 204 }));
   await ctx.addInitScript(() => localStorage.setItem('mcp_bridge.flag_overrides', JSON.stringify({ 'influence-styles': 'on' })));
   const page = await ctx.newPage();
@@ -48,7 +49,7 @@ async function open(name, width) {
   page.on('pageerror', (e) => failures.push(`${name}, ${width}: page error: ${e.message}`));
   const { query, open: act, label = name } = PANELS[name];
   await page.goto(`${origin}/mcp_bridge.html?demo&${query}`);
-  await page.getByRole('contentinfo').waitFor();
+  await page.locator('footer').waitFor({ state: 'attached' }); // hidden on a phone held sideways
   if (act) await act(page);
   const panel = page.getByRole('complementary', { name: label });
   await panel.waitFor({ timeout: 10_000 });
@@ -83,8 +84,7 @@ async function touch(page, box, { dy = 0, ms = 50, during }) {
 const size = () => each([...PHONES, 1280], async ({ page, panel, name, width, at }) => {
   const box = await panel.boundingBox();
   if (width === 1280) {
-    check(Math.round(box.width) === 380 || name !== 'Settings', `${at}: is ${box.width} px wide`);
-    check(box.width < 700 && box.x + box.width === 1280, `${at}: is ${box.width} px wide at ${box.x}`);
+    check(Math.round(box.width) === PANELS[name].px && box.x + box.width === 1280, `${at}: is ${box.width} px wide at ${box.x}`);
     check(await panel.getByRole('separator', { name: 'Resize sidebar' }).count() === (name === 'Settings' ? 0 : 1), `${at}: resize handle`);
     return;
   }
@@ -99,10 +99,10 @@ const size = () => each([...PHONES, 1280], async ({ page, panel, name, width, at
 });
 
 const thumbs = async () => {
-  await each(PHONES, async ({ panel, close, at }) => {
+  await each([...PHONES, SIDEWAYS], async ({ panel, close, at }) => {
     const small = await panel.evaluate((el) => {
       const head = el.querySelector('button[aria-label^="Close"]').closest('aside > div');
-      const controls = [...head.querySelectorAll('button, a'), ...el.querySelectorAll('summary, .link-btn, .btn, [role=group] button, [role=radiogroup] button')];
+      const controls = [...head.querySelectorAll('button, a'), ...el.querySelectorAll('summary, .link-btn, .btn, [role=group] button, [role=radiogroup] button, [role=tablist] button')];
       return controls.map((x) => [x.ariaLabel ?? x.textContent.trim(), x.getBoundingClientRect().height]).filter(([, h]) => h > 0 && h < 44).map(([n, h]) => `${n} ${h}`);
     });
     check(small.length === 0, `${at}: under 44 px: ${small.join(', ')}`);
@@ -113,28 +113,36 @@ const thumbs = async () => {
   await each([1280], async ({ close, at }) => check((await close.boundingBox()).height === 28, `${at}: Close is not 28 px`));
 };
 
-const scroll = () => each([412], async ({ page, panel, close, at }) => {
-  // The page behind has somewhere to go, whatever the demo holds
-  await page.evaluate(() => { document.body.style.minHeight = '3000px'; });
-  const before = await page.evaluate(() => scrollY);
-  const box = await panel.boundingBox();
-  await touch(page, box, { dy: -300 });
-  await touch(page, box, { dy: -300 });
-  await page.waitForTimeout(300);
-  check(await page.evaluate(() => scrollY) === before, `${at}: dragging in the panel scrolled the page behind it`);
-  await close.click();
-  await panel.waitFor({ state: 'detached' });
-  check(await page.evaluate(() => scrollY) === before, `${at}: the page is somewhere else after closing`);
-  await page.evaluate(() => scrollTo(0, 200));
-  check(await page.evaluate(() => scrollY) === 200, `${at}: the page cannot be scrolled after closing`);
-});
+const scroll = async () => {
+  let tall = false;
+  await each([412], async ({ page, panel, close, at }) => {
+    // The page behind has somewhere to go, whatever the demo holds
+    await page.evaluate(() => { document.body.style.minHeight = '3000px'; scrollTo(0, 500); });
+    const before = 500;
+    const body = panel.locator('[class*=drawerBody]');
+    const room = await body.evaluate((el) => { el.scrollTop = 0; return el.scrollHeight - el.clientHeight; });
+    const box = await panel.boundingBox();
+    await touch(page, box, { dy: -300 });
+    await touch(page, box, { dy: -300 });
+    await page.waitForTimeout(300);
+    check(await page.evaluate(() => scrollY) === before, `${at}: dragging in the panel scrolled the page behind it`);
+    tall ||= room > 20;
+    check(room <= 20 || await body.evaluate((el) => el.scrollTop) > 0, `${at}: dragging does not scroll the panel, which has ${room} px more`);
+    await close.click();
+    await panel.waitFor({ state: 'detached' });
+    check(await page.evaluate(() => scrollY) === before, `${at}: the page is somewhere else after closing`);
+    await page.evaluate(() => scrollTo(0, 200));
+    check(await page.evaluate(() => scrollY) === 200, `${at}: the page cannot be scrolled after closing`);
+  });
+  check(tall, 'scroll: no panel in the demo is taller than the screen');
+};
 
 const close = async () => {
   await each([412], async ({ page, panel, close: button, name, at }) => {
     let tip = [];
     const box = await button.boundingBox();
     await touch(page, box, { ms: 800, during: async () => {
-      tip = await panel.locator('[role=tooltip]:visible').evaluateAll((tips) => tips.map((t) => { const r = t.getBoundingClientRect(); return { text: t.textContent, inside: r.left >= 0 && r.right <= 412 && r.top >= 0 }; }));
+      tip = await panel.locator('[role=tooltip]:visible').evaluateAll((tips) => tips.map((t) => { const r = t.getBoundingClientRect(); return { text: t.innerText, inside: r.left >= 0 && r.right <= 412 && r.top >= 0 }; }));
     } });
     check(tip.some((t) => t.text === PANELS[name].close && t.inside), `${at}: holding Close shows ${JSON.stringify(tip)}`);
     check(await panel.count() === 1, `${at}: holding Close closed the panel`);
@@ -160,6 +168,7 @@ const keys = async () => {
       ring = await button.evaluate((b) => b === document.activeElement && getComputedStyle(b).outlineStyle !== 'none');
     }
     check(ring, `${at}: Tab does not reach Close with a visible ring`);
+    check((await panel.locator('[role=tooltip]:visible').allInnerTexts()).some((t) => t.endsWith('(Esc)')), `${at}: Close does not name its key`);
     await page.keyboard.press('Escape');
     await page.waitForTimeout(200);
     check(await panel.count() === 0, `${at}: Escape left the panel open`);

@@ -9,3 +9,4 @@
 .button svg { width: 20px; height: 20px; }
 .button[aria-expanded='true'], .button[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); }
 .tip { font-size: 13px; }
+@media (hover: none) { .shortcut { display: none; } }

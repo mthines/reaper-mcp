@@ -36,7 +36,7 @@ export function DrawerRoot({ label, title, titleClassName = styles.drawerTitle, 
         <div className={titleClassName}>{title}</div>
         <div className={styles.drawerActions}>
           {actions}
-          <IconButton className="icon-btn" label={closeLabel} onClick={onClose}><CloseIcon /></IconButton>
+          <IconButton className="icon-btn" label={closeLabel} shortcut="Esc" onClick={onClose}><CloseIcon /></IconButton>
         </div>
       </div>
       {children}
