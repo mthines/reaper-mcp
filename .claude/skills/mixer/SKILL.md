@@ -11,7 +11,7 @@ argument-hint: '[what to mix or fix]'
 license: MIT
 metadata:
   author: mthines
-  version: '1.0.0'
+  version: '1.1.0'
   workflow_type: applied
   tags:
     - mixing
@@ -203,6 +203,11 @@ loudness/limiting, defer to `/mastering`.
      different chorus) cannot go in snapshots, which store faders and FX
      parameters, not items. Hand them to `/editing`, which compares whole
      versions in fixed lanes; keep the mix side in snapshots here.
+   - **Choosing between sounds** (drum kits, guitar tones, synth presets), or
+     a "not quite" on a matter of taste: load
+     `~/.claude/knowledge/reference/compare-options.md` (in a clone:
+     `knowledge/reference/`) and follow it: one short option per region after
+     the song, removed after the pick.
    - **"It ducks with the full mix but not soloed"** is pumping. Measure it
      with two `JS: reaper-mcp/mcp_gain_trace` instances: mode pre at the
      start of the chain, mode post at the end, and the same slot on both. Read

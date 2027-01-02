@@ -166,6 +166,7 @@ reaper-mcp/
     workflows/                # Step-by-step mixing workflows (gain-staging, vocal-chain, etc.)
     reference/                # Reference material (frequencies, metering, compression, perceived loudness, memory-protocol)
                               # reaper-concepts.md: the REAPER concepts /teach links (checked by teach-knowledge.test.ts); teaching.md: explain mode's rhythm
+                              # compare-options.md: how the skills try ideas with the user (options under regions after the song)
                               # Balance/EQ decisions use perceived values only (LU, kDb), never raw dBFS: reference/perceived-loudness.md
                               # Plugin knowledge + process lessons live in LoreKit, scope project::reaper-mcp
 
