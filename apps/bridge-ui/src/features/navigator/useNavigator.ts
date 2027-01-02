@@ -37,7 +37,7 @@ export function useNavigator() {
   const [now, setNow] = useState(() => Date.now());
   // Commands on their way to REAPER: a second tap of the same one is dropped, and of several seeks only the last is sent
   const busy = useRef(new Set<string>());
-  const nextSeek = useRef<number | null>(null);
+  const nextSeek = useRef(new Map<string, number>());
   // Where the audio should be once the phone knows its length; until then iOS ignores a seek
   const wanted = useRef(0);
 
@@ -99,20 +99,23 @@ export function useNavigator() {
   async function send(command: Command, destination = instance): Promise<boolean> {
     const { action } = command;
     if (busy.current.has('project') || (action === 'project' && busy.current.size)) return false;
-    if (busy.current.has(action)) {
-      if (command.action === 'seek') nextSeek.current = command.position;
+    // A poll can fall back to the host while a peer's seek is still in flight.
+    const path = '/api/transport' + target(destination);
+    const key = action === 'seek' ? path : action;
+    if (busy.current.has(key)) {
+      if (command.action === 'seek') nextSeek.current.set(path, command.position);
       return false;
     }
-    busy.current.add(action);
+    busy.current.add(key);
     setNotice(null);
-    const path = '/api/transport' + target(destination);
     let answer = await attempt<RemoteState>(path, command);
-    while (action === 'seek' && nextSeek.current !== null) {
-      const position = nextSeek.current;
-      nextSeek.current = null;
+    while (action === 'seek') {
+      const position = nextSeek.current.get(path);
+      if (position === undefined) break;
+      nextSeek.current.delete(path);
       answer = await attempt<RemoteState>(path, { action, position });
     }
-    busy.current.delete(action);
+    busy.current.delete(key);
     if (client.getQueryData<KnownState>(STATE)?.instance !== instance) return false;
     const { value, error } = answer;
     // A poll that left before this answer would put the old state back
