@@ -1726,19 +1726,22 @@ local function capture_mixer_state(params)
   local state = { version = 2, tracks = {}, fullChunk = full_chunk and true or false }
   local count = reaper.CountTracks(0)
 
-  -- Build the ordered list of track indices to capture.
-  local indices = {}
+  -- Build the ordered list of track indices to capture; -1 is the master.
+  local indices, with_master = {}, not scope
   if scope then
     state.scoped = true
     for _, idx in ipairs(scope) do
-      if idx >= 0 and idx < count then indices[#indices + 1] = idx end
+      if idx == -1 then with_master = true
+      elseif idx >= 0 and idx < count then indices[#indices + 1] = idx end
     end
   else
     for i = 0, count - 1 do indices[#indices + 1] = i end
   end
+  if with_master then table.insert(indices, 1, -1) end
 
   for _, i in ipairs(indices) do
-    local track = reaper.GetTrack(0, i)
+    local track
+    if i == -1 then track = reaper.GetMasterTrack(0) else track = reaper.GetTrack(0, i) end
     if track then
       local _, name = reaper.GetTrackName(track)
       local track_entry = {
@@ -1813,7 +1816,9 @@ local function capture_mixer_state(params)
         end)()
       end
 
-      state.tracks[#state.tracks + 1] = track_entry
+      -- The master has a key of its own: earlier versions read `tracks` and leave it alone
+      if i == -1 then state.master = track_entry
+      else state.tracks[#state.tracks + 1] = track_entry end
     end
   end
   return state
@@ -1871,6 +1876,7 @@ function handlers.snapshot_save(params)
     scoped = mixer_state.scoped == true,
     fullChunk = mixer_state.fullChunk == true,
     tracksCaptured = #mixer_state.tracks,
+    masterCaptured = mixer_state.master ~= nil,
     stretchMarkerItems = params.stretchMarkers == true and marker_items or nil,
   }
 end
@@ -1910,8 +1916,18 @@ function handlers.snapshot_restore(params)
     tracks = json_decode_array(tracks)
   end
 
+  local master = type(state.master) == "table" and state.master or nil -- not in files from earlier versions
+  local master_restored = false
+
   if tracks then
-    for _, track_state in ipairs(tracks) do
+    local entries = { master }
+    for _, t in ipairs(tracks) do entries[#entries + 1] = t end
+    for _, track_state in ipairs(entries) do
+      local is_master = track_state == master
+      local label = is_master and "Master" or "Track " .. tostring(track_state.index)
+      local function done()
+        if is_master then master_restored = true else restored = restored + 1 end
+      end
       -- Decode nested arrays that may also be raw strings from fallback parser
       if type(track_state.fx) == "string" then
         track_state.fx = json_decode_array(track_state.fx)
@@ -1923,7 +1939,8 @@ function handlers.snapshot_restore(params)
         track_state.fxEnabled = json_decode_array(track_state.fxEnabled)
       end
 
-      local track = reaper.GetTrack(0, track_state.index)
+      local track
+      if is_master then track = reaper.GetMasterTrack(0) else track = reaper.GetTrack(0, track_state.index) end
       if track then
         if track_state.chunkB64 then
           -- Exact restore: replace the entire track state from the saved chunk.
@@ -1932,9 +1949,11 @@ function handlers.snapshot_restore(params)
           -- chunk is this track's own state only, so children (e.g. guitars under
           -- a folder) are untouched.
           if reaper.SetTrackStateChunk(track, base64_decode(track_state.chunkB64), false) then
-            restored = restored + 1
+            -- The master's chunk does not hold its mute
+            if is_master then reaper.SetMediaTrackInfo_Value(track, "B_MUTE", track_state.mute and 1 or 0) end
+            done()
           else
-            warnings[#warnings + 1] = "Track " .. track_state.index .. " '" .. tostring(track_state.name)
+            warnings[#warnings + 1] = label .. " '" .. tostring(track_state.name)
               .. "': REAPER refused the saved track state (SetTrackStateChunk failed), the track is unchanged"
               .. (state.stretchMarkers and params.restoreStretchMarkers ~= false and "; its stretch markers are restored separately" or
                   "; tracks with Melodyne (ARA) take FX can do this: save with stretchMarkers for their item edits")
@@ -1948,7 +1967,7 @@ function handlers.snapshot_restore(params)
 
         -- Track metadata (v2, opt-in)
         if restore_meta and version >= 2 then
-          if track_state.name then
+          if track_state.name and not is_master then
             reaper.GetSetMediaTrackInfo_String(track, "P_NAME", track_state.name, true)
           end
           if track_state.color and track_state.color ~= 0 then
@@ -2009,7 +2028,7 @@ function handlers.snapshot_restore(params)
           end
         end
 
-        restored = restored + 1
+        done()
         end
       end
     end
@@ -2044,6 +2063,7 @@ function handlers.snapshot_restore(params)
     name = name,
     timestamp = snapshot.timestamp,
     tracksRestored = restored,
+    masterRestored = master_restored,
     version = version,
     stretchMarkers = marker_result,
   }

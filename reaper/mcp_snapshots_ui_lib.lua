@@ -91,6 +91,7 @@ local function read_entry(path)
   if not ok or type(snap) ~= "table" or type(snap.name) ~= "string" or snap.name == "" then return nil end
   local state = type(snap.mixerState) == "table" and snap.mixerState or {}
   local tracks = type(state.tracks) == "table" and #state.tracks or tonumber(snap.trackCount)
+  if tracks == 0 and state.master then tracks = nil end -- the master alone: the page shows no count
   local desc = type(snap.description) == "string" and snap.description or ""
   return {
     name = snap.name,
@@ -199,7 +200,8 @@ local function handle(req)
   local data = type(response.data) == "table" and response.data or {}
   result = {
     id = id, op = op, name = op == "edit" and cmd.params.newName or name, ok = response.success == true,
-    error = response.error, warnings = data.warnings, tracksRestored = data.tracksRestored,
+    error = response.error, warnings = data.warnings,
+    tracksRestored = not (data.masterRestored and data.tracksRestored == 0) and data.tracksRestored or nil,
   }
   return true
 end

@@ -655,9 +655,7 @@ function M.capture_mixer_state(opts)
   opts = opts or {}
   local full_chunk = opts.fullChunk ~= false  -- default true
   local state = { version = 2, fullChunk = full_chunk and true or false, tracks = {} }
-  local count = reaper.CountTracks(0)
-  for i = 0, count - 1 do
-    local track = reaper.GetTrack(0, i)
+  local function capture(track, i)
     local _, name = reaper.GetTrackName(track)
     local vol  = reaper.GetMediaTrackInfo_Value(track, "D_VOL")
     local pan  = reaper.GetMediaTrackInfo_Value(track, "D_PAN")
@@ -727,7 +725,13 @@ function M.capture_mixer_state(opts)
       track_entry.fxEnabled = fx_enabled
     end
 
-    state.tracks[i + 1] = track_entry
+    return track_entry
+  end
+
+  -- The master has a key of its own: earlier versions read `tracks` and leave it alone
+  state.master = capture(reaper.GetMasterTrack(0), -1)
+  for i = 0, reaper.CountTracks(0) - 1 do
+    state.tracks[i + 1] = capture(reaper.GetTrack(0, i), i)
   end
   return state
 end
@@ -804,16 +808,28 @@ function M.restore_snapshot(snap, opts)
   reaper.Undo_BeginBlock()
   local restored = 0
 
-  for _, ts in ipairs(tracks) do
+  -- Files from earlier versions have no master
+  local master = type(state.master) == "table" and state.master or nil
+  local entries = { master }
+  for _, ts in ipairs(tracks) do entries[#entries + 1] = ts end
+
+  for _, ts in ipairs(entries) do
     if type(ts) == "table" and ts.index ~= nil then
-      local track = reaper.GetTrack(0, tonumber(ts.index))
+      local is_master = ts == master
+      local label = is_master and "Master" or "Track " .. tostring(ts.index)
+      local track
+      if is_master then
+        track = reaper.GetMasterTrack(0)
+      else
+        track = reaper.GetTrack(0, tonumber(ts.index))
+      end
       if track then
         -- Track identity check: warn (don't block) if the track at this index
         -- isn't the one that was saved — tracks may have been added/reordered.
-        if ts.name and ts.name ~= "" then
+        if not is_master and ts.name and ts.name ~= "" then
           local _, cur = reaper.GetTrackName(track)
           if cur and cur ~= ts.name then
-            warnings[#warnings + 1] = "Track " .. tostring(ts.index)
+            warnings[#warnings + 1] = label
               .. ": is now '" .. cur .. "' (saved as '" .. ts.name .. "')"
           end
         end
@@ -825,9 +841,11 @@ function M.restore_snapshot(snap, opts)
           -- The chunk is this track's own state only, so sibling/child tracks
           -- (e.g. guitars under a folder) are untouched.
           if reaper.SetTrackStateChunk(track, M.base64_decode(ts.chunkB64), false) then
+            -- The master's chunk does not hold its mute
+            if is_master then reaper.SetMediaTrackInfo_Value(track, "B_MUTE", truthy(ts.mute) and 1 or 0) end
             restored = restored + 1
           else
-            warnings[#warnings + 1] = "Track " .. tostring(ts.index) .. ": SetTrackStateChunk failed"
+            warnings[#warnings + 1] = label .. ": SetTrackStateChunk failed"
           end
         else
         -- Basic mixer state (all versions)
@@ -838,7 +856,7 @@ function M.restore_snapshot(snap, opts)
 
         -- Track metadata (v2, opt-in)
         if restore_meta and version >= 2 then
-          if ts.name then reaper.GetSetMediaTrackInfo_String(track, "P_NAME", ts.name, true) end
+          if ts.name and not is_master then reaper.GetSetMediaTrackInfo_String(track, "P_NAME", ts.name, true) end
           local col = tonumber(ts.color)
           if col and col ~= 0 then reaper.SetMediaTrackInfo_Value(track, "I_CUSTOMCOLOR", col) end
         end
