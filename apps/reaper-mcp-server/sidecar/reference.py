@@ -110,8 +110,8 @@ def bass_register(audio: np.ndarray, sr: int) -> dict[str, Any]:
     """Register as shares of sounding time: what still holds in a stem separated from a mix."""
     _times, midi, voiced, _conf, _engine = pitch.contour(audio.mean(axis=0), sr, BASS_FMIN, BASS_FMAX, ENGINE)
     sung = np.round(midi[voiced])
-    if not sung.size:
-        raise ValueError("No pitched notes found in the bass part")
+    if not sung.size:  # a band can have no bass player: the drums still count
+        return {"notMeasured": "no pitched notes found in the bass part: the recording may have no bass"}
     return {
         "timeBelowLowE": round(float(np.mean(sung < LOW_E)), 3),
         "lowestMidi": int(np.percentile(sung, 2)),

@@ -125,6 +125,27 @@ def test_a_full_mix_gives_the_bass_register_only(tmp_path: Path, monkeypatch: py
     assert "notes" not in measured and "withKick" not in measured
 
 
+def test_a_full_mix_without_bass_still_gives_the_drums(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    mix = _write(tmp_path / "mix.wav", [(i * 1.0, _kick()) for i in range(8)])
+
+    def fake_separate(path, folder, *args):
+        drums, bass = os.path.join(folder, "drums.wav"), os.path.join(folder, "bass.wav")
+        sf.write(drums, sf.read(path)[0], SR)
+        sf.write(bass, np.zeros(8 * SR, dtype=np.float32), SR)  # a band with no bass player
+        return {"stems": [{"stem": "drums", "path": drums}, {"stem": "bass", "path": bass}]}
+
+    monkeypatch.setattr(reference.separation, "separate", fake_separate)
+    measured = reference.measure(path=mix, bpm=BPM, root=str(tmp_path / "work"))
+    assert measured["drums"]["hitsPerBar"]["low"] == 2
+    assert list(measured["bass"]) == ["notMeasured"]
+
+
+def test_a_bass_stem_without_notes_is_refused(tmp_path: Path) -> None:
+    silent = _write(tmp_path / "bass.wav", [])
+    with pytest.raises(ValueError, match="No pitched notes"):
+        reference.measure(bass_path=silent, bpm=BPM, root=str(tmp_path / "work"))
+
+
 @pytest.mark.parametrize("late", [0.0, 0.03, 0.08])
 def test_triplet_share_does_not_depend_on_where_the_recording_starts(tmp_path: Path, late: float) -> None:
     # Three of every nine hits are 16th triplets
