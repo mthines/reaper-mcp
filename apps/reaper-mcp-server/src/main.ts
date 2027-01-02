@@ -451,7 +451,8 @@ function installSkills(dryRun = false, ids?: HarnessId[]): void {
       console.log(ui.dim(`  Skipped ${s.path}: ${why}`));
     }
   }
-  if (!dryRun) console.log('Try /mixer, /critique or /learn-plugin in your harness. (/learn-plugin saves what it learns to LoreKit, see the README.)');
+  const saves = !targets.length || targets.some(canUseLoreKit);
+  if (!dryRun) console.log(`Try /mixer, /critique or /learn-plugin in your harness.${saves ? ' (/learn-plugin saves what it learns to LoreKit, see the README.)' : ''}`);
 }
 
 function consoleConsentIO() {
