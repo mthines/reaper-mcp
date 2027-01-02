@@ -38,7 +38,7 @@ async function start(saved = '') {
       decode = function(text)
         local at, code = text:match("^(%d+) (%w+)$")
         if not at then error("bad json") end
-        return { at = tonumber(at), code = code ~= "USED" and code or nil, codeExpires = code_expires, urls = { "http://192.168.1.5:8097" }, phones = 1 }
+        return { at = tonumber(at), code = code ~= "USED" and code or nil, codeExpires = code_expires, port = 8097, urls = { "http://192.168.1.5:8097" }, phones = 1 }
       end,
       clock = function() return wall end,
       launch = function(r) launched, run = launched + 1, r; return true end,
@@ -108,6 +108,22 @@ describe('phone remote switch', () => {
     await s.run(`for _ = 1, 100 do ${answers('NEWC2345')}; tick(1) end`);
     expect(await s.launched()).toBe(1);
     expect(await s.status()).toMatchObject({ running: true, code: 'NEWC2345' });
+  });
+
+  it('keeps the port of a server that did not save it yet (before 0.145), so a paired phone finds the new one', async () => {
+    const s = await start('1');
+    await s.run('files["/b/remote.json"] = (wall * 1000) .. " OLDC2345"; tick(1)');
+    expect(await s.run('return files["/b/remote.port"]')).toBe('8097');
+    const moved = await start('1');
+    await moved.run('files["/b/remote.port"] = "8099"; files["/b/remote.json"] = (wall * 1000) .. " OLDC2345"; tick(1)');
+    expect(await moved.run('return files["/b/remote.port"]')).toBe('8099'); // the one it saved is its own, this one was only taken for now
+  });
+
+  it('tells at once why the new server could not start, not that the one it replaced still runs', async () => {
+    const s = await start('1');
+    await s.run('files["/b/remote.json"] = (wall * 1000) .. " OLDC2345"; tick(1)');
+    await s.run('files["/b/remote.log"] = "Phone remote could not start. Its page is missing from this install.\\n"; tick(1)');
+    expect(await s.status()).toMatchObject({ on: true, running: false, error: 'Its page is missing from this install.' });
   });
 
   it('leaves a server started by hand alone while the switch is off', async () => {

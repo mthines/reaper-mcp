@@ -74,9 +74,13 @@ local function look(now)
   last_clock = clock
   if M.enabled() then read_feed() end
   -- A server from before this bridge started may be an older version: an update restarts the bridge, not its server.
-  -- The new one takes over its port and its phones.
+  -- The new one takes over its port and its phones. Before 0.145 a server did not save its port.
   if not looked and feed then
-    replaced = feed.code
+    if feed.port and not ctx.read_file(ctx.dir .. "remote.port") then
+      ctx.write_file(ctx.dir .. "remote.port", string.format("%d", feed.port))
+    end
+    replaced, feed = feed.code, nil
+    ctx.remove(ctx.dir .. "remote.json") -- or the old one reads as running, also when the new one cannot start
     start(now)
   end
   looked = true
