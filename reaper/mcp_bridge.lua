@@ -1441,7 +1441,7 @@ end
 handlers._navigator_render = function(params)
   if not ext.navigator then return nil, "mcp_navigator_lib.lua is missing: run reaper-mcp setup" end
   local length = ext.navigator.length(reaper)
-  if length <= 0 then return { length = 0 } end
+  if length <= 0 then return { length = 0, changes = ext.navigator.stamp(reaper) } end
   local out, err = ext.render.run("render_track", { trackIndex = -1, startTime = 0, endTime = length, commandId = params.commandId, feeders = false })
   if out then out.length, out.changes = length, ext.navigator.stamp(reaper) end
   return out, err

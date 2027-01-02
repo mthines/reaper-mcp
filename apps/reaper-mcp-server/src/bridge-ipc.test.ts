@@ -146,7 +146,7 @@ describe('mcp_bridge.lua over file IPC', () => {
     const bridge = await startBridge();
     await bridge.lua(SONG_A);
     await bridge.lua('reaper.GetProjectLength = function() return 0 end');
-    expect((await bridge.send('_navigator_render')).data).toEqual({ length: 0 });
+    expect((await bridge.send('_navigator_render')).data).toEqual({ length: 0, changes: (await bridge.send('_navigator_state')).data?.['changes'] });
     expect(await bridge.lua('return rendered_to')).toBeNull();
   });
 
