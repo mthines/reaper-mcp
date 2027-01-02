@@ -186,7 +186,7 @@ function removeCommand(id: HarnessId, name: string): { bin: string; args: string
 /** The line to type to connect a harness yourself */
 export function manualCommand(id: HarnessId, node: string, mainJs: string, env: HarnessEnv = realEnv(), server: ServerSpec = DEFAULT_SERVER): string {
   const add = addCommand(id, node, mainJs, server);
-  if (add) return [add.bin, ...add.args].join(' ');
+  if (add) return [add.bin, ...add.args].map((a) => (platform() === 'win32' ? quoteForCmd(a) : a)).join(' ');
   const envPart = Object.keys(server.env).length ? `, "env": ${JSON.stringify(server.env)}` : '';
   const run = serverCommand(node, mainJs, server);
   return `add "${server.name}": { "command": "${run.bin}", "args": ${JSON.stringify(run.args)}${envPart} } under "mcpServers" in ${configPath(id, env)}`;
