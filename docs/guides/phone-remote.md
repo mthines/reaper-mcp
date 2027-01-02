@@ -52,7 +52,7 @@ Each project needs its own mix, so **On this phone** asks you to prepare one aft
 - **On this phone.** REAPER renders the song once and your phone plays the result. Tap **Prepare mix** and wait: REAPER can't do anything else meanwhile. When the project changes, the page offers **Update mix**.
 - **On the Mac.** Your phone is a remote, and the sound comes out of the computer. (On Linux it's still called that. We know.)
 
-Switching stops the one you were listening to and keeps your place.
+The button right of the project's name switches between them. That stops the other and keeps your place.
 
 ## Get to the right part
 
