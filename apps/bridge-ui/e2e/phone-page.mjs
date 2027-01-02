@@ -111,11 +111,15 @@ async function loopRow() {
     };
     const MAIN = ['Repeat,Loop section,Loop options', ',,'];
     const OPTIONS = ['Loop from here,Loop to here,Clear loop', 'From here,To here,Clear'];
+    const opener = page.getByRole('button', { name: 'Loop options' });
+    // A screen that ends right under the button that opens the options
+    await page.setViewportSize({ width, height: await opener.evaluate((b) => Math.ceil(b.getBoundingClientRect().bottom + scrollY)) });
     const before = await measure('Loop');
     row(before, ...MAIN, `${width}, no loop`);
     check((await measure('Loop options')).length === 0, `${width}: the options show before they are asked for`);
-    await page.getByRole('button', { name: 'Loop options' }).click();
+    await opener.click();
     row(await measure('Loop options'), ...OPTIONS, `${width}, options, no loop`);
+    check(await page.getByRole('group', { name: 'Loop options', exact: true }).evaluate((g) => { const b = g.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; }), `${width}: the options open below the screen`);
     await page.getByRole('button', { name: 'Loop section' }).click();
     await page.getByText(/^Looping bar/).waitFor();
     const after = await measure('Loop');
