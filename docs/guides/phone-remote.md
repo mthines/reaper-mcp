@@ -53,11 +53,13 @@ In a long song, pinch the song map to zoom in, or use the magnifier buttons unde
 
 ## Tell the assistant where you are
 
-The page shows the section, the bar and beat, and the time on REAPER's ruler. **Copy position** copies all three, and the loop if there is one. Press the section's name to copy only that. Hold any icon button to see its name. Paste it into your chat:
+The page shows the section, the bar and beat, and the time on REAPER's ruler. **Copy position** copies all three, and the loop if there is one. Paste it into your chat:
 
 > say: Chorus, bar 33.1 (1:04.0), looping bar 33.1 to 41.1 (1:04.0 to 1:20.0). The snare is too loud here, bring it down a little.
 
-You can also press the flag beside it, **Add marker**, the moment you hear something. It keeps that spot while you type a name like "snare too loud". Then ask your assistant to work through the markers.
+To copy only the section's name, press it. To see what an icon button does, hold it.
+
+You can also press the flag beside **Copy position**, **Add marker**, the moment you hear something. It keeps that spot while you type a name like "snare too loud". Then ask your assistant to work through the markers.
 
 ## Away from your Wi-Fi
 
