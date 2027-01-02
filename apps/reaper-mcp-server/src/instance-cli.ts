@@ -270,6 +270,8 @@ function connect(args: string[], deps: InstanceDeps): number {
       deps.log(`${ui.mark('fail')} Could not connect ${h?.name ?? id}: ${r.detail}\n  ${ui.dim('To connect it yourself:')} ${ui.cmd(r.manual ?? '')}`);
     } else {
       deps.log(`${ui.mark('ok')} ${h?.name ?? id}: ${r.status === 'already' ? 'already has' : 'now has'} the "${server.name}" server`);
+      // Antigravity rejects tool names over 64 characters, and the server's name is part of each
+      if (id === 'antigravity' && info.name.length > 20) deps.log(`${ui.mark('info')} Antigravity CLI drops some tools when the instance name is over 20 characters`);
     }
   }
   if (!failed) deps.log(ui.dim(`  Restart the agent, then tell it which REAPER to use: "${server.name}" is the background one, "reaper" is yours.`));
