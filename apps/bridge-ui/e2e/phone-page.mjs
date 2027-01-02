@@ -68,7 +68,7 @@ async function logo() {
       server.transport.projects = [{ id: 'a', name: LONG_NAME }, { id: 'b', name: 'Slow Song.rpp' }].slice(0, projects);
       if (projects > 1) await page.getByRole('combobox', { name: 'Project' }).waitFor();
       const link = await page.getByRole('link', { name: 'reaper-mcp website' }).boundingBox();
-      const title = await page.getByRole('heading', { level: 1 }).boundingBox();
+      const title = await (projects > 1 ? page.getByRole('combobox', { name: 'Project' }) : page.getByRole('heading', { level: 1 })).boundingBox();
       check(link.width >= 44 && link.height >= 44, `${at}: the logo is ${link.width} x ${link.height} px to tap`);
       check(link.x + link.width <= title.x, `${at}: the logo is not left of the project`);
       check(Math.abs(link.y + link.height / 2 - title.y - title.height / 2) < 2, `${at}: the logo and the project are not in one row`);
