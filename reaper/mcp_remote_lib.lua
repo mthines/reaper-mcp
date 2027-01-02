@@ -30,8 +30,9 @@ local POLL_S = 1
 local CODE_LEFT_S = 90    -- a code an agent hands out still works this long; its tool wants 60 s and counts in milliseconds
 local last_poll, started_at, feed = -math.huge, -math.huge, nil
 local last_clock, woke_at = nil, -math.huge
+local looked = false    -- whether this bridge has looked for a server, or started one
 local values = 0
-local replaced = nil    -- the code open() asked to replace: nobody is told it while the new one is on its way
+local replaced = nil    -- the code on its way out: nobody is told it while the new one is on its way
 local problem = nil     -- why the last start failed, for the person in Settings
 local NO_REASON = "The phone remote did not start. Run reaper-mcp setup in a terminal, then try again. If it still fails, restart REAPER."
 
@@ -42,6 +43,7 @@ function M.init(c)
   last_poll, started_at, feed, values = -math.huge, -math.huge, nil, 0
   problem, replaced = nil, nil
   last_clock, woke_at = nil, -math.huge
+  looked = false
 end
 
 function M.enabled() return ctx.api.GetExtState(ctx.section, KEY) == "1" end
@@ -52,25 +54,36 @@ local function read_feed()
   feed = ok and type(value) == "table" and type(value.at) == "number" and ctx.clock() - value.at / 1000 < STALE_S and value or nil
 end
 
--- After a sleep remote.json looks old though its server is alive: give that one time to write again
-local function look(now)
-  local clock = ctx.clock()
-  if last_clock and clock - last_clock > STALE_S then woke_at = now end
-  last_clock = clock
-  if M.enabled() then read_feed() end
-end
-
 local function new_value()
   values = values + 1
   return ctx.clock() .. "-" .. values
 end
 
 local function start(now)
-  started_at = now
+  started_at, looked = now, true
   ctx.remove(ctx.dir .. "remote.log") -- an earlier start's reason
   local run = new_value()
   ctx.write_file(ctx.dir .. "remote.on", run)
   ctx.launch(run)
+end
+
+-- After a sleep remote.json looks old though its server is alive: give that one time to write again
+local function look(now)
+  local clock = ctx.clock()
+  if last_clock and clock - last_clock > STALE_S then woke_at = now end
+  last_clock = clock
+  if M.enabled() then read_feed() end
+  -- A server from before this bridge started may be an older version: an update restarts the bridge, not its server.
+  -- The new one takes over its port and its phones. Before 0.145 a server did not save its port.
+  if not looked and feed then
+    if feed.port and not ctx.read_file(ctx.dir .. "remote.port") then
+      ctx.write_file(ctx.dir .. "remote.port", string.format("%d", feed.port))
+    end
+    replaced, feed = feed.code, nil
+    ctx.remove(ctx.dir .. "remote.json") -- or the old one reads as running, also when the new one cannot start
+    start(now)
+  end
+  looked = true
 end
 
 -- The server's own words (remote/command.ts) as soon as it gives up; a start that stays silent gets a general hint
