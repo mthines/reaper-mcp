@@ -16,6 +16,9 @@ export type MixStatus =
   | { state: 'failed'; error: string }
   | { state: 'ready'; id: string; changes: string; length: number; bytes: number };
 
+/** `changes` is "<project>:<change count>" (mcp_navigator_lib.lua) */
+const projectOf = (changes: string): string => changes.slice(0, changes.lastIndexOf(':'));
+
 /** Writes `wav` as compressed audio next to `base`; answers the file it made. */
 export type Encode = (wav: string, base: string) => Promise<{ path: string; type: string }>;
 
@@ -41,6 +44,8 @@ export const encodeAac: Encode = async (wav, base) => {
 export class Mix {
   #file: MixFile | null = null;
   #error: string | null = null;
+  /** The project the last render was for, as `changes` names it */
+  #tried: string | null = null;
   #running: Promise<void> | null = null;
   #made = 0;
 
@@ -63,9 +68,10 @@ export class Mix {
     if (this.#file?.changes === before) this.#file.changes = after;
   }
 
-  /** Another project is open: a failed render of the last one is not its problem. */
-  forgetFailure(): void {
-    this.#error = null;
+  /** The project that is open now: a failed render of another one is not its problem. */
+  opened(changes: string): void {
+    this.#tried ??= projectOf(changes); // REAPER did not say which one it was
+    if (this.#tried !== projectOf(changes)) this.#error = null;
   }
 
   /** Starts a render unless one runs or the song is the one already rendered. Returns at once: poll status(). */
@@ -87,9 +93,12 @@ export class Mix {
   }
 
   async #render(): Promise<void> {
+    this.#tried = null;
     const before = await this.#ask<{ changes: string }>('_navigator_state');
+    this.#tried = projectOf(before.changes);
     if (this.#file && this.#file.changes === before.changes) return;
     const { wavPath, changes, length } = await this.#ask<{ wavPath: string; changes: string; length: number }>('_navigator_render', {}, RENDER_TIMEOUT_MS);
+    this.#tried = projectOf(changes); // the tab can change in between
     if (!(length > 0)) throw new MixError('The project is empty, so there is nothing to play.');
     await mkdir(this.dir, { recursive: true, mode: 0o700 });
     const id = `${Date.now().toString(36)}-${++this.#made}`;

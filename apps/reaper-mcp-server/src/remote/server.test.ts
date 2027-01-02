@@ -26,7 +26,7 @@ async function start() {
   writeFileSync(join(dir, 'mcp_bridge_icon_192.png'), 'icon');
   writeFileSync(join(dir, 'render.wav'), AUDIO);
   const calls: { type: string; params?: Record<string, unknown> }[] = [];
-  const reaper = { changes: 1 as number | string, length: 12, renders: 0, finishRender: null as null | (() => void), holdRender: false, answer: null as null | Awaited<ReturnType<Bridge>> };
+  const reaper = { changes: 'a:1', length: 12, renders: 0, finishRender: null as null | (() => void), holdRender: false, answer: null as null | Awaited<ReturnType<Bridge>> };
   const bridge: Bridge = async (type, params) => {
     calls.push({ type, params });
     if (reaper.answer) return reaper.answer;
@@ -34,7 +34,7 @@ async function start() {
     if (type === '_navigator_feed') return { success: true, data: { length: reaper.length, tracks: [] } };
     if (type === '_navigator_transport') {
       const changesBefore = reaper.changes;
-      if (params?.['action'] === 'marker') reaper.changes = Number(reaper.changes) + 1;
+      if (params?.['action'] === 'marker') reaper.changes = 'a:2';
       if (params?.['action'] === 'project') reaper.changes = `${params['id']}:1`;
       return { success: true, data: { changesBefore, changes: reaper.changes, playing: params?.['action'] === 'play' } };
     }
@@ -205,7 +205,7 @@ describe('one render', () => {
     const first = await s.readyMix();
     expect((await s.readyMix()).id).toBe(first.id);
     expect(s.reaper.renders).toBe(1);
-    s.reaper.changes = 2;
+    s.reaper.changes = 'a:2';
     const second = await s.readyMix();
     expect(s.reaper.renders).toBe(2);
     expect(second.id).not.toBe(first.id);
@@ -220,9 +220,9 @@ describe('one render', () => {
     await vi.waitFor(() => expect(s.reaper.finishRender).not.toBeNull());
     s.reaper.finishRender!();
     await Promise.resolve(); // the render has answered
-    s.reaper.changes = 2;
+    s.reaper.changes = 'a:2';
     await s.mix.settled();
-    expect(s.mix.status()).toMatchObject({ state: 'ready', changes: 1 });
+    expect(s.mix.status()).toMatchObject({ state: 'ready', changes: 'a:1' });
   });
 
   it('has the length of the project it rendered, not of the one open when it was asked for', async () => {
@@ -271,7 +271,6 @@ describe('project switch', () => {
   it('answers with the new project, and the old one’s mix stays the old one’s', async () => {
     const s = await start();
     await s.pair();
-    s.reaper.changes = 'a:1';
     const { id } = await s.readyMix();
     const res = await s.post('/api/transport', { action: 'project', id: 'b' });
     expect(res.status).toBe(200);
@@ -287,6 +286,19 @@ describe('project switch', () => {
     await s.post('/api/mix', {});
     await s.mix.settled();
     expect(await (await s.post('/api/transport', { action: 'project', id: 'b' })).json()).toMatchObject({ mix: { state: 'none' } });
+  });
+
+  it('on the computer leaves the old one’s failed render behind too, and an edit does not', async () => {
+    const s = await start();
+    await s.pair();
+    s.reaper.length = 0;
+    await s.post('/api/mix', {});
+    await s.mix.settled();
+    const mix = async () => ((await (await s.get('/api/state')).json()) as { mix: { state: string } }).mix.state;
+    s.reaper.changes = 'a:2';
+    expect(await mix()).toBe('failed');
+    s.reaper.changes = 'b:1';
+    expect(await mix()).toBe('none');
   });
 });
 

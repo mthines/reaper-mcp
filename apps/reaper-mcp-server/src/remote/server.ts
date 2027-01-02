@@ -71,15 +71,16 @@ export function createRemoteServer({ bridge, phones, mix, pageFile, inCharge = (
       const status = mix.status();
       // A render keeps REAPER from answering: say so instead of reporting it gone
       if (status.state === 'rendering') return { transport: null, mix: status };
-      const transport = await ask('_navigator_state', {}, STATE_TIMEOUT_MS);
+      const transport = await ask('_navigator_state', {}, STATE_TIMEOUT_MS) as { changes: string };
+      mix.opened(transport.changes);
       return { transport, mix: mix.status() };
     },
     'POST /api/transport': async (body) => {
       const command = parseJson(body, TransportBody);
       const state = await ask('_navigator_transport', command, STATE_TIMEOUT_MS) as { changesBefore: string; changes: string };
       // Another project is another song, so the mix does not follow there
-      if (command.action === 'project') mix.forgetFailure();
-      else mix.follow(state.changesBefore, state.changes);
+      mix.opened(state.changes);
+      if (command.action !== 'project') mix.follow(state.changesBefore, state.changes);
       return { transport: state, mix: mix.status() };
     },
     'POST /api/mix': async (body) => {
