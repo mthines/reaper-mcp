@@ -36,11 +36,22 @@ const file = { claude: path.join(home, '.claude.json'), gemini: path.join(home, 
 fs.mkdirSync(path.dirname(file), { recursive: true });
 if (action === 'remove') { fs.rmSync(file, { force: true }); process.exit(0); }
 if (action !== 'add') process.exit(0);
-// claude: --scope user reaper -- <node> <main> serve · codex: reaper -- <node> <main> serve · gemini: --scope user reaper <node> <main> serve · agy: reaper -- <node> <main> serve
-const words = rest.filter((w, i) => w !== '--' && !(w === '--scope' || rest[i - 1] === '--scope'));
-const [, command, ...args] = words;
-if (name === 'codex') fs.writeFileSync(file, '[mcp_servers.reaper]\\ncommand = ' + JSON.stringify(command) + '\\nargs = ' + JSON.stringify(args) + '\\n');
-else fs.writeFileSync(file, JSON.stringify({ mcpServers: { reaper: { command, args } } }, null, 2));
+// claude: [--env K=V] --scope user <name> -- <cmd…> · codex: <name> -- <cmd…> · gemini: --scope user <name> <cmd…> · agy: [-e K=V] <name> -- <cmd…>
+const words = [];
+const env = {};
+for (let i = 0; i < rest.length; i++) {
+  if (rest[i] === '--') continue;
+  if (rest[i] === '--scope') i++;
+  else if (rest[i] === '-e' || rest[i] === '--env') { const [k, ...v] = rest[++i].split('='); env[k] = v.join('='); }
+  else words.push(rest[i]);
+}
+const [server, command, ...args] = words;
+if (name === 'codex') fs.appendFileSync(file, '[mcp_servers.' + server + ']\\ncommand = ' + JSON.stringify(command) + '\\nargs = ' + JSON.stringify(args) + '\\n');
+else {
+  const config = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf-8')) : {};
+  config.mcpServers = { ...config.mcpServers, [server]: { command, args, ...(Object.keys(env).length ? { env } : {}) } };
+  fs.writeFileSync(file, JSON.stringify(config, null, 2));
+}
 `;
 
 export interface Machine {

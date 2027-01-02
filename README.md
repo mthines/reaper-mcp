@@ -268,7 +268,7 @@ Step by step, with fixes:
 reaper-mcp init --lorekit local
 ```
 
-It adds a `lorekit` server to every app `init` finds (except Antigravity CLI, which can't use LoreKit yet), and leaves any `lorekit` server an app already has alone. Check, inspect and switch: **[Keep LoreKit on your computer](https://reaper-mcp.vercel.app/docs/local-lorekit)**
+It adds a `lorekit` server to every app `init` finds, and leaves any `lorekit` server an app already has alone. Check, inspect and switch: **[Keep LoreKit on your computer](https://reaper-mcp.vercel.app/docs/local-lorekit)**
 
 <details>
 <summary><b>Something not working?</b></summary>
@@ -565,7 +565,7 @@ It has no model of its own, so the AI is whichever one your client runs.
 | **Claude Code** | Tested daily. The installer sets it up, and the `/mixer`, `/critique`, `/mastering` and `/editing` skills are written for it. |
 | **Codex CLI** | `reaper-mcp init` connects it. It lists the skills and calls the tools ([guide](docs/guides/codex-cli.md)). |
 | **Gemini CLI**, **Cursor** | `reaper-mcp init` connects them. Tool calls not checked ([Gemini](docs/guides/gemini-cli.md), [Cursor](docs/guides/cursor.md)). |
-| **Antigravity CLI** | `reaper-mcp init` connects it. Community-tested, and memory doesn't work there yet ([guide](docs/guides/antigravity-cli.md)). |
+| **Antigravity CLI** | `reaper-mcp init` connects it. Community-tested ([guide](docs/guides/antigravity-cli.md)). |
 | **Other MCP clients** (Claude Desktop, VS Code, …) | Not tested. The tools work from any client that runs a local stdio server: [config](docs/REFERENCE.md#other-mcp-clients). The skills only load where the client reads `SKILL.md` files. |
 
 **Typed or voice?**
