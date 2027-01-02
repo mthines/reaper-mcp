@@ -268,7 +268,7 @@ Step by step, with fixes:
 reaper-mcp init --lorekit local
 ```
 
-It adds a `lorekit` server to every app `init` finds, and leaves any `lorekit` server an app already has alone. Check, inspect and switch: **[Keep LoreKit on your computer](https://reaper-mcp.vercel.app/docs/local-lorekit)**
+It adds a `lorekit` server to every app `init` finds (except Antigravity CLI, which can't use LoreKit yet), and leaves any `lorekit` server an app already has alone. Check, inspect and switch: **[Keep LoreKit on your computer](https://reaper-mcp.vercel.app/docs/local-lorekit)**
 
 <details>
 <summary><b>Something not working?</b></summary>
