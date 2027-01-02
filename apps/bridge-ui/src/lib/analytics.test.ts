@@ -144,6 +144,7 @@ describe('sending', () => {
 
   beforeEach(() => {
     vi.resetModules();
+    vi.unstubAllGlobals();
     Object.values(sdk).forEach((f) => f.mockReset());
     store.clear();
     vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) });
@@ -170,6 +171,14 @@ describe('sending', () => {
     expect(sdk.sendEvent).toHaveBeenCalledWith('bridge_ui.log_filtered', { attributes: { 'bridge_ui.filter': 'errors' }, severity: undefined });
     a.trackView('plugins');
     expect(sdk.startView).toHaveBeenCalledWith('/plugins');
+  });
+
+  it('starts on the phone’s page too, where plain http leaves crypto without randomUUID', async () => {
+    vi.stubGlobal('crypto', {});
+    const a = await import('./analytics.js');
+    expect(a.startAnalytics(false, 'calls')).toEqual({ on: true });
+    expect(store.get('mcp_bridge.install_id')).toMatch(/.{8,}/);
+    expect(sdk.startView).toHaveBeenCalledWith('/calls');
   });
 
   it('sends uncaught errors, rejections and errors the boundary caught as page errors, only while on', async () => {

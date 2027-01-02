@@ -38,5 +38,7 @@ export const hereUrl = () => `${window.location.origin}${window.location.pathnam
 /** The phone's server (`reaper-mcp remote`) serves this file twice: the Navigator, and this bridge page for a paired phone */
 export const NAVIGATOR_PATH = '/phone';
 export const PHONE_BRIDGE_PATH = '/bridge';
+/** On each request of the phone's bridge page: a page from another port of the same computer cannot send it, though its requests carry the cookie */
+export const PHONE_PAGE_HEADER = 'x-reaper-mcp-page';
 /** This is the bridge page on a paired phone, not the computer's own */
 export const onPhone = () => window.location.pathname === PHONE_BRIDGE_PATH;

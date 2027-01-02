@@ -20,7 +20,8 @@ export interface KeyValueStorage {
   setItem(key: string, value: string): void;
 }
 
-function newId(): string {
+/** Also without crypto.randomUUID, which a page over plain http (the phone's) does not have */
+export function newId(): string {
   return globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 }
 

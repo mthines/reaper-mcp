@@ -20,7 +20,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function start() {
+async function start(inCharge?: () => boolean) {
   const dir = mkdtempSync(join(tmpdir(), 'remote-test-'));
   writeFileSync(join(dir, 'page.html'), '<title>Navigator</title>');
   writeFileSync(join(dir, 'mcp_bridge_icon_192.png'), 'icon');
@@ -53,7 +53,7 @@ async function start() {
     return { path: `${base}.m4a`, type: 'audio/mp4' };
   };
   const mix = new Mix(bridge, join(dir, 'mixes'), encode);
-  const server: Server = createRemoteServer({ bridge, phones, mix, pageFile: join(dir, 'page.html') });
+  const server: Server = createRemoteServer({ bridge, phones, mix, pageFile: join(dir, 'page.html'), inCharge });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   cleanups.push(() => { server.closeAllConnections(); server.close(); rmSync(dir, { recursive: true, force: true }); });
@@ -75,6 +75,8 @@ async function start() {
   return { dir, base, calls, reaper, phones, mix, clock, get, post, pair, readyMix, forget: () => { cookie = ''; } };
 }
 
+const PAGE = { 'x-reaper-mcp-page': '1' };
+
 describe('the bridge page on the phone', () => {
   const ASK = '/_/SET/EXTSTATE/MCPBridge/ui_seen/17;SET/EXTSTATEPERSIST/MCPBridge/cfg_readonly/1;GET/EXTSTATE/MCPBridge/status;GET/EXTSTATE/MCPBridge/history';
 
@@ -91,7 +93,7 @@ describe('the bridge page on the phone', () => {
   it('carries its reads and writes, and answers as REAPER’s web interface does', async () => {
     const s = await start();
     await s.pair();
-    const res = await s.get(ASK);
+    const res = await s.get(ASK, PAGE);
     expect(res.status).toBe(200);
     expect(await res.text()).toBe('EXTSTATE\tMCPBridge\tstatus\t{"a":"x\\\\ty"}\\tend\\n\nEXTSTATE\tMCPBridge\thistory\t\n');
     expect(s.calls).toEqual([{ type: '_page_values', params: { ops: [
@@ -101,14 +103,33 @@ describe('the bridge page on the phone', () => {
 
   it('asks REAPER for nothing without the cookie', async () => {
     const s = await start();
-    expect((await s.get(ASK)).status).toBe(401);
+    expect((await s.get(ASK, PAGE)).status).toBe(401);
     expect(s.calls).toEqual([]);
+  });
+
+  it('refuses a request with the cookie that the bridge page did not make', async () => {
+    const s = await start();
+    await s.pair();
+    expect((await s.get(ASK)).status).toBe(403);
+    expect(s.calls).toEqual([]);
+  });
+
+  it('does not take a paired phone for an unpaired one while another server takes over', async () => {
+    let inCharge = true;
+    const s = await start(() => inCharge);
+    await s.pair();
+    inCharge = false;
+    expect((await s.get(ASK, PAGE)).status).toBe(503);
+    expect((await s.get('/bridge')).url).toBe(`${s.base}/bridge`);
+    expect(s.calls).toEqual([]);
+    s.forget();
+    expect((await s.get(ASK, PAGE)).status).toBe(401);
   });
 
   it.each(['40044', 'TRANSPORT', 'SET/EXTSTATE/Other/key/1', 'GET/EXTSTATE/Other/key', 'SET/TRACK/1/VOL/0', 'GET/EXTSTATE/MCPBridge/status;1007', 'SET/EXTSTATE/MCPBridge/a/%3B40044', ''])('refuses %j, which the page never asks for', async (command) => {
     const s = await start();
     await s.pair();
-    expect((await s.get(`/_/${command}`)).status).toBe(400);
+    expect((await s.get(`/_/${command}`, PAGE)).status).toBe(400);
     expect(s.calls).toEqual([]);
   });
 
@@ -116,7 +137,7 @@ describe('the bridge page on the phone', () => {
     const s = await start();
     await s.pair();
     s.reaper.answer = { success: false, unreachable: true, error: 'timed out in /Users/x' };
-    const gone = await s.get(ASK);
+    const gone = await s.get(ASK, PAGE);
     expect(gone.status).toBe(503);
     expect(await gone.text()).not.toContain('/Users');
     s.reaper.answer = null;
@@ -124,7 +145,7 @@ describe('the bridge page on the phone', () => {
     await s.post('/api/mix', {});
     await vi.waitFor(() => expect(s.reaper.finishRender).not.toBeNull());
     s.calls.length = 0;
-    expect((await s.get(ASK)).status).toBe(503);
+    expect((await s.get(ASK, PAGE)).status).toBe(503);
     expect(s.calls).toEqual([]);
     s.reaper.finishRender?.();
     await s.mix.settled();

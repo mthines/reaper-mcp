@@ -15,6 +15,8 @@ const transport = { changes: 'a:1', projects: [{ id: 'a', name: 'Night Drive.rpp
 let paired;
 let asked;
 let readonly;
+let busy;
+let onComputer;
 const status = () => ({
   v: 1, ts: Date.now(), startedAt: 1, reaperVersion: '7.40', project: '/songs/Night Drive, the long version with the second chorus v12.rpp', bridgeDir: '/x', commands: 0, errors: 0, deferMs: 1, recent: [], sessions: [],
   settings: { paused: false, readonly, openOnStart: true, dev: false }, control: { token: 't', canRestart: true, canUpdate: true, phoneRemote: { on: true, running: true, phones: 1 } },
@@ -29,20 +31,25 @@ const web = http.createServer((req, res) => {
   if (!paired) return json(401, { error: { code: 'not_paired', message: 'Pair this phone first.' } });
   if (path === '/api/song') return json(200, song);
   if (path.startsWith('/api/')) return json(200, { transport, mix: { state: 'none' } });
+  if (!onComputer && !req.headers['x-reaper-mcp-page']) return json(403, { error: { code: 'cross_site', message: 'Not from the bridge page.' } });
+  if (busy) return json(503, { error: { code: 'rendering', message: 'REAPER is rendering the mix. Wait until it is done.' } });
   asked.push(path);
   if (path.includes('/cfg_readonly/')) readonly = path.endsWith('/1');
   res.writeHead(200, { 'content-type': 'text/plain' }).end(path.includes('GET/EXTSTATE/MCPBridge/status') ? `EXTSTATE\tMCPBridge\tstatus\t${JSON.stringify(status())}\n` : '');
 });
 await new Promise((r) => web.listen(0, '127.0.0.1', r));
-const origin = `http://127.0.0.1:${web.address().port}`;
+// A host name, as on a real phone: over plain http a browser gives such a page less than one on 127.0.0.1
+const origin = `http://phone.test:${web.address().port}`;
 
 const failures = [];
 const check = (ok, what) => { if (!ok) failures.push(what); };
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ['--host-resolver-rules=MAP phone.test 127.0.0.1'] });
 
 async function open(path, width) {
   paired = true;
   readonly = false;
+  busy = false;
+  onComputer = path === '/mcp_bridge.html';
   asked = [];
   const ctx = await browser.newContext({ viewport: { width, height: 780 }, hasTouch: width < 720, isMobile: width < 720 });
   await ctx.route((url) => url.origin !== origin, (route) => route.fulfill({ status: 204 }));
@@ -80,7 +87,10 @@ async function thereAndBack() {
     await looksRight(page, toNavigator(page), `${width}, the way back`);
     await page.goBack();
     await toBridge(page).click();
-    await toNavigator(page).click();
+    if (width < 720) {
+      await page.getByRole('button', { name: /command/i }).last().click();
+      await page.getByRole('option', { name: /Go to the Navigator/ }).click();
+    } else await toNavigator(page).click();
     await page.getByRole('group', { name: 'Playback' }).waitFor();
     check(at(page) === '/phone', `${width}: the Navigator button opens ${page.url()}`);
     await page.context().close();
@@ -95,6 +105,17 @@ async function control() {
   await page.getByText('Read-only mode', { exact: true }).click();
   await page.waitForTimeout(1500);
   check(asked.some((p) => p === '/_/SET/EXTSTATEPERSIST/MCPBridge/cfg_readonly/1') && await toggle.isChecked(), 'read-only mode did not reach the bridge');
+  // Lost while REAPER is busy: the switch must not claim it, and the page says why it waits
+  await page.route((url) => url.pathname.includes('/cfg_readonly/0'), (route) => route.fulfill({ status: 503, json: { error: { message: 'busy' } } }));
+  await page.getByText('Read-only mode', { exact: true }).click();
+  await page.waitForTimeout(1500);
+  check(readonly && await toggle.isChecked(), 'a press that was lost still shows');
+  busy = true;
+  await page.getByText('REAPER is rendering the mix.').waitFor();
+  check(await page.getByText('mcp_bridge.lua').count() === 0, 'a busy REAPER is taken for a stopped bridge');
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/bridge-busy.png` });
+  busy = false;
+  await live(page);
   paired = false;
   await page.getByRole('button', { name: 'Pair' }).waitFor();
   check(at(page) === '/phone', `an ended pairing leaves the phone at ${page.url()}`);

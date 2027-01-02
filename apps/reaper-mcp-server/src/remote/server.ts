@@ -31,6 +31,8 @@ const PHONE_APP = {
   name: 'REAPER Navigator', short_name: 'Navigator', description: 'See, steer and hear the song in REAPER from your phone',
   id: '/phone', start_url: '/phone', scope: '/', // the bridge page opens inside the app too
 };
+/** PHONE_PAGE_HEADER in apps/bridge-ui/src/lib/links.ts */
+const PAGE_HEADER = 'x-reaper-mcp-page';
 const MAX_BODY = 4096;
 const STATE_TIMEOUT_MS = 3000;
 
@@ -123,7 +125,7 @@ export function createRemoteServer({ bridge, phones, mix, pageFile, inCharge = (
     const page = await readFile(pageFile);
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer' }).end(page);
   };
-  const paired = (req: IncomingMessage) => inCharge() && phones.knows(cookieOf(req, phones.cookie));
+  const paired = (req: IncomingMessage) => phones.knows(cookieOf(req, phones.cookie));
 
   return createServer((req, res) => {
     handle(req, res).catch((err: unknown) => {
@@ -145,9 +147,12 @@ export function createRemoteServer({ bridge, phones, mix, pageFile, inCharge = (
       if (!paired(req)) return void res.writeHead(302, { location: '/phone', 'cache-control': 'no-store' }).end();
       return sendPage(res);
     }
-    // These GETs write: the cookie is SameSite=Strict, so a link or an image on another site arrives without it
+    // These GETs write: another site's arrive without the SameSite=Strict cookie, and those from another port of this computer without the page's header
     if (path.startsWith('/_/') && req.method === 'GET') {
       if (!paired(req)) throw new Refusal(401, 'not_paired', 'Pair this phone first.');
+      if (!req.headers[PAGE_HEADER]) throw new Refusal(403, 'cross_site', 'This request did not come from the bridge page.');
+      // Not 401: a restart puts a new server in this one's place, and the phone stays paired with it
+      if (!inCharge()) throw new Refusal(503, 'restarting', 'The phone remote is restarting or was turned off on the computer.');
       const body = await pageValues(path.slice(3));
       return void res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }).end(body);
     }
