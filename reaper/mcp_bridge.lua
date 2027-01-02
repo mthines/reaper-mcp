@@ -5200,7 +5200,7 @@ local READONLY_ALLOW = {
 ext.housekeeping = {
   _session = true, _log_result = true, _bridge_diagnostics = true,
   _navigator_feed = true, _navigator_state = true, _navigator_transport = true, _navigator_render = true,
-  _phone_remote = true,
+  _phone_remote = true, _page_values = true,
 }
 ext.internal_reads = {
   _get_take_pitch = true, _pitch_lane_read = true,
@@ -6165,6 +6165,12 @@ end
 function handlers.open_phone_remote()
   if not (ext.remote and sidecar_job.can) then return nil, "The phone remote cannot run here. It needs macOS or Linux, and an installed reaper-mcp: run reaper-mcp setup in a terminal." end
   return ext.remote.open(reaper.time_precise())
+end
+
+-- The bridge page on a paired phone (apps/reaper-mcp-server/src/remote/server.ts)
+handlers._page_values = function(params)
+  if not ext.remote then return nil, "mcp_remote_lib.lua is missing: run reaper-mcp setup" end
+  return ext.remote.page_values(params.ops)
 end
 
 handlers._phone_remote = function() return ext.remote and ext.remote.status() or { on = false } end

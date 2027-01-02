@@ -34,3 +34,9 @@ export function guideUrl(slug?: string, bridge?: string): string {
 
 /** This bridge page's own address, handed to the guides so they can link back */
 export const hereUrl = () => `${window.location.origin}${window.location.pathname}`;
+
+/** The phone's server (`reaper-mcp remote`) serves this file twice: the Navigator, and this bridge page for a paired phone */
+export const NAVIGATOR_PATH = '/phone';
+export const PHONE_BRIDGE_PATH = '/bridge';
+/** This is the bridge page on a paired phone, not the computer's own */
+export const onPhone = () => window.location.pathname === PHONE_BRIDGE_PATH;

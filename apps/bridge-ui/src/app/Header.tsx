@@ -1,5 +1,5 @@
 import type { BridgeStatus, Liveness } from '../lib/status.js';
-import { REPO_URL, guideUrl, hereUrl } from '../lib/links.js';
+import { NAVIGATOR_PATH, REPO_URL, guideUrl, hereUrl, onPhone } from '../lib/links.js';
 import { usePopover } from '../lib/usePopover.js';
 import { hasToolCalls, isConnected, sessionHue, sessionName, type Session } from '../lib/sessions.js';
 import { Icon, Mark } from '../components/index.js';
@@ -71,6 +71,11 @@ export function Header({
         </div>
       </div>
       <div className={styles.headerActions}>
+        {onPhone() && (
+          <a className={styles.navigator} href={NAVIGATOR_PATH} title="Navigator" aria-label="Navigator">
+            <Icon.Phone />
+          </a>
+        )}
         {status?.sessions && state === 'live' && (
           <button
             className={cx(styles.agents, connected.length ? styles.agentsOn : '')}

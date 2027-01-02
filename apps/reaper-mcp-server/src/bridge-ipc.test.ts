@@ -13,7 +13,7 @@ const REAPER_DIR = join(__dirname, '../../../reaper');
 const FAKE_SRC = readFileSync(join(__dirname, '__fixtures__/fake_reaper.lua'), 'utf8');
 const SCRIPTS = '/reaper/Scripts/';
 const BRIDGE_DIR = `${SCRIPTS}mcp_bridge_data/`;
-const LIBS = ['mcp_plan_lib.lua', 'mcp_actions_lib.lua', 'mcp_tracks_lib.lua', 'mcp_project_lib.lua', 'mcp_items_lib.lua', 'mcp_envelopes_lib.lua', 'mcp_edit_views_lib.lua', 'mcp_navigator_lib.lua', 'mcp_render_lib.lua'];
+const LIBS = ['mcp_plan_lib.lua', 'mcp_actions_lib.lua', 'mcp_tracks_lib.lua', 'mcp_project_lib.lua', 'mcp_items_lib.lua', 'mcp_envelopes_lib.lua', 'mcp_edit_views_lib.lua', 'mcp_navigator_lib.lua', 'mcp_remote_lib.lua', 'mcp_render_lib.lua'];
 
 interface BridgeResponse {
   id: string;
@@ -148,6 +148,19 @@ describe('mcp_bridge.lua over file IPC', () => {
     await bridge.lua('reaper.GetProjectLength = function() return 0 end');
     expect((await bridge.send('_navigator_render')).data).toEqual({ length: 0, changes: (await bridge.send('_navigator_state')).data?.['changes'] });
     expect(await bridge.lua('return rendered_to')).toBeNull();
+  });
+
+  it('reads and writes the bridge’s own values for the phone’s bridge page, whatever the text holds', async () => {
+    const bridge = await startBridge();
+    await bridge.lua(`
+      ext = {}
+      reaper.SetExtState = function(section, key, value, persist) ext[section .. "/" .. key] = value .. (persist and " kept" or "") end
+      reaper.GetExtState = function(section, key) return ext[section .. "/" .. key] or "" end
+    `);
+    const text = String.raw`{"flags":["a]b","c}d"],"path":"C:\\x \"Ö\""}`;
+    const res = await bridge.send('_page_values', { ops: [{ set: 'flags', value: text }, { set: 'cfg', value: '1', persist: true }, { get: 'flags' }, { get: 'cfg' }] });
+    expect(res.data, res.error).toEqual({ values: [{ key: 'flags', value: text }, { key: 'cfg', value: '1 kept' }] });
+    expect(await bridge.send('_page_values', { ops: 'not a list' })).toMatchObject({ success: false });
   });
 
   // Seen live (REAPER 7.86): I_CUSTOMCOLOR reads 16576 on a track whose color was never set; only the 0x1000000 bit says it is in use

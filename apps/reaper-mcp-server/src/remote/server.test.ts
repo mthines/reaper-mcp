@@ -31,6 +31,10 @@ async function start() {
     calls.push({ type, params });
     if (reaper.answer) return reaper.answer;
     if (type === '_navigator_state') return { success: true, data: { changes: reaper.changes, playing: false, position: 0 } };
+    if (type === '_page_values') {
+      const ops = params?.['ops'] as { get?: string }[];
+      return { success: true, data: { values: ops.filter((op) => op.get).map((op) => ({ key: op.get, value: op.get === 'status' ? '{"a":"x\\ty"}\tend\n' : '' })) } };
+    }
     if (type === '_navigator_feed') return { success: true, data: { length: reaper.length, tracks: [] } };
     if (type === '_navigator_transport') {
       const changesBefore = reaper.changes;
@@ -70,6 +74,62 @@ async function start() {
   };
   return { dir, base, calls, reaper, phones, mix, clock, get, post, pair, readyMix, forget: () => { cookie = ''; } };
 }
+
+describe('the bridge page on the phone', () => {
+  const ASK = '/_/SET/EXTSTATE/MCPBridge/ui_seen/17;SET/EXTSTATEPERSIST/MCPBridge/cfg_readonly/1;GET/EXTSTATE/MCPBridge/status;GET/EXTSTATE/MCPBridge/history';
+
+  it('opens for a paired phone, and sends any other to pair', async () => {
+    const s = await start();
+    const res = await s.get('/bridge', {});
+    expect(res.url).toBe(`${s.base}/phone`);
+    await s.pair();
+    const open = await s.get('/bridge');
+    expect(open.url).toBe(`${s.base}/bridge`);
+    expect(await open.text()).toContain('<title>');
+  });
+
+  it('carries its reads and writes, and answers as REAPER’s web interface does', async () => {
+    const s = await start();
+    await s.pair();
+    const res = await s.get(ASK);
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe('EXTSTATE\tMCPBridge\tstatus\t{"a":"x\\\\ty"}\\tend\\n\nEXTSTATE\tMCPBridge\thistory\t\n');
+    expect(s.calls).toEqual([{ type: '_page_values', params: { ops: [
+      { set: 'ui_seen', value: '17', persist: false }, { set: 'cfg_readonly', value: '1', persist: true }, { get: 'status' }, { get: 'history' },
+    ] } }]);
+  });
+
+  it('asks REAPER for nothing without the cookie', async () => {
+    const s = await start();
+    expect((await s.get(ASK)).status).toBe(401);
+    expect(s.calls).toEqual([]);
+  });
+
+  it.each(['40044', 'TRANSPORT', 'SET/EXTSTATE/Other/key/1', 'GET/EXTSTATE/Other/key', 'SET/TRACK/1/VOL/0', 'GET/EXTSTATE/MCPBridge/status;1007', 'SET/EXTSTATE/MCPBridge/a/%3B40044', ''])('refuses %j, which the page never asks for', async (command) => {
+    const s = await start();
+    await s.pair();
+    expect((await s.get(`/_/${command}`)).status).toBe(400);
+    expect(s.calls).toEqual([]);
+  });
+
+  it('says so instead of waiting while REAPER renders or does not answer', async () => {
+    const s = await start();
+    await s.pair();
+    s.reaper.answer = { success: false, unreachable: true, error: 'timed out in /Users/x' };
+    const gone = await s.get(ASK);
+    expect(gone.status).toBe(503);
+    expect(await gone.text()).not.toContain('/Users');
+    s.reaper.answer = null;
+    s.reaper.holdRender = true;
+    await s.post('/api/mix', {});
+    await vi.waitFor(() => expect(s.reaper.finishRender).not.toBeNull());
+    s.calls.length = 0;
+    expect((await s.get(ASK)).status).toBe(503);
+    expect(s.calls).toEqual([]);
+    s.reaper.finishRender?.();
+    await s.mix.settled();
+  });
+});
 
 describe('pairing', () => {
   it('a code pairs one phone, which then reaches REAPER', async () => {
@@ -157,7 +217,7 @@ it('gives a phone all it needs to add the page as a home-screen app', async () =
   const res = await s.get('/mcp_bridge.webmanifest');
   expect(res.headers.get('content-type')).toBe('application/manifest+json');
   const app = await res.json() as { icons: { src: string; sizes: string }[] };
-  expect(app).toMatchObject({ name: 'REAPER Navigator', display: 'standalone', start_url: '/phone', scope: '/phone', id: '/phone' });
+  expect(app).toMatchObject({ name: 'REAPER Navigator', display: 'standalone', start_url: '/phone', scope: '/', id: '/phone' });
   expect(app.icons.map((i) => i.sizes)).toEqual(expect.arrayContaining(['192x192', '512x512']));
   for (const { src, sizes } of app.icons) {
     const png = Buffer.from(await (await s.get(src)).arrayBuffer());

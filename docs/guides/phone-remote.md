@@ -79,7 +79,7 @@ Listening **On this phone** uses about 1.5 MB of data per minute of music.
 
 ## What a paired phone can do
 
-It can list and switch your open projects, see the tracks, markers and regions, hear the mix, move the playhead, play, pause, loop, and add markers. It can't edit tracks, change plugins, open files or close REAPER. Read-only mode and Pause are for the assistant, so they don't stop your phone.
+Everything here, and everything the bridge page can: Settings, snapshots, updates. Tap the logo to open that page and its phone icon to come back. Pair only phones you trust. Your computer never asks for a code. Read-only mode and Pause are for the assistant, so they don't stop your phone.
 
 On your own network the page is not encrypted, so use it on networks you trust. Over Tailscale it is encrypted. More in [undo and safety](undo-and-safety.md).
 

@@ -142,6 +142,29 @@ function M.poll(now)
   return true
 end
 
+--- The bridge page on a paired phone: what it asks REAPER's web interface for on the computer, for this section only.
+-- ops, in order: { get = key } or { set = key, value = text, persist = true? }. Nothing is written unless all are well-formed.
+function M.page_values(ops)
+  -- Without CF_Json_Parse the command parser hands arrays over as a JSON string
+  if type(ops) == "string" then ops = ctx.decode(ops) end
+  if type(ops) ~= "table" then return nil, "Expected a list of reads and writes" end
+  for _, op in ipairs(ops) do
+    local key = type(op) == "table" and (op.get or op.set)
+    if type(key) ~= "string" or not key:match("^[%l%d_]+$") or (op.set and type(op.value) ~= "string") then
+      return nil, "Not a read or write of the bridge's own values"
+    end
+  end
+  local values = {}
+  for _, op in ipairs(ops) do
+    if op.set then
+      ctx.api.SetExtState(ctx.section, op.set, op.value, op.persist == true)
+    else
+      values[#values + 1] = { key = op.get, value = ctx.api.GetExtState(ctx.section, op.get) }
+    end
+  end
+  return { values = values }
+end
+
 --- For the status feed: nil while it is off
 function M.status()
   if not M.enabled() then return { on = false } end

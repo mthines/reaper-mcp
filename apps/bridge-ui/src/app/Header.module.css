@@ -39,6 +39,9 @@
 }
 .iconLink:hover { color: var(--text); background: var(--panel-2); border-color: var(--line-2); }
 button.iconLink { background: none; padding: 0; }
+/* On a phone only: back to the song */
+.navigator { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--panel-2); color: var(--text); }
+.navigator:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .agents {
   display: inline-flex; align-items: center; gap: 7px;
   padding: 0 10px 0 8px; height: 26px;
@@ -114,6 +117,8 @@ button.agents:hover { color: var(--text); background: var(--panel-2); border-col
   .header { gap: 10px; }
   .brand { gap: 10px; }
   .brand h1 { white-space: nowrap; }
+  /* The way back to the song takes the version's room, not the project's */
+  .header:has(.navigator) .subProject ~ * { display: none; }
   .headerActions { gap: 6px; }
 }
 /* On a tall page the stats and timeline always show, so there is nothing to toggle */

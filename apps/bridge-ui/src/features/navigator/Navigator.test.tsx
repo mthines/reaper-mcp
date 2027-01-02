@@ -232,20 +232,18 @@ describe('main controls', TIMEOUT, () => {
     expect(tags.map((t) => t.getAttribute('aria-current'))).toEqual([null, null, 'true', null]);
   });
 
-  it('opens the website from the logo in a new tab, with one project or several, and before the phone is paired', async () => {
-    const logo = () => page.getByRole('link', { name: 'reaper-mcp website' });
-    const opens = () => [logo().getAttribute('href'), logo().getAttribute('target')];
-    const website = [expect.stringMatching(/\/docs$/), '_blank'];
+  it('opens the bridge page from the logo in the same tab, and the website in a new one before the phone is paired', async () => {
+    const opens = (name: string) => ['href', 'target'].map((a) => page.getByRole('link', { name }).getAttribute(a));
     await openLive();
-    expect(opens()).toEqual(website);
+    expect(opens('MCP Bridge')).toEqual(['/bridge', null]);
     openSecond();
     await picker();
-    expect(opens()).toEqual(website);
+    expect(opens('MCP Bridge')).toEqual(['/bridge', null]);
     close();
     server.code = 'ABCD2345';
     open();
     await appear('Pair');
-    expect(opens()).toEqual(website);
+    expect(opens('reaper-mcp website')).toEqual([expect.stringMatching(/\/docs$/), '_blank']);
   });
 
   it('ends with the footer, also before the phone is paired', async () => {
@@ -541,7 +539,7 @@ describe('project picker', TIMEOUT, () => {
     await openLive();
     const select = await picker();
     await userEvent.tab();
-    expect(page.getByRole('link', { name: 'reaper-mcp website' })).toHaveFocus();
+    expect(page.getByRole('link', { name: 'MCP Bridge' })).toHaveFocus();
     await userEvent.tab();
     expect(select).toHaveFocus();
     await userEvent.tab();
