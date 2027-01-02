@@ -5,6 +5,7 @@ import { PHONE_BRIDGE_PATH, guideUrl } from '../../lib/links.js';
 import { useCopy } from '../../lib/useCopy.js';
 import { ClearIcon, ComputerIcon, FlagIcon, LoopEdgeIcon, LoopSectionIcon, MarkIcon, OptionsIcon, PauseIcon, PlayIcon, RepeatIcon, StepIcon, ZoomIcon } from './icons.js';
 import { Pairing } from './Pairing.js';
+import { projectKey } from './remote.js';
 import { SongMap } from './SongMap.js';
 import { barLabel, cssColor, describePosition, rulerLabel, sectionAt, stepBar, stepMark, stops, type Section, type Song } from './song.js';
 import { useView } from './view.js';
@@ -86,12 +87,23 @@ function SiteLink() {
 /** The page's title while several projects are open: the active one, and the others to go to */
 function ProjectPicker({ nav }: { nav: NavigatorModel }) {
   const { projects } = nav;
+  const groups = [...new Set(projects.map((p) => p.instance))];
+  function choose(value: string) {
+    const project = projects.find((p) => projectKey(p.id, p.instance) === value);
+    if (project) nav.openProject(project);
+  }
   return (
     <h1 className={styles.project}>
-      <select aria-label="Project" value={nav.project} disabled={!nav.connected} onChange={(ev) => nav.openProject(ev.target.value)}>
-        {projects.map(({ id, name }, i) => {
-          const alike = projects.filter((p) => p.name === name).length > 1;
-          return <option key={id} value={id}>{name || 'Unsaved project'}{alike && ` (tab ${i + 1})`}</option>;
+      <select aria-label="Project" value={nav.project} disabled={!nav.connected} onChange={(ev) => choose(ev.target.value)}>
+        {groups.map((instance) => {
+          const tabs = projects.filter((p) => p.instance === instance);
+          const options = tabs.map(({ id, name }, i) => {
+            const alike = tabs.filter((p) => p.name === name).length > 1;
+            return <option key={id} value={projectKey(id, instance)}>{name || 'Unsaved project'}{alike && ` (tab ${i + 1})`}</option>;
+          });
+          if (groups.length === 1) return options;
+          const label = !instance || instance === 'default' ? 'Main REAPER' : instance;
+          return <optgroup key={label} label={label}>{options}</optgroup>;
         })}
       </select>
       <Icon.Chevron />
