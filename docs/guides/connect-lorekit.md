@@ -62,7 +62,7 @@ claude mcp add --transport http --scope user lorekit https://pqokxlhvnosogizsjzt
 
 :::
 
-::: details Using Cursor, Codex CLI or Gemini CLI instead
+::: details Using Cursor, Codex CLI, Gemini CLI or Antigravity CLI instead
 
 Use the app's **global** settings with the same variables. Codex CLI takes them as `codex mcp add lorekit --env … -- npx -y @lorekit/cli mcp`, and Gemini CLI as `gemini mcp add --scope user -e … lorekit npx -- -y @lorekit/cli mcp`. For Cursor, edit `~/.cursor/mcp.json`:
 
