@@ -104,6 +104,7 @@ describe('phone remote switch', () => {
     await s.run(`files["/b/remote.on"] = "before"; ${answers('OLDC2345')}; tick(1)`);
     expect(await s.launched()).toBe(1);
     expect(await s.run('return files["/b/remote.on"] == run and run ~= "before"')).toBe(true); // the old one stops on reading this
+    await s.run(`${answers('OLDC2345')}; tick(1)`); // its last write can land after its file was removed
     expect((await s.status())['code']).toBeUndefined();
     await s.run(`for _ = 1, 100 do ${answers('NEWC2345')}; tick(1) end`);
     expect(await s.launched()).toBe(1);
